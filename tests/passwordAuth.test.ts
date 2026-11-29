@@ -13,7 +13,7 @@ const password = 'correct horse purple dojo'
 function setup() {
   const { db, sqlite } = sqliteDatabase()
   const accounts = new D1AccountStore(db), auth = new PasswordAuth(db)
-  const env = { DB: db, OWNER_EMAIL: 'owner@example.test', ADMIN_PASSWORD: 'old-admin', ADMIN_SESSION_SECRET: 'local-test-secret', ASSETS: { fetch: async () => new Response('asset') } }
+  const env = { DB: db, OWNER_EMAIL: 'owner@example.test', TRUST_SITES_IDENTITY: 'true', ADMIN_PASSWORD: 'old-admin', ADMIN_SESSION_SECRET: 'local-test-secret', ASSETS: { fetch: async () => new Response('asset') } }
   const call = (path: string, body?: unknown, cookie = '', extra: Record<string, string> = {}) => worker.fetch(new Request(`https://site.test${path}`, {
     method: body === undefined ? 'GET' : 'POST', headers: { cookie, 'content-type': 'application/json', 'cf-connecting-ip': '192.0.2.10', ...extra }, ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   }), env)
@@ -218,7 +218,7 @@ test('only Johannes can promote coaches or reset and modify administrator accoun
   const coach = await (await call('/api/account', undefined, coachCookie)).json()
   const patch = (cookie: string, id: string, role: string, status = 'active') => worker.fetch(new Request('https://site.test/api/accounts', {
     method: 'PATCH', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ id, role, status }),
-  }), { DB: db, OWNER_EMAIL: 'owner@example.test', ASSETS: { fetch: async () => new Response('asset') } })
+  }), { DB: db, OWNER_EMAIL: 'owner@example.test', TRUST_SITES_IDENTITY: 'true', ASSETS: { fetch: async () => new Response('asset') } })
   assert.equal((await patch(coachCookie, coach.user.id, 'admin')).status, 403)
   assert.equal((await patch(otherCookie, coach.user.id, 'admin')).status, 403)
   assert.equal((await call('/api/auth/invite', { accountId: owner.user.id }, otherCookie)).status, 403)
@@ -256,12 +256,12 @@ test('a nonowner reset request cannot issue an admin credential after a concurre
     const promotion = await worker.fetch(new Request('https://site.test/api/accounts', {
       method: 'PATCH', headers: { cookie: ownerCookie, 'content-type': 'application/json' },
       body: JSON.stringify({ id: coach.user.id, role: 'admin', status: 'active' }),
-    }), { DB: db, OWNER_EMAIL: 'owner@example.test', ASSETS: { fetch: async () => new Response('asset') } })
+    }), { DB: db, OWNER_EMAIL: 'owner@example.test', TRUST_SITES_IDENTITY: 'true', ASSETS: { fetch: async () => new Response('asset') } })
     assert.equal(promotion.status, 200)
   })
   const response = await worker.fetch(new Request('https://site.test/api/auth/invite', {
     method: 'POST', headers: { cookie: adminCookie, 'content-type': 'application/json' }, body: JSON.stringify({ accountId: coach.user.id }),
-  }), { DB: racingDb, ASSETS: { fetch: async () => new Response('asset') } })
+  }), { DB: racingDb, OWNER_EMAIL: 'owner@example.test', TRUST_SITES_IDENTITY: 'true', ASSETS: { fetch: async () => new Response('asset') } })
   assert.equal(response.status, 403)
   assert.equal(await auth.login(coach.user.email, password), coach.user.id)
   assert.equal((await response.json()).token, undefined)
@@ -280,7 +280,7 @@ test('a nonowner disable request cannot change an admin promoted after its targe
     const promotion = await worker.fetch(new Request('https://site.test/api/accounts', {
       method: 'PATCH', headers: { cookie: ownerCookie, 'content-type': 'application/json' },
       body: JSON.stringify({ id: coach.user.id, role: 'admin', status: 'active' }),
-    }), { DB: db, OWNER_EMAIL: 'owner@example.test', ASSETS: { fetch: async () => new Response('asset') } })
+    }), { DB: db, OWNER_EMAIL: 'owner@example.test', TRUST_SITES_IDENTITY: 'true', ASSETS: { fetch: async () => new Response('asset') } })
     assert.equal(promotion.status, 200)
     const reset = await call('/api/auth/invite', { accountId: coach.user.id }, ownerCookie)
     assert.equal(reset.status, 200)
@@ -289,7 +289,7 @@ test('a nonowner disable request cannot change an admin promoted after its targe
   const response = await worker.fetch(new Request('https://site.test/api/accounts', {
     method: 'PATCH', headers: { cookie: adminCookie, 'content-type': 'application/json' },
     body: JSON.stringify({ id: coach.user.id, role: 'coach', status: 'disabled' }),
-  }), { DB: racingDb, ASSETS: { fetch: async () => new Response('asset') } })
+  }), { DB: racingDb, OWNER_EMAIL: 'owner@example.test', TRUST_SITES_IDENTITY: 'true', ASSETS: { fetch: async () => new Response('asset') } })
   assert.equal(response.status, 409)
   assert.equal((await accounts.get(coach.user.id))?.role, 'admin')
   assert.equal((await accounts.get(coach.user.id))?.status, 'active')
@@ -309,13 +309,13 @@ test('account mutations recheck the requesting administrator membership after ta
       const demotion = await worker.fetch(new Request('https://site.test/api/accounts', {
         method: 'PATCH', headers: { cookie: ownerCookie, 'content-type': 'application/json' },
         body: JSON.stringify({ id: admin.user.id, role: 'coach', status: 'active' }),
-      }), { DB: db, OWNER_EMAIL: 'owner@example.test', ASSETS: { fetch: async () => new Response('asset') } })
+      }), { DB: db, OWNER_EMAIL: 'owner@example.test', TRUST_SITES_IDENTITY: 'true', ASSETS: { fetch: async () => new Response('asset') } })
       assert.equal(demotion.status, 200)
     })
     const response = await worker.fetch(new Request(`https://site.test${path}`, {
       method: path === '/api/accounts' ? 'PATCH' : 'POST', headers: { cookie, 'content-type': 'application/json' },
       body: JSON.stringify(path === '/api/accounts' ? { id: coach.user.id, role: 'coach', status: 'disabled' } : { accountId: coach.user.id }),
-    }), { DB: racingDb, ASSETS: { fetch: async () => new Response('asset') } })
+    }), { DB: racingDb, OWNER_EMAIL: 'owner@example.test', TRUST_SITES_IDENTITY: 'true', ASSETS: { fetch: async () => new Response('asset') } })
     assert.equal(response.status, path === '/api/accounts' ? 409 : 403)
     assert.equal((await accounts.get(coach.user.id))?.status, 'pending')
     assert.ok((await accounts.get(admin.user.id))?.role === 'coach')
@@ -417,7 +417,7 @@ test('session issuance rejects inactive accounts and a disable committed after l
   })
   const response = await worker.fetch(new Request('https://site.test/api/auth/login', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: user.email, password }),
-  }), { DB: racingDb, ASSETS: { fetch: async () => new Response('asset') } })
+  }), { DB: racingDb, OWNER_EMAIL: 'owner@example.test', TRUST_SITES_IDENTITY: 'true', ASSETS: { fetch: async () => new Response('asset') } })
   assert.equal(disabled, true, 'the disable happened immediately before session insertion')
   assert.equal(response.status, 403)
   assert.equal(response.headers.get('set-cookie'), null)
@@ -445,7 +445,7 @@ test('a login using an old credential cannot create a session after a concurrent
     }, 'SELECT p.account_id, p.password_hash, a.status FROM account_passwords p')
     const response = await worker.fetch(new Request('https://site.test/api/auth/login', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: user.email, password }),
-    }), { DB: racingDb, ASSETS: { fetch: async () => new Response('asset') } })
+    }), { DB: racingDb, OWNER_EMAIL: 'owner@example.test', TRUST_SITES_IDENTITY: 'true', ASSETS: { fetch: async () => new Response('asset') } })
     assert.equal(response.status, 401, action)
     assert.equal(response.headers.get('set-cookie'), null, action)
     assert.equal((await (await call('/api/account', undefined, oldCookie)).json()).user, null, action)
@@ -490,7 +490,7 @@ test('password-setting requests cannot issue a session after a later reset repla
     })
     const response = await worker.fetch(new Request(`https://site.test/api/auth/${action}`, {
       method: 'POST', headers, body: JSON.stringify(body),
-    }), { DB: racingDb, ASSETS: { fetch: async () => new Response('asset') } })
+    }), { DB: racingDb, OWNER_EMAIL: 'owner@example.test', TRUST_SITES_IDENTITY: 'true', ASSETS: { fetch: async () => new Response('asset') } })
     assert.notEqual(latestCookie, '', 'the later reset committed before the earlier session insert')
     assert.equal(response.status, 401, action)
     assert.equal(response.headers.get('set-cookie'), null, action)

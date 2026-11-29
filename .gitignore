@@ -21,3 +21,5 @@ sketches/
 .env
 .env.*
 !.env.example
+.wrangler/
+.dev.vars
