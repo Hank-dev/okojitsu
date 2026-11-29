@@ -1,5 +1,10 @@
 // Reviewed from the passer’s scoring condition or continuous task.
 export const PASSING_GROUPS = {
+  "Stay on top and keep them down": {
+    "Keep the feet off you and off the ground": [
+      'ttbjj-eirik-1124-stay-on-top-keep-them-down',
+    ],
+  },
   "Deny the feet or hold the knee line": {
     "Keep the feet off": [
       'beginner-feet-off',
@@ -82,6 +87,7 @@ export const PASSING_GROUPS = {
       'standard-jj-0611-chest-to-chest-via-outside-line-only',
       'standard-jj-0612-full-condition-set-both-knee-pits-both-outsides-chest-contact',
       'standard-jj-0616-half-guard-to-outside-with-chest-contact',
+      'ttbjj-eirik-1124-touch-both-sides-then-connect',
     ],
     "Pass from behind the knees": [
       'double-under-connecting-hands',
@@ -176,6 +182,8 @@ export const PASSING_GROUPS = {
 // Starting positions are independent of the scoring condition.
 export const REVIEWED_PASSING_STARTS = {
   supine: [
+    'ttbjj-eirik-1124-stay-on-top-keep-them-down',
+    'ttbjj-eirik-1124-touch-both-sides-then-connect',
     'beginner-feet-off',
     'beginner-inside-position',
     'beginner-cover-the-hips',

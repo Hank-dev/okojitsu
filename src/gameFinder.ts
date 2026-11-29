@@ -22,29 +22,38 @@ export interface FinderPosition {
   label: string
   hint: string
   sides: readonly { id: FinderSide; label: string }[]
-  /** Problem shown on the side whose games are reviewed from the other player's task. */
-  mirror?: { side: FinderSide; from: FinderSide; problem: string }
+  /**
+   * Problems played from the other side of existing games: the families of `from`
+   * (optionally only those problems) are listed again with this side's task first.
+   */
+  mirrors?: readonly FinderMirror[]
 }
 
+export interface FinderMirror { side: FinderSide; from: FinderSide; problem: string; problems?: readonly string[] }
+
 const guardSides = [{ id: 'bottom', label: 'Guard player' }, { id: 'top', label: 'Passer' }] as const
+export const STAY_ON_TOP = 'Stay on top and keep them down'
+// In these guard games the guard player tries to put the passer down or come up;
+// the passer's side of the same game is staying on top and keeping them down.
+const stayOnTop: FinderMirror = { side: 'top', from: 'bottom', problem: STAY_ON_TOP, problems: ['Force posts or put the passer down', 'Wrestle up or come on top'] }
 
 export const FINDER_POSITIONS: readonly FinderPosition[] = [
   { id: 'standing', label: 'Standing', hint: 'Hand fighting, ties, shots and body locks', sides: [{ id: 'any', label: 'Either player' }] },
-  { id: 'open-guard', label: 'Open guard', hint: 'Supine, seated and hooked guards against a passer', sides: guardSides },
-  { id: 'closed-guard', label: 'Closed guard', hint: 'Posture, shoulder connections and opening the guard', sides: guardSides },
-  { id: 'half-guard', label: 'Half guard', hint: 'Knee shields, trapped legs and the dogfight', sides: guardSides },
+  { id: 'open-guard', label: 'Open guard', hint: 'Supine, seated and hooked guards against a passer', sides: guardSides, mirrors: [stayOnTop] },
+  { id: 'closed-guard', label: 'Closed guard', hint: 'Posture, shoulder connections and opening the guard', sides: guardSides, mirrors: [stayOnTop] },
+  { id: 'half-guard', label: 'Half guard', hint: 'Knee shields, trapped legs and the dogfight', sides: guardSides, mirrors: [stayOnTop] },
   { id: 'legs', label: 'Leg entanglements', hint: 'Entries, ashi positions, finishing grips and escapes', sides: [{ id: 'attack', label: 'Attacker' }, { id: 'defend', label: 'Defender' }] },
   {
     id: 'pins', label: 'Pins', hint: 'Mount, side control and north–south', sides: [{ id: 'top', label: 'Top player' }, { id: 'bottom', label: 'Bottom player' }],
-    mirror: { side: 'bottom', from: 'top', problem: 'Escape the pin' },
+    mirrors: [{ side: 'bottom', from: 'top', problem: 'Escape the pin' }],
   },
   {
     id: 'turtle', label: 'Turtle & front headlock', hint: 'Rides, breakdowns and front headlock attacks', sides: [{ id: 'top', label: 'Top player' }, { id: 'bottom', label: 'Turtle player' }],
-    mirror: { side: 'bottom', from: 'top', problem: 'Escape the turtle' },
+    mirrors: [{ side: 'bottom', from: 'top', problem: 'Escape the turtle' }],
   },
   {
     id: 'back', label: 'Back', hint: 'Back takes, retention, arm traps and strangles', sides: [{ id: 'attack', label: 'Attacker' }, { id: 'defend', label: 'Defender' }],
-    mirror: { side: 'defend', from: 'attack', problem: 'Escape the back' },
+    mirrors: [{ side: 'defend', from: 'attack', problem: 'Escape the back' }],
   },
   { id: 'open', label: 'Open rounds', hint: 'Whole-space games and full rounds with a task focus', sides: [{ id: 'any', label: 'Either player' }] },
 ]
@@ -434,15 +443,17 @@ export function buildFinderIndex(games: readonly Game[]): FinderIndex {
 
   for (const position of FINDER_POSITIONS) {
     const list = problems.get(position.id) ?? []
-    if (position.mirror) {
-      const { side, from, problem } = position.mirror
-      const mirrored = list.filter(item => item.side === from).flatMap(item => item.families).map(family => ({
-        ...family, key: `${position.id}|${side}|${problem}|${family.problem} › ${family.title}`, side, problem, mirror: true,
-      }))
-      if (mirrored.length) {
-        families.push(...mirrored)
-        list.push({ key: `${side}|${problem}`, side, label: problem, mirror: true, families: sortFamilies(mirrored) })
-      }
+    for (const { side, from, problem, problems: only } of position.mirrors ?? []) {
+      const mirrored = list
+        .filter(item => item.side === from && !item.mirror && (!only || only.includes(item.label)))
+        .flatMap(item => item.families)
+        .map(family => ({ ...family, key: `${position.id}|${side}|${problem}|${family.problem} › ${family.title}`, side, problem, mirror: true }))
+      if (!mirrored.length) continue
+      families.push(...mirrored)
+      // A reviewed problem with the same name keeps its own families first.
+      const existing = list.find(item => item.side === side && item.label === problem)
+      if (existing) existing.families = [...existing.families, ...sortFamilies(mirrored)]
+      else list.push({ key: `${side}|${problem}`, side, label: problem, mirror: true, families: sortFamilies(mirrored) })
     }
     problems.set(position.id, sortProblems(list, position))
   }
