@@ -3046,7 +3046,6 @@ html, body, #root {
 .finder-position { display: grid; gap: 6px; align-content: start; padding: 18px 20px; min-width: 0; border: 0; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: transparent; text-align: left; }
 .finder-position strong { font-size: 18px; font-weight: 600; }
 .finder-position span { color: var(--text-secondary); font-size: 13px; line-height: 1.45; }
-.finder-position small { color: var(--accent); font: 11px var(--font-mono); }
 .finder-position:hover:not(:disabled) { background: var(--bg-hover); }
 .finder-position:hover:not(:disabled) strong { color: var(--accent); }
 .finder-position:disabled { opacity: 0.4; cursor: default; }
