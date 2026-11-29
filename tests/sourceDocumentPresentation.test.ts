@@ -89,3 +89,12 @@ test('preserves the approved rationale override when one exists', () => {
     'This emerged live during the session. The design forces the top player to also monitor and prevent the stand-up, not just focus on passing. Naturally surfaces concepts like controlling the bottom leg.',
   )
 })
+
+test('no seed game hides its win options behind a pointer such as "Three options to win."', async () => {
+  const { SEED_GAMES } = await import('../src/gameCatalogue.ts')
+  const pointer = /^(?:(?:one|two|three|four|five)\s+(?:options?|ways?)(?: to win)?|(?:either|any) (?:option|of (?:the )?(?:two|three|four|five)))[.:]?$/i
+  const hidden = SEED_GAMES.flatMap(item => item.players.map((_, index) => getPresentedTaskObjective(item, index)).filter(text => pointer.test(text.trim())).map(text => `${item.id}: ${text}`))
+  assert.deepEqual(hidden, [])
+  const segmenting = SEED_GAMES.find(item => item.id === 'halfguard-segmenting-to-pin')!
+  assert.match(getPresentedTaskObjective(segmenting, 1), /hips touch the mat.*get up to your feet.*closed guard/)
+})
