@@ -2566,7 +2566,7 @@
       },
       {
         "role": "Bottom player / Defender",
-        "objective": "Three options to win.",
+        "objective": "Three options to win: make the top player's hips touch the mat, get up to your feet, or re-establish closed guard.",
         "winCondition": "Top player's hip touches mat, OR get up to feet, OR re-establish closed guard.",
         "constraints": []
       }
@@ -47476,7 +47476,7 @@
     "players": [
       {
         "role": "Top player / Attacker",
-        "objective": "Keep the partner grounded from chest-to-back and finish by taking the back or submitting. Take the partner's base away first: get them off their hands, elbows and knees.",
+        "objective": "Keep the partner grounded from chest-to-back and take their base away: get them off their hands, elbows and knees. Win by taking the back with hooks in or by submitting.",
         "winCondition": "Take the back with hooks in, or submit the partner.",
         "constraints": [
           "No hooks at the start; getting the hooks in is the win."
@@ -47484,7 +47484,7 @@
       },
       {
         "role": "Bottom player / Defender",
-        "objective": "Use any tactic to get up.",
+        "objective": "Use any tactic to get up. Win by standing up: both feet on the mat and both hands off the mat, even if the attacker is still connected (for example with one hook in).",
         "winCondition": "Stand up: both feet on the mat and both hands off the mat. This wins even if the attacker is still connected, for example with one hook in.",
         "constraints": []
       }
@@ -47523,13 +47523,13 @@
     "players": [
       {
         "role": "Attacker",
-        "objective": "Entangle and submit, or leave the legs and come up to the upper body. Play the whole space and attack the whole body.",
+        "objective": "Entangle and submit, or leave the legs and come up to the upper body; play the whole space and attack the whole body. Win by mount, back mount or a submission, whichever happens first.",
         "winCondition": "Mount, back mount or a submission, whichever happens first.",
         "constraints": []
       },
       {
         "role": "Defender",
-        "objective": "Get to your feet.",
+        "objective": "Get to your feet. Win by standing up with both hands off the mat, even while the attacker is attached or entangled.",
         "winCondition": "Stand up with both hands off the mat. This wins even while the attacker is attached or entangled.",
         "constraints": []
       }
@@ -47567,13 +47567,13 @@
     "players": [
       {
         "role": "Top player",
-        "objective": "Hold the partner down and move to the upper or lower body as they react. Play the whole space and attack the whole body.",
+        "objective": "Hold the partner down and move to the upper or lower body as they react; play the whole space and attack the whole body. Win by mount, back mount or a submission, whichever happens first.",
         "winCondition": "Mount, back mount or a submission, whichever happens first.",
         "constraints": []
       },
       {
         "role": "Bottom player",
-        "objective": "Get to your feet.",
+        "objective": "Get to your feet. Win by standing up with both hands off the mat, even while the top player is still attached.",
         "winCondition": "Stand up with both hands off the mat. This wins even while the top player is still attached.",
         "constraints": []
       }
@@ -47609,13 +47609,13 @@
     "players": [
       {
         "role": "Player 1",
-        "objective": "Hold the partner down while covering the hips: chest-to-chest with the shins over the hips for mount, chest-to-back with the feet over the hips for back mount. If you cannot cover the hips, find what is in the way.",
+        "objective": "Win by mount, back mount or a submission, whichever happens first. Hold the partner down while covering the hips: chest-to-chest with the shins over the hips for mount, chest-to-back with the feet over the hips for back mount. If you cannot cover the hips, find what is in the way.",
         "winCondition": "Mount, back mount or a submission, whichever happens first.",
         "constraints": []
       },
       {
         "role": "Player 2",
-        "objective": "Same as player 1.",
+        "objective": "Same as player 1: win by mount, back mount or a submission, whichever happens first.",
         "winCondition": "Mount, back mount or a submission, whichever happens first.",
         "constraints": []
       }
@@ -47650,13 +47650,13 @@
     "players": [
       {
         "role": "First player to score",
-        "objective": "After scoring, keep going all the way to a submission without giving up a score.",
+        "objective": "After scoring, keep going all the way to a submission without giving up a score. Win by submitting the partner before they score.",
         "winCondition": "Submit the partner before they score.",
         "constraints": []
       },
       {
         "role": "Player scored on",
-        "objective": "Score back by any classic score.",
+        "objective": "Score back by any classic score. Win with any score after the partner's first score.",
         "winCondition": "Any score after the partner's first score.",
         "constraints": []
       }
@@ -47706,7 +47706,7 @@
       },
       {
         "role": "Bottom player / Guard player",
-        "objective": "Use your feet to off-balance the passer, or get back up.",
+        "objective": "Use your feet to off-balance the passer, or get back up. Win by making the top player's hips touch the mat, or by standing up.",
         "winCondition": "Make the top player's hips touch the mat, or stand up.",
         "constraints": []
       }
@@ -47742,7 +47742,7 @@
     "players": [
       {
         "role": "Top player / Passer",
-        "objective": "Touch both sides of their body with a shin, at least once per side (anywhere from foot to head), then connect at the center.",
+        "objective": "Touch both sides of their body with a shin, at least once per side (anywhere from foot to head). Then win by connecting to the hips or shoulders past at least one leg.",
         "winCondition": "After touching both sides, connect to the hips or shoulders past at least one leg.",
         "constraints": [
           "Both shin touches come before the connection."
@@ -47754,7 +47754,7 @@
       },
       {
         "role": "Bottom player / Guard player",
-        "objective": "Off-balance the passer, get up or recover closed guard.",
+        "objective": "Win by making the top player's hips touch the mat, standing up, or closing guard.",
         "winCondition": "Make the top player's hips touch the mat, stand up, or close guard.",
         "constraints": []
       }
