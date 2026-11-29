@@ -48,7 +48,7 @@ function mount(games = SEED_GAMES) {
     AtlasGameCard: 'GameCard',
     // The position-and-problem finder has its own tests; these cover the category and series views.
     GameFinder: 'GameFinder',
-    buildFinderIndex: () => ({ families: [], problems: new Map(), familyOf: new Map() }),
+    buildFinderIndex: () => ({ families: [], problems: new Map() }),
     familyNeighbours: () => null,
     hasDefaultGame: () => false,
   }

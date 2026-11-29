@@ -30,10 +30,11 @@ as a ladder from beginner to advanced. The previous **Subcategories** and
 - **Turtle, back, submissions, whole space, stand-up**: reviewed lists in
   `src/finderGroups.ts`. New games in these categories fall back by category and
   start text.
-- Games without a reviewed family are clustered by rule similarity (TF-IDF cosine).
-  Families over 10 versions are split by start when the starts allow it.
-- Two versions are shown as one row only when their rules are near-identical
-  (cosine ≥ 0.9). The twin stays clickable under that row.
+- A game without a reviewed family is a family of its own. Families over 10
+  versions are split by start when the starts allow it.
+- Rule similarity (TF-IDF cosine over start, tasks, win conditions and constraints)
+  orders versions within a level and measures how alike a family's games are.
+  Near-duplicates are removed with `src/retiredGames.ts`, not merged on screen.
 - A family of close variants shows one default game ("Run this one") and folds the
   other versions away. The default is the curated first game for the hand-picked
   wrestling families, otherwise the most typical version (closest to the family's rule
@@ -46,8 +47,8 @@ as a ladder from beginner to advanced. The previous **Subcategories** and
   kept in their place. They stay in `data/games.json`; delete a line to restore one.
   2026-11-29: 21 consecutive-touch duplicates retired (45 touch games → 24).
 
-On the live catalogue (2026-11-29, 1,057 games): 9 positions, 82 problems,
-312 families (108 of them single games, listed compactly). Every game is placed.
+On the live catalogue (2026-11-29, 1,057 games before 21 duplicates were retired):
+9 positions, 82 problems, about 310 families. Every game is placed.
 
 ## Known limits
 
