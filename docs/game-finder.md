@@ -34,6 +34,17 @@ as a ladder from beginner to advanced. The previous **Subcategories** and
   Families over 10 versions are split by start when the starts allow it.
 - Two versions are shown as one row only when their rules are near-identical
   (cosine ≥ 0.9). The twin stays clickable under that row.
+- A family of close variants shows one default game ("Run this one") and folds the
+  other versions away. The default is the curated first game for the hand-picked
+  wrestling families, otherwise the most typical version (closest to the family's rule
+  centroid) at the family's most common level; text similarity alone favours the
+  hardest variant, which combines every condition.
+- A family whose games really differ lists them side by side instead ("Pick one").
+  The split is mean rule similarity ≥ 0.10 plus a hand-checked list of exceptions in
+  `gameFinder.ts`; rule text alone under-rates reworded copies of one game.
+- Duplicates removed from the library are listed in `src/retiredGames.ts` with the game
+  kept in their place. They stay in `data/games.json`; delete a line to restore one.
+  2026-11-29: 21 consecutive-touch duplicates retired (45 touch games → 24).
 
 On the live catalogue (2026-11-29, 1,057 games): 9 positions, 82 problems,
 312 families (108 of them single games, listed compactly). Every game is placed.

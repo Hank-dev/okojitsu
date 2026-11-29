@@ -4,7 +4,7 @@ import { SEED_GAMES } from '../src/gameCatalogue.ts'
 import { FINDER_GROUPS } from '../src/finderGroups.ts'
 import {
   FINDER_POSITIONS, SAME_RULES_SIMILARITY, buildFinderIndex, familyGameCount, familyNeighbours,
-  filterFamily, getFinderPlacements, levelRank,
+  DEFAULT_GAME_COHESION, filterFamily, getFinderPlacements, hasDefaultGame, levelRank, pickRepresentative, type FinderVersion,
 } from '../src/gameFinder.ts'
 import type { Game } from '../src/types.ts'
 
@@ -120,4 +120,34 @@ test('the passer can look for staying on top: own games first, then the guard pl
   for (const id of ['closed-guard', 'half-guard'] as const) {
     assert.ok(index.problems.get(id)!.some(item => item.side === 'top' && item.label === 'Stay on top and keep them down'), id)
   }
+})
+
+test('every family has one representative game to run by default', () => {
+  for (const family of index.families) {
+    assert.ok(family.versions.some(version => version.game.id === family.representative), family.key)
+  }
+  const singleLeg = index.families.find(family => !family.mirror && family.title === 'Keep a single leg and move your partner')!
+  assert.equal(singleLeg.representative, 'standard-jj-0670-single-leg-stay-connected-and-move-your-partner-continuous', 'curated wrestling default wins')
+})
+
+test('the representative is the most typical version at the family\'s most common level', () => {
+  const version = (id: string, level: string, typicality: number): FinderVersion => ({ game: game({ id, level }), starts: [], sameRules: [], typicality })
+  const versions = [version('easy', 'beginner', 0.5), version('core', 'beginner', 0.7), version('mid', 'intermediate', 0.8), version('hard', 'advanced', 0.9)]
+  assert.equal(pickRepresentative(versions), 'core')
+  assert.equal(pickRepresentative(versions, ['missing', 'hard']), 'hard')
+  const family = { ...index.families.find(item => !item.mirror && item.versions.length >= 3)! }
+  const without = filterFamily(family, item => item.id !== family.representative)!
+  assert.notEqual(without.representative, family.representative)
+  assert.ok(without.versions.some(item => item.game.id === without.representative))
+})
+
+test('only families of close variants get a default; different games are listed side by side', () => {
+  const multi = index.families.filter(family => !family.mirror && family.versions.length > 1)
+  assert.ok(multi.some(hasDefaultGame) && multi.some(family => !hasDefaultGame(family)))
+  assert.ok(multi.filter(family => family.cohesion < DEFAULT_GAME_COHESION).every(family => !hasDefaultGame(family) || family.title === 'Continuous round'))
+  assert.ok(hasDefaultGame(index.families.find(family => !family.mirror && family.title === 'Keep hooks and hands connected')!))
+  const variants = index.families.find(family => !family.mirror && family.title === 'Keep the knee bent')
+  if (variants) assert.ok(hasDefaultGame(variants))
+  const different = index.families.find(family => !family.mirror && family.title === 'Rotation and student-designed rounds')!
+  assert.equal(hasDefaultGame(different), false)
 })

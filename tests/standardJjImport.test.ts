@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { SEED_GAMES } from '../src/gameCatalogue.ts'
+import gamesData from '../src/data/games.json' with { type: 'json' }
+import { SEED_GAMES, normalizeLegacyGame } from '../src/gameCatalogue.ts'
+import type { Game } from '../src/types.ts'
 import { CATEGORY_META, LEVEL_META } from '../src/types.ts'
 import { filterGames } from '../src/library.ts'
 import { createGameDraftFromGame, applyGameDraftPatches, isGameDraft } from '../src/sharedGameDrafts.ts'
@@ -13,8 +15,10 @@ import { D1CustomGameStore } from '../src/server/customGameStore.ts'
 import { sqliteDatabase } from './support/sqlite.ts'
 
 const audit = JSON.parse(readFileSync(new URL('../docs/standard-jj-import.json', import.meta.url), 'utf8'))
-const imported = SEED_GAMES.filter(game => game.id.startsWith('standard-jj-'))
-const byId = new Map(SEED_GAMES.map(game => [game.id, game]))
+// The import audit covers every imported record, including duplicates retired from the library.
+const records = (gamesData as Game[]).map(normalizeLegacyGame)
+const imported = records.filter(game => game.id.startsWith('standard-jj-'))
+const byId = new Map(records.map(game => [game.id, game]))
 
 test('accounts for every source row, resolves aliases and validates every new game', () => {
   assert.equal(audit.sourceCount, 863)

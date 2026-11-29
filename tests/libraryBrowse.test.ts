@@ -50,6 +50,7 @@ function mount(games = SEED_GAMES) {
     GameFinder: 'GameFinder',
     buildFinderIndex: () => ({ families: [], problems: new Map(), familyOf: new Map() }),
     familyNeighbours: () => null,
+    hasDefaultGame: () => false,
   }
   const component = new Function(...Object.keys(bindings), `${compiled}\nreturn LibraryPage`)(...Object.values(bindings))
   const props = { isAdmin: false, games, customGames: [], sessions: [], categoryMeta: CATEGORY_META, refreshSharedGames: async () => {}, registerExitGuard: () => {} }
@@ -444,7 +445,7 @@ test('Guard separates scoring a post from using it to connect to the shoulders',
 })
 
 test('counts consecutive touches as a goal when a player scores them, not when they only unlock a later goal', () => {
-  const sequence = SEED_GAMES.find(game => game.id === 'standard-jj-0113-underhook-to-consecutive-touches-to-close-hands-game')!
+  const sequence = SEED_GAMES.find(game => game.id === 'standard-jj-0749-underhook-to-consecutive-touches-to-closed-hand-connection')!
   const race = SEED_GAMES.find(game => game.id === 'standard-jj-0048-consecutive-touches-with-clinch-counter')!
   const destabilize = SEED_GAMES.find(game => game.id === 'standard-jj-0540-all-levels-standing-mutual-underhook-connect-then-destabilize')!
   const touches = 'Score consecutive touches'
