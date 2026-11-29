@@ -162,7 +162,13 @@ export function getSourceDocumentGameTaskFocus(gameId: string): readonly string[
   return TASK_FOCUS_BY_GAME[gameId] ?? []
 }
 
+export function getPresentedGameTaskFocus(game: Game): string[] {
+  if (game.instructionsEdited) return [...(game.taskFocus ?? [])]
+  return Array.from(new Set([...getSourceDocumentGameTaskFocus(game.id), ...(game.taskFocus ?? [])].map(focus => focus.trim()).filter(Boolean)))
+}
+
 export function getPresentedTaskFocus(game: Game, playerIndex: number): string[] {
+  if (game.instructionsEdited) return [...(game.players[playerIndex]?.taskFocus ?? [])]
   return Array.from(new Set([
     ...getSourceDocumentTaskFocus(game.id, playerIndex),
     ...(game.players[playerIndex]?.taskFocus ?? []),
@@ -170,6 +176,7 @@ export function getPresentedTaskFocus(game: Game, playerIndex: number): string[]
 }
 
 export function getPresentedTaskObjective(game: Game, playerIndex: number): string {
+  if (game.instructionsEdited) return game.players[playerIndex]?.objective?.trim() ?? ''
   return TASK_OBJECTIVE_BY_PLAYER[game.id]?.[playerIndex]
     ?? game.players[playerIndex]?.objective?.trim()
     ?? ''
@@ -199,6 +206,8 @@ function isGenericWinnerResetOrRoleFlip(constraint: string): boolean {
 }
 
 export function getPresentedSharedConstraints(game: Game): string[] {
+  // Explicit coach rules in adjustments and their library copies are authoritative.
+  if (game.instructionsEdited || game.id.startsWith('session-variation-') || game.id.startsWith('custom-variation-')) return [...game.constraints]
   const playerConstraints = new Set(game.players.flatMap(player => player.constraints.map(constraint => constraint.trim())))
   return game.constraints
     .map(withoutLifecycleLabel)
@@ -210,6 +219,7 @@ export function getPresentedSharedConstraints(game: Game): string[] {
 }
 
 export function getSourceDocumentRationale(game: Game): string | undefined {
+  if (game.instructionsEdited) return game.designRationale?.trim() || undefined
   const override = SOURCE_DOCUMENT_RATIONALE_OVERRIDES[game.id]
   if (override) return override
   return game.designRationale?.trim() || undefined

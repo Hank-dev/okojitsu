@@ -40,15 +40,16 @@
 .session-timeline-item{position:relative;margin:0;border:0;border-bottom:1px solid var(--border);background:transparent}
 .session-timeline-trigger{position:relative;display:grid;grid-template-columns:48px 82px minmax(0,1fr) 44px;align-items:center;width:100%;min-height:78px;border:0;background:none;color:white;text-align:left}
 .session-timeline-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.session-sequence{position:relative;z-index:1;display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--border);border-radius:50%;background:var(--bg-primary);color:var(--accent);font:11px var(--font-mono)}
-.session-timeline-item.is-expanded .session-sequence{border-color:var(--accent);background:var(--accent);color:#000}
+.session-sequence{position:relative;z-index:1;display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--border);border-radius: 0;background:var(--bg-primary);color:var(--accent);font:11px var(--font-mono)}
 .session-time-range,.session-category{color:var(--text-muted);font:11px var(--font-mono)}
 .session-timeline-copy{display:flex;min-width:0;flex-direction:column;gap:2px}
+.technique-timeline{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:16px;align-items:start;padding:18px}
+.technique-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+@media(max-width:800px){.technique-timeline{grid-template-columns:auto minmax(0,1fr);gap:8px}.technique-timeline .session-time-range{grid-column:2}.technique-timeline .session-timeline-copy{grid-column:2;grid-row:auto}}
 .session-timeline-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .session-expand-icon{font-size:22px;color:var(--accent)}
-.session-game-panel{margin:0 44px 0 130px;padding:20px 0 28px;border-top:1px solid var(--border);background:transparent}
-.session-start-position,.session-run-start{margin:0 0 20px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--accent) 32%,var(--border));border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,#000)}
-.session-start-position p,.session-run-start p{margin:7px 0 0;color:var(--text-primary);font-size:16px;font-weight:600;line-height:1.6}
+.session-run-start{margin:0 0 20px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--accent) 32%,var(--border));border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,#000)}
+.session-run-start p{margin:7px 0 0;color:var(--text-primary);font-size:16px;font-weight:600;line-height:1.6}
 .session-player-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:14px}
 .session-player{padding:16px;border:1px solid var(--border);border-left:3px solid var(--accent);background:var(--bg-card)}
 .session-player:nth-child(even){border-left-color:var(--orange)}
@@ -78,34 +79,49 @@
 .session-game-rationale .session-detail-label{color:var(--text-muted)}
 .session-game-rationale p{margin:7px 0 0;padding-left:12px;border-left:1px solid var(--border-light);color:var(--text-muted);font-size:13px;font-style:italic;line-height:1.6}
 .session-notes{margin:32px 0 0;padding:24px 0 0;border:0;border-top:1px solid var(--border)}
-.session-run-overlay{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:24px;background:#000e}
-.session-run-dialog{width:min(1100px,100%);max-height:calc(100vh - 48px);background:#000000;border:1px solid var(--border-light);overflow:auto}
-.session-run-header,.session-run-controls{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid var(--border)}
-.session-run-exit,.session-run-controls .btn{min-height:44px}
+.session-run-overlay{position:fixed;inset:0;z-index:2000;background:#000}
+.session-run-dialog{inset:0;width:100%;height:100dvh;max-width:none;max-height:none;min-width:0;margin:0;padding:0;background:#000000;color:var(--text-primary);border:0;overflow:hidden}
+.session-run-dialog[open]{display:grid;grid-template-rows:auto 3px minmax(0,1fr) auto}
+.session-run-dialog::backdrop{background:#000}
+.session-run-header,.session-run-controls{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px 28px;border-bottom:1px solid var(--border)}
+.session-run-header>div{min-width:0}
+.session-run-header .sessions-eyebrow{font-size:14px;margin:0 0 4px}
+.session-run-class-title{overflow:hidden;color:var(--text-secondary);font-size:16px;text-overflow:ellipsis;white-space:nowrap}
+.session-run-exit,.session-run-controls .btn{flex-shrink:0;min-height:48px;font-size:16px}
 .session-run-progressbar{height:3px;background:var(--border)}
 .session-run-progressbar span{display:block;height:100%;background:var(--accent)}
-.session-run-content{padding:28px}
-.session-run-time{display:flex;justify-content:space-between}
-.session-run-content h2{font-size:clamp(30px,5vw,58px)}
+.session-run-body{display:grid;grid-template-columns:minmax(0,1fr) 350px;min-height:0;overflow:hidden}
+.session-run-content{min-height:0;min-width:0;padding:28px 40px;overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain}
+.session-run-game-number{margin:0 0 12px;color:var(--accent);font:600 14px var(--font-mono)}
+.session-run-content h2{margin:0 0 24px;font-size:clamp(30px,4vw,54px);line-height:1.1;overflow-wrap:anywhere}
+.session-run-content .session-detail-label,.session-run-content .session-player-number{font-size:14px;line-height:1.4}
+.session-run-content .session-task-block p,.session-run-content .session-focus-list,.session-run-content .session-constraint-list{font-size:16px}
+.session-run-coach-note,.session-run-class-notes p{color:var(--text-secondary);font-size:16px;line-height:1.6;white-space:pre-wrap}
+.session-run-supporting{margin-top:20px}
+.session-run-supporting summary{width:fit-content;min-height:44px;padding:12px 0;color:var(--text-secondary);font-size:16px;cursor:pointer}
+.session-run-class-notes{margin-top:16px}
+.session-run-time{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:24px;color:var(--text-muted);font-size:14px;line-height:1.5}
+.session-run-console{display:grid;grid-template-rows:auto minmax(0,1fr);gap:24px;min-height:0;min-width:0;padding:24px;border-left:1px solid var(--border);overflow:auto}
 .session-run-timer {
   display: grid;
   gap: 16px;
   min-width: 0;
-  margin: 0 0 28px;
-  padding: 18px;
-  border: 1px solid var(--border-light);
+  margin: 0;
+  padding: 0;
+  border: 0;
   background: #000;
 }
 .session-run-timer-display {
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px;
   min-width: 0;
 }
 .session-run-timer-digits {
   color: var(--accent);
-  font: 700 clamp(48px, 10vw, 96px)/1 var(--font-mono);
+  font: 700 clamp(48px, 6vw, 76px)/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.06em;
   white-space: nowrap;
@@ -113,7 +129,7 @@
 .session-run-timer-status {
   flex: 0 0 auto;
   color: var(--text-secondary);
-  font: 700 11px var(--font-mono);
+  font: 700 14px var(--font-mono);
   letter-spacing: .08em;
   text-transform: uppercase;
 }
@@ -127,19 +143,12 @@
 }
 .session-run-timer-controls button {
   min-width: 44px;
-  min-height: 44px;
-  padding: 8px 12px;
+  min-height: 48px;
+  padding: 10px 12px;
+  font-size: 16px;
 }
-.session-run-timer-toggle,
-.session-run-timer-reset {
-  width: 44px;
-  padding-left: 8px !important;
-  padding-right: 8px !important;
-  font-size: 18px;
-}
-.session-run-timer-add {
-  min-width: 52px !important;
-}
+.session-run-timer-toggle{flex:1 0 100%;justify-content:center}
+.session-run-timer-reset,.session-run-timer-add{flex:1;justify-content:center}
 .session-run-timer-controls button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -148,6 +157,22 @@
   cursor: not-allowed;
   opacity: .45;
 }
+.session-run-timer-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.session-run-role-switch{display:grid;gap:8px;padding-top:16px;border-top:1px solid var(--border)}
+.session-run-role-switch .btn{min-height:48px;justify-content:center;font-size:16px}
+.session-run-role-switch>span{color:var(--text-secondary);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.session-run-finished{margin:0;color:var(--orange);font-size:16px;line-height:1.5}
+.session-run-agenda{min-height:0;overflow:auto;overscroll-behavior:contain}
+.session-run-agenda h3{margin:0 0 12px;font-size:16px}
+.session-run-agenda button{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:60px;padding:12px 8px;border:0;border-bottom:1px solid var(--border);background:#000;color:var(--text-secondary);text-align:left}
+.session-run-agenda button>span,.session-run-agenda button>small{font:14px var(--font-mono)}
+.session-run-agenda button>strong{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.session-run-agenda button[aria-current=step]{border-left:3px solid var(--accent);background:var(--accent-glow);color:var(--text-primary)}
+.session-run-dialog button:focus-visible,.session-run-supporting summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.session-run-controls{border-top:1px solid var(--border);border-bottom:0;background:#000}
+.session-run-next{display:grid;gap:4px;min-width:0;text-align:center}
+.session-run-next>span{color:var(--text-muted);font:14px var(--font-mono)}
+.session-run-next>strong{overflow:hidden;font-size:16px;text-overflow:ellipsis;white-space:nowrap}
 .session-edit-choice-overlay{position:fixed;inset:0;z-index:2100;display:grid;place-items:center;padding:24px;background:#000e}
 .session-edit-choice{position:relative;width:min(560px,100%);padding:26px;border:1px solid var(--border-light);background:#000}
 .session-edit-choice h2{max-width:470px;margin:8px 0 22px;font-size:24px;line-height:1.25}
@@ -177,7 +202,6 @@
 .session-time-range{grid-column:2;grid-row:2}
 .session-timeline-copy{grid-column:2;grid-row:1}
 .session-timeline-copy strong{white-space:normal}
-.session-game-panel{margin:0 0 0 52px;padding:20px 0 24px}
 .session-player-grid{grid-template-columns:1fr}
 .session-player{padding:0}
 .session-player{padding:14px}
@@ -187,13 +211,31 @@
 .session-notes{margin-top:28px;padding-top:20px}
 .session-run-overlay{padding:0}
 .session-run-dialog{width:100%;height:100dvh;max-height:none}
+.session-run-header{gap:12px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top))}
+.session-run-header .sessions-eyebrow{font-size:14px}
+.session-run-class-title{font-size:14px}
+.session-run-exit{min-height:44px;padding:8px 12px;font-size:14px}
+.session-run-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+.session-run-content{padding:20px 14px}
+.session-run-content h2{font-size:30px;margin-bottom:20px}
+.session-run-console{display:block;max-height:46dvh;padding:12px 14px;border-left:0;border-top:1px solid var(--border)}
+.session-run-agenda{display:none}
 .session-run-time{flex-direction:column}
 .session-run-timer{min-width:0;overflow:hidden;}
-.session-run-timer-display{flex-direction:column;align-items:flex-start;gap:8px}
-.session-run-timer-digits{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.session-run-timer-display{flex-direction:row;align-items:center;gap:8px}
+.session-run-timer-digits{max-width:100%;font-size:48px;overflow-wrap:anywhere;white-space:normal}
 .session-run-timer-controls{width:auto;}
-.session-run-timer-controls button{flex:0 0 auto;width:auto;min-width:44px;}
-.session-run-controls>span{display:none}
+.session-run-timer-controls button{flex:0 0 auto;width:auto;min-width:44px;font-size:14px}
+.session-run-timer-controls .session-run-timer-toggle{flex:1;justify-content:center}
+.session-run-role-switch{grid-template-columns:auto minmax(0,1fr);align-items:center;padding-top:10px}
+.session-run-role-switch .btn{min-height:44px;font-size:14px}
+.session-run-role-switch>span{font-size:14px}
+.session-run-finished{font-size:14px}
+.session-run-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 14px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.session-run-controls .btn{min-height:48px;justify-content:center;font-size:14px;white-space:normal}
+.session-run-next{grid-column:1/-1;grid-row:1;text-align:left}
+.session-run-next>span{font-size:14px}
+.session-run-next>strong{font-size:14px}
 .session-edit-choice-overlay{padding:14px}
 .session-edit-choice{padding:22px 18px}
 .session-edit-choice h2{padding-right:40px;font-size:21px}

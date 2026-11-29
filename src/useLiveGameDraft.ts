@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Game } from './types'
+// @ts-expect-error The direct Node strip-types tests require the explicit source suffix.
+import { flushDraftPatches, getNewerDraftPatches, startDraftOperation } from './liveDraftQueue.ts'
 import {
   deleteGameDraft,
   fetchGameDraft,
@@ -24,6 +26,7 @@ export type LiveGameDraftTerminalState = Exclude<LiveGameDraftRemoteState, 'acti
 
 export interface UseLiveGameDraftResult {
   draft: GameDraft
+  getDraft: () => GameDraft
   status: LiveGameDraftStatus
   error: Error | null
   remoteState: LiveGameDraftRemoteState
@@ -51,16 +54,7 @@ export function getQueuedGameDraftPatches(
   pendingPatches: ReadonlyMap<GameDraftPatchPath, GameDraftPatch>,
   releasedPatches: readonly GameDraftPatch[],
 ): GameDraftPatch[] {
-  const queued: GameDraftPatch[] = []
-  const queuedPaths = new Set<GameDraftPatchPath>()
-  for (const releasedPatch of releasedPatches) {
-    const pendingPatch = pendingPatches.get(releasedPatch.path)
-    if (pendingPatch && pendingPatch !== releasedPatch && !queuedPaths.has(pendingPatch.path)) {
-      queued.push(pendingPatch)
-      queuedPaths.add(pendingPatch.path)
-    }
-  }
-  return queued
+  return getNewerDraftPatches(pendingPatches, releasedPatches)
 }
 
 export function endLiveGameDraftField(
@@ -89,27 +83,7 @@ export function startLiveGameDraftPublish<T>(
   slot: { current: Promise<T> | null },
   start: () => Promise<T>,
 ): Promise<T> {
-  if (slot.current) return slot.current
-
-  let resolveOperation: (value: T) => void = () => undefined
-  let rejectOperation: (reason?: unknown) => void = () => undefined
-  const operation = new Promise<T>((resolve, reject) => {
-    resolveOperation = resolve
-    rejectOperation = reject
-  })
-  slot.current = operation
-
-  void Promise.resolve().then(start).then(
-    value => {
-      if (slot.current === operation) slot.current = null
-      resolveOperation(value)
-    },
-    error => {
-      if (slot.current === operation) slot.current = null
-      rejectOperation(error)
-    },
-  )
-  return operation
+  return startDraftOperation(slot, start)
 }
 
 export function startLiveGameDraftClose(
@@ -142,25 +116,7 @@ export async function flushLiveGameDraftPatches(queue: {
   hasFailedPatches: () => boolean
   save: (patches: GameDraftPatch[]) => Promise<boolean>
 }): Promise<boolean> {
-  const attemptedPatches = new Set<GameDraftPatch>()
-  let success = true
-
-  while (queue.isActive()) {
-    const inFlight = [...new Set(queue.inFlightPromises())]
-    const pending = queue.pendingPatches()
-    const unattempted = pending.filter(patch => !attemptedPatches.has(patch))
-
-    if (!inFlight.length && !unattempted.length) {
-      return success && !pending.length && !queue.hasFailedPatches()
-    }
-
-    for (const patch of unattempted) attemptedPatches.add(patch)
-    const settling = [...inFlight]
-    if (unattempted.length) settling.push(queue.save(unattempted))
-    success = (await Promise.all(settling)).every(Boolean) && success
-  }
-
-  return false
+  return flushDraftPatches(queue)
 }
 
 export function reconcileLiveGameDraftPublishIntent(
@@ -218,6 +174,7 @@ export function useLiveGameDraft(initial: GameDraft, onPublished: (game: Game) =
     draftRef.current = next
     setDraft(next)
   }, [])
+  const getDraft = useCallback(() => draftRef.current, [])
 
   const setLiveError = useCallback((next: Error | null) => {
     errorRef.current = next
@@ -372,10 +329,10 @@ export function useLiveGameDraft(initial: GameDraft, onPublished: (game: Game) =
 
   const update = useCallback((patch: GameDraftPatch) => {
     if (remoteStateRef.current !== 'active') return
-
+    const next = applyGameDraftPatches(draftRef.current, [patch])
     pendingPatchesRef.current.set(patch.path, patch)
     failedPathsRef.current.delete(patch.path)
-    replaceDraft(applyGameDraftPatches(draftRef.current, [patch]))
+    replaceDraft(next)
     setLiveError(null)
     setStatus('saving')
 
@@ -471,6 +428,7 @@ export function useLiveGameDraft(initial: GameDraft, onPublished: (game: Game) =
 
   return {
     draft,
+    getDraft,
     status,
     error,
     remoteState,

@@ -6,12 +6,14 @@ export interface Account {
   email: string
   role: AccountRole
   status: AccountStatus
+  isOwner?: boolean
 }
 export interface AccountSession {
   authMethod?: 'password' | 'previous-account' | null
   identity: { name: string; email: string } | null
   user: Account | null
   isAdmin: boolean
+  canManageAdmins?: boolean
   legacyAdmin: boolean
   legacyEnabled: boolean
 }

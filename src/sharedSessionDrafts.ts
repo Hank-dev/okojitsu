@@ -1,4 +1,6 @@
 import type { SessionGame, SessionPlan } from './types'
+import { isSessionGame } from './sharedSessions'
+import { cloneSessionGame } from './sessionGameVariations'
 
 export type SessionDraftPublishMode = 'create' | 'replace'
 
@@ -29,7 +31,7 @@ export type SessionDraftPatch =
 
 const DRAFT_KEYS = new Set(['id', 'ownerId', 'sourceSessionId', 'publishMode', 'session', 'revision', 'isPublishing', 'createdAt', 'updatedAt'])
 const SESSION_KEYS = new Set(['id', 'ownerId', 'ownerName', 'title', 'date', 'duration', 'level', 'focus', 'games', 'notes'])
-const GAME_KEYS = new Set(['gameId', 'duration', 'notes'])
+const GAME_KEYS = new Set(['gameId', 'duration', 'notes', 'variation', 'snapshot', 'kind', 'title', 'text'])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -39,7 +41,7 @@ function isTimestamp(value: unknown): value is string {
   return typeof value === 'string' && Number.isFinite(Date.parse(value))
 }
 
-function isDateOnly(value: unknown): value is string {
+export function isSessionDraftDate(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const parsed = new Date(`${value}T00:00:00Z`)
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
@@ -57,12 +59,7 @@ function hasOnlyKeys(value: Record<string, unknown>, keys: ReadonlySet<string>) 
 function isGame(value: unknown): value is SessionGame {
   return isRecord(value)
     && hasOnlyKeys(value, GAME_KEYS)
-    && typeof value.gameId === 'string'
-    && value.gameId.trim().length > 0
-    && typeof value.duration === 'number'
-    && Number.isFinite(value.duration)
-    && value.duration >= 0
-    && (value.notes === undefined || typeof value.notes === 'string')
+    && isSessionGame(value)
 }
 
 function isSession(value: unknown): value is SessionPlan {
@@ -70,7 +67,7 @@ function isSession(value: unknown): value is SessionPlan {
     && hasOnlyKeys(value, SESSION_KEYS)
     && typeof value.id === 'string' && value.id.trim().length > 0
     && typeof value.title === 'string'
-    && isTimestamp(value.date)
+    && (value.date === '' || isTimestamp(value.date))
     && typeof value.duration === 'number' && Number.isFinite(value.duration) && value.duration >= 0
     && typeof value.level === 'string'
     && typeof value.focus === 'string'
@@ -79,7 +76,7 @@ function isSession(value: unknown): value is SessionPlan {
 }
 
 function cloneGames(games: SessionGame[]) {
-  return games.map(game => game.notes === undefined ? { gameId: game.gameId, duration: game.duration } : { gameId: game.gameId, duration: game.duration, notes: game.notes })
+  return games.map(cloneSessionGame)
 }
 
 function cloneSession(session: SessionPlan): SessionPlan {
@@ -117,7 +114,7 @@ export function createSessionDraftFromSession(id: string, session: SessionPlan, 
     sourceSessionId: session.id,
     publishMode,
     session: publishMode === 'replace'
-      ? cloneSession(session)
+      ? { ...cloneSession(session), date: session.date.slice(0, 10) }
       : { ...cloneSession(session), id: `session-${crypto.randomUUID()}`, date: currentLocalDate() },
   }
 }
@@ -125,7 +122,7 @@ export function createSessionDraftFromSession(id: string, session: SessionPlan, 
 export function isSessionDraftPatch(value: unknown): value is SessionDraftPatch {
   if (!isRecord(value) || typeof value.path !== 'string') return false
   if (value.path === 'games') return Array.isArray(value.value) && validGames(value.value as SessionGame[])
-  if (value.path === 'date') return isDateOnly(value.value)
+  if (value.path === 'date') return value.value === '' || isSessionDraftDate(value.value)
   return ['title', 'date', 'level', 'focus', 'notes'].includes(value.path) && typeof value.value === 'string'
 }
 

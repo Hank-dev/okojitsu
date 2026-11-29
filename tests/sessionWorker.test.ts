@@ -38,6 +38,8 @@ function createMemoryStore(): SessionStore {
     async list() {
       return [...sessions.values()]
     },
+    async get(id) { return sessions.get(id) ?? null },
+    async publishDraft() { throw new Error('Draft publishing is outside this store fixture.') },
     async create(session) {
       if (sessions.has(session.id)) return null
       sessions.set(session.id, session)

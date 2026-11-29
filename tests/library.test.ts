@@ -109,22 +109,23 @@ test('counts every game use across published session plans', () => {
 })
 
 test('classifies standing games into meaningful browse subcategories', () => {
-  assert.equal(inferGameSubcategory({ ...mixed, id: 'greg-bteam-hand-fight-collect', category: 'standing' }), 'Hand fighting & inside position')
-  assert.equal(inferGameSubcategory({ ...mixed, id: 'greg-single-leg-finish', category: 'standing' }), 'Takedown entries & finishes')
+  assert.equal(inferGameSubcategory({ ...mixed, id: 'greg-bteam-hand-fight-collect', category: 'standing' }), 'Hand fighting')
+  assert.equal(inferGameSubcategory({ ...mixed, id: 'greg-single-leg-finish', category: 'standing' }), 'Finishing shots')
   assert.equal(inferGameSubcategory({ ...mixed, id: 'scott-catch-release-wrestling', category: 'standing' }), 'Open wrestling rounds')
 })
 
-test('adds a game series as a second subcategory without replacing existing memberships', () => {
+test('keeps topic memberships separate from ordered series and ignores old generated labels', () => {
   const seriesGame: Game = {
     ...mixed,
     subcategory: 'Butterfly guard',
-    subcategories: ['Wrestle-up'],
+    subcategories: ['Wrestle-up', 'Series: Guard Flow'],
     progression: { chain: 'guard-flow', chainLabel: 'Guard Flow', step: 2, totalSteps: 4, prevId: 'one', nextId: 'three' },
   }
 
-  assert.deepEqual(getGameSubcategories(seriesGame), ['Wrestle-up', 'Butterfly guard', 'Series: Guard Flow'])
+  assert.deepEqual(getGameSubcategories(seriesGame), ['Wrestle-up', 'Butterfly guard'])
   assert.equal(gameHasSubcategory(seriesGame, 'Butterfly guard'), true)
-  assert.equal(gameHasSubcategory(seriesGame, 'Series: Guard Flow'), true)
+  assert.equal(gameHasSubcategory(seriesGame, 'Series: Guard Flow'), false)
+  assert.deepEqual(getGameSubcategories({ ...seriesGame, subcategory: '', subcategories: [] }), [])
 })
 
 test('normalizes the revised library taxonomy without deleting games', () => {

@@ -419,7 +419,7 @@ test('rejects factory inputs that would produce invalid draft IDs or levels', ()
 
   assert.throws(() => createBlankGameDraft(''))
   assert.throws(() => createGameDraftFromGame('', source, 'create'))
-  assert.throws(() => createGameDraftFromGame('draft-invalid-level', { ...source, level: 'intermediate' }, 'create'))
+  assert.throws(() => createGameDraftFromGame('draft-invalid-level', { ...source, level: 'unknown-difficulty' }, 'create'))
 })
 
 test('rejects unknown non-enumerable draft keys', () => {

@@ -1,4 +1,5 @@
 import type { SessionGame, SessionPlan } from './types'
+import { isGame } from './sharedGames'
 
 export type LegacySessionParse = {
   sessions: SessionPlan[]
@@ -17,13 +18,18 @@ function isNonNegativeNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0
 }
 
-function isSessionGame(value: unknown): value is SessionGame {
+export function isSessionGame(value: unknown): value is SessionGame {
   if (!isRecord(value)) return false
+
+  if (value.kind === 'technique') return isNonEmptyString(value.gameId) && isNonNegativeNumber(value.duration) && typeof value.title === 'string' && typeof value.text === 'string' && value.variation === undefined && value.snapshot === undefined
+  if (value.kind !== undefined || value.title !== undefined || value.text !== undefined) return false
 
   return (
     isNonEmptyString(value.gameId) &&
     isNonNegativeNumber(value.duration) &&
-    (value.notes === undefined || typeof value.notes === 'string')
+    (value.notes === undefined || typeof value.notes === 'string') &&
+    (value.variation === undefined || (isGame(value.variation) && value.variation.id !== value.gameId && value.variation.progression === null)) &&
+    (value.snapshot === undefined || (isGame(value.snapshot) && value.snapshot.id !== value.gameId && value.snapshot.progression === null))
   )
 }
 

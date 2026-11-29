@@ -26,7 +26,7 @@ export function mergeGamesWithOverrides(
   return [...merged, ...customGames.filter(game => !seedIds.has(game.id))]
 }
 
-export function gameMatchesSearch(game: Game, query: string, categoryLabel = ''): boolean {
+export function gameMatchesSearch(game: Game, query: string, _categoryLabel = ''): boolean {
   const needle = query.trim().toLowerCase()
   if (!needle) return true
   const values = [

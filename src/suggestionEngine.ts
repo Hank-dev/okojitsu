@@ -57,6 +57,8 @@ const COMPLEMENTARY_PAIRS: ReadonlyArray<readonly [string, string]> = [
 /** Numeric difficulty used to prefer simpler games for balance suggestions. */
 const LEVEL_DIFFICULTY: Record<string, number> = {
   beginner: 0,
+  intermediate: 1,
+  advanced: 2,
   'all-levels': 1,
 };
 
@@ -389,5 +391,5 @@ export function getSuggestions(
     ...roleFlipSuggestions(slotGames, games, inSession),
   ];
 
-  return dedupeAndRank(raw);
+  return dedupeAndRank(raw.filter(suggestion => !gamesById.get(suggestion.gameId)?.tags.includes('source-review')));
 }

@@ -22,7 +22,7 @@ import type { Game } from './types';
 export interface GenerateOptions {
   /** Total session length in minutes (e.g. 60). */
   duration: number;
-  /** 'beginner' | 'all-levels'. */
+  /** 'beginner' | 'intermediate' | 'advanced' | 'all-levels'. */
   level: string;
   /** A category key (e.g. 'guard-passing') or the synthetic focus 'balanced'. */
   focus: string;
@@ -30,7 +30,7 @@ export interface GenerateOptions {
   seed?: number;
 }
 
-export type SessionPhase = 'warmup' | 'standing' | 'guard-passing' | 'pinning';
+export type SessionPhase = 'warmup' | 'standing' | 'guard-passing' | 'pinning' | 'focus';
 
 export interface SessionSlot {
   gameId: string;
@@ -53,7 +53,7 @@ export interface GeneratedSession {
 /** Default (preferred) length of a single game in minutes. */
 const DEFAULT_GAME_DURATION = 6;
 
-/** Warm-up gets 10% of total time. The three core blocks share the remaining 80%. */
+/** Warm-up gets 10% of total time. The training blocks share the remaining 90%. */
 const WARMUP_FRACTION = 0.1;
 
 /**
@@ -78,32 +78,9 @@ const BLOCK_GAME_CAP = 2;
 /** Numeric difficulty used to sort games/chains simple → complex. */
 const LEVEL_DIFFICULTY: Record<string, number> = {
   beginner: 0,
+  intermediate: 1,
+  advanced: 2,
   'all-levels': 1,
-};
-
-/**
- * Maps a focus category to one of the three core blocks (standing /
- * guard-passing / pinning) so it gets the larger time-share. Categories that
- * aren't one of the core blocks still get a bigger share but the three core
- * blocks are always present.
- */
-const FOCUS_TO_CORE_BLOCK: Record<string, string> = {
-  'guard-passing': 'guard-passing',
-  'guard': 'guard-passing',
-  'seated-guard': 'guard-passing',
-  'half-guard': 'guard-passing',
-  'k-guard-dlr': 'guard-passing',
-  'pinning': 'pinning',
-  'back-control': 'pinning',
-  'armbar': 'pinning',
-  'kimura': 'pinning',
-  'triangle': 'pinning',
-  'submissions': 'pinning',
-  'standing': 'standing',
-  'stand-up': 'standing',
-  'leg-locks': 'standing',
-  'front-headlock': 'standing',
-  'whole-space': 'standing',
 };
 
 // ---------------------------------------------------------------------------
@@ -158,7 +135,8 @@ function hasTag(game: Game, tag: string): boolean {
  *
  *  1. Keep only games whose level exactly matches `level`.
  *  2. If that yields fewer than `minCount`, widen to also include 'all-levels'.
- *  3. If still fewer than `minCount`, accept every level.
+ *  3. If still fewer than `minCount`, include easier games; never exceed the
+ *     requested difficulty. All-levels classes can draw from the full pool.
  *
  * Returns the filtered list plus a flag describing which tier was reached.
  */
@@ -166,7 +144,8 @@ function filterByLevel(
   candidates: Game[],
   level: string,
   minCount: number,
-): { games: Game[]; fallback: 'none' | 'all-levels' | 'any' } {
+): { games: Game[]; fallback: 'none' | 'all-levels' | 'any' | 'unavailable' } {
+  if (level === 'all-levels') return { games: candidates.slice(), fallback: 'none' };
   const exact = candidates.filter((g) => g.level === level);
   if (exact.length >= minCount) return { games: exact, fallback: 'none' };
 
@@ -176,15 +155,8 @@ function filterByLevel(
   if (widened.length >= minCount) {
     return { games: widened, fallback: 'all-levels' };
   }
-  return { games: candidates.slice(), fallback: 'any' };
-}
-
-/**
- * Per-game duration. Always 6 minutes — the CLA standard round length.
- * Leftover block time is implicit buffer (transitions, coaching cues, water).
- */
-function durationForPhase(_count: number, _budget: number, _cap: number): number {
-  return DEFAULT_GAME_DURATION;
+  const compatible = candidates.filter(g => g.level === 'all-levels' || levelDifficulty(g.level) <= levelDifficulty(level));
+  return { games: compatible, fallback: compatible.length ? 'any' : 'unavailable' };
 }
 
 /** Maximum number of default-duration games a phase can hold within its budget. */
@@ -314,7 +286,11 @@ function pickWarmup(
       `Warm-up: level '${level}' matched no games; included 'all-levels'.`,
     );
   } else if (fallback === 'any') {
-    warnings.push(`Warm-up: level '${level}' matched no games; included all levels.`);
+    warnings.push(`Warm-up: level '${level}' matched no games; included easier compatible games.`);
+  }
+  if (!pool.length) {
+    warnings.push(`Warm-up: no games at or below '${level}'; omitted this block.`);
+    return [];
   }
 
   // Continuous first, then shuffle within each type tier for variety.
@@ -359,7 +335,6 @@ function pickFromCategory(
   level: string,
   maxCount: number,
   phase: SessionPhase,
-  budget: number,
   warnLabel: string,
   warnings: string[],
   excludeIds: Set<string>,
@@ -384,8 +359,12 @@ function pickFromCategory(
     );
   } else if (fallback === 'any') {
     warnings.push(
-      `${warnLabel}: level '${level}' matched fewer than ${minCount} game(s) in '${category}'; included all levels.`,
+      `${warnLabel}: level '${level}' matched fewer than ${minCount} game(s) in '${category}'; included easier compatible games.`,
     );
+  }
+  if (!pool.length) {
+    warnings.push(`${warnLabel}: no games at or below '${level}' in '${category}'; omitted this block.`);
+    return [];
   }
 
   const label = phaseLabel(phase);
@@ -401,12 +380,11 @@ function pickFromCategory(
     const best = pickBestChain(chains, rng)!;
     const chosen = best.steps.slice(0, maxCount); // simple → complex
     const total = best.steps.length;
-    const perGame = durationForPhase(chosen.length, budget, maxCount);
     return chosen.map((g) => {
       const step = g.progression!.step;
       return {
         gameId: g.id,
-        duration: perGame,
+        duration: DEFAULT_GAME_DURATION,
         phase,
         reason: `${label} step ${step}/${total}: ${best.chainLabel} progression`,
       } as SessionSlot;
@@ -427,10 +405,9 @@ function pickFromCategory(
     return [];
   }
 
-  const perGame = durationForPhase(chosen.length, budget, maxCount);
   return chosen.map((g) => ({
     gameId: g.id,
-    duration: perGame,
+    duration: DEFAULT_GAME_DURATION,
     phase,
     reason: `${label}: ${g.category} game (${g.level})${skillNote(g)}`,
   }));
@@ -446,10 +423,11 @@ function pickFromCategory(
  * Every session contains all three core modalities — standing, guard-passing,
  * and pinning — per the CLA coaching mandate. The focus category determines
  * which block gets the largest time-share (40%); the other two get 30% each.
- * 'balanced' splits the body budget evenly (⅓ each). Warm-up gets 10%.
+ * A focus outside those three categories gets a separate block, with the
+ * remaining 60% split across the core categories. 'balanced' splits the body
+ * budget evenly (⅓ each). Warm-up gets 10%.
  *
- * Per-game length prefers 6 minutes; when a block reaches its game cap the
- * games are stretched to fill that block's budget.
+ * Each core/focus game lasts 6 minutes; unused budget is transition time.
  */
 export function generateSession(
   games: Game[],
@@ -462,7 +440,11 @@ export function generateSession(
     return { games: [], totalDuration: 0, warnings };
   }
 
-  const { duration, level, focus, seed = Date.now() } = options;
+  const { duration, level, focus, seed = 0 } = options;
+  const reviewCount = games.filter(game => game.tags.includes('source-review')).length;
+  if (reviewCount) warnings.push(`Omitted ${reviewCount} game(s) whose source needs review.`);
+  games = games.filter(game => !game.tags.includes('source-review'));
+  if (!games.length) return { games: [], totalDuration: 0, warnings };
   const rng = makeRng(seed);
 
   if (!Number.isFinite(duration) || duration <= 0) {
@@ -474,60 +456,44 @@ export function generateSession(
   const warmupBudget = duration * WARMUP_FRACTION;
   const bodyBudget = duration * (1 - WARMUP_FRACTION); // 90% of total
 
-  // Determine which core block gets the focus share
-  const focusBlock = focus === 'balanced' ? null : (FOCUS_TO_CORE_BLOCK[focus] ?? null);
-
-  // Per-block budget: focus block gets FOCUS_SHARE, others get OTHER_SHARE,
-  // balanced splits evenly.
-  const blockBudgets: Record<string, number> = {};
-  for (const block of CORE_BLOCKS) {
-    if (focusBlock === null) {
-      blockBudgets[block] = bodyBudget * BALANCED_SHARE;
-    } else if (block === focusBlock) {
-      blockBudgets[block] = bodyBudget * FOCUS_SHARE;
-    } else {
-      blockBudgets[block] = bodyBudget * OTHER_SHARE;
-    }
+  if (focus !== 'balanced' && !games.some(game => game.category === focus)) {
+    warnings.push(`No games found for focus category '${focus}'; cannot generate a session.`);
+    return { games: [], totalDuration: 0, warnings };
   }
+  const separateFocus = focus !== 'balanced' && !CORE_BLOCKS.some(block => block === focus);
+  const blocks: Array<{ category: string; phase: SessionPhase; share: number }> = CORE_BLOCKS.map(block => ({
+    category: block,
+    phase: block,
+    share: focus === 'balanced' ? BALANCED_SHARE
+      : separateFocus ? (1 - FOCUS_SHARE) / CORE_BLOCKS.length
+      : block === focus ? FOCUS_SHARE : OTHER_SHARE,
+  }));
+  if (separateFocus) blocks.push({ category: focus, phase: 'focus', share: FOCUS_SHARE });
 
   const picks: SessionSlot[] = [];
   const usedIds = new Set<string>();
 
-  // --- Warm-up -------------------------------------------------------------
-  for (const slot of pickWarmup(games, level, warmupBudget, warnings, usedIds, rng)) {
+  // Reserve non-core focus games so a one-game category is not consumed as warm-up.
+  const warmupExclusions = separateFocus
+    ? new Set(games.filter(game => game.category === focus).map(game => game.id))
+    : usedIds;
+  for (const slot of pickWarmup(games, level, warmupBudget, warnings, warmupExclusions, rng)) {
     picks.push(slot);
     usedIds.add(slot.gameId);
   }
 
-  // --- Three core blocks: standing → guard-passing → pinning ---------------
-  // The actual focus category may map to a core block but isn't one of the
-  // three (e.g. 'leg-locks' → 'standing'). For those, we still pick from the
-  // original focus category within the focus block's budget, PLUS we ensure
-  // the mapped core block also contributes its own games. Simplest approach:
-  // always pick from the three core block categories, and if the focus is a
-  // non-core category, inject 1-2 games from that category into its mapped
-  // block (replacing one core-block game).
-
-  for (const block of CORE_BLOCKS) {
-    const budget = blockBudgets[block];
-    const isFocusBlock = block === focusBlock;
+  // Pick each core category and, when needed, the separate focus category.
+  for (const block of blocks) {
+    const budget = bodyBudget * block.share;
     const maxGames = maxGamesForBudget(budget, BLOCK_GAME_CAP);
-
-    // If this is the focus block and the focus is a non-core category,
-    // pick from the focus category instead (still gets the bigger budget).
-    const pickCategory = (isFocusBlock && focus !== 'balanced' && FOCUS_TO_CORE_BLOCK[focus] === block && focus !== block)
-      ? focus
-      : block;
-
-    const warnLabel = `${phaseLabel(block as SessionPhase)}${isFocusBlock && pickCategory !== block ? ` (focus: ${focus})` : ''}`;
+    const warnLabel = block.phase === 'focus' ? `Focus (${focus})` : phaseLabel(block.phase);
 
     for (const slot of pickFromCategory(
       games,
-      pickCategory,
+      block.category,
       level,
       maxGames,
-      block as SessionPhase,
-      budget,
+      block.phase,
       warnLabel,
       warnings,
       usedIds,

@@ -1,18 +1,22 @@
 import { SEED_SESSIONS } from '../data/sessions-seed'
-import gamesData from '../data/games.json'
+import { SEED_GAMES, normalizeLegacyGame } from '../gameCatalogue'
+import { mergeGamesWithOverrides } from '../library'
 import { categoryKey, isGameDraft, applyGameDraftPatches, isGameDraftPatch, type GameDraft, type GameDraftPatch } from '../sharedGameDrafts'
 import { getIncompleteGameFields, isCategoryKey, isCategoryMeta, isCategoryMetaMap, isGame } from '../sharedGames'
-import { isSessionPlan } from '../sharedSessions'
-import { applySessionDraftPatches, isSessionDraft, isSessionDraftPatch, type SessionDraft, type SessionDraftPatch } from '../sharedSessionDrafts'
+import { isSessionGame, isSessionPlan } from '../sharedSessions'
+import { applySessionDraftPatches, isSessionDraft, isSessionDraftDate, isSessionDraftPatch, type SessionDraft, type SessionDraftPatch } from '../sharedSessionDrafts'
 import { CATEGORY_META, type CategoryMeta, type Game, type SessionPlan } from '../types'
 import { D1CustomCategoryStore, D1CustomGameStore, D1DeletedSeedGameStore, type CategoryStore, type CustomGameStore, type DeletedSeedGameStore } from './customGameStore'
 import { D1GameDraftStore, type GameDraftStore } from './gameDraftStore'
 import { D1SessionStore, type D1Database, type SessionStore } from './sessionStore'
 import { D1SessionDraftStore, type SessionDraftStore } from './sessionDraftStore'
 import type { Account } from '../accounts'
+import { canManageAdministrators, configureOwner, isOwnerEmail, ownerEmail } from './owner'
 import { authenticatedIdentity, D1AccountStore } from './accountStore'
 import { PasswordAuth, sessionCookie } from './passwordAuth'
 import { passwordRoutes } from './passwordRoutes'
+import { sameGameContent, updateLibraryGameFromVariation } from '../sessionGameVariations'
+import { parseLegLockMoves } from '../legLockTaxonomy'
 
 export type { SessionStore } from './sessionStore'
 export type { CategoryStore, CustomGameStore } from './customGameStore'
@@ -40,13 +44,16 @@ type WorkerDependencies = {
 type SiteEnvironment = {
   DB: D1Database
   ASSETS: AssetFetcher
+  OWNER_EMAIL?: string
+  OWNER_RECOVERY_HASH?: string
+  OWNER_RECOVERY_EXPIRES?: string
   ADMIN_PASSWORD?: string
   ADMIN_SESSION_SECRET?: string
 }
 
 const cookieName = 'okojitsu_admin'
 const maxAge = 60 * 60 * 24 * 30
-const seedGameIds = new Set((gamesData as Game[]).map(game => game.id))
+const seedGameIds = new Set(SEED_GAMES.map(game => game.id))
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), {
@@ -157,7 +164,7 @@ function uniqueValidGameImport(value: unknown) {
   const games = value.map(candidate => {
     if (!isGame(candidate) || ids.has(candidate.id)) return null
     ids.add(candidate.id)
-    return { ...candidate, level: 'beginner' }
+    return candidate
   })
   return games.every(Boolean) ? games as NonNullable<typeof games[number]>[] : null
 }
@@ -263,13 +270,13 @@ async function publishSessionDraft(draftStore: SessionDraftStore, sessionStore: 
     return { kind } as const
   }
   try {
-    if (!draft.session.games.length || !isSessionPlan(draft.session)) return release('invalid')
-    const session = draft.publishMode === 'replace' && draft.sourceSessionId
-      ? await sessionStore.replace(draft.sourceSessionId, { ...draft.session, id: draft.sourceSessionId })
-      : await sessionStore.create(draft.session)
-    if (!session) return release('conflict')
-    if (!await draftStore.deleteIfRevision(draft.id, draft.revision)) return { kind: 'conflict' as const }
-    return { kind: 'saved' as const, session }
+    if (!draft.session.games.length || !isSessionPlan(draft.session) || !isSessionDraftDate(draft.session.date.slice(0, 10))) return release('invalid')
+    const mode = draft.publishMode === 'replace' && draft.sourceSessionId ? 'replace' : 'create'
+    const session = mode === 'replace' ? { ...draft.session, id: draft.sourceSessionId! } : draft.session
+    const published = await sessionStore.publishDraft(session, mode, draft.id, draft.revision)
+    if (published.kind === 'session-conflict') return release('conflict')
+    if (published.kind === 'draft-conflict') return { kind: 'conflict' as const }
+    return published
   } catch (publishError) {
     await releaseSessionPublishingClaim(draftStore, draft)
     throw publishError
@@ -337,7 +344,6 @@ async function publishDraft(
     const game: Game = {
       ...draft.game,
       ...(category ? { category: category.key } : {}),
-      level: 'beginner',
     }
     const incompleteFields = getIncompleteGameFields(game)
     if (incompleteFields.length) return releaseInvalid(incompleteFields)
@@ -383,7 +389,7 @@ export function createWorker(dependencies: WorkerDependencies) {
         delete clean.ownerId; delete clean.ownerName
         return coach ? { ...clean, ownerId: coach.id, ownerName: coach.name } : clean
       }
-      const findSession = async (id: string) => (await dependencies.store.list()).find(session => session.id === id)
+      const findSession = (id: string) => dependencies.store.get(id)
 
       if (isGameDraftRoute(url.pathname)) {
         try {
@@ -596,11 +602,18 @@ export function createWorker(dependencies: WorkerDependencies) {
           if (!dependencies.gameStore || !dependencies.categoryStore) return error('Shared game storage is unavailable.', 503)
 
           if (url.pathname === '/api/games' && request.method === 'GET') {
+            const gameStore = dependencies.gameStore
+            const [games, categorySnapshot, deletedSeedGameIds, deletionCandidateGameIds] = await Promise.all([
+              gameStore.list(),
+              dependencies.categoryStore.snapshot(),
+              dependencies.deletedSeedGameStore?.list() ?? Promise.resolve([]),
+              gameStore.listDeletionCandidates && await dependencies.isAdmin(request) ? gameStore.listDeletionCandidates() : undefined,
+            ])
             return json({
-              games: await dependencies.gameStore.list(),
-              categories: await dependencies.categoryStore.list(),
-              deletedSeedGameIds: dependencies.deletedSeedGameStore ? await dependencies.deletedSeedGameStore.list() : [],
-              deletedCategoryIds: await dependencies.categoryStore.listDeleted(),
+              games,
+              ...categorySnapshot,
+              deletedSeedGameIds,
+              ...(deletionCandidateGameIds ? { deletionCandidateGameIds } : {}),
             })
           }
 
@@ -611,15 +624,26 @@ export function createWorker(dependencies: WorkerDependencies) {
             const categories = typeof body === 'object' && body !== null ? (body as { categories?: unknown }).categories ?? {} : {}
             if (!games || !isCategoryMetaMap(categories)) return error('Games and categories must be valid lists.', 400)
             for (const [key, category] of Object.entries(categories)) await dependencies.categoryStore.upsert(key, category)
-            return json({ imported: await dependencies.gameStore.importMissing(games) })
+            return json({ imported: await dependencies.gameStore.importMissing(games.map(normalizeLegacyGame)) })
           }
 
           if (url.pathname === '/api/games' && request.method === 'POST') {
             if (!await dependencies.isAdmin(request)) return error('Admin sign-in required.', 401)
             const game = await readJson(request)
             if (!isGame(game)) return error('A complete game is required.', 400)
-            const created = await dependencies.gameStore.create({ ...game, level: 'beginner' })
+            const created = await dependencies.gameStore.create(game)
             return created ? json({ game: created }, 201) : error('A game with that id already exists.', 409)
+          }
+
+          if (url.pathname === '/api/games/leg-locks/organize' && request.method === 'PUT') {
+            if (!await dependencies.isAdmin(request)) return error('Admin sign-in required.', 401)
+            if (!dependencies.gameStore.organizeLegLocks) return error('Leg Locks organization is unavailable.', 503)
+            const moves = parseLegLockMoves(await readJson(request))
+            if (!moves) return error('A valid list of up to 500 unique Leg Locks moves is required.', 400)
+            if (!await dependencies.gameStore.organizeLegLocks(moves)) {
+              return error('A game in this preview has changed. Refresh the catalog and review your moves again.', 409)
+            }
+            return json({ updated: moves.length })
           }
 
           if (url.pathname === '/api/games/bulk' && request.method === 'PUT') {
@@ -646,33 +670,57 @@ export function createWorker(dependencies: WorkerDependencies) {
             if (!await dependencies.isAdmin(request)) return error('Admin sign-in required.', 401)
             if (!isCategoryKey(categoryId)) return error('A valid category is required.', 400)
             const customGames = await dependencies.gameStore.list()
-            const customById = new Map(customGames.map(game => [game.id, game]))
-            const deletedSeedIds = new Set(dependencies.deletedSeedGameStore ? await dependencies.deletedSeedGameStore.list() : [])
-            const effectiveGames = [
-              ...(gamesData as Game[]).filter(game => !deletedSeedIds.has(game.id)).map(game => customById.get(game.id) ?? game),
-              ...customGames.filter(game => !seedGameIds.has(game.id)),
-            ]
+            const deletedSeedIds = dependencies.deletedSeedGameStore ? await dependencies.deletedSeedGameStore.list() : []
+            const effectiveGames = mergeGamesWithOverrides(SEED_GAMES, customGames, deletedSeedIds)
             if (effectiveGames.some(game => game.category === categoryId)) return error('Move every game out of this category before deleting it.', 409)
             await dependencies.categoryStore.delete(categoryId)
             return new Response(null, { status: 204 })
           }
 
+          const updateSourcePath = /^(\/api\/games\/[^/]+)\/session-update$/.exec(url.pathname)
+          const updateSourceId = updateSourcePath ? gameIdFromPath(updateSourcePath[1]) : null
+          if (updateSourceId && request.method === 'POST') {
+            if (!await dependencies.isAdmin(request)) return error('Admin sign-in required.', 401)
+            const body = await readJson(request) as { variation?: unknown; expectedGame?: unknown } | null
+            if (!body || !isGame(body.variation) || !isGame(body.expectedGame) || body.expectedGame.id !== updateSourceId) return error('A complete adjustment and its original library game are required.', 400)
+            if (!isSessionGame({ gameId: updateSourceId, duration: 0, variation: body.variation })) return error('A valid session adjustment is required.', 400)
+            const missing = getIncompleteGameFields(body.variation)
+            if (missing.length) return error(`Complete the following: ${missing.join(', ')}.`, 400)
+            const [customGames, deletedSeedIds] = await Promise.all([dependencies.gameStore.list(), dependencies.deletedSeedGameStore?.list() ?? Promise.resolve([])])
+            const source = mergeGamesWithOverrides(SEED_GAMES, customGames, deletedSeedIds).find(game => game.id === updateSourceId)
+            if (!source) return error('The original library game is no longer available.', 404)
+            if (!sameGameContent(source, body.expectedGame)) return error('The library game has changed. Close this editor and reopen it before updating the library.', 409)
+            const updated = await dependencies.gameStore.updateFromSession(source, updateLibraryGameFromVariation(source, body.variation))
+            return updated ? json({ game: updated }) : error('The library game changed or has an open editing draft. Resolve that draft and reopen this editor before updating the library.', 409)
+          }
+
           const gameId = gameIdFromPath(url.pathname)
+          if (gameId && request.method === 'PATCH') {
+            if (!await dependencies.isAdmin(request)) return error('Admin sign-in required.', 401)
+            if (!dependencies.gameStore.setDeletionCandidate) return error('Deletion candidate tags are unavailable.', 503)
+            const body = await readJson(request) as { deletionCandidate?: unknown } | null
+            const candidate = body?.deletionCandidate
+            if (typeof candidate !== 'boolean') return error('A deletion candidate status is required.', 400)
+            return await dependencies.gameStore.setDeletionCandidate(gameId, candidate, seedGameIds.has(gameId))
+              ? new Response(null, { status: 204 })
+              : error('Game not found.', 404)
+          }
+
           if (gameId && request.method === 'PUT') {
             if (!await dependencies.isAdmin(request)) return error('Admin sign-in required.', 401)
             const game = await readJson(request)
             if (!isGame(game) || game.id !== gameId) return error('The game id must match the URL.', 400)
-            const replaced = await dependencies.gameStore.replace(gameId, { ...game, level: 'beginner' })
+            const replaced = await dependencies.gameStore.replace(gameId, game)
             return replaced ? json({ game: replaced }) : error('Game not found.', 404)
           }
 
           if (gameId && request.method === 'DELETE') {
             if (!await dependencies.isAdmin(request)) return error('Admin sign-in required.', 401)
-            if (await dependencies.gameStore.delete(gameId)) return new Response(null, { status: 204 })
-            if (!seedGameIds.has(gameId)) return error('Game not found.', 404)
-            if (!dependencies.deletedSeedGameStore) return error('Standard-game deletion is unavailable.', 503)
-            await dependencies.deletedSeedGameStore.add(gameId)
-            return new Response(null, { status: 204 })
+            const seed = seedGameIds.has(gameId)
+            if (seed && !dependencies.deletedSeedGameStore) return error('Standard-game deletion is unavailable.', 503)
+            return await dependencies.gameStore.delete(gameId, { seed })
+              ? new Response(null, { status: 204 })
+              : error('Game not found.', 404)
           }
 
           return error('Method not allowed.', 405)
@@ -724,6 +772,7 @@ function siteAssetRequest(request: Request) {
 
 export default {
   async fetch(request: Request, environment: SiteEnvironment): Promise<Response> {
+    configureOwner(environment)
     const url = new URL(request.url)
 
     if (!url.pathname.startsWith('/api/')) {
@@ -737,7 +786,9 @@ export default {
     }
     try {
     const accounts = new D1AccountStore(environment.DB)
+    await accounts.retireOldAdminResetLinks()
     const auth = new PasswordAuth(environment.DB)
+    if (environment.OWNER_RECOVERY_HASH) await auth.provisionOwnerRecovery(environment.OWNER_RECOVERY_HASH, Number(environment.OWNER_RECOVERY_EXPIRES))
     const identity = authenticatedIdentity(request)
     const passwordUser = await auth.user(request)
     const previousUser = !passwordUser && identity && !await auth.hasPassword(identity.id) ? await accounts.get(identity.id) : null
@@ -746,7 +797,7 @@ export default {
     const legacyAdmin = legacyEnabled && await validAdminSession(request, environment)
     const isAdmin = (user?.status === 'active' && user.role === 'admin') || legacyAdmin
 
-    if (url.pathname.startsWith('/api/auth/')) return await passwordRoutes(request, auth, accounts, user, isAdmin, Boolean(previousUser))
+    if (url.pathname.startsWith('/api/auth/')) return await passwordRoutes(request, auth, accounts, user, isAdmin, Boolean(previousUser), legacyAdmin)
     if (url.pathname === '/api/account/sign-out' && request.method === 'POST') {
       await auth.signOut(request)
       const headers = new Headers({ location: previousUser ? '/signout-with-chatgpt?return_to=%2F%3Faccount%3D1' : '/?account=1', 'cache-control': 'no-store' })
@@ -756,12 +807,12 @@ export default {
     }
 
     if (url.pathname === '/api/account' && request.method === 'GET') {
-      return json({ identity: user ? { name: user.name, email: user.email } : null, user, isAdmin, legacyAdmin, legacyEnabled, authMethod: passwordUser ? 'password' : previousUser ? 'previous-account' : null })
+      return json({ identity: user ? { name: user.name, email: user.email } : null, user, isAdmin, canManageAdmins: canManageAdministrators(user), legacyAdmin, legacyEnabled, authMethod: passwordUser ? 'password' : previousUser ? 'previous-account' : null })
     }
     if (url.pathname === '/api/account/request' || url.pathname === '/api/account/bootstrap') return error('Ask an admin for an invitation link.', 410)
     if (url.pathname === '/api/accounts' && request.method === 'GET') {
       if (!isAdmin) return error('Admin access is required.', 403)
-      return json({ users: await accounts.list() })
+      return json({ users: (await accounts.list()).map(account => ({ ...account, isOwner: isOwnerEmail(account.email) })) })
     }
     if (url.pathname === '/api/accounts' && request.method === 'PATCH') {
       if (!isAdmin) return error('Admin access is required.', 403)
@@ -769,7 +820,11 @@ export default {
       if (!body || typeof body.id !== 'string' || !['admin', 'coach'].includes(body.role as string) || !['active', 'disabled'].includes(body.status as string)) return error('Choose a valid role and account status.', 400)
       const role = body.role as 'admin' | 'coach'
       const status = body.status as 'active' | 'disabled'
-      if (!await accounts.update(body.id, role, status)) return error('User not found, or this is the last password-enabled admin.', 409)
+      const target = await accounts.get(body.id)
+      if (!target) return error('User not found.', 404)
+      if ((role === 'admin' || target.role === 'admin' || target.email.trim().toLowerCase() === ownerEmail) && !canManageAdministrators(user)) return error('Only Johannes can change administrator access.', 403)
+      if (target.email.trim().toLowerCase() === ownerEmail && (role !== 'admin' || status !== 'active')) return error('The owner must remain an active administrator.', 409)
+      if (!await accounts.updateAuthorized(body.id, role, status, { userId: user?.id ?? null, legacyAdmin })) return error('Account access changed, or this is the last password-enabled admin. Refresh and try again.', 409)
       return json({ user: await accounts.get(body.id) })
     }
 
@@ -790,9 +845,17 @@ export default {
       return json({ ok: true }, 200, { 'set-cookie': `${cookieName}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}` })
     }
 
+    const gameStore = new D1CustomGameStore(environment.DB)
+    if (url.pathname === '/api/games' && request.method === 'GET') {
+      try {
+        await gameStore.applyInitialLegLockTaxonomy()
+      } catch (cause) {
+        console.error('Leg Locks rollout failed', cause instanceof Error ? cause.message : 'Unknown error')
+      }
+    }
     const worker = createWorker({
       store: new D1SessionStore(environment.DB),
-      gameStore: new D1CustomGameStore(environment.DB),
+      gameStore,
       categoryStore: new D1CustomCategoryStore(environment.DB),
       deletedSeedGameStore: new D1DeletedSeedGameStore(environment.DB),
       draftStore: new D1GameDraftStore(environment.DB),

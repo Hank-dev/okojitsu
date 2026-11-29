@@ -1,4 +1,5 @@
 import type { CategoryMeta, CategoryMetaMap, Game } from './types'
+import type { LegLockMove } from './legLockTaxonomy'
 
 export class GameApiError extends Error {
   readonly status: number
@@ -23,12 +24,27 @@ async function responseJson<T>(response: Response): Promise<T> {
 
 export async function fetchSharedGames() {
   const response = await fetch('/api/games', { credentials: 'same-origin' })
-  return responseJson<{ games: Game[]; categories: CategoryMetaMap; deletedSeedGameIds: string[]; deletedCategoryIds: string[] }>(response)
+  return responseJson<{ games: Game[]; categories: CategoryMetaMap; deletedSeedGameIds: string[]; deletedCategoryIds: string[]; deletionCandidateGameIds?: string[] }>(response)
+}
+
+export async function setSharedGameDeletionCandidate(id: string, deletionCandidate: boolean) {
+  const response = await fetch(`/api/games/${encodeURIComponent(id)}`, {
+    method: 'PATCH', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ deletionCandidate }),
+  })
+  if (!response.ok) await responseJson<never>(response)
 }
 
 export async function bulkUpdateSharedGames(games: Game[]) {
   const response = await fetch('/api/games/bulk', {
     method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ games }),
+  })
+  return responseJson<{ updated: number }>(response)
+}
+
+export async function organizeSharedLegLocks(moves: LegLockMove[]) {
+  const response = await fetch('/api/games/leg-locks/organize', {
+    method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(moves),
   })
   return responseJson<{ updated: number }>(response)
 }
@@ -47,6 +63,14 @@ export async function replaceSharedGame(game: Game) {
   })
   const body = await responseJson<{ game: Game }>(response)
   return body.game
+}
+
+export async function updateSharedGameFromSession(expectedGame: Game, variation: Game) {
+  const response = await fetch(`/api/games/${encodeURIComponent(expectedGame.id)}/session-update`, {
+    method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ expectedGame, variation }),
+  })
+  return (await responseJson<{ game: Game }>(response)).game
 }
 
 export async function deleteSharedGame(id: string) {

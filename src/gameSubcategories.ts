@@ -15,17 +15,17 @@ function uniqueLabels(values: Array<string | undefined>) {
 
 /** Manual memberships, including the legacy single subcategory value. */
 export function getManualGameSubcategories(game: Game): string[] {
-  return uniqueLabels([...(game.subcategories ?? []), game.subcategory])
+  return uniqueLabels([...(game.subcategories ?? []), game.subcategory]).filter(isTaxonomySubcategory)
 }
 
-export function getGameSeriesSubcategory(game: Game): string | null {
-  const label = game.progression?.chainLabel.trim()
-  return label ? `Series: ${label}` : null
+/** Ignore series labels saved by the old combined category/series picker. */
+export function isTaxonomySubcategory(label: string): boolean {
+  return !/^Series:\s/i.test(label)
 }
 
-/** All visible memberships. A series is additive and never replaces manual taxonomy. */
+/** Topic memberships only. Ordered series have their own browser. */
 export function getGameSubcategories(game: Game): string[] {
-  return uniqueLabels([...getManualGameSubcategories(game), getGameSeriesSubcategory(game) ?? undefined])
+  return getManualGameSubcategories(game)
 }
 
 export function gameHasSubcategory(game: Game, subcategory: string): boolean {
@@ -45,10 +45,12 @@ export function inferGameSubcategory(game: Game): string {
     case 'pinning':
       return ''
     case 'standing':
-      if (includesAny(id, ['hand', 'grip', 'hands-down', 'closed-hands', 'connection-warmup'])) return 'Hand fighting & inside position'
-      if (includesAny(id, ['overhook', 'underhook', 'over-under', 'stick-and-pull', 'stay-connected', 'connection-cycling'])) return 'Clinch connection & control'
-      if (includesAny(id, ['snapdown', 'single-leg', 'foot-sweep', 'dynamic-start'])) return 'Takedown entries & finishes'
-      if (includesAny(id, ['get-to-back', 'frame-game', 'back-single-back', 'two-on-one'])) return 'Body-lock & back access'
+      if (id.includes('single-leg') && id.includes('finish')) return 'Finishing shots'
+      if (includesAny(id, ['hand', 'grip', 'hands-down', 'closed-hands', 'connection-warmup'])) return 'Hand fighting'
+      if (includesAny(id, ['foot-sweep', 'stick-and-pull'])) return 'Foot sweeps & trips'
+      if (includesAny(id, ['overhook', 'underhook', 'over-under', 'stay-connected', 'connection-cycling'])) return 'Clinch control'
+      if (includesAny(id, ['snapdown', 'single-leg', 'dynamic-start'])) return 'Takedown entries'
+      if (includesAny(id, ['get-to-back', 'frame-game', 'back-single-back', 'two-on-one'])) return 'Getting behind'
       return 'Open wrestling rounds'
     case 'guard':
       if (id.startsWith('pj-')) return 'Open guard pressure'
@@ -130,7 +132,7 @@ export const CONSOLIDATED_CATEGORY_KEYS = new Set([
   ...Object.keys(GUARD_SUBCATEGORIES),
 ])
 
-/** Keep the source records stable while presenting the revised library taxonomy. */
+/** Historical migration for seed and legacy records. Do not reapply to saved edits. */
 export function normalizeGameTaxonomy(game: Game): Game {
   const upperBodySubcategory = UPPER_BODY_SUBMISSION_SUBCATEGORIES[game.category]
   if (upperBodySubcategory) {
@@ -146,15 +148,15 @@ export function normalizeGameTaxonomy(game: Game): Game {
     return { ...game, category: 'guard', subcategory: 'Inside position' }
   }
 
-  if (game.id === 'alllevels-allfours-rear') {
+  if (game.id === 'alllevels-allfours-rear' && game.category === 'back-control') {
     return { ...game, category: 'turtle', subcategory: '' }
   }
 
-  if (game.category === 'guard') {
+  if (game.category === 'guard' && game.subcategory === undefined) {
     return { ...game, subcategory: 'Supine open guard' }
   }
 
-  if (game.category === 'guard-passing' || game.category === 'pinning') {
+  if ((game.category === 'guard-passing' || game.category === 'pinning') && game.subcategory === undefined) {
     return { ...game, subcategory: '' }
   }
 
