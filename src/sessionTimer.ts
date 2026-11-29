@@ -62,7 +62,7 @@ export function addMinute(state: TimerState, nowMs: number): TimerState {
   if (state.status === 'running' && state.endAtMs !== null) {
     const remainingSeconds = getRemainingSeconds(state.endAtMs, nowMs)
     if (remainingSeconds === 0) return { ...createTimerState(1), hasStarted: false }
-    return { ...state, remainingSeconds, endAtMs: state.endAtMs + 60_000, completionSignaled: false }
+    return { ...state, remainingSeconds: remainingSeconds + 60, endAtMs: state.endAtMs + 60_000, completionSignaled: false }
   }
   return {
     ...state,

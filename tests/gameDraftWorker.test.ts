@@ -169,6 +169,8 @@ class MemoryGameStore implements CustomGameStore {
     return clone(game)
   }
 
+  async updateFromSession(): Promise<Game | null> { throw new Error('Unused session update fixture.') }
+
   async publishWithCategory(
     game: Game,
     pendingCategory: { key: string; category: CategoryMeta },
@@ -267,9 +269,7 @@ class MemoryCategoryStore implements CategoryStore {
   createIfAbsentCalls = 0
   concurrentCategory: CategoryMeta | null = null
 
-  async list() {
-    return clone(this.categories)
-  }
+  async snapshot() { return { categories: clone(this.categories), deletedCategoryIds: [] } }
 
   async upsert(key: string, category: CategoryMeta) {
     this.upsertCalls += 1
@@ -302,6 +302,8 @@ function makeWorker(admin = true) {
     store: {
       ensureSeedSessions: async () => {},
       list: async () => [],
+      get: async () => null,
+      publishDraft: async () => { throw new Error('Unused session publishing fixture.') },
       create: async () => null,
       replace: async () => null,
       delete: async () => false,
@@ -432,7 +434,7 @@ test('returns a conflict after three failed revision retries without overwriting
   assert.equal((await draftStore.get(draft.id))?.game.source, '')
 })
 
-test('publishes a complete draft with a pending category, forces beginner level, then removes the draft', async () => {
+test('publishes a complete draft with a pending category, preserves difficulty, then removes the draft', async () => {
   const { worker, draftStore, gameStore, categoryStore } = makeWorker()
   const sourceDraft = createGameDraftFromGame('draft-1', customGame, 'create')
   const draft = await createDraft(worker, applyGameDraftPatches(sourceDraft, [
@@ -445,14 +447,14 @@ test('publishes a complete draft with a pending category, forces beginner level,
   assert.equal(response.status, 201)
   const published = (await responseBody<{ game: Game }>(response)).game
   assert.equal(published.category, 'turtle-games')
-  assert.equal(published.level, 'beginner')
+  assert.equal(published.level, customGame.level)
   assert.deepEqual(categoryStore.categories['turtle-games'], {
     label: 'Turtle Games',
     emoji: '🐢',
     color: '#00ff88',
     description: 'Turtle Games games',
   })
-  assert.equal(gameStore.games.get(customGame.id)?.level, 'beginner')
+  assert.equal(gameStore.games.get(customGame.id)?.level, customGame.level)
   assert.equal(gameStore.createCalls, 1)
   assert.equal(await draftStore.get(draft.id), null)
   assert.deepEqual(await listDrafts(worker), [])

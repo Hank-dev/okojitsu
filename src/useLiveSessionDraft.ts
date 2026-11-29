@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SessionPlan } from './types'
 import { applySessionDraftPatches, mergeRemoteSessionDraft, type SessionDraft, type SessionDraftPatch, type SessionDraftPatchPath } from './sharedSessionDrafts'
 import { deleteSessionDraft, fetchSessionDraft, patchSessionDraft, publishSessionDraft } from './sessionDraftApi'
+import { flushDraftPatches, getNewerDraftPatches, startDraftOperation } from './liveDraftQueue'
 
 export const LIVE_SESSION_DRAFT_TIMING = { saveDelayMs: 400, pollIntervalMs: 1000 } as const
 export type LiveSessionDraftStatus = 'saved' | 'saving' | 'error'
@@ -25,14 +26,7 @@ function mergeLiveSessionDraft(local: SessionDraft, remote: SessionDraft, active
 }
 
 function startOperation<T>(slot: { current: Promise<T> | null }, start: () => Promise<T>) {
-  if (slot.current) return slot.current
-  const operation = Promise.resolve().then(start)
-  slot.current = operation
-  void operation.then(
-    () => { if (slot.current === operation) slot.current = null },
-    () => { if (slot.current === operation) slot.current = null },
-  )
-  return operation
+  return startDraftOperation(slot, start)
 }
 
 export function useLiveSessionDraft(initial: SessionDraft, onPublished: (session: SessionPlan) => void) {
@@ -59,6 +53,7 @@ export function useLiveSessionDraft(initial: SessionDraft, onPublished: (session
 
   useEffect(() => { onPublishedRef.current = onPublished }, [onPublished])
   const replaceDraft = useCallback((next: SessionDraft) => { draftRef.current = next; setDraft(next) }, [])
+  const getDraft = useCallback(() => draftRef.current, [])
   const setLiveError = useCallback((next: Error | null) => { errorRef.current = next; setError(next) }, [])
   const clearTimers = useCallback(() => { for (const timer of timersRef.current.values()) window.clearTimeout(timer); timersRef.current.clear() }, [])
   const stopPolling = useCallback(() => { if (pollingRef.current !== null) { window.clearInterval(pollingRef.current); pollingRef.current = null } }, [])
@@ -108,7 +103,7 @@ export function useLiveSessionDraft(initial: SessionDraft, onPublished: (session
           if (failedRef.current.size) setStatus('error')
           else if (!pendingRef.current.size && !inFlightPathsRef.current.size) { setLiveError(null); setStatus('saved') }
           else setStatus('saving')
-          const queued = patches.map(patch => pendingRef.current.get(patch.path)).filter((patch): patch is SessionDraftPatch => Boolean(patch && !inFlightPathsRef.current.has(patch.path)))
+          const queued = getNewerDraftPatches(pendingRef.current, patches)
           if (queued.length) void save(queued)
         }
       }
@@ -135,8 +130,9 @@ export function useLiveSessionDraft(initial: SessionDraft, onPublished: (session
 
   const update = useCallback((patch: SessionDraftPatch) => {
     if (remoteStateRef.current !== 'active') return
+    const next = applySessionDraftPatches(draftRef.current, [patch])
     pendingRef.current.set(patch.path, patch); failedRef.current.delete(patch.path)
-    replaceDraft(applySessionDraftPatches(draftRef.current, [patch])); setLiveError(null); setStatus('saving')
+    replaceDraft(next); setLiveError(null); setStatus('saving')
     const previous = timersRef.current.get(patch.path)
     if (previous !== undefined) window.clearTimeout(previous)
     timersRef.current.set(patch.path, window.setTimeout(() => { timersRef.current.delete(patch.path); void save([patch]) }, LIVE_SESSION_DRAFT_TIMING.saveDelayMs))
@@ -155,14 +151,13 @@ export function useLiveSessionDraft(initial: SessionDraft, onPublished: (session
 
   const flush = useCallback(async () => {
     clearTimers()
-    while (mountedRef.current && remoteStateRef.current === 'active') {
-      const inFlight = [...new Set(inFlightRef.current.values())]
-      const pending = [...pendingRef.current.values()]
-      if (!inFlight.length && !pending.length) return !failedRef.current.size
-      const results = await Promise.all([...inFlight, ...(pending.length ? [save(pending)] : [])])
-      if (!results.every(Boolean)) return false
-    }
-    return false
+    return flushDraftPatches({
+      isActive: () => mountedRef.current && remoteStateRef.current === 'active',
+      pendingPatches: () => [...pendingRef.current.values()],
+      inFlightPromises: () => inFlightRef.current.values(),
+      hasFailedPatches: () => Boolean(failedRef.current.size),
+      save,
+    })
   }, [clearTimers, save])
 
   const close = useCallback(() => startOperation(closePromiseRef, flush), [flush])
@@ -196,7 +191,7 @@ export function useLiveSessionDraft(initial: SessionDraft, onPublished: (session
   }, [clearTimers, poll, stopPolling])
 
   return {
-    draft, status, error, remoteState, terminalState: remoteState === 'active' ? null : remoteState,
+    draft, getDraft, status, error, remoteState, terminalState: remoteState === 'active' ? null : remoteState,
     beginField: (path: SessionDraftPatchPath) => { if (remoteStateRef.current === 'active') activePathRef.current = path },
     endField: (path: SessionDraftPatchPath) => { if (activePathRef.current === path) activePathRef.current = null },
     update, retry, close, publish, discard,

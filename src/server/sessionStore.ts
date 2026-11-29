@@ -1,6 +1,7 @@
 import { isSessionPlan } from '../sharedSessions'
 import { migrateLegacySessionDates, sortSessionsByDateDescending } from '../sessions'
 import type { SessionPlan } from '../types'
+import type { SessionDraftPublishMode } from '../sharedSessionDrafts'
 
 export interface D1RunResult {
   meta?: { changes?: number }
@@ -20,11 +21,18 @@ export interface D1Database {
 export interface SessionStore {
   ensureSeedSessions(seedSessions: SessionPlan[]): Promise<void>
   list(): Promise<SessionPlan[]>
+  get(id: string): Promise<SessionPlan | null>
   create(session: SessionPlan): Promise<SessionPlan | null>
   replace(id: string, session: SessionPlan): Promise<SessionPlan | null>
+  publishDraft(session: SessionPlan, mode: SessionDraftPublishMode, draftId: string, claimedRevision: number): Promise<SessionPublicationResult>
   delete(id: string): Promise<boolean>
   importMissing(sessions: SessionPlan[]): Promise<number>
 }
+
+export type SessionPublicationResult =
+  | { kind: 'saved'; session: SessionPlan }
+  | { kind: 'session-conflict' }
+  | { kind: 'draft-conflict' }
 
 const SEED_BOOTSTRAP_KEY = 'seed-sessions-v1'
 const SESSION_DATE_MIGRATION_KEY = 'session-dates-v1'
@@ -114,6 +122,13 @@ export class D1SessionStore implements SessionStore {
     }))
   }
 
+  async get(id: string) {
+    await this.ensureSessionDates()
+    const result = await this.db.prepare('SELECT id, payload_json FROM sessions WHERE id = ? LIMIT 1')
+      .bind(id).all<PayloadRow>()
+    return result.results[0] ? parsePayload(result.results[0].payload_json) : null
+  }
+
   async create(session: SessionPlan) {
     const timestamp = now()
     const result = await this.db
@@ -131,6 +146,34 @@ export class D1SessionStore implements SessionStore {
       .run()
 
     return changes(result) > 0 ? session : null
+  }
+
+  async publishDraft(session: SessionPlan, mode: SessionDraftPublishMode, draftId: string, claimedRevision: number): Promise<SessionPublicationResult> {
+    const timestamp = now()
+    const claimFence = "EXISTS (SELECT 1 FROM session_drafts WHERE id = ? AND revision = ? AND json_extract(payload_json, '$.isPublishing') = 1)"
+    const targetFence = 'EXISTS (SELECT 1 FROM sessions WHERE id = ?)'
+    const write = mode === 'create'
+      ? this.db.prepare(`INSERT INTO sessions (id, payload_json, is_seed, created_at, updated_at) SELECT ?, ?, 0, ?, ? WHERE ${claimFence}`)
+        .bind(session.id, payload(session), timestamp, timestamp, draftId, claimedRevision)
+      : this.db.prepare(`UPDATE sessions SET payload_json = ?, updated_at = ? WHERE id = ? AND ${claimFence}`)
+        .bind(payload(session), timestamp, session.id, draftId, claimedRevision)
+    const removeDraft = this.db.prepare(`DELETE FROM session_drafts WHERE id = ? AND revision = ? AND json_extract(payload_json, '$.isPublishing') = 1${mode === 'replace' ? ` AND ${targetFence}` : ''}`)
+      .bind(draftId, claimedRevision, ...(mode === 'replace' ? [session.id] : []))
+
+    // D1 batches are transactions: cleanup failure rolls back the final session
+    // write, and the shared claim fence prevents publishing a superseded draft.
+    try {
+      const results = await this.db.batch([write, removeDraft])
+      if (changes(results[1]) > 0) return { kind: 'saved', session }
+      const claim = await this.db.prepare("SELECT id FROM session_drafts WHERE id = ? AND revision = ? AND json_extract(payload_json, '$.isPublishing') = 1 LIMIT 1")
+        .bind(draftId, claimedRevision).all<{ id: string }>()
+      return { kind: claim.results.length ? 'session-conflict' : 'draft-conflict' }
+    } catch (cause) {
+      if (cause instanceof Error && /(?:UNIQUE|PRIMARY KEY) constraint failed:\s*sessions\.id/i.test(cause.message)) {
+        return { kind: 'session-conflict' }
+      }
+      throw cause
+    }
   }
 
   async delete(id: string) {

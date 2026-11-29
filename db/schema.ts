@@ -67,6 +67,10 @@ export const deletedSeedGames = sqliteTable('deleted_seed_games', {
   deletedAt: text('deleted_at').notNull(),
 })
 
+export const gameDeletionCandidates = sqliteTable('game_deletion_candidates', {
+  gameId: text('game_id').primaryKey().notNull(),
+})
+
 export const customCategories = sqliteTable('custom_categories', {
   id: text('id').primaryKey(),
   payloadJson: text('payload_json').notNull(),

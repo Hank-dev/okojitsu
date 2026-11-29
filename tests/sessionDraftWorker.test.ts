@@ -1,55 +1,42 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { applySessionDraftPatches, createBlankSessionDraft, createSessionDraftFromSession, type SessionDraft, type SessionDraftSummary } from '../src/sharedSessionDrafts.ts'
-import { createWorker, type SessionDraftStore, type SessionStore } from '../src/server/worker.ts'
+import { applySessionDraftPatches, createBlankSessionDraft, createSessionDraftFromSession } from '../src/sharedSessionDrafts.ts'
+import { createWorker } from '../src/server/worker.ts'
+import { D1SessionStore } from '../src/server/sessionStore.ts'
+import { D1SessionDraftStore } from '../src/server/sessionDraftStore.ts'
+import { sqliteDatabase } from './support/sqlite.ts'
 import type { SessionPlan } from '../src/types.ts'
 
 function request(path: string, init?: RequestInit) {
   return new Request(`https://okojitsu.test${path}`, init)
 }
 
-function memorySessionStore(): SessionStore {
-  const sessions = new Map<string, SessionPlan>()
-  return {
-    async ensureSeedSessions() {},
-    async list() { return [...sessions.values()] },
-    async create(session) { if (sessions.has(session.id)) return null; sessions.set(session.id, session); return session },
-    async replace(id, session) { if (!sessions.has(id)) return null; sessions.set(id, session); return session },
-    async delete(id) { return sessions.delete(id) },
-    async importMissing(imported) { let added = 0; for (const session of imported) if (!sessions.has(session.id)) { sessions.set(session.id, session); added += 1 }; return added },
-  }
+function stores() {
+  const { db, sqlite } = sqliteDatabase()
+  return { store: new D1SessionStore(db), sessionDraftStore: new D1SessionDraftStore(db), sqlite }
 }
 
-function memoryDraftStore(): SessionDraftStore {
-  const drafts = new Map<string, SessionDraft>()
-  return {
-    async list() {
-      return [...drafts.values()].map((draft): SessionDraftSummary => ({ id: draft.id, title: draft.session.title, updatedAt: draft.updatedAt }))
-    },
-    async get(id) { return drafts.get(id) ?? null },
-    async create(draft) { if (drafts.has(draft.id)) return null; drafts.set(draft.id, draft); return draft },
-    async replaceIfRevision(draft, expectedRevision) {
-      const current = drafts.get(draft.id)
-      if (!current || current.revision !== expectedRevision) return null
-      const saved = { ...draft, revision: expectedRevision + 1, updatedAt: new Date().toISOString() }
-      drafts.set(saved.id, saved)
-      return saved
-    },
-    async deleteIfRevision(id, expectedRevision) {
-      const draft = drafts.get(id)
-      if (!draft || draft.revision !== expectedRevision) return false
-      drafts.delete(id)
-      return true
-    },
-    async delete(id) { return drafts.delete(id) },
-  }
-}
+test('saves and publishes technique blocks between games through the worker and database', async () => {
+  const storage = stores()
+  const worker = createWorker({ ...storage, seedSessions: [], isAdmin: async () => true, fetchAsset: async () => new Response('asset') })
+  const draft = createBlankSessionDraft('hybrid-draft')
+  assert.equal((await worker.fetch(request('/api/session-drafts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(draft) }))).status, 201)
+  const blocks = [{ gameId: 'game-a', duration: 6 }, { gameId: 'technique-1', kind: 'technique', title: 'Armbar', text: 'Control the wrist\nTurn the hips', duration: 4 }, { gameId: 'game-b', duration: 7 }]
+  const patched = await worker.fetch(request('/api/session-drafts/hybrid-draft', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ patches: [{ path: 'games', value: blocks }] }) }))
+  assert.equal(patched.status, 200)
+  assert.deepEqual((await (await worker.fetch(request('/api/session-drafts/hybrid-draft'))).json()).draft.session.games, blocks)
+  const published = await worker.fetch(request('/api/session-drafts/hybrid-draft/publish', { method: 'POST' }))
+  assert.equal(published.status, 201)
+  const saved = (await (await worker.fetch(request('/api/sessions'))).json()).sessions[0]
+  assert.deepEqual(saved.games, blocks)
+  assert.equal(saved.duration, 17)
+})
 
 test('keeps a live session draft private until an admin publishes it', async () => {
   let isAdmin = false
+  const storage = stores()
   const worker = createWorker({
-    store: memorySessionStore(),
-    sessionDraftStore: memoryDraftStore(),
+    ...storage,
     seedSessions: [],
     isAdmin: async () => isAdmin,
     fetchAsset: async () => new Response('asset'),
@@ -85,8 +72,7 @@ test('keeps a live session draft private until an admin publishes it', async () 
 
 test('allows an administrator to discard an unfinished live session draft', async () => {
   const worker = createWorker({
-    store: memorySessionStore(),
-    sessionDraftStore: memoryDraftStore(),
+    ...stores(),
     seedSessions: [],
     isAdmin: async () => true,
     fetchAsset: async () => new Response('asset'),
@@ -102,15 +88,14 @@ test('allows an administrator to discard an unfinished live session draft', asyn
 })
 
 test('publishes an edit draft by replacing the existing session', async () => {
-  const sessionStore = memorySessionStore()
+  const storage = stores()
   const source: SessionPlan = {
     id: 'existing-session', title: 'Original title', date: '2026-09-12T10:00:00.000Z', duration: 6,
     level: 'beginner', focus: '', notes: '', games: [{ gameId: 'guard-game', duration: 6 }],
   }
-  await sessionStore.create(source)
+  await storage.store.create(source)
   const worker = createWorker({
-    store: sessionStore,
-    sessionDraftStore: memoryDraftStore(),
+    ...storage,
     seedSessions: [],
     isAdmin: async () => true,
     fetchAsset: async () => new Response('asset'),
@@ -128,4 +113,32 @@ test('publishes an edit draft by replacing the existing session', async () => {
   assert.equal(published.status, 201)
   assert.equal((await published.json()).session.id, source.id)
   assert.deepEqual((await (await worker.fetch(request('/api/sessions'))).json()).sessions.map((session: SessionPlan) => session.title), ['Updated title'])
+})
+
+test('rejects publishing a blank date without losing its editable draft', async () => {
+  const storage = stores()
+  const worker = createWorker({ ...storage, seedSessions: [], isAdmin: async () => true, fetchAsset: async () => new Response('asset') })
+  const draft = applySessionDraftPatches(createBlankSessionDraft('blank-date'), [
+    { path: 'date', value: '' }, { path: 'games', value: [{ gameId: 'guard-game', duration: 6 }] },
+  ])
+  await storage.sessionDraftStore.create(draft)
+  const response = await worker.fetch(request('/api/session-drafts/blank-date/publish', { method: 'POST' }))
+  assert.equal(response.status, 400)
+  assert.equal((await storage.sessionDraftStore.get(draft.id))?.isPublishing, false)
+  assert.deepEqual(await storage.store.list(), [])
+})
+
+test('retries publication after a cleanup failure without leaving a partial final session', async () => {
+  const storage = stores()
+  const worker = createWorker({ ...storage, seedSessions: [], isAdmin: async () => true, fetchAsset: async () => new Response('asset') })
+  const draft = applySessionDraftPatches(createBlankSessionDraft('cleanup-failure'), [{ path: 'games', value: [{ gameId: 'guard-game', duration: 6 }] }])
+  await storage.sessionDraftStore.create(draft)
+  storage.sqlite.exec("CREATE TRIGGER fail_draft_cleanup BEFORE DELETE ON session_drafts BEGIN SELECT RAISE(ABORT, 'cleanup failed'); END")
+  assert.equal((await worker.fetch(request('/api/session-drafts/cleanup-failure/publish', { method: 'POST' }))).status, 500)
+  assert.deepEqual(await storage.store.list(), [])
+  assert.equal((await storage.sessionDraftStore.get(draft.id))?.isPublishing, false)
+  storage.sqlite.exec('DROP TRIGGER fail_draft_cleanup')
+  assert.equal((await worker.fetch(request('/api/session-drafts/cleanup-failure/publish', { method: 'POST' }))).status, 201)
+  assert.equal((await storage.store.list()).length, 1)
+  assert.equal(await storage.sessionDraftStore.get(draft.id), null)
 })

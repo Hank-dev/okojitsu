@@ -57,11 +57,20 @@ test('keeps every class-builder category reachable from Add Games', () => {
 })
 
 test('gives the class-builder game picker a comfortably tall scroll area', () => {
-  const builder = app.slice(app.indexOf('function BuilderPage'), app.indexOf('// ============ SESSIONS ============'))
+  const builder = app.slice(app.indexOf('function BuilderPage'), app.indexOf('function GameForm'))
 
   assert.match(builder, /<div className="builder-games-list">/)
-  assert.match(css, /\.builder-sidebar\s*\{[^}]*max-height:\s*min\(780px,\s*75vh\);/s)
-  assert.match(css, /\.builder-games-list\s*\{[^}]*min-height:\s*300px;[^}]*max-height:\s*65dvh;/s)
+  assert.match(css, /\.builder-sidebar\s*\{[^}]*max-height:\s*none;/s)
+  assert.match(css, /\.builder-games-list\s*\{[^}]*flex:\s*0 0 auto;[^}]*height:\s*clamp\(420px,\s*70dvh,\s*960px\);/s)
+  assert.match(css, /\.builder-games-list\s*\{[^}]*height:\s*clamp\(360px,\s*65dvh,\s*720px\);[^}]*overflow-y:\s*auto !important;/s)
+})
+
+test('locks parent builder controls while a nested game form is open or a session is publishing', () => {
+  const builder = app.slice(app.indexOf('function BuilderPage'), app.indexOf('function GameForm'))
+
+  assert.match(builder, /<div className="builder-main" inert=\{Boolean\(activeDraft\) \|\| Boolean\(adjustingGame\) \|\| isSavingSession\}>/)
+  assert.match(builder, /<aside className="builder-sidebar" id="builder-add-games" inert=\{Boolean\(activeDraft\) \|\| Boolean\(adjustingGame\) \|\| isSavingSession\}>/)
+  assert.match(builder, /<\/aside>\s*\{adjustingGame && <SessionGameEditor[\s\S]*?\{activeDraft && <GameForm/)
 })
 
 test('keeps the Other games subcategory available when a category has no named subcategories', () => {
@@ -75,7 +84,7 @@ test('keeps the Other games subcategory available when a category has no named s
 
 test('lets coaches create and add a published game from the Class Builder', () => {
   assert.match(app, /<BuilderPage[\s\S]*?onRefreshGames=\{refreshSharedGames\}/)
-  const builder = app.slice(app.indexOf('function BuilderPage'), app.indexOf('// ============ SESSIONS ============'))
+  const builder = app.slice(app.indexOf('function BuilderPage'), app.indexOf('function GameForm'))
   assert.match(builder, /Create game/)
   assert.match(builder, /createGameDraft\(createBlankGameDraft\(`draft-\$\{crypto\.randomUUID\(\)\}`\)\)/)
   assert.match(builder, /await onRefreshGames\(\)/)
@@ -114,22 +123,22 @@ test('edits shared game constraints and keeps session-browser rows from shrinkin
 })
 
 test('requires a session date and shows focus in the session browser', () => {
-  const builder = app.slice(app.indexOf('function BuilderPage'), app.indexOf('// ============ SESSIONS ============'))
+  const builder = app.slice(app.indexOf('function BuilderPage'), app.indexOf('function GameForm'))
   assert.match(builder, /id="session-date" type="date" required/)
   assert.match(builder, /beginField\('date'\)/)
   assert.match(sessionsPage, /sessions-browser-focus/)
   assert.match(sessionsPage, /sortSessionsByDateDescending|formatSessionDate/)
 })
 
-test('keeps retired level choices out and removes level from game presentation', () => {
+test('presents restored game difficulties consistently across the library and builder', () => {
   assert.ok(games.length > 0)
-  assert.ok(games.every(game => game.level === 'beginner' || game.level === 'all-levels'))
-  assert.doesNotMatch(types, /['"]intermediate['"]\s*:/)
-  assert.doesNotMatch(types, /['"]advanced['"]\s*:/)
-  assert.doesNotMatch(app, /<option value="intermediate">/)
-  assert.doesNotMatch(app, /<option value="advanced">/)
+  assert.ok(games.every(game => ['beginner', 'intermediate', 'advanced', 'all-levels'].includes(game.level)))
+  assert.match(types, /['"]intermediate['"]\s*:/)
+  assert.match(types, /['"]advanced['"]\s*:/)
+  assert.match(app, /Object\.entries\(LEVEL_META\)\.map/)
   const presentation = app.slice(app.indexOf('function AtlasGameCard'), app.indexOf('// ============ LIBRARY ============'))
-  assert.doesNotMatch(presentation, /LEVEL_META\[game\.level\]|TYPE_META\[game\.type\]|game\.skills\.map/)
+  assert.match(presentation, /LEVEL_META\[game\.level\]/)
+  assert.doesNotMatch(presentation, /TYPE_META\[game\.type\]|game\.skills\.map/)
 })
 
 test('shows all training-library categories on desktop without horizontal scrolling', () => {
@@ -177,7 +186,7 @@ test('offers edit-in-place or copy-and-edit for an existing session', () => {
 test('opens full game details from session games and supports additive subcategories', () => {
   assert.match(sessionsPage, /Game series/)
   assert.match(sessionsPage, /Game \{game\.progression\.step\} of \{game\.progression\.totalSteps\}/)
-  assert.match(sessionsPage, /if \(game\) onOpenGame\(game\)/)
+  assert.match(sessionsPage, /if \(game\) onOpenGame\(game, \{ games: timeline\.map\([\s\S]*?index: item\.index \}\)/)
   assert.doesNotMatch(sessionsPage, /aria-controls=\{detailId\}/)
   assert.match(app, /flatMap\(getGameSubcategories\)/)
   assert.match(app, /gameHasSubcategory/)
@@ -188,7 +197,8 @@ test('opens full game details from session games and supports additive subcatego
 
 test('keeps the taxonomy organizer canonical, stable during refreshes, and admin-only', () => {
   assert.match(app, /CONSOLIDATED_CATEGORY_KEYS/)
-  assert.match(app, /loaded\.games\.map\(game => normalizeVisibleGame/)
+  assert.match(app, /SEED_GAMES as GAMES, normalizeLegacyGame/)
+  assert.doesNotMatch(app, /loaded\.games\.map\(game => normalizeLegacyGame/)
   assert.match(app, /\}, \[categoryKey\]\)/)
   assert.match(app, /isAdmin && taxonomyOpen && <TaxonomyManager/)
   assert.match(app, /isAdmin && <button className="atlas-organize"/)
@@ -211,7 +221,9 @@ test('loads custom games and categories from shared storage across pages', () =>
 })
 
 test('gives admins a private entry point to active shared game drafts', () => {
-  assert.match(app, /Live drafts/)
+  assert.match(app, /isAdmin && <button id="game-drafts-toggle"[^\n]*aria-controls="game-drafts-panel"[^\n]*>Game drafts<\/button>/)
+  assert.match(app, /id="game-drafts-panel"[^>]*hidden=\{!gameDraftsOpen\}/)
+  assert.doesNotMatch(app, /Collaborative workbench/)
   assert.match(app, /fetchGameDrafts\(\)/)
   assert.match(app, /createGameDraft\(/)
 })
@@ -245,7 +257,7 @@ test('keeps only the latest live-draft request eligible to open', () => {
   assert.match(library, /const handleDraftTerminal[\s\S]*?closeActiveDraft\(\)/)
 })
 
-test('keeps Live drafts refreshes latest-request-wins and cleanup-safe', () => {
+test('refreshes the open game draft list with latest-request and cleanup guards', () => {
   const library = app.slice(app.indexOf('function LibraryPage'), app.indexOf('// ============ BUILDER'))
   const refreshStart = library.indexOf('const refreshLiveDrafts = useCallback')
   const refreshEnd = library.indexOf('\n  useEffect', refreshStart)
@@ -260,6 +272,7 @@ test('keeps Live drafts refreshes latest-request-wins and cleanup-safe', () => {
   assert.match(refresh, /if \(!isAdmin \|\| !liveDraftRefreshMountedRef\.current \|\| requestId !== liveDraftRefreshRequestIdRef\.current\) return/)
   assert.match(effect, /liveDraftRefreshMountedRef\.current = false/)
   assert.match(effect, /liveDraftRefreshRequestIdRef\.current \+= 1/)
+  assert.match(effect, /if \(!gameDraftsOpen\) return/)
   assert.match(effect, /return \(\) => \{\s*liveDraftRefreshMountedRef\.current = false\s*liveDraftRefreshRequestIdRef\.current \+= 1\s*window\.clearInterval\(interval\)/s)
 })
 
@@ -290,7 +303,7 @@ test('uses a left drag handle instead of arrows to reorder class games', () => {
   assert.doesNotMatch(app, /session-slot-order/)
   assert.match(css, /\.session-slot-drag-handle\s*\{[^}]*min-width:\s*44px[^}]*min-height:\s*44px[^}]*touch-action:\s*none;/s)
   assert.match(css, /\.session-slot-drag-handle:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--accent\)/s)
-  assert.match(css, /\.session-slot-drag-dots span\s*\{[^}]*border-radius:\s*50%/s)
+  assert.match(css, /\.session-slot-drag-dots span\s*\{[^}]*border-radius:\s*0;/s)
 })
 
 test('drains the live draft before every normal close surface dismisses the form', () => {
@@ -315,14 +328,15 @@ test('renders a selected session as a timeline with highlighted game instruction
   assert.match(sessionsCss, /\.session-timeline\s*\{[^}]*position:\s*relative;?/s)
   assert.match(sessionsCss, /\.session-timeline::before\s*\{[^}]*content:\s*['"][^'"]*['"]/s)
   assert.match(sessionsCss, /\.session-timeline-item\s*\{[^}]*border:\s*0;[^}]*border-bottom:\s*1px solid var\(--border\)/s)
-  assert.match(sessionsCss, /\.session-game-panel\s*\{[^}]*border-top:\s*1px solid var\(--border\);[^}]*background:\s*transparent;?/s)
-  assert.match(sessionsCss, /\.session-start-position,\.session-run-start\s*\{[^}]*border-left:\s*3px solid var\(--accent\)/s)
+  assert.match(sessionsCss, /\.session-timeline-trigger\s*\{[^}]*min-height:\s*78px;/s)
+  assert.match(sessionsCss, /\.session-run-start\s*\{[^}]*border-left:\s*3px solid var\(--accent\)/s)
   assert.match(sessionsCss, /\.session-objective-block\s*\{[^}]*border:\s*1px solid var\(--border-light\)/s)
   assert.match(sessionsCss, /\.session-constraints-block,\.session-shared-constraints\s*\{[^}]*background:\s*rgba\(249,115,22,\.08\)/s)
 })
 
 test('keeps reachable large surfaces flat black and free of gradients', () => {
-  assert.match(css, /\.gm-title-bar\s*{[^}]*background:\s*#000000;/s)
+  assert.match(css, /\.atlas-detail-shell\s*{[^}]*background:\s*var\(--bg-primary\);/s)
+  assert.match(css, /\.field-manual\s*{[^}]*background:\s*#000000;/s)
   assert.doesNotMatch(`${css}\n${sessionsCss}`, /(?:linear|radial|conic)-gradient\s*\(/i)
 })
 
@@ -357,8 +371,8 @@ test('integrates accessible run-dialog timer controls and lifecycle guards', () 
   }
   assert.match(sessionsPage, /aria-label="Game timer"/)
   assert.match(sessionsPage, /className="btn btn-primary session-run-timer-toggle"[\s\S]*?aria-label=\{timer\.status === 'running' \? 'Pause timer' : 'Start timer'\}/)
-  assert.match(sessionsPage, /className="btn btn-secondary session-run-timer-add"[\s\S]*?aria-label="Add one minute"[\s\S]*?>\+1</)
-  assert.match(sessionsPage, /className="btn btn-secondary session-run-timer-reset"[\s\S]*?aria-label="Reset timer"[\s\S]*?>↻</)
+  assert.match(sessionsPage, /className="btn btn-secondary session-run-timer-add"[\s\S]*?aria-label="Add one minute"[\s\S]*?>\+1 min</)
+  assert.match(sessionsPage, /className="btn btn-secondary session-run-timer-reset"[\s\S]*?aria-label="Reset timer"[\s\S]*?>Reset</)
   assert.doesNotMatch(sessionsPage, />Start<\/button>/)
   assert.doesNotMatch(sessionsPage, />Pause<\/button>/)
   assert.match(sessionsPage, /createTimerState\(runItem\.duration\)/)
@@ -397,7 +411,7 @@ test('places the game timer below the game description', () => {
 
 test('keeps run-dialog focus stable while refreshing keyboard navigation', () => {
   assert.match(sessionsPage, /const runOverlayOpen = runItem !== null/)
-  assert.match(sessionsPage, /useEffect\(\(\) => \{\s*if \(runOverlayOpen\) runDialogRef\.current\?\.focus\(\)\s*\}, \[runOverlayOpen\]\)/s)
+  assert.match(sessionsPage, /dialog\.showModal\(\)[\s\S]*?dialog\.focus\(\)[\s\S]*?\}, \[runOverlayOpen\]\)/s)
   const keyboardEffect = sessionsPage.match(/useEffect\(\(\) => \{\s*if \(runGameIndex === null\) return[\s\S]*?\}, \[changeRunGame, closeRun, runGameIndex, timeline\.length\]\)/)?.[0] ?? ''
   assert.doesNotMatch(keyboardEffect, /runDialogRef\.current\?\.focus\(\)/)
 })
@@ -426,7 +440,7 @@ test('locks phone-first timer presentation and responsive accessibility contract
   assert.match(sessionsCss, /\.session-run-timer-digits\s*\{[^}]*color:\s*var\(--accent\);[^}]*font:[^;]*var\(--font-mono\);[^}]*font-variant-numeric:\s*tabular-nums;/s)
   assert.match(sessionsCss, /\.session-run-timer-controls\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;/s)
   assert.match(sessionsCss, /\.session-run-timer-controls button\s*\{[^}]*min-width:\s*44px;/s)
-  assert.match(sessionsCss, /\.session-run-timer-controls button\s*\{[^}]*min-height:\s*44px;/s)
+  assert.match(sessionsCss, /\.session-run-timer-controls button\s*\{[^}]*min-height:\s*48px;/s)
   assert.match(sessionsCss, /\.session-run-timer-controls button:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--accent\);/s)
   assert.match(sessionsCss, /\.session-run-timer-controls button:disabled\s*\{[^}]*opacity:\s*\.45;/s)
   assert.match(sessionsCss, /@media\s*\(max-width:\s*800px\)[\s\S]*?\.session-run-timer\s*\{[^}]*min-width:\s*0;[^}]*overflow:\s*hidden;/s)

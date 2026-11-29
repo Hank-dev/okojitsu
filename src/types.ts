@@ -1,6 +1,6 @@
 export type Skill = 'connection' | 'distance' | 'destabilize' | 'segment' | 'isolate' | 'immobilize'
 
-export type DraftGameLevel = 'beginner' | 'all-levels'
+export type DraftGameLevel = 'beginner' | 'intermediate' | 'advanced' | 'all-levels'
 
 export interface Progression {
   chain: string
@@ -32,7 +32,14 @@ export interface Game {
   startingPosition: string;
   players: PlayerRole[];
   constraints: string[];
+  taskFocus?: string[];
   designRationale?: string;
+  /** Shared outcomes/reset rules, separate from either player's task. */
+  roundOutcome?: string;
+  /** Coach guidance for scaling or advancing this game. */
+  progressionNotes?: string;
+  /** Explicit coach instructions take precedence over seed-document annotations. */
+  instructionsEdited?: boolean;
   tags: string[];
   skills: Skill[];
   progression: Progression | null;
@@ -55,7 +62,14 @@ export interface SessionPlan {
 export interface SessionGame {
   gameId: string;
   duration: number;
+  kind?: 'technique';
+  title?: string;
+  text?: string;
   notes?: string;
+  /** A session-only snapshot; gameId still identifies its library source. */
+  variation?: Game;
+  /** Preserves the library instructions used by a saved session. */
+  snapshot?: Game;
 }
 
 export interface CategoryMeta {
@@ -91,6 +105,8 @@ export const CATEGORY_META: CategoryMetaMap = {
 
 export const LEVEL_META: Record<string, { label: string; color: string }> = {
   'beginner': { label: 'Beginner', color: '#22c55e' },
+  'intermediate': { label: 'Intermediate', color: '#f59e0b' },
+  'advanced': { label: 'Advanced', color: '#ef4444' },
   'all-levels': { label: 'All Levels', color: '#3b82f6' },
 };
 

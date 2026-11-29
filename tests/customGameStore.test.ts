@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { D1CustomCategoryStore, D1CustomGameStore, type D1CustomContentDatabase } from '../src/server/customGameStore.ts'
+import { D1CustomCategoryStore, D1CustomGameStore, D1DeletedSeedGameStore, type D1CustomContentDatabase } from '../src/server/customGameStore.ts'
 import type { CategoryMeta, Game } from '../src/types.ts'
+import { sqliteDatabase } from './support/sqlite.ts'
 
 const game: Game = {
   id: 'custom-turtle',
@@ -35,7 +36,7 @@ test('stores custom games and categories in shared D1 content tables', async () 
   assert.equal(await games.create(game), null)
   assert.deepEqual(await games.list(), [game])
   assert.equal(await categories.upsert('turtle', turtle), turtle)
-  assert.deepEqual(await categories.list(), { turtle })
+  assert.deepEqual((await categories.snapshot()).categories, { turtle })
 
   const updated = { ...game, title: 'Turtle Compass' }
   assert.deepEqual(await games.replace(game.id, updated), updated)
@@ -50,10 +51,10 @@ test('creates a category only when its key is still absent', async () => {
 
   assert.deepEqual(await categories.createIfAbsent('turtle', turtle), turtle)
   assert.equal(await categories.createIfAbsent('turtle', competing), null)
-  assert.deepEqual(await categories.list(), { turtle })
+  assert.deepEqual((await categories.snapshot()).categories, { turtle })
 
   assert.deepEqual(await categories.upsert('turtle', competing), competing)
-  assert.deepEqual(await categories.list(), { turtle: competing })
+  assert.deepEqual((await categories.snapshot()).categories, { turtle: competing })
 })
 
 test('rolls back a pending category when game publication fails and allows a retry', async () => {
@@ -67,7 +68,7 @@ test('rolls back a pending category when game publication fails and allows a ret
   const first = await games.publishWithCategory(game, { key: 'turtle', category: turtle }, 'create', 'draft-create-retry', 4)
 
   assert.deepEqual(first, { kind: 'game-conflict' })
-  assert.deepEqual(await categories.list(), {})
+  assert.deepEqual((await categories.snapshot()).categories, {})
   assert.equal(database.drafts.has('draft-create-retry'), true)
 
   database.failAtStatement = null
@@ -75,7 +76,7 @@ test('rolls back a pending category when game publication fails and allows a ret
   const retry = await games.publishWithCategory(game, { key: 'turtle', category: turtle }, 'create', 'draft-create-retry', 4)
 
   assert.deepEqual(retry, { kind: 'saved', game })
-  assert.deepEqual(await categories.list(), { turtle })
+  assert.deepEqual((await categories.snapshot()).categories, { turtle })
   assert.deepEqual(await games.list(), [game])
   assert.equal(database.drafts.has('draft-create-retry'), false)
 })
@@ -89,7 +90,7 @@ test('rolls back a pending category when the replacement target is missing', asy
   const result = await games.publishWithCategory(game, { key: 'turtle', category: turtle }, 'replace', 'draft-missing-replace', 6)
 
   assert.deepEqual(result, { kind: 'game-conflict' })
-  assert.deepEqual(await categories.list(), {})
+  assert.deepEqual((await categories.snapshot()).categories, {})
   assert.deepEqual(await games.list(), [])
   assert.equal(database.drafts.has('draft-missing-replace'), true)
 })
@@ -103,7 +104,7 @@ test('does not write a category or game when the claimed draft revision was reco
   const result = await games.publishWithCategory(game, { key: 'turtle', category: turtle }, 'create', 'draft-recovered', 8)
 
   assert.deepEqual(result, { kind: 'draft-conflict' })
-  assert.deepEqual(await categories.list(), {})
+  assert.deepEqual((await categories.snapshot()).categories, {})
   assert.deepEqual(await games.list(), [])
   assert.equal(database.drafts.get('draft-recovered')?.revision, 9)
 })
@@ -119,6 +120,47 @@ test('rethrows an unknown batch error for the Worker 500 path', async () => {
     games.publishWithCategory(game, { key: 'turtle', category: turtle }, 'create', 'draft-outage', 2),
     error => error === outage,
   )
+})
+
+test('deletes seed overrides and records their deletion in the same transaction', async () => {
+  const { db, sqlite } = sqliteDatabase()
+  try {
+    const games = new D1CustomGameStore(db)
+    const deletedSeeds = new D1DeletedSeedGameStore(db)
+    const override = { ...game, id: 'beginner-feet-off', title: 'Edited seed' }
+    await games.create(override)
+    assert.equal(await games.delete(override.id, { seed: true }), true)
+    assert.deepEqual(await games.list(), [])
+    assert.deepEqual(await deletedSeeds.list(), [override.id])
+
+    await games.create(override)
+    sqlite.exec("CREATE TRIGGER reject_seed_delete BEFORE DELETE ON custom_games BEGIN SELECT RAISE(ABORT, 'delete failed'); END")
+    const anotherOverride = { ...override, id: 'another-seed' }
+    await games.create(anotherOverride)
+    await assert.rejects(games.delete(anotherOverride.id, { seed: true }), /delete failed/)
+    assert.deepEqual((await games.list()).map(value => value.id).sort(), [anotherOverride.id, override.id].sort())
+    assert.deepEqual(await deletedSeeds.list(), [override.id])
+  } finally { sqlite.close() }
+})
+
+test('category snapshot partitions live and deleted categories with one query', async () => {
+  const { db, sqlite } = sqliteDatabase()
+  let reads = 0
+  const countedDb = {
+    ...db,
+    prepare(query: string) {
+      if (query.startsWith('SELECT')) reads += 1
+      return db.prepare(query)
+    },
+  }
+  try {
+    const categories = new D1CustomCategoryStore(countedDb)
+    await categories.upsert('turtle', turtle)
+    await categories.upsert('empty-category', turtle)
+    await categories.delete('empty-category')
+    assert.deepEqual(await categories.snapshot(), { categories: { turtle }, deletedCategoryIds: ['empty-category'] })
+    assert.equal(reads, 1)
+  } finally { sqlite.close() }
 })
 
 type StoredRow = { payloadJson: string; updatedAt: string }
@@ -171,6 +213,9 @@ class MemoryStatement {
     if (this.query.startsWith('DELETE FROM custom_games')) {
       const [id] = this.values as [string]
       return { meta: { changes: this.database.games.delete(id) ? 1 : 0 } }
+    }
+    if (this.query.startsWith('DELETE FROM game_deletion_candidates')) {
+      return { meta: { changes: 0 } }
     }
     if (this.query.startsWith('INSERT INTO custom_categories') && this.query.includes('SELECT') && this.query.includes('game_drafts')) {
       const [id, payloadJson, , , draftId, revision, targetGameId] = this.values as [string, string, string, string, string, number, string | undefined]

@@ -5,7 +5,12 @@ import type { Skill } from './types'
 import theoryFullData from './data/theory-full.json'
 import coachingFullData from './data/coaching-full.json'
 import { SEED_SESSIONS } from './data/sessions-seed'
-import gamesData from './data/games.json'
+import { SEED_GAMES as GAMES, normalizeLegacyGame } from './gameCatalogue'
+import { SEMINAR_RECORDINGS } from './data/seminar-recordings'
+import GameDetailDialog from './GameDetailDialog'
+import SessionGameEditor from './SessionGameEditor'
+import { createLibraryGameFromVariation, createSessionGameVariation, replaceSessionVariationWithGame, resolveSessionGame } from './sessionGameVariations'
+import { createDraftNavigation, type RegisterDraftExitGuard } from './draftNavigation'
 import { generateSession } from './sessionGenerator'
 import type { GeneratedSession } from './sessionGenerator'
 import { getSuggestions } from './suggestionEngine'
@@ -15,42 +20,39 @@ import { accountRequest, type AccountSession } from './accounts'
 import { reorderSessionGames, sortSessionsByDateDescending } from './sessions'
 import { deleteSharedSession, fetchSharedSessions, importSharedSessions } from './sessionApi'
 import { createSessionDraft, fetchSessionDraft, fetchSessionDrafts } from './sessionDraftApi'
-import { bulkUpdateSharedGames, createSharedCategory, deleteSharedCategory, deleteSharedGame, fetchSharedGames, importSharedGames } from './gameApi'
-import { createGameDraft, deleteGameDraft, fetchGameDraft, fetchGameDrafts } from './gameDraftApi'
+import { bulkUpdateSharedGames, createSharedCategory, deleteSharedCategory, deleteSharedGame, fetchSharedGames, importSharedGames, setSharedGameDeletionCandidate, updateSharedGameFromSession } from './gameApi'
+import { createGameDraft, deleteGameDraft, fetchGameDraft, fetchGameDrafts, GameDraftApiError } from './gameDraftApi'
 import { parseLegacySessions, type LegacySessionParse } from './sharedSessions'
-import { countGameUsage, countGamesByCategory, filterGames, gameMatchesSearch, mergeGamesWithOverrides, sortGames } from './library'
+import { countGameUsage, filterGames, gameMatchesSearch, mergeGamesWithOverrides, sortGames } from './library'
 import type { LibrarySort } from './library'
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import SessionsPage from './SessionsPage'
+import SessionDraftList from './SessionDraftList'
 import FieldManualPage from './FieldManualPage'
 import type { ManualArticle } from './fieldManual'
 import { BEGINNER_SEMESTER } from './data/beginner-curriculum'
-import { createBlankGameDraft, createGameDraftFromGame, isEmptyGameDraft, type GameDraft, type GameDraftPatch, type GameDraftPatchPath, type GameDraftSummary } from './sharedGameDrafts'
+import { categoryKey as taxonomyKey, createBlankGameDraft, createGameDraftFromGame, isEmptyGameDraft, type GameDraft, type GameDraftPatch, type GameDraftPatchPath, type GameDraftSummary } from './sharedGameDrafts'
 import { useLiveGameDraft } from './useLiveGameDraft'
 import { createBlankSessionDraft, createSessionDraftFromSession, type SessionDraft, type SessionDraftPublishMode, type SessionDraftSummary } from './sharedSessionDrafts'
 import { useLiveSessionDraft } from './useLiveSessionDraft'
-import { CONSOLIDATED_CATEGORY_KEYS, gameHasSubcategory, getGameSubcategories, getManualGameSubcategories, inferGameSubcategory, normalizeGameTaxonomy } from './gameSubcategories'
-import { getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentGameTaskFocus, getSourceDocumentRationale, getSourceDocumentTaskFocus } from './sourceDocumentPresentation'
+import { CONSOLIDATED_CATEGORY_KEYS, gameHasSubcategory, getGameSubcategories, getManualGameSubcategories, isTaxonomySubcategory } from './gameSubcategories'
+import { getMountGrip, getPinningObjective, getPinningStarts, getPinningVariations, MOUNT_GRIP_LABELS, MOUNT_START, PINNING_OBJECTIVES, PINNING_START_LABELS } from './pinningObjectives'
+import { getPassingObjectives, getPassingStarts, getPassingVariations, PASSING, PASSING_OBJECTIVES, PASSING_START_LABELS } from './passingObjectives'
+import { getGuardObjectives, getGuardStarts, getGuardVariations, GUARD, GUARD_OBJECTIVES, GUARD_START_LABELS } from './guardObjectives'
+import { getWrestlingObjectives, getWrestlingStarts, getWrestlingVariations, CLINCH_AND_TIES, WRESTLING_START_GROUPS, WRESTLING_START_LABELS, LOCK_HANDS_OBJECTIVE } from './wrestlingObjectives'
+import { groupWrestlingGames, hideArchivedWrestlingDuplicates } from './wrestlingBrowse'
+import { LEG_LOCKS, LEG_LOCK_STARTS, getLegLockStart, savedLegLockGroup } from './legLockTaxonomy'
+
+import { groupGameSeries, sortSeriesGames } from './gameSeries'
+import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale, getSourceDocumentTaskFocus } from './sourceDocumentPresentation'
 import { getIncompleteGameFields } from './sharedGames'
 
-function normalizeVisibleGame(game: Game): Game {
-  const normalized = normalizeGameTaxonomy(game)
-  return {
-    ...normalized,
-    // An explicit empty value means an administrator removed the membership.
-    // Only infer taxonomy for legacy records that never had the field at all.
-    subcategory: normalized.subcategory === undefined
-      ? inferGameSubcategory(normalized)
-      : normalized.subcategory.trim(),
-  }
-}
-
-const GAMES: Game[] = (gamesData as Game[]).map(normalizeVisibleGame)
 const CATEGORY_CREATE_VALUE = '__create-category__'
 const CUSTOM_CATEGORIES_KEY = 'okojitsu_custom_categories'
 const UNCATEGORIZED_SUBCATEGORY = '__uncategorized__'
+const SEED_GAME_IDS = new Set(GAMES.map(game => game.id))
 
 type Page = 'home' | 'theory' | 'library' | 'builder' | 'sessions' | 'curriculum' | 'coaching' | 'memes' | 'resources' | 'account'
 
@@ -67,13 +69,6 @@ function readLegacySessions(): LegacySessionParse {
 function readableSessionError(error: unknown) {
   return error instanceof Error ? error.message : 'Unable to reach the shared session list.'
 }
-
-const GAME_TIME_KEY = 'okojitsu_game_times'
-function loadGameTimes(): Record<string, number> {
-  try { return JSON.parse(localStorage.getItem(GAME_TIME_KEY) || '{}') }
-  catch { return {} }
-}
-function saveGameTimes(t: Record<string, number>) { localStorage.setItem(GAME_TIME_KEY, JSON.stringify(t)) }
 
 const CUSTOM_GAMES_KEY = 'okojitsu_custom_games'
 
@@ -95,17 +90,25 @@ function readLegacyCustomGames(): Game[] {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(CUSTOM_GAMES_KEY) || '[]')
     return Array.isArray(parsed)
-      ? parsed.filter((game): game is Game => Boolean(game && typeof game === 'object' && typeof (game as Game).id === 'string')).map(game => normalizeVisibleGame({ ...game, level: 'beginner' }))
+      ? parsed.filter((game): game is Game => Boolean(game && typeof game === 'object' && typeof (game as Game).id === 'string')).map(normalizeLegacyGame)
       : []
   } catch {
     return []
   }
 }
 
+type SessionGameContext = { games: (Game | undefined)[]; index: number }
+
 export default function App() {
   const [page, setPage] = useState<Page>(() => new URLSearchParams(window.location.search).has('account') ? 'account' : 'home')
   const [coachingArticleId, setCoachingArticleId] = useState<string | undefined>()
-  const [selectedGame, setSelectedGame] = useState<Game | null>(null)
+  const [selectedGameId, setSelectedGameId] = useState<string | null>(null)
+  const [selectedSessionGame, setSelectedSessionGame] = useState<Game | null>(null)
+  const [selectedSessionContext, setSelectedSessionContext] = useState<SessionGameContext | null>(null)
+  const navigation = useMemo(createDraftNavigation, [])
+  const [navigationPending, setNavigationPending] = useState(false)
+  const [navigationError, setNavigationError] = useState('')
+  const [gameSyncError, setGameSyncError] = useState('')
   const [sessions, setSessions] = useState<SessionPlan[]>([])
   const [sessionSyncStatus, setSessionSyncStatus] = useState<SessionSyncStatus>('loading')
   const [sessionSyncError, setSessionSyncError] = useState('')
@@ -113,11 +116,12 @@ export default function App() {
   const [isPublishingLegacySessions, setIsPublishingLegacySessions] = useState(false)
   const sessionRequestIdRef = useRef(0)
   const gameRequestIdRef = useRef(0)
-  const gameRefreshInFlightRef = useRef(false)
+  const gameRefreshInFlightRef = useRef<Promise<void> | null>(null)
   const [customGames, setCustomGames] = useState<Game[]>([])
   const [customCategories, setCustomCategories] = useState<CategoryMetaMap>({})
   const [deletedCategoryIds, setDeletedCategoryIds] = useState<string[]>([])
   const [deletedSeedGameIds, setDeletedSeedGameIds] = useState<string[]>([])
+  const [deletionCandidates, setDeletionCandidates] = useState<ReadonlySet<string>>(() => new Set())
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [account, setAccount] = useState<AccountSession | null>(null)
   const [accountError, setAccountError] = useState('')
@@ -130,22 +134,19 @@ export default function App() {
   const [liveSessionDrafts, setLiveSessionDrafts] = useState<SessionDraftSummary[]>([])
   const [activeSessionDraft, setActiveSessionDraft] = useState<SessionDraft | null>(null)
   const [sessionDraftError, setSessionDraftError] = useState('')
+  const [sessionDraftsLoaded, setSessionDraftsLoaded] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
   const ALL_GAMES = useMemo(() => mergeGamesWithOverrides(GAMES, customGames, deletedSeedGameIds), [customGames, deletedSeedGameIds])
-  const gameCount = ALL_GAMES.length
+  const selectedGame = selectedSessionGame ?? ALL_GAMES.find(game => game.id === selectedGameId) ?? null
+  const selectGame = (game: Game, context?: SessionGameContext) => {
+    setSelectedSessionContext(context ?? null)
+    setSelectedSessionGame(context || !ALL_GAMES.some(item => item.id === game.id) ? game : null)
+    setSelectedGameId(game.id)
+  }
+  const closeSelectedGame = () => { setSelectedGameId(null); setSelectedSessionGame(null); setSelectedSessionContext(null) }
   const categoryMeta = useMemo(() => Object.fromEntries(Object.entries({ ...CATEGORY_META, ...customCategories }).filter(([key]) => !deletedCategoryIds.includes(key) && !CONSOLIDATED_CATEGORY_KEYS.has(key))), [customCategories, deletedCategoryIds])
-  const categoryCount = Object.keys(categoryMeta).length
-
-  useEffect(() => {
-    if (!selectedGame) return
-    const previousOverflow = document.body.style.overflow
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setSelectedGame(null) }
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', closeOnEscape)
-    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', closeOnEscape) }
-  }, [selectedGame])
 
   useEffect(() => {
     void refreshAccount()
@@ -157,9 +158,10 @@ export default function App() {
   useEffect(() => { if (!canPlan) { setActiveSessionDraft(null); setLiveSessionDrafts([]) } }, [canPlan])
 
   const refreshLiveSessionDrafts = useCallback(async () => {
-    if (!canPlan) { setLiveSessionDrafts([]); return }
+    if (!canPlan) { setLiveSessionDrafts([]); setSessionDraftsLoaded(false); return }
     try { setLiveSessionDrafts(await fetchSessionDrafts()); setSessionDraftError('') }
     catch (cause) { setSessionDraftError(cause instanceof Error ? cause.message : 'Unable to load drafts.') }
+    finally { setSessionDraftsLoaded(true) }
   }, [canPlan])
 
   useEffect(() => {
@@ -187,47 +189,53 @@ export default function App() {
 
   useEffect(() => { void refreshSharedSessions() }, [refreshSharedSessions])
 
-  const refreshSharedGames = useCallback(async () => {
-    if (gameRefreshInFlightRef.current) return
-
-    gameRefreshInFlightRef.current = true
-    const requestId = ++gameRequestIdRef.current
-    try {
-      const loaded = await fetchSharedGames()
-      let nextGames = loaded.games.map(game => normalizeVisibleGame({ ...game, level: 'beginner' }))
-      let nextCategories = loaded.categories
-      const nextDeletedSeedGameIds = loaded.deletedSeedGameIds
-      const nextDeletedCategoryIds = loaded.deletedCategoryIds ?? []
-
-      if (isAdmin) {
-        const legacyGames = readLegacyCustomGames()
-        const legacyCategories = readCustomCategories()
-        const remoteGameIds = new Set(nextGames.map(game => game.id))
-        const gamesToImport = legacyGames.filter(game => !remoteGameIds.has(game.id))
-        const categoriesToImport = Object.fromEntries(Object.entries(legacyCategories).filter(([key]) => !nextCategories[key])) as CategoryMetaMap
-        if (gamesToImport.length > 0 || Object.keys(categoriesToImport).length > 0) {
-          await importSharedGames(gamesToImport, categoriesToImport)
-          nextGames = [...nextGames, ...gamesToImport.map(normalizeVisibleGame)]
-          nextCategories = { ...nextCategories, ...categoriesToImport }
-          localStorage.removeItem(CUSTOM_GAMES_KEY)
-          localStorage.removeItem(CUSTOM_CATEGORIES_KEY)
-        }
-      }
-
-      if (requestId !== gameRequestIdRef.current) return
-      setCustomGames(nextGames)
-      setCustomCategories(nextCategories)
-      setDeletedSeedGameIds(nextDeletedSeedGameIds)
-      setDeletedCategoryIds(nextDeletedCategoryIds)
-    } catch {
-      if (requestId !== gameRequestIdRef.current) return
-      setCustomGames(readLegacyCustomGames())
-      setCustomCategories(readCustomCategories())
-      setDeletedSeedGameIds([])
-      setDeletedCategoryIds([])
-    } finally {
-      gameRefreshInFlightRef.current = false
+  const refreshSharedGames = useCallback(async (afterCurrent = false) => {
+    const pending = gameRefreshInFlightRef.current
+    if (pending) {
+      await pending
+      if (!afterCurrent) return
+      if (gameRefreshInFlightRef.current) return gameRefreshInFlightRef.current
     }
+    const requestId = ++gameRequestIdRef.current
+    const refresh = async () => {
+      try {
+        const loaded = await fetchSharedGames()
+        let nextGames = loaded.games
+        let nextCategories = loaded.categories
+        const nextDeletedSeedGameIds = loaded.deletedSeedGameIds
+        const nextDeletedCategoryIds = loaded.deletedCategoryIds ?? []
+
+        if (isAdmin) {
+          const legacyGames = readLegacyCustomGames()
+          const legacyCategories = readCustomCategories()
+          const remoteGameIds = new Set(nextGames.map(game => game.id))
+          const gamesToImport = legacyGames.filter(game => !remoteGameIds.has(game.id))
+          const categoriesToImport = Object.fromEntries(Object.entries(legacyCategories).filter(([key]) => !nextCategories[key])) as CategoryMetaMap
+          if (gamesToImport.length > 0 || Object.keys(categoriesToImport).length > 0) {
+            await importSharedGames(gamesToImport, categoriesToImport)
+            nextGames = [...nextGames, ...gamesToImport]
+            nextCategories = { ...nextCategories, ...categoriesToImport }
+            localStorage.removeItem(CUSTOM_GAMES_KEY)
+            localStorage.removeItem(CUSTOM_CATEGORIES_KEY)
+          }
+        }
+
+        if (requestId !== gameRequestIdRef.current) return
+        setCustomGames(nextGames)
+        setCustomCategories(nextCategories)
+        setDeletedSeedGameIds(nextDeletedSeedGameIds)
+        setDeletedCategoryIds(nextDeletedCategoryIds)
+        setDeletionCandidates(new Set(loaded.deletionCandidateGameIds))
+        setGameSyncError('')
+      } catch (cause) {
+        if (requestId !== gameRequestIdRef.current) return
+        setGameSyncError(cause instanceof Error ? cause.message : 'Unable to refresh the game library. Your current games are still available.')
+      }
+    }
+    const request = refresh()
+    gameRefreshInFlightRef.current = request
+    try { await request }
+    finally { gameRefreshInFlightRef.current = null }
   }, [isAdmin])
 
   useEffect(() => {
@@ -250,11 +258,23 @@ export default function App() {
     }
   }, [refreshSharedGames])
 
+  const changeDeletionCandidate = async (id: string, candidate: boolean) => {
+    await setSharedGameDeletionCandidate(id, candidate)
+    gameRequestIdRef.current += 1
+    setDeletionCandidates(current => {
+      const next = new Set(current)
+      if (candidate) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }
+
   const removeSharedGame = useCallback(async (id: string) => {
     await deleteSharedGame(id)
     gameRequestIdRef.current += 1
     setCustomGames(current => current.filter(game => game.id !== id))
     setDeletedSeedGameIds(current => current.includes(id) ? current : [...current, id])
+    setDeletionCandidates(current => new Set([...current].filter(candidateId => candidateId !== id)))
   }, [])
   const removeSharedSession = useCallback(async (id: string) => {
     try {
@@ -317,7 +337,20 @@ export default function App() {
     await refreshLiveSessionDrafts()
   }
 
-  const navTo = (p: Page) => { setPage(p); setMobileMenuOpen(false) }
+  const navTo = async (p: Page) => {
+    if (p === page) return true
+    setNavigationPending(true)
+    try {
+      const saved = await navigation.navigate(() => { setPage(p); setMobileMenuOpen(false); setNavigationError('') })
+      if (!saved) setNavigationError('Your latest changes could not be saved. Retry saving before leaving this editor.')
+      return saved
+    } catch (cause) {
+      setNavigationError(cause instanceof Error ? cause.message : 'Unable to save your draft. Please try again.')
+      return false
+    } finally {
+      setNavigationPending(false)
+    }
+  }
   const signIn = async (event: React.FormEvent) => {
     event.preventDefault()
     try {
@@ -356,12 +389,14 @@ export default function App() {
         </button>
       </header>
       {mobileMenuOpen && <div className="mobile-overlay" onClick={() => setMobileMenuOpen(false)} />}
-      <main className="main">
-        {page === 'account' && <AccountPage session={account} error={accountError} onRefresh={refreshAccount} onLegacySignIn={() => { setLoginError(''); setLoginOpen(true) }} onLegacySignOut={signOut} />}
+      <main className="main" inert={navigationPending} aria-busy={navigationPending}>
+        {navigationError && <p className="builder-session-error" role="alert">{navigationError}</p>}
+        {gameSyncError && <p className="builder-session-error" role="status">{gameSyncError} <button type="button" className="btn btn-secondary" onClick={() => void refreshSharedGames()}>Retry library refresh</button></p>}
+        {page === 'account' && <AccountPage session={account} error={accountError} onRefresh={refreshAccount} onLegacySignIn={() => { setLoginError(''); setLoginOpen(true) }} onLegacySignOut={signOut} onStartSession={() => navTo('builder')} />}
         {page === 'home' && <HomePage setPage={setPage} />}
         {page === 'theory' && <TheoryPage />}
-        {page === 'library' && <LibraryPage isAdmin={isAdmin} onSelect={setSelectedGame} customGames={customGames} deletedSeedGameIds={deletedSeedGameIds} sessions={sessions} categoryMeta={categoryMeta} refreshSharedGames={refreshSharedGames} onDeleteGame={removeSharedGame} onGamePublished={() => setPage('sessions')} />}
-        {page === 'builder' && !canPlan && <div className="admin-required"><h2>Coach access required</h2><p>Sign in with your ØkoJitsu account, or ask an admin for a private setup link.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Open account</button></div>}
+        {page === 'library' && <LibraryPage isAdmin={isAdmin} games={ALL_GAMES} customGames={customGames} sessions={sessions} categoryMeta={categoryMeta} refreshSharedGames={refreshSharedGames} onDeleteGame={removeSharedGame} deletionCandidates={deletionCandidates} onSetDeletionCandidate={changeDeletionCandidate} onGamePublished={() => { void navTo('sessions') }} registerExitGuard={navigation.register} />}
+        {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
         {page === 'builder' && canPlan && (activeSessionDraft ? (
           <BuilderPage
             key={activeSessionDraft.id}
@@ -374,11 +409,14 @@ export default function App() {
             onDiscarded={() => { void finishLiveSessionDraft() }}
             onClose={() => setActiveSessionDraft(null)}
             onRefreshGames={refreshSharedGames}
-            onSelect={setSelectedGame}
-            onGamePublished={() => setPage('sessions')}
-            onOpenClassSetupGuide={() => { setCoachingArticleId('session-structure'); setPage('coaching') }}
+            onRefreshSessions={refreshSharedSessions}
+            onSelect={selectGame}
+            onGamePublished={() => { void navTo('sessions') }}
+            onOpenClassSetupGuide={() => { void navTo('coaching').then(saved => { if (saved) setCoachingArticleId('session-structure') }) }}
+            registerExitGuard={navigation.register}
+            onDraftSaved={setActiveSessionDraft}
           />
-        ) : <SessionDraftStartPanel drafts={liveSessionDrafts} error={sessionDraftError} onStart={() => { void startLiveSessionDraft() }} onOpen={id => { void openLiveSessionDraft(id) }} />)}
+        ) : <SessionDraftStartPanel drafts={liveSessionDrafts} error={sessionDraftError} loading={!sessionDraftsLoaded} onStart={() => { void startLiveSessionDraft() }} onOpen={id => { void openLiveSessionDraft(id) }} />)}
         {page === 'sessions' && <SessionsPage
           isAdmin={isAdmin}
           canPlan={canPlan}
@@ -395,22 +433,21 @@ export default function App() {
           onDeleteSession={removeSharedSession}
           liveSessionDrafts={liveSessionDrafts}
           sessionDraftError={sessionDraftError}
+          sessionDraftLoading={!sessionDraftsLoaded}
           onStartLiveSessionDraft={() => { void startLiveSessionDraft() }}
           onOpenLiveSessionDraft={id => { void openLiveSessionDraft(id) }}
           onEdit={session => { void startLiveSessionDraft(session, 'replace') }}
           onCopyEdit={session => { void startLiveSessionDraft(session, 'create') }}
-          onOpenGame={setSelectedGame}
+          onOpenGame={selectGame}
         />}
         {page === 'curriculum' && <CurriculumPage />}
         {page === 'coaching' && <CoachingPage initialArticleId={coachingArticleId} />}
         {page === 'memes' && <MemesPage />}
         {page === 'resources' && <ResourcesPage />}
       </main>
-      {selectedGame && <div className="atlas-detail-overlay" role="dialog" aria-modal="true" aria-label={selectedGame.title}>
-        <div className="atlas-detail-shell" tabIndex={-1}>
-          <GameDetailInline game={selectedGame} categoryMeta={categoryMeta} onClose={() => setSelectedGame(null)} onNavigate={setSelectedGame} />
-        </div>
-      </div>}
+      {selectedGame && <GameDetailDialog title={selectedGame.title} onClose={closeSelectedGame}>
+        <GameDetailInline key={selectedSessionContext?.index ?? selectedGame.id} game={selectedGame} games={ALL_GAMES} categoryMeta={categoryMeta} onClose={closeSelectedGame} onNavigate={selectGame} sessionContext={selectedSessionContext} />
+      </GameDetailDialog>}
       {loginOpen && <div className="modal-overlay" onClick={() => setLoginOpen(false)}>
         <div className="modal admin-login-modal" onClick={event => event.stopPropagation()}>
           <button className="modal-close" onClick={() => setLoginOpen(false)} aria-label="Close admin sign in">✕</button>
@@ -428,27 +465,22 @@ export default function App() {
   )
 }
 
-function SessionDraftStartPanel({ drafts, error, onStart, onOpen }: { drafts: SessionDraftSummary[]; error: string; onStart: () => void; onOpen: (id: string) => void }) {
+function SessionDraftStartPanel({ drafts, error, loading, onStart, onOpen }: { drafts: SessionDraftSummary[]; error: string; loading: boolean; onStart: () => void; onOpen: (id: string) => void }) {
   return (
-    <section className="builder-layout" aria-labelledby="shared-session-drafts-heading">
+    <section className="builder-layout builder-start-layout" aria-labelledby="shared-session-drafts-heading">
       <div className="builder-main">
-        <div className="card session-header-card" style={{ maxWidth: 760 }}>
-          <p className="sessions-eyebrow">Collaborative planning</p>
-          <h1 id="shared-session-drafts-heading" style={{ marginTop: 4 }}>Plan a session</h1>
-          <p style={{ color: 'var(--text-muted)', maxWidth: 580 }}>Your draft saves automatically across devices. Only you and the admins can open it until you publish the session.</p>
-          <button type="button" className="btn btn-primary" onClick={onStart} style={{ marginTop: 12 }}>Start a shared session</button>
-          {error && <p className="builder-session-error" role="alert">{error}</p>}
+        <div className="card builder-start-card">
+          <p className="sessions-eyebrow">Session planning</p>
+          <h1 id="shared-session-drafts-heading">Plan a session</h1>
+          <p className="builder-start-description">Choose a date and focus, add games, then publish your plan. Your draft saves automatically and stays visible to you and the admins until you publish.</p>
+          <button type="button" className="btn btn-primary" onClick={onStart}>Start a shared session</button>
         </div>
-        <div className="card" style={{ maxWidth: 760, marginTop: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'baseline' }}>
-            <div><p className="sessions-eyebrow">Live session drafts</p><h2 style={{ marginTop: 4, fontSize: 20 }}>Continue planning</h2></div>
-            <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>{drafts.length} {drafts.length === 1 ? 'draft' : 'drafts'}</span>
+        <div className="card builder-start-card">
+          <div className="builder-start-heading">
+            <div><p className="sessions-eyebrow">Live session drafts</p><h2>Continue planning</h2></div>
+            {(!loading || drafts.length > 0) && !error && <span>{drafts.length} {drafts.length === 1 ? 'draft' : 'drafts'}</span>}
           </div>
-          {drafts.length ? <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>{drafts.map(draft => (
-            <button key={draft.id} type="button" className="sessions-browser-item" onClick={() => onOpen(draft.id)} style={{ textAlign: 'left' }}>
-              <strong>{draft.title || 'Untitled session'}</strong><span>Updated {new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(draft.updatedAt))}</span>
-            </button>
-          ))}</div> : <p style={{ color: 'var(--text-muted)', marginTop: 12 }}>No drafts yet. Start planning your next session.</p>}
+          <SessionDraftList drafts={drafts} error={error} loading={loading} onOpen={onOpen} />
         </div>
       </div>
     </section>
@@ -532,10 +564,8 @@ function MemesPage() {
       <h2 style={{ fontSize: 22, fontWeight: 700, marginBottom: 8 }}>Memes</h2>
       <p style={{ color: 'var(--text-muted)', marginBottom: 24 }}>From the doc.</p>
       <div className="meme-grid">
-        {MEME_IMAGES.map((m, i) => (
-          <div key={i} className="meme-item">
-            <img src={m.src} alt={m.title} className="meme-img" loading="lazy" />
-          </div>
+        {MEME_IMAGES.map(m => (
+          <img key={m.src} src={m.src} alt={m.title} className="meme-img" loading="lazy" />
         ))}
       </div>
     </div>
@@ -708,12 +738,25 @@ function ResourcesPage() {
   )
 }
 
-function AtlasGameCard({ game, custom, categoryMeta, onOpen }: { game: Game; custom: boolean; categoryMeta: CategoryMetaMap; onOpen: (event: React.MouseEvent<HTMLButtonElement>) => void }) {
+function DeletionCandidateBadge() {
+  return <span className="badge game-deletion-candidate-badge">Candidate for deletion</span>
+}
+
+function AtlasGameCard({ game, custom, categoryMeta, onOpen, browseBy, compact = false, deletionCandidate }: { game: Game; custom: boolean; categoryMeta: CategoryMetaMap; onOpen: (event: React.MouseEvent<HTMLButtonElement>) => void; browseBy: 'subcategories' | 'series'; compact?: boolean; deletionCandidate: boolean }) {
   const category = categoryMeta[game.category] ?? categoryMeta.submissions
-  const subcategories = getGameSubcategories(game)
+  if (compact) return (
+    <button type="button" className="wrestling-game" onClick={onOpen} data-game-id={game.id}>
+      <strong>{game.title}</strong>
+      <span className={`badge badge-level-${game.level}`}>{LEVEL_META[game.level]?.label ?? game.level}</span>
+      {deletionCandidate && <DeletionCandidateBadge />}
+      {game.startingPosition && <small>{game.startingPosition}</small>}
+      <small>{wrestlingRuleSummary(game)}</small>
+    </button>
+  )
+  const subcategories = getBrowseObjectives(game, game.category === 'pinning' ? 'pinning' : 'all')
   const sourceRationale = getSourceDocumentRationale(game)
   const sharedConstraints = getPresentedSharedConstraints(game)
-  const gameTaskFocus = getSourceDocumentGameTaskFocus(game.id)
+  const gameTaskFocus = getPresentedGameTaskFocus(game)
   return (
     <button
       type="button"
@@ -722,7 +765,12 @@ function AtlasGameCard({ game, custom, categoryMeta, onOpen }: { game: Game; cus
       onClick={onOpen}
       data-game-id={game.id}
     >
-      <span className="atlas-card-kicker">{[category.label, ...subcategories, ...(custom ? ['Custom'] : [])].join(' · ')}</span>
+      <span className="atlas-card-kicker">{browseBy === 'series' && game.progression
+        ? `${game.progression.chainLabel} · Step ${game.progression.step} of ${game.progression.totalSteps}`
+        : [category.label, ...subcategories, ...(custom ? ['Custom'] : [])].join(' · ')}</span>
+      <span className={`badge badge-level-${game.level}`}>{LEVEL_META[game.level]?.label ?? game.level}</span>
+      {game.tags.includes('source-review') && <span className="badge badge-level-intermediate">Source needs review</span>}
+      {deletionCandidate && <DeletionCandidateBadge />}
       <strong className="atlas-card-title">{game.title}</strong>
       <span className="atlas-card-start">
         <small>Starting position</small>
@@ -746,6 +794,7 @@ function AtlasGameCard({ game, custom, categoryMeta, onOpen }: { game: Game; cus
         })}
       </span>
       {sharedConstraints.length > 0 && <span className="atlas-card-shared"><i>Shared constraints</i><em>{sharedConstraints.join(' · ')}</em></span>}
+      {game.roundOutcome && <span className="atlas-card-shared"><i>Win &amp; reset</i><em>{game.roundOutcome}</em></span>}
       {gameTaskFocus.length > 0 && <span className="atlas-card-focus atlas-card-game-focus"><i>Task focus</i><em>{gameTaskFocus.join(' · ')}</em></span>}
       {sourceRationale && <span className="atlas-card-rationale"><i>Game rationale</i>{sourceRationale}</span>}
       <span className="atlas-card-open">Open game <b aria-hidden="true">→</b></span>
@@ -754,12 +803,27 @@ function AtlasGameCard({ game, custom, categoryMeta, onOpen }: { game: Game; cus
 }
 
 // ============ GAME DETAIL INLINE ============
-function GameDetailInline({ game, categoryMeta, onClose, onEdit, onDelete, onNavigate }: { game: Game; categoryMeta: CategoryMetaMap; onClose: () => void; onEdit?: () => void; onDelete?: () => void; onNavigate?: (g: Game) => void }) {
+function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, onDelete, onNavigate, sessionContext, deletionCandidate = false, onToggleDeletionCandidate }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; onEdit?: () => void; onDelete?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; sessionContext?: SessionGameContext | null; deletionCandidate?: boolean; onToggleDeletionCandidate?: () => Promise<void> }) {
+  const [savingCandidate, setSavingCandidate] = useState(false)
+  const [candidateError, setCandidateError] = useState('')
+  const toggleDeletionCandidate = async () => {
+    if (!onToggleDeletionCandidate) return
+    setSavingCandidate(true)
+    setCandidateError('')
+    try {
+      await onToggleDeletionCandidate()
+    } catch (error) {
+      setCandidateError(error instanceof Error ? error.message : 'Unable to save the deletion candidate tag.')
+    } finally {
+      setSavingCandidate(false)
+    }
+  }
   const cat = categoryMeta[game.category] || categoryMeta['submissions']
-  const subcategories = getGameSubcategories(game)
+  const subcategories = getBrowseObjectives(game, 'all')
   const sourceRationale = getSourceDocumentRationale(game)
   const sharedConstraints = getPresentedSharedConstraints(game)
-  const gameTaskFocus = getSourceDocumentGameTaskFocus(game.id)
+  const gameTaskFocus = getPresentedGameTaskFocus(game)
+  const seminarRecording = SEMINAR_RECORDINGS.get(game.id)
   return (
     <div className="detail-panel">
       <div className="detail-header" style={{ borderLeftColor: cat.color }}>
@@ -767,6 +831,9 @@ function GameDetailInline({ game, categoryMeta, onClose, onEdit, onDelete, onNav
           <div className="detail-title">{game.title}</div>
           <div className="detail-badges">
             <span className="detail-cat-label" style={{ color: cat.color }}>{cat.label}</span>
+            <span className={`badge badge-level-${game.level}`}>{LEVEL_META[game.level]?.label ?? game.level}</span>
+            {game.tags.includes('source-review') && <span className="badge badge-level-intermediate">Source needs review</span>}
+            {deletionCandidate && <DeletionCandidateBadge />}
             {subcategories.map(value => <span key={value} className="detail-subcategory-label">{value}</span>)}
           </div>
         </div>
@@ -777,6 +844,14 @@ function GameDetailInline({ game, categoryMeta, onClose, onEdit, onDelete, onNav
         </div>
       </div>
       <div className="detail-body">
+        {onToggleDeletionCandidate && (
+          <div className="detail-section">
+            <button type="button" className="btn btn-secondary detail-candidate-btn" disabled={savingCandidate} onClick={() => void toggleDeletionCandidate()}>
+              {deletionCandidate ? 'Remove deletion candidate tag' : 'Mark as deletion candidate'}
+            </button>
+            {candidateError && <p className="detail-candidate-error" role="alert">{candidateError}</p>}
+          </div>
+        )}
         <div className="detail-section detail-starting-position">
           <div className="detail-label">Starting Position</div>
           <div className="detail-text">{game.startingPosition || 'Not provided.'}</div>
@@ -826,15 +901,30 @@ function GameDetailInline({ game, categoryMeta, onClose, onEdit, onDelete, onNav
             {gameTaskFocus.length === 1 ? <div className="detail-rationale">{gameTaskFocus[0]}</div> : <ul className="detail-constraints">{gameTaskFocus.map((focus, index) => <li key={index}>{focus}</li>)}</ul>}
           </div>
         )}
+        {game.roundOutcome && <div className="detail-section"><div className="detail-label">Win &amp; reset</div><div className="detail-text">{game.roundOutcome}</div></div>}
+        {game.progressionNotes && <div className="detail-section"><div className="detail-label">Source rules &amp; progression notes</div><div className="detail-text">{game.progressionNotes}</div></div>}
         {sourceRationale && (
           <div className="detail-section detail-rationale-section">
             <div className="detail-label">Game rationale</div>
             <div className="detail-rationale">{sourceRationale}</div>
           </div>
         )}
-        {game.progression && (
+        {sessionContext ? (
           <div className="detail-section">
-            <div className="detail-label">Progression — Step {game.progression.step} of {game.progression.totalSteps}</div>
+            <div className="detail-label">Session — Game {sessionContext.index + 1} of {sessionContext.games.length}</div>
+            <div className="prog-nav" aria-label="Session game navigation">
+              {([-1, 1] as const).map(direction => {
+                const index = sessionContext.index + direction
+                const adjacent = sessionContext.games[index]
+                return adjacent ? <button key={direction} type="button" className={`prog-link prog-link-btn${direction === 1 ? ' prog-link-next' : ''}`} onClick={() => onNavigate?.(adjacent, { ...sessionContext, index })}>
+                  {direction === -1 ? `← Previous game: ${adjacent.title}` : `Next game: ${adjacent.title} →`}
+                </button> : null
+              })}
+            </div>
+          </div>
+        ) : game.progression && (
+          <div className="detail-section">
+            <div className="detail-label">{game.progression.chainLabel} — Step {game.progression.step} of {game.progression.totalSteps}</div>
             <div className="detail-progression">
               <div className="prog-dots">
                 {Array.from({ length: game.progression.totalSteps }, (_, i) => (
@@ -843,11 +933,11 @@ function GameDetailInline({ game, categoryMeta, onClose, onEdit, onDelete, onNav
               </div>
               <div className="prog-nav">
                 {game.progression.prevId && (() => {
-                  const prev = GAMES.find(g => g.id === game.progression!.prevId)
+                  const prev = games.find(g => g.id === game.progression!.prevId)
                   return prev ? <button className="prog-link prog-link-btn" onClick={() => onNavigate?.(prev)}>← {prev.title}</button> : null
                 })()}
                 {game.progression.nextId && (() => {
-                  const next = GAMES.find(g => g.id === game.progression!.nextId)
+                  const next = games.find(g => g.id === game.progression!.nextId)
                   return next ? <button className="prog-link prog-link-btn prog-link-next" onClick={() => onNavigate?.(next)}>{next.title} →</button> : null
                 })()}
               </div>
@@ -858,86 +948,19 @@ function GameDetailInline({ game, categoryMeta, onClose, onEdit, onDelete, onNav
           {game.sourceUrl
             ? <a href={game.sourceUrl} target="_blank" rel="noopener noreferrer" className="source-link">▶ {game.source} ↗</a>
             : game.source}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ============ GAME MODAL ============
-function GameModal({ game, categoryMeta, onClose, onNavigate }: { game: Game; categoryMeta: CategoryMetaMap; onClose: () => void; onNavigate?: (g: Game) => void }) {
-  const cat = categoryMeta[game.category] || categoryMeta['submissions']
-  const subcategories = getGameSubcategories(game)
-  const sourceRationale = getSourceDocumentRationale(game)
-  const sharedConstraints = getPresentedSharedConstraints(game)
-  const gameTaskFocus = getSourceDocumentGameTaskFocus(game.id)
-  useEffect(() => { document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = '' } }, [])
-  return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={e => e.stopPropagation()} style={{ '--cat-color': cat.color } as React.CSSProperties}>
-        <button className="modal-close" onClick={onClose}>✕</button>
-        <div className="gm-title-bar">
-          <div>
-            <h2 className="gm-title">{game.title}</h2>
-            <div className="gm-title-meta"><span>{cat.label}</span>{subcategories.map(value => <React.Fragment key={value}><span className="gm-dot">·</span><span>{value}</span></React.Fragment>)}</div>
-          </div>
-        </div>
-        <div className="gm-body">
-          <div className="gm-section gm-start-section"><div className="gm-section-label">Starting Position</div><div className="gm-start">{game.startingPosition || 'Not provided.'}</div></div>
-          <div className="gm-section"><div className="gm-section-label">Players</div>
-            <div className="gm-players-grid">
-              {game.players.map((p, i) => {
-                const taskFocus = getPresentedTaskFocus(game, i)
-                return (
-                  <div key={i} className={`gm-player-panel ${i === 0 ? 'gm-player-attacker' : 'gm-player-defender'}`}>
-                    <div className="gm-player-role">{p.role || `Player ${i + 1}`}</div>
-                    <div className="gm-player-field gm-objective-field"><div className="gm-field-label">Task objective</div><div className="gm-field-text">{getPresentedTaskObjective(game, i) || 'Not provided.'}</div></div>
-                    {p.constraints.length > 0 && <div className="gm-player-field gm-constraints-field"><div className="gm-field-label">Constraints</div><ul className="gm-field-list">{p.constraints.map((constraint, constraintIndex) => <li key={constraintIndex}>{constraint}</li>)}</ul></div>}
-                    {taskFocus.length > 0 && <div className="gm-player-field gm-focus-field"><div className="gm-field-label">Task focus</div>{taskFocus.length === 1 ? <div className="gm-field-text">{taskFocus[0]}</div> : <ul className="gm-focus-list">{taskFocus.map((focus, focusIndex) => <li key={focusIndex}>{focus}</li>)}</ul>}</div>}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-          {sharedConstraints.length > 0 && <div className="gm-section gm-shared-constraints"><div className="gm-section-label">Shared constraints</div><ul className="gm-field-list">{sharedConstraints.map((constraint, index) => <li key={index}>{constraint}</li>)}</ul></div>}
-          {gameTaskFocus.length > 0 && <div className="gm-section gm-game-focus"><div className="gm-section-label">Task focus</div><div className="gm-rationale-box">{gameTaskFocus.join(' · ')}</div></div>}
-          {sourceRationale && <div className="gm-section gm-rationale-section"><div className="gm-section-label">Game rationale</div><div className="gm-rationale-box">{sourceRationale}</div></div>}
-          {game.progression && (
-            <div className="gm-section"><div className="gm-section-label">Progression — Step {game.progression.step} of {game.progression.totalSteps}</div>
-              <div className="detail-progression">
-                <div className="prog-dots">
-                  {Array.from({ length: game.progression.totalSteps }, (_, i) => (
-                    <span key={i} className={`prog-dot ${i + 1 === game.progression!.step ? 'current' : i + 1 < game.progression!.step ? 'done' : ''}`} />
-                  ))}
-                </div>
-                <div className="prog-nav">
-                  {game.progression.prevId && (() => {
-                    const prev = GAMES.find(g => g.id === game.progression!.prevId)
-                    return prev ? <button className="prog-link prog-link-btn" onClick={() => onNavigate?.(prev)}>← {prev.title}</button> : null
-                  })()}
-                  {game.progression.nextId && (() => {
-                    const next = GAMES.find(g => g.id === game.progression!.nextId)
-                    return next ? <button className="prog-link prog-link-btn prog-link-next" onClick={() => onNavigate?.(next)}>{next.title} →</button> : null
-                  })()}
-                </div>
-              </div>
+          {seminarRecording && (
+            <div>
+              <a href={seminarRecording.url} target="_blank" rel="noopener noreferrer" className="source-link">▶ {seminarRecording.title} ↗</a>
+              {seminarRecording.variant && <div>{seminarRecording.variant}</div>}
             </div>
           )}
-          <div className="gm-source">
-            {game.sourceUrl
-              ? <>Source: <a href={game.sourceUrl} target="_blank" rel="noopener noreferrer" className="source-link">▶ {game.source} ↗</a></>
-              : `Source: ${game.source}`}
-          </div>
         </div>
       </div>
     </div>
   )
 }
 
-function taxonomyKey(label: string) {
-  return label.trim().toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-}
-
+// ============ TAXONOMY MANAGER ============
 function TaxonomyManager({ games, categoryMeta, onClose, onChanged }: { games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; onChanged: () => Promise<void> }) {
   const categories = useMemo(() => Object.entries(categoryMeta).sort((a, b) => a[1].label.localeCompare(b[1].label)), [categoryMeta])
   const [categoryKey, setCategoryKey] = useState(categories[0]?.[0] ?? '')
@@ -954,7 +977,7 @@ function TaxonomyManager({ games, categoryMeta, onClose, onChanged }: { games: G
   const selectedCategory = categoryMeta[categoryKey]
   const selected = useMemo(() => new Set(selectedIds), [selectedIds])
   const categoryGames = useMemo(() => games.filter(game => game.category === categoryKey), [games, categoryKey])
-  const subcategories = useMemo(() => Array.from(new Set([...(selectedCategory?.subcategories ?? []), ...categoryGames.flatMap(getGameSubcategories)])).sort((a, b) => a.localeCompare(b)), [selectedCategory, categoryGames])
+  const subcategories = useMemo(() => Array.from(new Set([...(selectedCategory?.subcategories ?? []), ...categoryGames.flatMap(getGameSubcategories)])).filter(isTaxonomySubcategory).sort((a, b) => a.localeCompare(b)), [selectedCategory, categoryGames])
   const gamesInSelectedScope = useMemo(() => categoryGames.filter(game => !subcategory || gameHasSubcategory(game, subcategory)), [categoryGames, subcategory])
   const visibleGames = useMemo(() => {
     const matchesQuery = (game: Game) => !query.trim() || gameMatchesSearch(game, query, categoryMeta[game.category]?.label)
@@ -1036,20 +1059,165 @@ function TaxonomyManager({ games, categoryMeta, onClose, onChanged }: { games: G
 }
 
 // ============ LIBRARY ============
-function LibraryPage({ isAdmin, onSelect, customGames, deletedSeedGameIds, sessions, categoryMeta, refreshSharedGames, onDeleteGame, onGamePublished }: { isAdmin: boolean; onSelect: (g: Game) => void; customGames: Game[]; deletedSeedGameIds: string[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; refreshSharedGames: () => Promise<void>; onDeleteGame: (id: string) => Promise<void>; onGamePublished: () => void }) {
+const WRESTLING_PAGE_SIZE = 12
+
+function wrestlingRuleSummary(game: Game) {
+  return game.roundOutcome || game.players.map(player => player.winCondition || player.objective).filter(Boolean).join(' · ')
+}
+
+function WrestlingGameGroup({ title, variants, children }: { title: string; variants: React.ReactNode[]; children: React.ReactNode }) {
+  return (
+    <section className="wrestling-game-group" aria-label={title}>
+      <h3>{title}</h3>
+      {children}
+      {variants.length > 0 && (
+        <details>
+          <summary>{variants.length} {variants.length === 1 ? 'variant' : 'variants'}</summary>
+          <div className="wrestling-variants">{variants}</div>
+        </details>
+      )}
+    </section>
+  )
+}
+
+function WrestlingObjectivePicker({ objectives, hasOtherGames, value, onChange }: { objectives: string[]; hasOtherGames: boolean; value: string; onChange: (value: string) => void }) {
+  return <label className="builder-category-filter">
+    <span>End goal</span>
+    <select className="builder-category-select" value={value} onChange={event => onChange(event.target.value)}>
+      <option value="all">All goals</option>
+      {objectives.map(objective => <option key={objective} value={objective}>{objective}</option>)}
+      {hasOtherGames && <option value={UNCATEGORIZED_SUBCATEGORY}>Other games</option>}
+    </select>
+  </label>
+}
+
+const reviewedObjectiveFilters = new Map([
+  [PASSING, { objectives: PASSING_OBJECTIVES, startLabels: PASSING_START_LABELS, getObjectives: getPassingObjectives, getStarts: getPassingStarts, getVariations: getPassingVariations }],
+  [GUARD, { objectives: GUARD_OBJECTIVES, startLabels: GUARD_START_LABELS, getObjectives: getGuardObjectives, getStarts: getGuardStarts, getVariations: getGuardVariations }],
+])
+
+function PositionFilter({ games, category, value, onChange, mountGrip = false, showCounts = true, startGroupLabel }: { games: Game[]; category: string; value: string; onChange: (value: string) => void; mountGrip?: boolean; showCounts?: boolean; startGroupLabel?: string }) {
+  const counts = new Map<string, number>()
+  const labels = mountGrip ? MOUNT_GRIP_LABELS
+    : category === LEG_LOCKS ? LEG_LOCK_STARTS
+    : reviewedObjectiveFilters.get(category)?.startLabels ?? (category === 'pinning' ? PINNING_START_LABELS : WRESTLING_START_LABELS)
+  for (const game of games) {
+    for (const start of mountGrip ? [getMountGrip(game)] : getGameStarts(game)) counts.set(start, (counts.get(start) ?? 0) + 1)
+  }
+  return <label className="builder-category-filter">
+    <span>{mountGrip ? 'Starting grip' : 'Starting position'}</span>
+    <select className="builder-category-select" value={value} onChange={event => onChange(event.target.value)}>
+      <option value="all">{mountGrip ? 'Any starting grip' : 'Any starting position'}</option>
+      {startGroupLabel && <option value={startGroupLabel}>{startGroupLabel}</option>}
+      {labels.filter(start => counts.has(start) || start === value).map(start => <option key={start} value={start}>{start}{showCounts && ` (${counts.get(start) ?? 0})`}</option>)}
+    </select>
+  </label>
+}
+
+function ObjectiveVariation({ games, objective, start, value, onChange, legLocks = false }: { games: Game[]; objective: string; start: string; value: string; onChange: (value: string) => void; legLocks?: boolean }) {
+  const counts = new Map<string, number>()
+  for (const game of games) {
+    if (!matchesGameStart(game, start)) continue
+    for (const variation of getGameVariations(game, objective)) {
+      counts.set(variation, (counts.get(variation) ?? 0) + 1)
+    }
+  }
+  if (counts.size === 0 && value === 'all') return null
+  return <label className="builder-category-filter">
+    <span>{legLocks ? 'Subcategory' : objective === LOCK_HANDS_OBJECTIVE ? 'Grip-fight variation' : 'Objective variation'}</span>
+    <select className="builder-category-select" value={value} onChange={event => onChange(event.target.value)}>
+      <option value="all">{legLocks ? 'All subcategories' : 'All variations'}</option>
+      {!counts.has(value) && value !== 'all' && <option value={value}>{value} (0)</option>}
+      {[...counts].sort(([left], [right]) => left.localeCompare(right)).map(([variation, count]) => <option key={variation} value={variation}>{variation} ({count})</option>)}
+    </select>
+  </label>
+}
+
+function getGameStarts(game: Game): readonly string[] {
+  if (game.category === LEG_LOCKS) return [getLegLockStart(game)]
+  const reviewed = reviewedObjectiveFilters.get(game.category)
+  if (reviewed) return reviewed.getStarts(game)
+  return game.category === 'pinning' ? getPinningStarts(game) : getWrestlingStarts(game)
+}
+
+function getGameVariations(game: Game, objective: string): readonly string[] {
+  if (game.category === LEG_LOCKS) {
+    const group = savedLegLockGroup(game)
+    return group && (objective === 'all' || group.objective === objective) ? [group.subcategory] : []
+  }
+  const reviewed = reviewedObjectiveFilters.get(game.category)
+  if (reviewed) return reviewed.getVariations(game, objective)
+  return game.category === 'pinning' ? getPinningVariations(game, objective) : getWrestlingVariations(game, objective)
+}
+
+function usesObjectiveFilters(category: string) {
+  return category === 'standing' || category === 'pinning' || category === LEG_LOCKS || reviewedObjectiveFilters.has(category)
+}
+
+function getBrowseObjectives(game: Game, category: string): string[] {
+  const reviewed = reviewedObjectiveFilters.get(game.category)
+  if (reviewed) return reviewed.getObjectives(game)
+  if (category === 'standing') return getWrestlingObjectives(game)
+  if (category === LEG_LOCKS) {
+    const group = savedLegLockGroup(game)
+    return group ? [group.objective] : []
+  }
+  const pinningObjective = category === 'pinning' ? getPinningObjective(game) : undefined
+  return pinningObjective ? [pinningObjective] : getGameSubcategories(game)
+}
+
+function countBrowseObjectiveGames(games: Game[], category: string, objective: string) {
+  const matches = games.filter(game => game.category === category && getBrowseObjectives(game, category).includes(objective))
+  return hideArchivedWrestlingDuplicates(matches, '').length
+}
+
+function sortBrowseObjectives(labels: string[], category: string) {
+  const found = new Set(labels)
+  const preferredOrder = reviewedObjectiveFilters.get(category)?.objectives ?? (category === 'pinning' ? PINNING_OBJECTIVES : [])
+  return [...preferredOrder.filter(label => found.delete(label)), ...[...found].sort((a, b) => a.localeCompare(b))]
+}
+
+function matchesGameStart(game: Game, start: string) {
+  return start === 'all' || getGameStarts(game).includes(start)
+}
+
+function matchesObjectiveFilters(game: Game, start: string, objective: string, variation: string) {
+  return matchesGameStart(game, start) &&
+    (variation === 'all' || getGameVariations(game, objective).includes(variation))
+}
+
+function LibraryPage({ isAdmin, games: allGames, customGames, sessions, categoryMeta, refreshSharedGames, onDeleteGame, deletionCandidates, onSetDeletionCandidate, onGamePublished, registerExitGuard }: { isAdmin: boolean; games: Game[]; customGames: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; refreshSharedGames: (afterCurrent?: boolean) => Promise<void>; onDeleteGame: (id: string) => Promise<void>; deletionCandidates: ReadonlySet<string>; onSetDeletionCandidate: (id: string, candidate: boolean) => Promise<void>; onGamePublished: () => void; registerExitGuard: RegisterDraftExitGuard }) {
   const [search, setSearch] = useState('')
   const [activeTab, setActiveTab] = useState('all')
   const [subcategory, setSubcategory] = useState('all')
+  const [startingPosition, setStartingPosition] = useState('all')
+  const [objectiveVariation, setObjectiveVariation] = useState('all')
+  const [mountGrip, setMountGrip] = useState('all')
+  const [browseBy, setBrowseBy] = useState<'subcategories' | 'series'>('subcategories')
+  const [series, setSeries] = useState('all')
   const [level, setLevel] = useState('all')
   const [type, setType] = useState('all')
   const [skillFilter, setSkillFilter] = useState<string>('all')
   const [sort, setSort] = useState<LibrarySort>('recommended')
+  const [showAllWrestling, setShowAllWrestling] = useState(false)
+  const [wrestlingStartGroup, setWrestlingStartGroup] = useState<typeof WRESTLING_START_GROUPS[number] | null>(null)
+  const wrestlingBrowse = browseBy === 'subcategories' && activeTab === 'standing'
+  const wrestlingEntry = wrestlingBrowse && !wrestlingStartGroup && !showAllWrestling && !search.trim() &&
+    [startingPosition, subcategory, objectiveVariation, level, type, skillFilter].every(value => value === 'all')
+  const pageSize = wrestlingBrowse ? WRESTLING_PAGE_SIZE : 36
+  const [pageCount, setPageCount] = useState(1)
+  const visibleCount = pageSize * pageCount
+  useEffect(() => { setPageCount(1) }, [search, activeTab, subcategory, startingPosition, wrestlingStartGroup, objectiveVariation, mountGrip, browseBy, series, level, type, skillFilter, sort])
   const [focused, setFocused] = useState<string | null>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [taxonomyOpen, setTaxonomyOpen] = useState(false)
-  const [liveDrafts, setLiveDrafts] = useState<GameDraftSummary[]>([])
+  const [gameDraftsOpen, setGameDraftsOpen] = useState(false)
+  const [liveDrafts, setLiveDrafts] = useState<GameDraftSummary[] | null>(null)
   const [activeDraft, setActiveDraft] = useState<GameDraft | null>(null)
   const [liveDraftError, setLiveDraftError] = useState('')
+  const [draftListError, setDraftListError] = useState('')
+  const [discardDraftError, setDiscardDraftError] = useState('')
+  const [discardingDraftIds, setDiscardingDraftIds] = useState<string[]>([])
   const liveDraftRequestIdRef = useRef(0)
   const liveDraftRefreshRequestIdRef = useRef(0)
   const liveDraftRefreshMountedRef = useRef(false)
@@ -1057,38 +1225,54 @@ function LibraryPage({ isAdmin, onSelect, customGames, deletedSeedGameIds, sessi
   const lastFocusedTrigger = useRef<HTMLElement | null>(null)
   const categoryLabels = useMemo(() => Object.fromEntries(Object.entries(categoryMeta).map(([key, meta]) => [key, meta.label])), [categoryMeta])
 
-  const detailShellRef = useRef<HTMLDivElement>(null)
-  const allGames = useMemo(() => mergeGamesWithOverrides(GAMES, customGames, deletedSeedGameIds), [customGames, deletedSeedGameIds])
-  const categoryCounts = useMemo(() => countGamesByCategory(allGames), [allGames])
   const gameUsageCounts = useMemo(() => countGameUsage(sessions), [sessions])
+  const seriesGroups = useMemo(() => groupGameSeries(allGames, categoryLabels), [allGames, categoryLabels])
 
   const categoriesPresent = useMemo(() => {
     const s = new Set(allGames.map(g => g.category))
     return Object.entries(categoryMeta).filter(([k]) => s.has(k))
   }, [allGames, categoryMeta])
 
-  const subcategories = useMemo(() => Array.from(new Set([
-    ...(activeTab !== 'all' ? categoryMeta[activeTab]?.subcategories ?? [] : []),
-    ...allGames
+  const gamesInScope = useMemo(() => wrestlingStartGroup
+    ? allGames.filter(game => getWrestlingStarts(game).some(start => wrestlingStartGroup.starts.includes(start)))
+    : allGames, [allGames, wrestlingStartGroup])
+  const subcategories = useMemo(() => sortBrowseObjectives([
+    ...(activeTab !== 'all' && !usesObjectiveFilters(activeTab) ? categoryMeta[activeTab]?.subcategories ?? [] : []),
+    ...gamesInScope
       .filter(game => activeTab === 'all' || game.category === activeTab)
-      .flatMap(getGameSubcategories),
-  ])).sort((a, b) => a.localeCompare(b)), [allGames, activeTab, categoryMeta])
-  const uncategorizedCount = useMemo(() => allGames.filter(game =>
-    (activeTab === 'all' || game.category === activeTab) && getGameSubcategories(game).length === 0,
-  ).length, [allGames, activeTab])
-  const filtered = useMemo(() => filterGames(allGames, {
-    category: activeTab,
+      .flatMap(game => getBrowseObjectives(game, activeTab)),
+  ].filter(isTaxonomySubcategory), activeTab), [gamesInScope, activeTab, categoryMeta])
+  const uncategorizedCount = useMemo(() => gamesInScope.filter(game =>
+    (activeTab === 'all' || game.category === activeTab) &&
+      getBrowseObjectives(game, activeTab).length === 0,
+  ).length, [gamesInScope, activeTab])
+  const matchingGames = useMemo(() => filterGames(allGames, {
+    category: browseBy === 'subcategories' ? activeTab : 'all',
     level,
     type,
     skill: skillFilter,
     query: search,
     categoryLabels,
   }).filter(game => {
+    if (browseBy === 'series') return Boolean(game.progression && (series === 'all' || game.progression.chain === series))
     if (subcategory === 'all') return true
-    if (subcategory === UNCATEGORIZED_SUBCATEGORY) return getGameSubcategories(game).length === 0
-    return gameHasSubcategory(game, subcategory)
-  }), [allGames, activeTab, subcategory, level, type, skillFilter, search, categoryLabels])
-  const sortedGames = useMemo(() => sortGames(filtered, sort, categoryLabels, gameUsageCounts), [filtered, sort, categoryLabels, gameUsageCounts])
+    const labels = getBrowseObjectives(game, activeTab)
+    return subcategory === UNCATEGORIZED_SUBCATEGORY ? labels.length === 0 : labels.includes(subcategory)
+  }), [allGames, activeTab, subcategory, browseBy, series, level, type, skillFilter, search, categoryLabels])
+  const availableWrestlingStarts = wrestlingEntry ? new Set(matchingGames.flatMap(getWrestlingStarts)) : null
+  const gamesMatchingStartGroup = useMemo(() => wrestlingStartGroup
+    ? matchingGames.filter(game => getWrestlingStarts(game).some(start => wrestlingStartGroup.starts.includes(start)))
+    : matchingGames, [matchingGames, wrestlingStartGroup])
+  const gamesMatchingGrip = useMemo(() => mountGrip === 'all'
+    ? gamesMatchingStartGroup
+    : gamesMatchingStartGroup.filter(game => getMountGrip(game) === mountGrip), [gamesMatchingStartGroup, mountGrip])
+  const filtered = useMemo(() => browseBy === 'subcategories' && usesObjectiveFilters(activeTab)
+    ? gamesMatchingGrip.filter(game => matchesObjectiveFilters(game, startingPosition, subcategory, objectiveVariation))
+    : matchingGames, [gamesMatchingGrip, matchingGames, browseBy, activeTab, startingPosition, subcategory, objectiveVariation])
+  const sortedGames = useMemo(() => browseBy === 'series'
+    ? sortSeriesGames(filtered)
+    : sortGames(hideArchivedWrestlingDuplicates(filtered, search), sort, categoryLabels, gameUsageCounts),
+  [filtered, browseBy, search, sort, categoryLabels, gameUsageCounts])
 
   const focusedGame = useMemo(() => {
     if (!focused) return null
@@ -1100,6 +1284,19 @@ function LibraryPage({ isAdmin, onSelect, customGames, deletedSeedGameIds, sessi
     lastFocusedTrigger.current = trigger
     setFocused(gameId)
   }
+
+  const renderGameCard = (game: Game, compact = false) => (
+    <AtlasGameCard
+      key={game.id}
+      game={game}
+      custom={customIds.has(game.id) && !(savedLegLockGroup(game) && SEED_GAME_IDS.has(game.id))}
+      categoryMeta={categoryMeta}
+      browseBy={browseBy}
+      compact={compact}
+      deletionCandidate={isAdmin && deletionCandidates.has(game.id)}
+      onOpen={event => openFocusedGame(game.id, event.currentTarget)}
+    />
+  )
 
   const closeFocusedGame = () => {
     const trigger = lastFocusedTrigger.current
@@ -1126,34 +1323,53 @@ function LibraryPage({ isAdmin, onSelect, customGames, deletedSeedGameIds, sessi
       const drafts = await fetchGameDrafts()
       if (!isAdmin || !liveDraftRefreshMountedRef.current || requestId !== liveDraftRefreshRequestIdRef.current) return
       setLiveDrafts(drafts)
-      setLiveDraftError('')
+      setDraftListError('')
     } catch (error) {
       if (!isAdmin || !liveDraftRefreshMountedRef.current || requestId !== liveDraftRefreshRequestIdRef.current) return
-      setLiveDraftError(error instanceof Error ? error.message : 'Unable to load live drafts.')
+      setDraftListError(error instanceof Error ? error.message : 'Unable to load game drafts.')
     }
   }, [isAdmin])
 
-  const discardEmptyLiveDrafts = async () => {
-    const emptyDrafts = liveDrafts.filter(draft => draft.isEmpty)
-    if (!emptyDrafts.length || !window.confirm(`Discard ${emptyDrafts.length} empty ${emptyDrafts.length === 1 ? 'draft' : 'drafts'}?`)) return
-
-    setLiveDraftError('')
-    try {
-      await Promise.all(emptyDrafts.map(draft => deleteGameDraft(draft.id)))
-      await refreshLiveDrafts()
-    } catch (error) {
-      setLiveDraftError(error instanceof Error ? error.message : 'Unable to discard the empty drafts.')
+  const discardLiveDrafts = async (ids: string[]) => {
+    setDiscardingDraftIds(ids)
+    setDiscardDraftError('')
+    liveDraftRequestIdRef.current += 1
+    const results = await Promise.allSettled(ids.map(id => deleteGameDraft(id)))
+    const removedIds = new Set(ids.filter((_, index) => {
+      const result = results[index]
+      return result.status === 'fulfilled' || (result.reason instanceof GameDraftApiError && result.reason.status === 404)
+    }))
+    setLiveDrafts(current => current?.filter(draft => !removedIds.has(draft.id)) ?? null)
+    const failure = results.find((result, index) => !removedIds.has(ids[index]) && result.status === 'rejected')
+    if (failure?.status === 'rejected') {
+      setDiscardDraftError(failure.reason instanceof Error ? failure.reason.message : 'Unable to discard the selected drafts.')
     }
+    await refreshLiveDrafts()
+    setDiscardingDraftIds([])
+  }
+
+  const discardLiveDraft = async (draft: GameDraftSummary) => {
+    const title = draft.title.trim() || 'Untitled game'
+    if (!window.confirm(`Discard the draft for “${title}”? This cannot be undone.`)) return
+    await discardLiveDrafts([draft.id])
+  }
+
+  const discardEmptyLiveDrafts = async () => {
+    const emptyDrafts = liveDrafts?.filter(draft => draft.isEmpty) ?? []
+    if (!emptyDrafts.length || !window.confirm(`Discard ${emptyDrafts.length} empty ${emptyDrafts.length === 1 ? 'draft' : 'drafts'}?`)) return
+    await discardLiveDrafts(emptyDrafts.map(draft => draft.id))
   }
 
   useEffect(() => {
     if (!isAdmin) {
       liveDraftRefreshMountedRef.current = false
       liveDraftRefreshRequestIdRef.current += 1
-      setLiveDrafts([])
+      setLiveDrafts(null)
+      setGameDraftsOpen(false)
       closeActiveDraft()
       return
     }
+    if (!gameDraftsOpen) return
     liveDraftRefreshMountedRef.current = true
     void refreshLiveDrafts()
     const interval = window.setInterval(() => { void refreshLiveDrafts() }, 1000)
@@ -1162,7 +1378,7 @@ function LibraryPage({ isAdmin, onSelect, customGames, deletedSeedGameIds, sessi
       liveDraftRefreshRequestIdRef.current += 1
       window.clearInterval(interval)
     }
-  }, [isAdmin, refreshLiveDrafts])
+  }, [isAdmin, gameDraftsOpen, refreshLiveDrafts])
 
   const openNewDraft = async () => {
     const requestId = ++liveDraftRequestIdRef.current
@@ -1248,65 +1464,65 @@ function LibraryPage({ isAdmin, onSelect, customGames, deletedSeedGameIds, sessi
     if (game && state !== 'published') setFocused(game.id)
   }
 
-  useEffect(() => {
-    if (!focusedGame) return
-
-    const shell = detailShellRef.current
-    if (!shell) return
-
-    const previousOverflow = document.body.style.overflow
-    const getFocusableElements = () => Array.from(shell.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter(element => element.getClientRects().length > 0)
-    const focusFrame = window.requestAnimationFrame(() => {
-      (shell.querySelector<HTMLElement>('.detail-close-btn') ?? shell).focus()
-    })
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        closeFocusedGame()
-        return
-      }
-      if (event.key !== 'Tab') return
-
-      const focusableElements = getFocusableElements()
-      if (focusableElements.length === 0) {
-        event.preventDefault()
-        shell.focus()
-        return
-      }
-
-      const activeElement = document.activeElement
-      const firstElement = focusableElements[0]
-      const lastElement = focusableElements[focusableElements.length - 1]
-      if (event.shiftKey && (activeElement === firstElement || !shell.contains(activeElement))) {
-        event.preventDefault()
-        lastElement.focus()
-      } else if (!event.shiftKey && (activeElement === lastElement || !shell.contains(activeElement))) {
-        event.preventDefault()
-        firstElement.focus()
-      }
-    }
-
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      window.cancelAnimationFrame(focusFrame)
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [focusedGame])
-  const clearFilters = () => {
-    setActiveTab('all')
+  const resetLibraryFilters = (category: string) => {
+    setActiveTab(category)
+    setShowAllWrestling(false)
+    setWrestlingStartGroup(null)
     setSubcategory('all')
+    setStartingPosition('all')
+    setMountGrip('all')
+    setObjectiveVariation('all')
+    setSeries('all')
     setLevel('all')
     setType('all')
     setSkillFilter('all')
     setSearch('')
   }
-  const hasActiveFilters = search !== '' || activeTab !== 'all' || subcategory !== 'all' || level !== 'all' || type !== 'all' || skillFilter !== 'all'
+  const clearFilters = () => resetLibraryFilters('all')
+  const hasActiveFilters = search.trim() !== '' || activeTab !== 'all' || subcategory !== 'all' || series !== 'all' || level !== 'all' || type !== 'all' || skillFilter !== 'all'
+  const showResultsCount = !wrestlingBrowse && (hasActiveFilters || browseBy === 'series')
   const chooseCategory = (category: string) => {
     setActiveTab(category)
+    setShowAllWrestling(false)
+    setWrestlingStartGroup(null)
     setSubcategory('all')
+    setStartingPosition('all')
+    setMountGrip('all')
+    setObjectiveVariation('all')
   }
+
+  const chooseBrowseBy = (value: 'subcategories' | 'series') => {
+    setBrowseBy(value)
+    setActiveTab('all')
+    setShowAllWrestling(false)
+    setWrestlingStartGroup(null)
+    setSubcategory('all')
+    setStartingPosition('all')
+    setMountGrip('all')
+    setObjectiveVariation('all')
+    setSeries('all')
+  }
+
+  const chooseSubcategory = (value: string) => {
+    setSubcategory(value)
+    if (!wrestlingBrowse) setStartingPosition('all')
+    setMountGrip('all')
+    setObjectiveVariation('all')
+  }
+
+  const chooseWrestlingStart = (value: string) => {
+    if (value === wrestlingStartGroup?.label) {
+      setStartingPosition('all')
+    } else {
+      if (!wrestlingStartGroup?.starts.some(start => start === value)) setWrestlingStartGroup(null)
+      setStartingPosition(value)
+    }
+    setObjectiveVariation('all')
+    setShowAllWrestling(true)
+  }
+
+  const groupedWrestlingStart = wrestlingStartGroup?.starts.length === 1 ? wrestlingStartGroup.starts[0] : wrestlingStartGroup?.label
+  const selectedWrestlingStart = startingPosition === 'all' ? groupedWrestlingStart ?? 'all' : startingPosition
 
   return (<>
     <div className="atlas-page">
@@ -1321,20 +1537,72 @@ function LibraryPage({ isAdmin, onSelect, customGames, deletedSeedGameIds, sessi
         </label>
         <button className="atlas-filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="atlas-filter-panel" onClick={() => setFiltersOpen(open => !open)}>Filters</button>
         {isAdmin && <button className="atlas-create" type="button" onClick={() => void openNewDraft()}>Create game</button>}
+        {isAdmin && <button id="game-drafts-toggle" type="button" aria-expanded={gameDraftsOpen} aria-controls="game-drafts-panel" onClick={() => setGameDraftsOpen(open => !open)}>Game drafts</button>}
         {isAdmin && <button className="atlas-organize" type="button" onClick={() => setTaxonomyOpen(true)}>Organize categories</button>}
       </div>
-      <div className="atlas-categories">
-        <button type="button" aria-pressed={activeTab === 'all'} onClick={() => chooseCategory('all')}>All <b>{categoryCounts.all}</b></button>
+      {isAdmin && liveDraftError && <p className="live-drafts-error" role="alert">{liveDraftError}</p>}
+      {isAdmin && (
+        <section className="live-drafts" id="game-drafts-panel" aria-labelledby="game-drafts-toggle" hidden={!gameDraftsOpen}>
+          {liveDrafts?.some(draft => draft.isEmpty) && <button className="live-draft-action live-draft-discard" type="button" disabled={discardingDraftIds.length > 0} onClick={() => void discardEmptyLiveDrafts()}>Discard empty drafts</button>}
+          {draftListError && (
+            <div className="live-drafts-error" role="alert">
+              <span>{draftListError}</span>
+              <button className="live-draft-action" type="button" onClick={() => void refreshLiveDrafts()}>Try again</button>
+            </div>
+          )}
+          {discardDraftError && <p className="live-drafts-error" role="alert">{discardDraftError}</p>}
+          {liveDrafts && liveDrafts.length > 0 ? (
+            <div className="live-drafts-list">
+              {liveDrafts.map(draft => {
+                const title = draft.title.trim() || 'Untitled game'
+                const discarding = discardingDraftIds.includes(draft.id)
+                return (
+                  <div className="live-draft-row" key={draft.id}>
+                    <div className="live-draft-copy">
+                      <strong>{title}</strong>
+                      <span>{draft.isEmpty ? 'Empty draft' : 'Active draft'}</span>
+                    </div>
+                    <div className="live-draft-row-actions">
+                      <button className="live-draft-action" type="button" disabled={discarding} onClick={() => void openExistingDraft(draft.id)}>Open draft</button>
+                      <button className="live-draft-action live-draft-discard" type="button" disabled={discardingDraftIds.length > 0} aria-label={`Discard draft for ${title}`} onClick={() => void discardLiveDraft(draft)}>
+                        {discarding ? 'Discarding…' : 'Discard draft'}
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : liveDrafts ? (
+            <p className="live-drafts-empty">No active drafts.</p>
+          ) : !draftListError && (
+            <p className="live-drafts-empty" role="status">Loading drafts…</p>
+          )}
+        </section>
+      )}
+      <div className="atlas-browse-by" role="group" aria-label="Browse library by">
+        <button type="button" aria-pressed={browseBy === 'subcategories'} onClick={() => chooseBrowseBy('subcategories')}>Subcategories</button>
+        <button type="button" aria-pressed={browseBy === 'series'} onClick={() => chooseBrowseBy('series')}>Series</button>
+      </div>
+      {browseBy === 'series' && <label className="atlas-series-picker">
+        <span>Choose a series</span>
+        <select value={series} onChange={event => setSeries(event.target.value)}>
+          <option value="all">All series</option>
+          {seriesGroups.map(group => <optgroup key={group.category} label={group.label}>{group.series.map(item => <option key={item.id} value={item.id}>{item.label} ({item.count} games)</option>)}</optgroup>)}
+        </select>
+        <small>Sequences grouped by topic. Games follow their teaching order.</small>
+      </label>}
+      {browseBy === 'subcategories' && <div className="atlas-categories">
+        <button type="button" aria-pressed={activeTab === 'all'} onClick={() => chooseCategory('all')}>All</button>
         {categoriesPresent.map(([key, meta]) => (
           <button key={key} type="button" aria-pressed={activeTab === key} onClick={() => chooseCategory(key)} style={{ '--atlas-accent': meta.color } as React.CSSProperties}>
-            {meta.label} <b>{categoryCounts[key]}</b>
+            {meta.label}
           </button>
         ))}
-      </div>
+      </div>}
       {filtersOpen && (
         <div className="atlas-filter-panel" id="atlas-filter-panel">
           <label>Level <select value={level} onChange={event => setLevel(event.target.value)}>
-            <option value="all">All levels</option>
+            <option value="all">Any difficulty</option>
             {Object.entries(LEVEL_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
           </select></label>
           <label>Game type <select value={type} onChange={event => setType(event.target.value)}>
@@ -1345,118 +1613,130 @@ function LibraryPage({ isAdmin, onSelect, customGames, deletedSeedGameIds, sessi
             <option value="all">All skills</option>
             {SKILL_ORDER.map(skill => <option key={skill} value={skill}>{SKILL_META[skill].label}</option>)}
           </select></label>
-          <label>Subcategory <select value={subcategory} onChange={event => setSubcategory(event.target.value)} disabled={subcategories.length === 0 && uncategorizedCount === 0}>
-            <option value="all">All subcategories</option>
+          {browseBy === 'subcategories' && !wrestlingBrowse && <label>{usesObjectiveFilters(activeTab) ? 'Game objective' : 'Subcategory'} <select value={subcategory} onChange={event => chooseSubcategory(event.target.value)} disabled={subcategories.length === 0 && uncategorizedCount === 0}>
+            <option value="all">{usesObjectiveFilters(activeTab) ? 'All objectives' : 'All subcategories'}</option>
             {subcategories.map(value => <option key={value} value={value}>{value}</option>)}
             {uncategorizedCount > 0 && <option value={UNCATEGORIZED_SUBCATEGORY}>Other games</option>}
-          </select></label>
+          </select></label>}
         </div>
       )}
       <div className="atlas-active-filters">
+        {series !== 'all' && <button type="button" aria-label="Clear selected series" onClick={() => setSeries('all')}>Series: {seriesGroups.flatMap(group => group.series).find(item => item.id === series)?.label} <span aria-hidden="true">×</span></button>}
         {search !== '' && <button type="button" aria-label={`Clear search: ${search}`} onClick={() => setSearch('')}>Search: “{search}” <span aria-hidden="true">×</span></button>}
         {activeTab !== 'all' && <button type="button" aria-label={`Clear category: ${categoryMeta[activeTab]?.label}`} onClick={() => chooseCategory('all')}>{categoryMeta[activeTab]?.label} <span aria-hidden="true">×</span></button>}
-        {subcategory !== 'all' && <button type="button" aria-label={`Clear subcategory: ${subcategory === UNCATEGORIZED_SUBCATEGORY ? 'Other games' : subcategory}`} onClick={() => setSubcategory('all')}>{subcategory === UNCATEGORIZED_SUBCATEGORY ? 'Other games' : subcategory} <span aria-hidden="true">×</span></button>}
+        {!wrestlingBrowse && subcategory !== 'all' && <button type="button" aria-label={`Clear subcategory: ${subcategory === UNCATEGORIZED_SUBCATEGORY ? 'Other games' : subcategory}`} onClick={() => chooseSubcategory('all')}>{subcategory === UNCATEGORIZED_SUBCATEGORY ? 'Other games' : subcategory} <span aria-hidden="true">×</span></button>}
         {level !== 'all' && <button type="button" aria-label={`Clear level: ${LEVEL_META[level]?.label}`} onClick={() => setLevel('all')}>{LEVEL_META[level]?.label} <span aria-hidden="true">×</span></button>}
         {type !== 'all' && <button type="button" aria-label={`Clear game type: ${TYPE_META[type]?.label}`} onClick={() => setType('all')}>{TYPE_META[type]?.label} <span aria-hidden="true">×</span></button>}
         {skillFilter !== 'all' && <button type="button" aria-label={`Clear skill: ${SKILL_META[skillFilter as Skill]?.label}`} onClick={() => setSkillFilter('all')}>{SKILL_META[skillFilter as Skill]?.label} <span aria-hidden="true">×</span></button>}
         {hasActiveFilters && <button className="atlas-clear-all" type="button" onClick={clearFilters}>Clear all</button>}
       </div>
-      {isAdmin && (
-        <section className="live-drafts" aria-labelledby="live-drafts-title">
-          <div className="live-drafts-heading">
-            <div>
-              <span className="live-drafts-kicker">Collaborative workbench</span>
-              <h2 id="live-drafts-title">Live drafts</h2>
-            </div>
-            <div className="live-drafts-actions">
-              <span className="live-draft-status"><span className="live-draft-status-dot" aria-hidden="true" />Live updates</span>
-              {liveDrafts.some(draft => draft.isEmpty) && <button className="live-draft-action live-draft-discard-empty" type="button" onClick={() => void discardEmptyLiveDrafts()}>Discard empty drafts</button>}
-            </div>
+      {wrestlingBrowse && <section className="wrestling-controls" aria-label="Wrestling filters">
+        {availableWrestlingStarts && <>
+          <h2 className="wrestling-start-heading">Starting position</h2>
+          <div className="atlas-grid wrestling-start-cards">
+            {WRESTLING_START_GROUPS.filter(group => group.starts.some(start => availableWrestlingStarts.has(start))).map(group => (
+              <button key={group.label} type="button" className="wrestling-start-card" onClick={() => setWrestlingStartGroup(group)}>
+                {group.label}<span aria-hidden="true">›</span>
+              </button>
+            ))}
           </div>
-          {liveDraftError && (
-            <div className="live-drafts-error" role="alert">
-              <span>{liveDraftError}</span>
-              <button className="live-draft-action" type="button" onClick={() => void refreshLiveDrafts()}>Try again</button>
-            </div>
-          )}
-          {liveDrafts.length > 0 ? (
-            <div className="live-drafts-list">
-              {liveDrafts.map(draft => (
-                <div className="live-draft-row" key={draft.id}>
-                  <div className="live-draft-copy">
-                    <strong>{draft.title.trim() || 'Untitled game'}</strong>
-                    <span>{draft.isEmpty ? 'Empty draft' : 'Active draft'}</span>
-                  </div>
-                  <button className="live-draft-action" type="button" onClick={() => void openExistingDraft(draft.id)}>Open draft</button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="live-drafts-empty">No active drafts.</p>
-          )}
-        </section>
-      )}
-      {activeTab !== 'all' && (subcategories.length > 0 || uncategorizedCount > 0) && <section className="atlas-subcategory-picker" aria-label={`${categoryMeta[activeTab]?.label} subcategories`}>
-        <div className="atlas-subcategory-options">
-          <button type="button" aria-pressed={subcategory === 'all'} onClick={() => setSubcategory('all')}>All <b>{categoryCounts[activeTab]}</b></button>
-          {subcategories.map(value => <button key={value} type="button" aria-pressed={subcategory === value} onClick={() => setSubcategory(value)}>{value} <b>{allGames.filter(game => game.category === activeTab && gameHasSubcategory(game, value)).length}</b></button>)}
-          {uncategorizedCount > 0 && <button type="button" aria-pressed={subcategory === UNCATEGORIZED_SUBCATEGORY} onClick={() => setSubcategory(UNCATEGORIZED_SUBCATEGORY)}>Other games <b>{uncategorizedCount}</b></button>}
+        </>}
+        {!wrestlingEntry && <button type="button" className="btn btn-secondary wrestling-back" onClick={() => resetLibraryFilters('standing')}>Back to starting positions</button>}
+        {wrestlingStartGroup?.label === CLINCH_AND_TIES && <>
+          <h2 className="wrestling-start-heading" id="clinch-start-heading">{CLINCH_AND_TIES}</h2>
+          <div className="atlas-grid wrestling-start-cards" role="group" aria-labelledby="clinch-start-heading">
+            <button type="button" className="wrestling-start-card" aria-pressed={startingPosition === 'all'} onClick={() => chooseWrestlingStart(CLINCH_AND_TIES)}>All clinch and ties games</button>
+            {wrestlingStartGroup.starts.map(start => (
+              <button key={start} type="button" className="wrestling-start-card" aria-pressed={startingPosition === start} onClick={() => chooseWrestlingStart(start)}>
+                {start}
+              </button>
+            ))}
+          </div>
+        </>}
+        <div className="wrestling-primary-filters">
+          {!wrestlingEntry && <PositionFilter category={activeTab} games={hideArchivedWrestlingDuplicates(matchingGames, search)} value={selectedWrestlingStart} onChange={chooseWrestlingStart} startGroupLabel={wrestlingStartGroup?.starts.length === 1 ? undefined : wrestlingStartGroup?.label} showCounts={false} />}
+          <WrestlingObjectivePicker objectives={subcategories} hasOtherGames={uncategorizedCount > 0} value={subcategory} onChange={chooseSubcategory} />
+          {!wrestlingEntry && <ObjectiveVariation games={hideArchivedWrestlingDuplicates(gamesMatchingStartGroup, search)} objective={subcategory} start={startingPosition} value={objectiveVariation} onChange={setObjectiveVariation} />}
         </div>
+        {wrestlingEntry && <button type="button" className="btn btn-secondary" onClick={() => setShowAllWrestling(true)}>Browse all wrestling games</button>}
       </section>}
-      <div className="atlas-results-head">
-        <div className="atlas-results-copy">
-          <strong>Browse the library</strong>
-          <span>{sortedGames.length} matching {sortedGames.length === 1 ? 'game' : 'games'}</span>
+      {!wrestlingBrowse && browseBy === 'subcategories' && activeTab !== 'all' && (subcategories.length > 0 || uncategorizedCount > 0) && <section className="atlas-subcategory-picker" aria-label={`${categoryMeta[activeTab]?.label} subcategories`}>
+        <div className="atlas-subcategory-options">
+          <button type="button" aria-pressed={subcategory === 'all'} onClick={() => chooseSubcategory('all')}>All</button>
+          {subcategories.map(value => <button key={value} type="button" aria-pressed={subcategory === value} onClick={() => chooseSubcategory(value)}>{value}</button>)}
+          {uncategorizedCount > 0 && <button type="button" aria-pressed={subcategory === UNCATEGORIZED_SUBCATEGORY} onClick={() => chooseSubcategory(UNCATEGORIZED_SUBCATEGORY)}>{activeTab === LEG_LOCKS ? 'Unorganized' : 'Other games'}</button>}
         </div>
-        <label className="atlas-sort">
-          <span>Sort games</span>
-          <select value={sort} onChange={event => setSort(event.target.value as LibrarySort)}>
-            <option value="recommended">Most used</option>
-            <option value="title">Title A–Z</option>
-            <option value="category">Category</option>
-          </select>
-        </label>
-      </div>
-      <div className="atlas-grid">
-        {sortedGames.map(game => (
-          <AtlasGameCard
-            key={game.id}
-            game={game}
-            custom={customIds.has(game.id)}
-            categoryMeta={categoryMeta}
-            onOpen={event => openFocusedGame(game.id, event.currentTarget)}
-          />
-        ))}
-      </div>
-      {filtered.length === 0 && (
-        <div className="atlas-empty">
-          <strong>No games match these filters.</strong>
-          <button type="button" onClick={clearFilters}>Reset filters</button>
-          {isAdmin && <button type="button" onClick={() => void openNewDraft()}>Create game</button>}
+        {usesObjectiveFilters(activeTab) && <>
+          <PositionFilter category={activeTab} games={matchingGames} value={startingPosition} onChange={value => { setStartingPosition(value); setObjectiveVariation('all'); setMountGrip('all') }} />
+          {activeTab === 'pinning' && startingPosition === MOUNT_START && <PositionFilter category={activeTab} games={matchingGames.filter(game => matchesGameStart(game, MOUNT_START))} value={mountGrip} onChange={value => { setMountGrip(value); setObjectiveVariation('all') }} mountGrip />}
+          <ObjectiveVariation games={gamesMatchingGrip} objective={subcategory} start={startingPosition} value={objectiveVariation} onChange={setObjectiveVariation} legLocks={activeTab === LEG_LOCKS} />
+        </>}
+      </section>}
+      {!wrestlingEntry && <>
+        <div className="atlas-results-head">
+          <div className="atlas-results-copy">
+            <strong>{wrestlingBrowse ? (startingPosition === 'all' ? wrestlingStartGroup?.label ?? 'Wrestling games' : startingPosition) : browseBy === 'series' ? 'Browse series in teaching order' : 'Browse the library'}</strong>
+            {showResultsCount && <span>{sortedGames.length} matching {sortedGames.length === 1 ? 'game' : 'games'}</span>}
+          </div>
+          {browseBy === 'subcategories' && <label className="atlas-sort">
+            <span>Sort games</span>
+            <select value={sort} onChange={event => setSort(event.target.value as LibrarySort)}>
+              <option value="recommended">Most used</option>
+              <option value="title">Title A–Z</option>
+              <option value="category">Category</option>
+            </select>
+          </label>}
         </div>
-      )}
+        <div className={wrestlingBrowse ? 'atlas-grid wrestling-game-grid' : 'atlas-grid'}>
+          {sortedGames.slice(0, visibleCount).map(game => renderGameCard(game, wrestlingBrowse))}
+        </div>
+        {sortedGames.length > visibleCount && <div className="atlas-load-more">{showResultsCount && <p>Showing {visibleCount} of {sortedGames.length} games</p>}<button type="button" className="btn btn-secondary" onClick={() => setPageCount(count => count + 1)}>Show more games</button></div>}
+        {filtered.length === 0 && (
+          <div className="atlas-empty">
+            <strong>No games match these filters.</strong>
+            <button type="button" onClick={clearFilters}>Reset filters</button>
+            {isAdmin && <button type="button" onClick={() => void openNewDraft()}>Create game</button>}
+          </div>
+        )}
+      </>}
     </div>
     {focusedGame && (
-      <div className="atlas-detail-overlay" role="dialog" aria-modal="true" aria-label={focusedGame.title}>
-        <div className="atlas-detail-shell" ref={detailShellRef} tabIndex={-1}>
+      <GameDetailDialog title={focusedGame.title} onClose={closeFocusedGame}>
           <GameDetailInline
+            key={focusedGame.id}
             game={focusedGame}
+            games={allGames}
             categoryMeta={categoryMeta}
             onClose={closeFocusedGame}
             onEdit={isAdmin ? editFocusedGame : undefined}
             onDelete={isAdmin ? () => { void deleteFocusedGame() } : undefined}
+            deletionCandidate={isAdmin && deletionCandidates.has(focusedGame.id)}
+            onToggleDeletionCandidate={isAdmin ? () => onSetDeletionCandidate(focusedGame.id, !deletionCandidates.has(focusedGame.id)) : undefined}
             onNavigate={game => setFocused(game.id)}
           />
-        </div>
-      </div>
+      </GameDetailDialog>
     )}
-    {activeDraft && <GameForm key={activeDraft.id} draft={activeDraft} games={allGames} categoryMeta={categoryMeta} onTerminal={handleDraftTerminal} onClose={closeActiveDraft} />}
+    {activeDraft && <GameForm key={activeDraft.id} draft={activeDraft} games={allGames} categoryMeta={categoryMeta} onTerminal={handleDraftTerminal} onClose={closeActiveDraft} registerExitGuard={registerExitGuard} />}
     {isAdmin && taxonomyOpen && <TaxonomyManager games={allGames} categoryMeta={categoryMeta} onClose={() => setTaxonomyOpen(false)} onChanged={refreshSharedGames} />}
   </>)
 }
 
 // ============ BUILDER ============
-function SortableSessionSlot({ slot, index, game, categoryMeta, onOpen, onDurationChange, onRemove }: { slot: SessionGame; index: number; game: Game; categoryMeta: CategoryMetaMap; onOpen: () => void; onDurationChange: (duration: number) => void; onRemove: () => void }) {
+function SortableTechniqueSlot({ slot, index, onChange, onRemove, onFocus, onBlur }: { slot: SessionGame; index: number; onChange: (field: 'title' | 'text' | 'duration', value: string | number) => void; onRemove: () => void; onFocus: () => void; onBlur: () => void }) {
+  const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({ id: slot.gameId })
+  return <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={`session-slot technique-slot${isDragging ? ' is-dragging' : ''}`}>
+    <button ref={setActivatorNodeRef} type="button" className="session-slot-drag-handle" aria-label={`Drag technique block ${index + 1} to reorder`} title="Drag to reorder" {...attributes} {...listeners}><span className="session-slot-drag-dots" aria-hidden="true"><span /><span /><span /><span /><span /><span /></span></button>
+    <div className="session-slot-num">{index + 1}</div>
+    <div className="technique-slot-fields"><span className="session-slot-cat">Technique / instruction</span>
+      <label>Title<input value={slot.title ?? ''} onFocus={onFocus} onBlur={onBlur} onChange={e => onChange('title', e.target.value)} placeholder="e.g. Armbar from guard" /></label>
+      <label>Instructions<textarea value={slot.text ?? ''} onFocus={onFocus} onBlur={onBlur} onChange={e => onChange('text', e.target.value)} placeholder="Describe what you will teach" rows={4} /></label>
+    </div>
+    <label className="session-slot-duration"><input aria-label="Technique duration in minutes" type="number" min={0} value={slot.duration} onFocus={onFocus} onBlur={onBlur} onChange={e => onChange('duration', Math.max(0, parseInt(e.target.value) || 0))} /><span>min</span></label>
+    <button type="button" className="session-slot-remove" aria-label="Remove technique block" onClick={onRemove}>✕</button>
+  </div>
+}
+
+function SortableSessionSlot({ slot, index, game, categoryMeta, onOpen, onAdjust, onDurationChange, onRemove }: { slot: SessionGame; index: number; game: Game; categoryMeta: CategoryMetaMap; onOpen: () => void; onAdjust: () => void; onDurationChange: (duration: number) => void; onRemove: () => void }) {
   const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({ id: slot.gameId })
 
   return (
@@ -1467,9 +1747,10 @@ function SortableSessionSlot({ slot, index, game, categoryMeta, onOpen, onDurati
       <div className="session-slot-num">{index + 1}</div>
       <div className="session-slot-info">
         <button type="button" className="session-slot-title" onClick={onOpen}>{game.title}</button>
-        <div className="session-slot-cat">{categoryMeta[game.category]?.label}</div>
+        <div className="session-slot-cat">{categoryMeta[game.category]?.label}{slot.variation && <span className="session-variation-badge">Adjusted</span>}</div>
       </div>
       <button type="button" className="session-slot-view" onClick={onOpen} aria-label={`View details for ${game.title}`}>View game</button>
+      <button type="button" className="session-slot-view" onClick={onAdjust} aria-label={`Adjust ${game.title} for this session`}>Adjust game</button>
       <div className="session-slot-duration">
         <input type="number" value={slot.duration} onChange={event => onDurationChange(parseInt(event.target.value) || 0)} min={1} max={30} /><span style={{ fontSize: 12, color: 'var(--text-muted)' }}>min</span>
       </div>
@@ -1478,18 +1759,34 @@ function SortableSessionSlot({ slot, index, game, categoryMeta, onOpen, onDurati
   )
 }
 
-function BuilderPage({ draft, games, sessions, categoryMeta, isAdmin, onPublished, onDiscarded, onClose, onRefreshGames, onSelect, onGamePublished, onOpenClassSetupGuide }: { draft: SessionDraft; games: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; isAdmin: boolean; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onSelect: (g: Game) => void; onGamePublished: () => void; onOpenClassSetupGuide: () => void }) {
+function BuilderPage({ draft, games, sessions, categoryMeta, isAdmin, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onGamePublished, onOpenClassSetupGuide, registerExitGuard, onDraftSaved }: { draft: SessionDraft; games: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; isAdmin: boolean; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onRefreshSessions: () => Promise<void>; onSelect: (g: Game, context?: SessionGameContext) => void; onGamePublished: () => void; onOpenClassSetupGuide: () => void; registerExitGuard: RegisterDraftExitGuard; onDraftSaved: (draft: SessionDraft) => void }) {
   const liveDraft = useLiveSessionDraft(draft, onPublished)
+  const latestLiveDraft = useRef(liveDraft)
+  latestLiveDraft.current = liveDraft
+  useEffect(() => registerExitGuard(async () => {
+    const current = latestLiveDraft.current
+    if (current.terminalState) return true
+    if (!await current.close()) return false
+    onDraftSaved(current.getDraft())
+    return true
+  }), [registerExitGuard, onDraftSaved])
   const { session } = liveDraft.draft
   const { title, date, focus, notes, games: slots } = session
-  const levelB = session.level === 'all-levels' ? 'all-levels' : 'beginner'
+  const levelB = session.level
   const terminalHandledRef = useRef(false)
   const slotsRef = useRef(slots)
   const [sidebarSearch, setSidebarSearch] = useState('')
+  const [sidebarBrowseBy, setSidebarBrowseBy] = useState<'categories' | 'series'>('categories')
+  const [sidebarSeries, setSidebarSeries] = useState('all')
   const [sidebarCategory, setSidebarCategory] = useState('all')
   const [sidebarSubcategory, setSidebarSubcategory] = useState('all')
+  const [sidebarStartingPosition, setSidebarStartingPosition] = useState('all')
+  const [sidebarObjectiveVariation, setSidebarObjectiveVariation] = useState('all')
+  const [sidebarMountGrip, setSidebarMountGrip] = useState('all')
   const [sidebarLevel, setSidebarLevel] = useState('all')
   const [sidebarType, setSidebarType] = useState('all')
+  const [sidebarPageCount, setSidebarPageCount] = useState(1)
+  useEffect(() => { setSidebarPageCount(1) }, [sidebarSearch, sidebarBrowseBy, sidebarCategory, sidebarSubcategory, sidebarStartingPosition, sidebarObjectiveVariation, sidebarLevel, sidebarType])
   const [automaticToolsOpen, setAutomaticToolsOpen] = useState(false)
   const [hoveredGame, setHoveredGame] = useState<Game | null>(null)
   const [hoverPos, setHoverPos] = useState({ x: 0, y: 0 })
@@ -1497,14 +1794,12 @@ function BuilderPage({ draft, games, sessions, categoryMeta, isAdmin, onPublishe
   const [saveSessionError, setSaveSessionError] = useState('')
   const [activeDraft, setActiveDraft] = useState<GameDraft | null>(null)
   const [draftError, setDraftError] = useState('')
+  const [gameUpdateMessage, setGameUpdateMessage] = useState('')
+  const [adjustingGame, setAdjustingGame] = useState<{ sourceId: string; game: Game; source: Game | undefined } | null>(null)
+  const gameDraftSourceRef = useRef<string | null>(null)
+  const gameById = useMemo(() => new Map(games.map(game => [game.id, game])), [games])
   const categoryLabels = useMemo(() => Object.fromEntries(Object.entries(categoryMeta).map(([key, meta]) => [key, meta.label])), [categoryMeta])
   const gameUsageCounts = useMemo(() => countGameUsage(sessions), [sessions])
-
-  useEffect(() => {
-    const availableIds = new Set(games.map(game => game.id))
-    const remaining = slots.filter(slot => availableIds.has(slot.gameId))
-    if (remaining.length !== slots.length) liveDraft.update({ path: 'games', value: remaining })
-  }, [games, liveDraft, slots])
 
   const totalDuration = slots.reduce((s, g) => s + g.duration, 0)
 
@@ -1518,14 +1813,48 @@ function BuilderPage({ draft, games, sessions, categoryMeta, isAdmin, onPublishe
 
   const updateSlots = (next: SessionGame[] | ((current: SessionGame[]) => SessionGame[])) => {
     const value = typeof next === 'function' ? next(slotsRef.current) : next
+    slotsRef.current = value
     liveDraft.update({ path: 'games', value })
+  }
+
+  const saveVariation = (sourceId: string, variation: Game) => {
+    updateSlots(current => current.map(slot => slot.gameId === sourceId ? { ...slot, variation } : slot))
+  }
+  const updateVariationGame = async (source: Game | undefined, variation: Game) => {
+    if (!isAdmin) throw new Error('Only admins can update library games.')
+    if (!source) throw new Error('The original library game is no longer available.')
+    saveVariation(source.id, variation)
+    if (!await liveDraft.close()) throw new Error('The session changes could not be saved. The library has not been updated; try again when sync is restored.')
+    await updateSharedGameFromSession(source, variation)
+    setGameUpdateMessage('Session draft saved and library game updated. Publish the session when your plan is ready.')
+    setAdjustingGame(null)
+    setDraftError('')
+    // Reload preserved session snapshots before showing the updated catalogue.
+    await onRefreshSessions()
+    await onRefreshGames()
+  }
+  const createVariationGame = async (sourceId: string, variation: Game) => {
+    if (!isAdmin) throw new Error('Only admins can create library games.')
+    saveVariation(sourceId, variation)
+    // Save the session before handing off to the separate live library draft.
+    if (!await liveDraft.close()) throw new Error('Save the session draft before creating a library game. Try again when sync is restored.')
+    const newDraft = await createGameDraft(createGameDraftFromGame(
+      `draft-${crypto.randomUUID()}`,
+      createLibraryGameFromVariation(variation),
+      'create', null,
+    ))
+    gameDraftSourceRef.current = sourceId
+    setAdjustingGame(null)
+    setActiveDraft(newDraft)
   }
 
   const addGame = (game: Game) => {
     updateSlots(current => current.some(slot => slot.gameId === game.id) ? current : [...current, { gameId: game.id, duration: 6 }])
   }
+  const addTechnique = () => updateSlots(current => [...current, { gameId: `technique-${crypto.randomUUID()}`, kind: 'technique', title: '', text: '', duration: 5 }])
   const openNewGameDraft = async () => {
     setDraftError('')
+    gameDraftSourceRef.current = null
     try {
       setActiveDraft(await createGameDraft(createBlankGameDraft(`draft-${crypto.randomUUID()}`)))
     } catch (error) {
@@ -1533,10 +1862,16 @@ function BuilderPage({ draft, games, sessions, categoryMeta, isAdmin, onPublishe
     }
   }
   const handleDraftTerminal = async (state: 'published' | 'discarded', game: Game | null) => {
+    const sourceId = gameDraftSourceRef.current
+    gameDraftSourceRef.current = null
     setActiveDraft(null)
     if (state !== 'published' || !game) return
     try {
       await onRefreshGames()
+      if (sourceId) {
+        updateSlots(current => replaceSessionVariationWithGame(current, sourceId, game))
+        return
+      }
       updateSlots(current => current.some(slot => slot.gameId === game.id) ? current : [...current, { gameId: game.id, duration: 6 }])
       onGamePublished()
     } catch (error) {
@@ -1586,24 +1921,58 @@ function BuilderPage({ draft, games, sessions, categoryMeta, isAdmin, onPublishe
     return Object.entries(categoryMeta).filter(([key]) => presentCategories.has(key))
   }, [games, categoryMeta])
 
-  const sidebarSubcategories = useMemo(() => Array.from(new Set(
+  const builderSeries = useMemo(() => groupGameSeries(games, categoryLabels), [games, categoryLabels])
+
+  const sidebarSubcategories = useMemo(() => sortBrowseObjectives(
     games
       .filter(game => sidebarCategory === 'all' || game.category === sidebarCategory)
-      .flatMap(getGameSubcategories),
-  )).sort((a, b) => a.localeCompare(b)), [games, sidebarCategory])
+      .flatMap(game => getBrowseObjectives(game, sidebarCategory)),
+    sidebarCategory,
+  ), [games, sidebarCategory])
   const sidebarUncategorizedCount = useMemo(() => games.filter(game =>
-    (sidebarCategory === 'all' || game.category === sidebarCategory) && getGameSubcategories(game).length === 0,
+    (sidebarCategory === 'all' || game.category === sidebarCategory) &&
+      getBrowseObjectives(game, sidebarCategory).length === 0,
   ).length, [games, sidebarCategory])
-  const filteredSidebar = useMemo(() => games.filter(g => {
-    if (sidebarCategory !== 'all' && g.category !== sidebarCategory) return false
-    if (sidebarSubcategory === UNCATEGORIZED_SUBCATEGORY && getGameSubcategories(g).length > 0) return false
-    if (sidebarSubcategory !== 'all' && sidebarSubcategory !== UNCATEGORIZED_SUBCATEGORY && !gameHasSubcategory(g, sidebarSubcategory)) return false
+  const chooseSidebarSubcategory = (value: string, keepStartingPosition = false) => {
+    setSidebarSubcategory(value)
+    if (!keepStartingPosition) setSidebarStartingPosition('all')
+    setSidebarMountGrip('all')
+    setSidebarObjectiveVariation('all')
+  }
+  const chooseSidebarCategory = (value: string) => {
+    setSidebarCategory(value)
+    chooseSidebarSubcategory('all')
+  }
+  const matchingSidebarGames = useMemo(() => games.filter(g => {
+    if (sidebarBrowseBy === 'series') {
+      if (!g.progression || (sidebarSeries !== 'all' && g.progression.chain !== sidebarSeries)) return false
+    } else {
+      if (sidebarCategory !== 'all' && g.category !== sidebarCategory) return false
+      const labels = getBrowseObjectives(g, sidebarCategory)
+      if (sidebarSubcategory === UNCATEGORIZED_SUBCATEGORY && labels.length > 0) return false
+      if (sidebarSubcategory !== 'all' && sidebarSubcategory !== UNCATEGORIZED_SUBCATEGORY && !labels.includes(sidebarSubcategory)) return false
+    }
     if (sidebarLevel !== 'all' && g.level !== sidebarLevel) return false
     if (sidebarType !== 'all' && g.type !== sidebarType) return false
     if (!gameMatchesSearch(g, sidebarSearch, categoryLabels[g.category])) return false
     return true
-  }), [games, sidebarSearch, sidebarCategory, sidebarSubcategory, sidebarLevel, sidebarType, categoryLabels])
-  const sortedSidebarGames = useMemo(() => sortGames(filteredSidebar, 'recommended', categoryLabels, gameUsageCounts), [filteredSidebar, categoryLabels, gameUsageCounts])
+  }), [games, sidebarSearch, sidebarBrowseBy, sidebarSeries, sidebarCategory, sidebarSubcategory, sidebarLevel, sidebarType, categoryLabels])
+  const sidebarGamesMatchingGrip = useMemo(() => sidebarMountGrip === 'all'
+    ? matchingSidebarGames
+    : matchingSidebarGames.filter(game => getMountGrip(game) === sidebarMountGrip), [matchingSidebarGames, sidebarMountGrip])
+  const filteredSidebar = useMemo(() => sidebarBrowseBy === 'categories' && usesObjectiveFilters(sidebarCategory)
+    ? sidebarGamesMatchingGrip.filter(game => matchesObjectiveFilters(game, sidebarStartingPosition, sidebarSubcategory, sidebarObjectiveVariation))
+    : matchingSidebarGames, [sidebarGamesMatchingGrip, matchingSidebarGames, sidebarBrowseBy, sidebarCategory, sidebarStartingPosition, sidebarSubcategory, sidebarObjectiveVariation])
+  const sortedSidebarGames = useMemo(() => {
+    if (sidebarBrowseBy === 'series') return sortSeriesGames(filteredSidebar)
+    return sortGames(hideArchivedWrestlingDuplicates(filteredSidebar, sidebarSearch), 'recommended', categoryLabels, gameUsageCounts)
+  }, [filteredSidebar, sidebarBrowseBy, sidebarSearch, categoryLabels, gameUsageCounts])
+  const wrestlingBrowse = sidebarBrowseBy === 'categories' && sidebarCategory === 'standing'
+  const groupsFirst = !sidebarSearch.trim()
+  const sidebarRows = useMemo<ReturnType<typeof groupWrestlingGames>>(() => wrestlingBrowse
+    ? groupWrestlingGames(sortedSidebarGames, groupsFirst)
+    : sortedSidebarGames.map(game => ({ game })), [wrestlingBrowse, sortedSidebarGames, groupsFirst])
+  const sidebarVisibleCount = wrestlingBrowse ? sidebarPageCount * WRESTLING_PAGE_SIZE : sidebarRows.length
 
   // Multi-suggestion engine: progression + balance + skill match + role flip
   const suggestions = useMemo(() => {
@@ -1615,23 +1984,20 @@ function BuilderPage({ draft, games, sessions, categoryMeta, isAdmin, onPublishe
   const [genDuration, setGenDuration] = useState(60)
   const [genLevel, setGenLevel] = useState('beginner')
   const [genFocus, setGenFocus] = useState('guard-passing')
-  const [genResult, setGenResult] = useState<GeneratedSession | null>(null)
-
-  const [genSeed, setGenSeed] = useState(0)
+  const [genResult, setGenResult] = useState<(GeneratedSession & { options: { level: string; focus: string } }) | null>(null)
 
   const runGenerator = () => {
     const seed = Date.now()
-    setGenSeed(seed)
     const result = generateSession(games, { duration: genDuration, level: genLevel, focus: genFocus, seed })
-    setGenResult(result)
+    setGenResult({ ...result, options: { level: genLevel, focus: genFocus } })
   }
 
   const useGeneratedSession = () => {
     if (!genResult) return
     const newSlots = genResult.games.map(g => ({ gameId: g.gameId, duration: g.duration }))
     updateSlots(newSlots)
-    liveDraft.update({ path: 'level', value: genLevel })
-    liveDraft.update({ path: 'focus', value: categoryMeta[genFocus]?.label || genFocus })
+    liveDraft.update({ path: 'level', value: genResult.options.level })
+    liveDraft.update({ path: 'focus', value: categoryMeta[genResult.options.focus]?.label || genResult.options.focus })
     setGenResult(null)
   }
 
@@ -1651,9 +2017,48 @@ function BuilderPage({ draft, games, sessions, categoryMeta, isAdmin, onPublishe
     setGenResult({ ...genResult, games: newGames })
   }
 
+  const renderSidebarGame = (game: Game) => {
+    const cat = categoryMeta[game.category] || categoryMeta.submissions
+    return (
+      <div key={game.id} className="builder-game-item" style={{ '--cat-color': cat.color } as React.CSSProperties} data-game-id={game.id}>
+        <button type="button" className="builder-game-item-info" onClick={() => onSelect(game)}>
+          <span className="builder-game-title">{game.title}</span>
+          <span className="builder-game-meta">
+            <span className={`mini-badge mini-level-${game.level}`}>{LEVEL_META[game.level]?.label ?? game.level}</span>
+            {game.tags.includes('source-review') && <span className="mini-badge mini-level-intermediate">Source needs review</span>}
+            {!wrestlingBrowse && (sidebarBrowseBy === 'categories'
+              ? getBrowseObjectives(game, game.category === 'pinning' ? 'pinning' : 'all').map(value => <span key={value} className="mini-badge mini-subcategory">{value}</span>)
+              : game.progression && <span className="mini-badge mini-prog">{game.progression.chainLabel} · {game.progression.step}/{game.progression.totalSteps}</span>)}
+          </span>
+          {wrestlingBrowse && <span className="wrestling-builder-rule">{wrestlingRuleSummary(game)}</span>}
+        </button>
+        <div className="builder-item-actions">
+          <button type="button" className="builder-peek-btn" aria-label={`Preview ${game.title}`}
+            onClick={() => onSelect(game)}
+            onMouseEnter={event => { setHoveredGame(game); setHoverPos({ x: event.clientX, y: event.clientY }) }}
+            onMouseLeave={() => setHoveredGame(null)}>👁</button>
+          <button type="button" className="builder-add-btn" aria-label={`Add ${game.title}`} onClick={() => addGame(game)}>+ Add</button>
+        </div>
+      </div>
+    )
+  }
+
+  const sidebarDifficultyFilters = <div className="builder-filters">
+    <select aria-label="Difficulty" className="builder-select" value={sidebarLevel} onChange={e => setSidebarLevel(e.target.value)}>
+      <option value="all">Any difficulty</option>
+      {Object.entries(LEVEL_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
+    </select>
+    <select aria-label="Game type" className="builder-select" value={sidebarType} onChange={e => setSidebarType(e.target.value)}>
+      <option value="all">All types</option>
+      <option value="continuous">Continuous</option>
+      <option value="terminal">Terminal</option>
+      <option value="mixed">Mixed</option>
+    </select>
+  </div>
+
   return (
     <div className="builder-layout">
-      <div className="builder-main">
+      <div className="builder-main" inert={Boolean(activeDraft) || Boolean(adjustingGame) || isSavingSession}>
         <div className="card session-header-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'start' }}>
             <div><p className="sessions-eyebrow">Live session draft</p><h2 style={{ fontSize: 20, fontWeight: 700, marginTop: 4 }}>Class Builder</h2><p style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 4 }}>{liveDraft.status === 'saving' ? 'Saving changes…' : liveDraft.status === 'error' ? 'Sync needs attention' : 'All changes saved'}</p></div>
@@ -1664,14 +2069,14 @@ function BuilderPage({ draft, games, sessions, categoryMeta, isAdmin, onPublishe
           </div>
           {liveDraft.error && <p className="builder-session-error" role="alert">{liveDraft.error.message}</p>}
           <div className="session-form">
-            <div className="session-form-field"><label>Title</label><input value={title} onFocus={() => liveDraft.beginField('title')} onBlur={() => liveDraft.endField('title')} onChange={e => liveDraft.update({ path: 'title', value: e.target.value })} placeholder="Session title" /></div>
+            <div className="session-form-field"><label>Title</label><input value={title} onFocus={() => liveDraft.beginField('title')} onBlur={() => liveDraft.endField('title')} onChange={e => liveDraft.update({ path: 'title', value: e.target.value })} placeholder="e.g. Guard passing fundamentals" /></div>
             <div className="session-form-field"><label htmlFor="session-date">Date</label><input id="session-date" type="date" required value={date.slice(0, 10)} onFocus={() => liveDraft.beginField('date')} onBlur={() => liveDraft.endField('date')} onChange={e => liveDraft.update({ path: 'date', value: e.target.value })} /></div>
             <div className="session-form-field"><label>Level</label><select value={levelB} onFocus={() => liveDraft.beginField('level')} onBlur={() => liveDraft.endField('level')} onChange={e => liveDraft.update({ path: 'level', value: e.target.value })}>
-              <option value="beginner">Beginner</option><option value="all-levels">All Levels</option>
+              {Object.entries(LEVEL_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
             </select></div>
             <div className="session-form-field"><label>Focus</label><input value={focus} onFocus={() => liveDraft.beginField('focus')} onBlur={() => liveDraft.endField('focus')} onChange={e => liveDraft.update({ path: 'focus', value: e.target.value })} placeholder="e.g. Guard passing" /></div>
             <div className="session-form-field"><label>Total</label><input value={`${totalDuration} min`} readOnly style={{ color: 'var(--accent)', fontWeight: 600 }} /></div>
-            <div className="session-form-field session-form-field-full"><label>Notes</label><textarea value={notes} onFocus={() => liveDraft.beginField('notes')} onBlur={() => liveDraft.endField('notes')} onChange={e => liveDraft.update({ path: 'notes', value: e.target.value })} placeholder="Session notes" /></div>
+            <div className="session-form-field session-form-field-full"><label>Notes</label><textarea value={notes} onFocus={() => liveDraft.beginField('notes')} onBlur={() => liveDraft.endField('notes')} onChange={e => liveDraft.update({ path: 'notes', value: e.target.value })} placeholder="e.g. Pair by size; change partners between games" /></div>
           </div>
         </div>
         <section className="builder-setup-guide" aria-labelledby="builder-setup-guide-title">
@@ -1699,8 +2104,7 @@ function BuilderPage({ draft, games, sessions, categoryMeta, isAdmin, onPublishe
             <div className="gen-field">
               <label>Level</label>
               <select value={genLevel} onChange={e => setGenLevel(e.target.value)}>
-                <option value="beginner">Beginner</option>
-                <option value="all-levels">All Levels</option>
+                {Object.entries(LEVEL_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
               </select>
             </div>
             <div className="gen-field">
@@ -1714,7 +2118,7 @@ function BuilderPage({ draft, games, sessions, categoryMeta, isAdmin, onPublishe
             </div>
           </div>
           <button className="btn btn-primary" onClick={runGenerator} style={{ width: '100%', marginTop: 12, justifyContent: 'center', padding: '10px 16px' }}>
-            ✨ Generate Session
+            Generate Session
           </button>
           {genResult && (
             <div className="gen-result">
@@ -1728,11 +2132,11 @@ function BuilderPage({ draft, games, sessions, categoryMeta, isAdmin, onPublishe
                   <button className="btn btn-primary" onClick={useGeneratedSession} style={{ fontSize: 12, padding: '5px 12px' }}>Use This →</button>
                 </div>
               </div>
-              {(['warmup', 'standing', 'guard-passing', 'pinning'] as const).map(phase => {
+              {(['warmup', 'standing', 'guard-passing', 'pinning', 'focus'] as const).map(phase => {
                 const phaseGames = genResult.games.map((g, i) => ({ ...g, _idx: i })).filter(g => g.phase === phase)
                 if (phaseGames.length === 0) return null
-                const phaseColors: Record<string, string> = { warmup: '#3b82f6', standing: '#f59e0b', 'guard-passing': 'var(--accent)', pinning: '#a855f7' }
-                const phaseNames: Record<string, string> = { warmup: '🔵 Warm-up', standing: '🟡 Standing', 'guard-passing': '🟢 Guard Passing', pinning: '🟣 Pinning' }
+                const phaseColors: Record<string, string> = { warmup: '#3b82f6', standing: '#f59e0b', 'guard-passing': 'var(--accent)', pinning: '#a855f7', focus: 'var(--accent)' }
+                const phaseNames: Record<string, string> = { warmup: '🔵 Warm-up', standing: '🟡 Standing', 'guard-passing': '🟢 Guard Passing', pinning: '🟣 Pinning', focus: categoryMeta[genResult.options.focus]?.label ?? genResult.options.focus }
                 return (
                   <div key={phase} className="gen-phase" style={{ borderLeftColor: phaseColors[phase] }}>
                     <div className="gen-phase-label" style={{ color: phaseColors[phase] }}>{phaseNames[phase]}</div>
@@ -1762,30 +2166,33 @@ function BuilderPage({ draft, games, sessions, categoryMeta, isAdmin, onPublishe
             </div>
           )}
           {!genResult && (
-            <div className="gen-empty">Pick duration, level, and focus — then generate a CLA-structured session.</div>
+            <div className="gen-empty planning-placeholder"><h3>No generated plan yet</h3><p>Choose a duration, level and focus, then select Generate Session. Review the suggested games before adding them to your session.</p></div>
           )}
         </div>}
         <DndContext sensors={dragSensors} collisionDetection={closestCenter} onDragEnd={reorderSlot}>
           <SortableContext items={slots.map(slot => slot.gameId)} strategy={verticalListSortingStrategy}>
-            <div className="session-slots" aria-label="Session game order">
+            <div className="session-slots" aria-label="Session content order">
               <div className="session-slots-heading">
-                <div><p className="sessions-eyebrow">Class content</p><h3>Selected games</h3></div>
-                <span>{slots.length} {slots.length === 1 ? 'game' : 'games'} · {totalDuration} min</span>
+                <div><p className="sessions-eyebrow">Class content</p><h3>Session flow</h3></div>
+                <span>{slots.length} {slots.length === 1 ? 'block' : 'blocks'} · {totalDuration} min</span>
               </div>
+              <button type="button" className="btn btn-secondary technique-add" onClick={addTechnique}>Add technique / text block</button>
               {slots.length === 0 ? (
-                <div className="empty-state"><div className="empty-state-icon">·</div><h3>No games selected</h3><p>Pick games from the sidebar.</p></div>
+                <div className="planning-placeholder"><h3>No games selected</h3><p>Choose games in Add Games below to build your class. Each game’s duration and order can be adjusted afterward.</p><a className="btn btn-secondary" href="#builder-add-games">Browse games</a></div>
               ) : slots.map((slot, idx) => {
-                const game = games.find(g => g.id === slot.gameId)
-                if (!game) return null
-                return <SortableSessionSlot key={slot.gameId} slot={slot} index={idx} game={game} categoryMeta={categoryMeta} onOpen={() => onSelect(game)} onDurationChange={duration => updateSlot(idx, 'duration', duration)} onRemove={() => removeSlot(idx)} />
+                if (slot.kind === 'technique') return <SortableTechniqueSlot key={slot.gameId} slot={slot} index={idx} onChange={(field, value) => updateSlot(idx, field, value)} onRemove={() => removeSlot(idx)} onFocus={() => liveDraft.beginField('games')} onBlur={() => liveDraft.endField('games')} />
+                const game = resolveSessionGame(slot, gameById)
+                if (!game) return <div className="session-slot" key={slot.gameId}><span>This game is currently unavailable. Your slot is retained ({slot.duration} min).</span><button type="button" className="btn btn-secondary" onClick={() => removeSlot(idx)}>Remove unavailable game</button></div>
+                return <SortableSessionSlot key={slot.gameId} slot={slot} index={idx} game={game} categoryMeta={categoryMeta} onOpen={() => onSelect(game, { games: slots.map(slot => resolveSessionGame(slot, gameById)), index: idx })} onAdjust={() => setAdjustingGame({ sourceId: slot.gameId, source: gameById.get(slot.gameId), game: slot.variation ? structuredClone(slot.variation) : createSessionGameVariation(game) })} onDurationChange={duration => updateSlot(idx, 'duration', duration)} onRemove={() => removeSlot(idx)} />
               })}
             </div>
           </SortableContext>
         </DndContext>
         {slots.length > 0 && (<div className="session-summary">
-          <div className="summary-row"><span>Games</span><span>{slots.length}</span></div>
+          <div className="summary-row"><span>Games</span><span>{slots.filter(s => s.kind !== 'technique').length}</span></div>
+          <div className="summary-row"><span>Technique blocks</span><span>{slots.filter(s => s.kind === 'technique').length}</span></div>
           <div className="summary-row"><span>Duration</span><span>{totalDuration} min</span></div>
-          <div className="summary-row"><span>Categories</span><span>{new Set(slots.map(s => games.find(g => g.id === s.gameId)?.category)).size}</span></div>
+          <div className="summary-row"><span>Categories</span><span>{new Set(slots.map(s => resolveSessionGame(s, gameById)?.category).filter(Boolean)).size}</span></div>
         </div>)}
         {automaticToolsOpen && suggestions.length > 0 && (
           <div className="suggest-panel" id="builder-game-suggestions">
@@ -1819,74 +2226,72 @@ function BuilderPage({ draft, games, sessions, categoryMeta, isAdmin, onPublishe
             </div>
           </div>
         )}
-        {slots.length > 0 && <button className="btn btn-primary builder-publish-session" onClick={() => { void saveSession() }} disabled={isSavingSession} style={{ width: '100%', justifyContent: 'center', marginTop: 16, padding: '12px 20px' }}>{isSavingSession ? 'Publishing shared session…' : `Publish session — ${slots.length} games, ${totalDuration} min`}</button>}
+        {slots.length > 0 && <button className="btn btn-primary builder-publish-session" onClick={() => { void saveSession() }} disabled={isSavingSession} style={{ width: '100%', justifyContent: 'center', marginTop: 16, padding: '12px 20px' }}>{isSavingSession ? 'Publishing shared session…' : `Publish session — ${slots.length} blocks, ${totalDuration} min`}</button>}
         {saveSessionError && <p className="builder-session-error" role="alert">{saveSessionError}</p>}
+        {gameUpdateMessage && <p className="gf-help" role="status">{gameUpdateMessage}</p>}
       </div>
-      <aside className="builder-sidebar">
+      <aside className="builder-sidebar" id="builder-add-games" inert={Boolean(activeDraft) || Boolean(adjustingGame) || isSavingSession}>
         <div className="builder-sidebar-heading">
           <h3>Add Games</h3>
           {isAdmin && <button type="button" className="btn btn-secondary builder-create-game" onClick={() => void openNewGameDraft()}>Create game</button>}
         </div>
         {draftError && <p className="builder-draft-error" role="alert">{draftError}</p>}
         <input className="search-input" style={{ marginBottom: 8 }} placeholder="Title, rationale, or starting position…" value={sidebarSearch} onChange={e => setSidebarSearch(e.target.value)} />
+        <div className="builder-browse-by" role="group" aria-label="Browse games by">
+          <button type="button" aria-pressed={sidebarBrowseBy === 'categories'} onClick={() => setSidebarBrowseBy('categories')}>Categories</button>
+          <button type="button" aria-pressed={sidebarBrowseBy === 'series'} onClick={() => setSidebarBrowseBy('series')}>Series</button>
+        </div>
+        {sidebarBrowseBy === 'categories' ? <>
         <label className="builder-category-filter">
           <span>Category</span>
-          <select className="builder-category-select" value={sidebarCategory} onChange={e => { setSidebarCategory(e.target.value); setSidebarSubcategory('all') }}>
+          <select className="builder-category-select" value={sidebarCategory} onChange={e => chooseSidebarCategory(e.target.value)}>
             <option value="all">All categories</option>
             {builderCategories.map(([key, category]) => (
               <option key={key} value={key}>{category.emoji} {category.label}</option>
             ))}
           </select>
         </label>
-        <label className="builder-category-filter">
-          <span>Subcategory</span>
-          <select className="builder-category-select" value={sidebarSubcategory} onChange={e => setSidebarSubcategory(e.target.value)} disabled={sidebarSubcategories.length === 0 && sidebarUncategorizedCount === 0}>
-            <option value="all">All subcategories</option>
+        {wrestlingBrowse ? <WrestlingObjectivePicker objectives={sidebarSubcategories} hasOtherGames={sidebarUncategorizedCount > 0} value={sidebarSubcategory} onChange={value => chooseSidebarSubcategory(value, true)} /> : <label className="builder-category-filter">
+          <span>{usesObjectiveFilters(sidebarCategory) ? 'Game objective' : 'Subcategory'}</span>
+          <select className="builder-category-select" value={sidebarSubcategory} onChange={e => chooseSidebarSubcategory(e.target.value)} disabled={sidebarSubcategories.length === 0 && sidebarUncategorizedCount === 0}>
+            <option value="all">{usesObjectiveFilters(sidebarCategory) ? 'All objectives' : 'All subcategories'}</option>
             {sidebarSubcategories.map(value => <option key={value} value={value}>{value}</option>)}
             {sidebarUncategorizedCount > 0 && <option value={UNCATEGORIZED_SUBCATEGORY}>Other games</option>}
           </select>
-        </label>
-        <div className="builder-filters">
-          <select className="builder-select" value={sidebarLevel} onChange={e => setSidebarLevel(e.target.value)}>
-            <option value="all">All Levels</option>
-            <option value="beginner">Beginner</option>
-            <option value="all-levels">All Levels</option>
+        </label>}
+        {usesObjectiveFilters(sidebarCategory) && <>
+          <PositionFilter category={sidebarCategory} games={hideArchivedWrestlingDuplicates(matchingSidebarGames, sidebarSearch)} value={sidebarStartingPosition} onChange={value => { setSidebarStartingPosition(value); setSidebarObjectiveVariation('all'); setSidebarMountGrip('all') }} />
+          {sidebarCategory === 'pinning' && sidebarStartingPosition === MOUNT_START && <PositionFilter category={sidebarCategory} games={matchingSidebarGames.filter(game => matchesGameStart(game, MOUNT_START))} value={sidebarMountGrip} onChange={value => { setSidebarMountGrip(value); setSidebarObjectiveVariation('all') }} mountGrip />}
+          {wrestlingBrowse ? <details className="wrestling-more-filters">
+            <summary>More wrestling filters{[sidebarObjectiveVariation, sidebarLevel, sidebarType].some(value => value !== 'all') ? ' (active)' : ''}</summary>
+            <ObjectiveVariation games={hideArchivedWrestlingDuplicates(sidebarGamesMatchingGrip, sidebarSearch)} objective={sidebarSubcategory} start={sidebarStartingPosition} value={sidebarObjectiveVariation} onChange={setSidebarObjectiveVariation} />
+            {sidebarDifficultyFilters}
+          </details> : <ObjectiveVariation games={sidebarGamesMatchingGrip} objective={sidebarSubcategory} start={sidebarStartingPosition} value={sidebarObjectiveVariation} onChange={setSidebarObjectiveVariation} legLocks={sidebarCategory === LEG_LOCKS} />}
+        </>}
+        </> : <label className="builder-category-filter">
+          <span>Series</span>
+          <select className="builder-category-select" value={sidebarSeries} onChange={e => setSidebarSeries(e.target.value)}>
+            <option value="all">All series</option>
+            {builderSeries.map(group => <optgroup key={group.category} label={group.label}>{group.series.map(item => <option key={item.id} value={item.id}>{item.label} ({item.count} games)</option>)}</optgroup>)}
           </select>
-          <select className="builder-select" value={sidebarType} onChange={e => setSidebarType(e.target.value)}>
-            <option value="all">All Types</option>
-            <option value="continuous">Continuous</option>
-            <option value="terminal">Terminal</option>
-            <option value="mixed">Mixed</option>
-          </select>
-        </div>
-        <div className="builder-count">{sortedSidebarGames.length} games · most used first</div>
-        {sidebarCategory !== 'all' && (sidebarSubcategories.length > 0 || sidebarUncategorizedCount > 0) && <div className="builder-subcategory-picker" aria-label="Filter by subcategory">
-          <span>Subcategories</span>
-          <button type="button" aria-pressed={sidebarSubcategory === 'all'} onClick={() => setSidebarSubcategory('all')}>All <b>{games.filter(game => game.category === sidebarCategory).length}</b></button>
-          {sidebarSubcategories.map(value => <button key={value} type="button" aria-pressed={sidebarSubcategory === value} onClick={() => setSidebarSubcategory(value)}>{value} <b>{games.filter(game => game.category === sidebarCategory && gameHasSubcategory(game, value)).length}</b></button>)}
-          {sidebarUncategorizedCount > 0 && <button type="button" aria-pressed={sidebarSubcategory === UNCATEGORIZED_SUBCATEGORY} onClick={() => setSidebarSubcategory(UNCATEGORIZED_SUBCATEGORY)}>Other games <b>{sidebarUncategorizedCount}</b></button>}
+        </label>}
+        {sidebarBrowseBy === 'series' && builderSeries.length === 0 && <p className="gf-help">No series available yet.</p>}
+        {!wrestlingBrowse && sidebarDifficultyFilters}
+        <div className="builder-count">{wrestlingBrowse ? `${sidebarRows.length} cards · ${sortedSidebarGames.length} games` : `${sortedSidebarGames.length} games · ${sidebarBrowseBy === 'series' && sidebarSeries !== 'all' ? 'series order' : 'most used first'}`}</div>
+        {!wrestlingBrowse && sidebarBrowseBy === 'categories' && sidebarCategory !== 'all' && (sidebarSubcategories.length > 0 || sidebarUncategorizedCount > 0) && <div className="builder-subcategory-picker" aria-label="Filter by subcategory">
+          <span>{usesObjectiveFilters(sidebarCategory) ? 'Game objectives' : 'Subcategories'}</span>
+          <button type="button" aria-pressed={sidebarSubcategory === 'all'} onClick={() => chooseSidebarSubcategory('all')}>All <b>{games.filter(game => game.category === sidebarCategory).length}</b></button>
+          {sidebarSubcategories.map(value => <button key={value} type="button" aria-pressed={sidebarSubcategory === value} onClick={() => chooseSidebarSubcategory(value)}>{value} <b>{countBrowseObjectiveGames(games, sidebarCategory, value)}</b></button>)}
+          {sidebarUncategorizedCount > 0 && <button type="button" aria-pressed={sidebarSubcategory === UNCATEGORIZED_SUBCATEGORY} onClick={() => chooseSidebarSubcategory(UNCATEGORIZED_SUBCATEGORY)}>Other games <b>{sidebarUncategorizedCount}</b></button>}
         </div>}
         <div className="builder-games-list">
-          {sortedSidebarGames.map(game => {
-            const cat = categoryMeta[game.category] || categoryMeta['submissions']
-            return (
-              <div key={game.id} className="builder-game-item" style={{ '--cat-color': cat.color } as React.CSSProperties}>
-                <div className="builder-game-item-info" onClick={() => onSelect(game)} style={{ cursor: 'pointer', flex: 1, minWidth: 0 }}>
-                  <div className="builder-game-title">{game.title}</div>
-                  <div className="builder-game-meta">
-                    {getGameSubcategories(game).map(value => <span key={value} className="mini-badge mini-subcategory">{value}</span>)}
-                    {game.progression && <span className="mini-badge mini-prog">🔗 {game.progression.step}/{game.progression.totalSteps}</span>}
-                  </div>
-                </div>
-                <div className="builder-item-actions">
-                  <button className="builder-peek-btn"
-                    onMouseEnter={(e) => { setHoveredGame(game); setHoverPos({ x: e.clientX, y: e.clientY }) }}
-                    onMouseLeave={() => setHoveredGame(null)}>👁</button>
-                  <button className="builder-add-btn" onClick={() => addGame(game)}>+ Add</button>
-                </div>
-              </div>
-            )
-          })}
+          {sortedSidebarGames.length === 0 && <div className="planning-placeholder"><h3>{games.length ? 'No matching games' : 'No games available'}</h3><p>{games.length ? 'Try a different title or clear the filters to see the full library.' : 'New library games will appear here when they are added.'}</p>{games.length > 0 && <button type="button" className="btn btn-secondary" onClick={() => { setSidebarSearch(''); setSidebarBrowseBy('categories'); setSidebarSeries('all'); chooseSidebarCategory('all'); setSidebarLevel('all'); setSidebarType('all') }}>Clear filters</button>}</div>}
+          {sidebarRows.slice(0, sidebarVisibleCount).map(({ game, family }) => family
+            ? <WrestlingGameGroup key={family.title} title={family.title} variants={family.variants.map(renderSidebarGame)}>
+                {renderSidebarGame(game)}
+              </WrestlingGameGroup>
+            : renderSidebarGame(game))}
+          {sidebarRows.length > sidebarVisibleCount && <button className="btn btn-secondary wrestling-builder-more" type="button" onClick={() => setSidebarPageCount(count => count + 1)}>Show more cards</button>}
         </div>
         {hoveredGame && (
           <div className="builder-hover-preview" style={{ position: 'fixed', left: Math.min(hoverPos.x, window.innerWidth - 340), top: Math.min(hoverPos.y, window.innerHeight - 300), zIndex: 500 }}>
@@ -1903,128 +2308,25 @@ function BuilderPage({ draft, games, sessions, categoryMeta, isAdmin, onPublishe
           </div>
         )}
       </aside>
+      {adjustingGame && <SessionGameEditor key={adjustingGame.sourceId} game={adjustingGame.game} libraryTitle={adjustingGame.source?.title ?? adjustingGame.game.title} sourceAvailable={gameById.has(adjustingGame.sourceId)} isAdjusted={Boolean(slots.find(slot => slot.gameId === adjustingGame.sourceId)?.variation)} canCreate={isAdmin} canUpdate={isAdmin}
+        onSave={variation => { saveVariation(adjustingGame.sourceId, variation); setAdjustingGame(null) }}
+        onRestore={() => { updateSlots(current => current.map(slot => { if (slot.gameId !== adjustingGame.sourceId) return slot; const { variation: _variation, snapshot: _snapshot, ...rest } = slot; return rest })); setAdjustingGame(null) }}
+        onCreate={variation => createVariationGame(adjustingGame.sourceId, variation)} onUpdate={variation => updateVariationGame(adjustingGame.source, variation)} onClose={() => setAdjustingGame(null)} />}
       {activeDraft && <GameForm
         key={activeDraft.id}
         draft={activeDraft}
         games={games}
         categoryMeta={categoryMeta}
         onTerminal={handleDraftTerminal}
-        onClose={() => setActiveDraft(null)}
+        onClose={() => { gameDraftSourceRef.current = null; setActiveDraft(null) }}
+        registerExitGuard={registerExitGuard}
       />}
     </div>
   )
 }
 
-// ============ SESSIONS ============
-function LegacySessionsPage({ isAdmin, sessions, setSessions, onCopyEdit }: { isAdmin: boolean; sessions: SessionPlan[]; setSessions: (s: SessionPlan[]) => void; onCopyEdit: (s: SessionPlan) => void }) {
-  const [activeId, setActiveId] = useState<string>(sessions[0]?.id || '')
-  const [menuOpenId, setMenuOpenId] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!sessions.some(s => s.id === activeId)) {
-      setActiveId(sessions[0]?.id || '')
-    }
-  }, [sessions, activeId])
-
-  useEffect(() => {
-    if (!menuOpenId) return
-    const close = () => setMenuOpenId(null)
-    window.addEventListener('click', close)
-    return () => window.removeEventListener('click', close)
-  }, [menuOpenId])
-
-  const deleteSession = (id: string) => setSessions(sessions.filter(s => s.id !== id))
-
-  const getGame = (id: string) => GAMES.find(g => g.id === id)
-
-  const active = sessions.find(s => s.id === activeId) || sessions[0]
-
-  if (sessions.length === 0) {
-    return (
-      <div className="sessions-page">
-        <h2 className="sessions-page-title">My Sessions</h2>
-        <div className="empty-state">
-          <div className="empty-state-icon">📋</div>
-          <h3>No sessions yet</h3>
-          <p>Build a class to get started.</p>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="sessions-page">
-      <h2 className="sessions-page-title">My Sessions</h2>
-      <div className="session-tabs">
-        {sessions.map(s => (
-          <button key={s.id} className={`session-tab ${activeId === s.id ? 'active' : ''}`} onClick={() => setActiveId(s.id)}>
-            {s.title}
-          </button>
-        ))}
-      </div>
-      {active && (
-        <div key={active.id} className="card saved-session-card active-session">
-          <div className="card-header">
-            <div>
-              <div className="card-title">{active.title}</div>
-              <div className="saved-session-meta"><span>{active.level}</span><span>·</span><span>{active.duration} min</span><span>·</span><span>{active.games.length} games</span></div>
-            </div>
-            {isAdmin && <div className="session-menu-wrap">
-              <button className="session-menu-btn" onClick={(e) => { e.stopPropagation(); setMenuOpenId(menuOpenId === active.id ? null : active.id) }}>⋮</button>
-              {menuOpenId === active.id && <div className="session-menu-dropdown" onClick={e => e.stopPropagation()}>
-                <button onClick={() => { onCopyEdit(active); setMenuOpenId(null) }}>Copy & Edit</button>
-                <button className="danger" onClick={() => { deleteSession(active.id); setMenuOpenId(null) }}>Delete</button>
-              </div>}
-            </div>}
-          </div>
-          {active.focus && <div className="session-focus">{active.focus}</div>}
-          <div className="session-games-list">
-            {active.games.map((sg, i) => {
-              const g = getGame(sg.gameId)
-              const cat = g ? CATEGORY_META[g.category] : null
-              return (
-                <div key={i} className="sg-row">
-                  <span className="sg-dur">{sg.duration}m</span>
-                  {cat?.emoji && <span>{cat.emoji}</span>}
-                  <span>{g?.title || sg.gameId}</span>
-                  {sg.notes && <span className="sg-note">— {sg.notes}</span>}
-                </div>
-              )
-            })}
-          </div>
-          {active.games.map((sg, i) => {
-            const g = getGame(sg.gameId)
-            if (!g) return null
-            return (
-              <div key={i} className="session-game-detail">
-                <div className="sgd-title">{g.title}</div>
-                <div className="sgd-start"><strong>Starting position</strong>{g.startingPosition || 'Not provided.'}</div>
-                {g.players.map((player, playerIndex) => {
-                  const taskFocus = getPresentedTaskFocus(g, playerIndex)
-                  return (
-                    <div key={playerIndex} className={`sgd-player ${playerIndex === 0 ? 'sgd-p1' : 'sgd-p2'}`}>
-                      <div className="sgd-role">{player.role || `Player ${playerIndex + 1}`}</div>
-                      <div className="sgd-obj"><strong>Task objective</strong>{getPresentedTaskObjective(g, playerIndex) || 'Not provided.'}</div>
-                      {player.constraints.length > 0 && <div className="sgd-constraints"><strong>Constraints</strong>{player.constraints.map((constraint, constraintIndex) => <span key={constraintIndex} className="sgd-constraint">{constraint}</span>)}</div>}
-                      {taskFocus.length > 0 && <div className="sgd-focus"><strong>Task focus</strong>{taskFocus.join(' · ')}</div>}
-                    </div>
-                  )
-                })}
-                {getPresentedSharedConstraints(g).length > 0 && <div className="sgd-shared"><strong>Shared constraints</strong>{getPresentedSharedConstraints(g).join(' · ')}</div>}
-                {getSourceDocumentGameTaskFocus(g.id).length > 0 && <div className="sgd-focus"><strong>Task focus</strong>{getSourceDocumentGameTaskFocus(g.id).join(' · ')}</div>}
-                {getSourceDocumentRationale(g) && <div className="sgd-rat"><strong>Game rationale</strong>{getSourceDocumentRationale(g)}</div>}
-              </div>
-            )
-          })}
-          {active.notes && <div className="session-notes-box">{active.notes}</div>}
-        </div>
-      )}
-    </div>
-  )
-}
-
 // ============ GAME FORM ============
-function GameForm({ draft, games, onClose, onTerminal, categoryMeta }: { draft: GameDraft; games: Game[]; onClose: () => void; onTerminal: (state: 'published' | 'discarded', game: Game | null) => void | Promise<void>; categoryMeta: CategoryMetaMap }) {
+function GameForm({ draft, games, onClose, onTerminal, categoryMeta, registerExitGuard }: { draft: GameDraft; games: Game[]; onClose: () => void; onTerminal: (state: 'published' | 'discarded', game: Game | null) => void | Promise<void>; categoryMeta: CategoryMetaMap; registerExitGuard: RegisterDraftExitGuard }) {
   const [isCreatingCategory, setIsCreatingCategory] = useState(draft.pendingCategory !== null)
   const [subcategoryInput, setSubcategoryInput] = useState('')
   const [categoryError, setCategoryError] = useState('')
@@ -2034,6 +2336,12 @@ function GameForm({ draft, games, onClose, onTerminal, categoryMeta }: { draft: 
   const isEditingPendingCategoryRef = useRef(false)
   const closeInFlightRef = useRef(false)
   const liveDraft = useLiveGameDraft(draft, game => { publishedGameRef.current = game })
+  const latestLiveDraft = useRef(liveDraft)
+  latestLiveDraft.current = liveDraft
+  useEffect(() => registerExitGuard(async () => {
+    const current = latestLiveDraft.current
+    return current.terminalState ? true : current.close()
+  }), [registerExitGuard])
 
   useEffect(() => {
     if (!liveDraft.terminalState || terminalHandledRef.current) return
@@ -2057,11 +2365,12 @@ function GameForm({ draft, games, onClose, onTerminal, categoryMeta }: { draft: 
     const selected = new Set(manualSubcategories)
     return Array.from(new Set([
       ...(categoryMeta[liveDraft.draft.game.category]?.subcategories ?? []),
+      ...(reviewedObjectiveFilters.get(liveDraft.draft.game.category)?.objectives ?? []),
       ...games
       .filter(game => game.category === liveDraft.draft.game.category)
       .flatMap(getManualGameSubcategories),
     ]))
-      .filter(value => !selected.has(value))
+      .filter(value => isTaxonomySubcategory(value) && !selected.has(value))
       .sort((left, right) => left.localeCompare(right))
   }, [games, isCreatingCategory, liveDraft.draft.game.category, manualSubcategories, categoryMeta])
   const addExistingSubcategory = (value: string) => {
@@ -2210,7 +2519,7 @@ function GameForm({ draft, games, onClose, onTerminal, categoryMeta }: { draft: 
               addSubcategory()
             }} placeholder="Create a new subcategory" /><button type="button" onClick={addSubcategory} disabled={!subcategoryInput.trim()}>Add new</button></div>
             <p className="gf-help">Choose an existing subcategory or create a new one. Remove deletes a selected subcategory from this game when you publish.</p>
-            {liveDraft.draft.game.progression && <p className="gf-series-membership">Series membership is added automatically: <strong>Series: {liveDraft.draft.game.progression.chainLabel}</strong></p>}
+            {liveDraft.draft.game.progression && <p className="gf-series-membership">Ordered series: <strong>{liveDraft.draft.game.progression.chainLabel}</strong>. Browse it in Series view.</p>}
           </div>
           {isCreatingCategory && <div className="gf-new-category">
             <div className="gf-section-heading">Create new category</div>
@@ -2222,7 +2531,7 @@ function GameForm({ draft, games, onClose, onTerminal, categoryMeta }: { draft: 
           </div>}
           <div className="gf-row-3">
             <div className="gf-field"><label htmlFor="game-level">Level</label><select id="game-level" value={liveDraft.draft.game.level} onFocus={() => liveDraft.beginField('level')} onBlur={() => liveDraft.endField('level')} onChange={e => updateField('level', e.target.value)}>
-              <option value="beginner">Beginner</option><option value="all-levels">All Levels</option>
+              {Object.entries(LEVEL_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
             </select></div>
             <div className="gf-field"><label htmlFor="game-type">Type</label><select id="game-type" value={liveDraft.draft.game.type} onFocus={() => liveDraft.beginField('type')} onBlur={() => liveDraft.endField('type')} onChange={e => updateField('type', e.target.value)}>
               <option value="continuous">Continuous</option><option value="terminal">Terminal</option><option value="mixed">Mixed</option>
@@ -2235,6 +2544,7 @@ function GameForm({ draft, games, onClose, onTerminal, categoryMeta }: { draft: 
             liveDraft.endField('constraints')
           }} onChange={e => updateField('constraints', e.target.value.split('\n'))} placeholder="Rules or limits that apply to every player …" rows={3} /></div>
           <div className="gf-section-heading">Player tasks</div>
+          <div className="gf-field"><label htmlFor="game-shared-task-focus">Shared task focus (one option per line)</label><textarea id="game-shared-task-focus" value={(liveDraft.draft.game.taskFocus ?? []).join('\n')} onFocus={() => liveDraft.beginField('taskFocus')} onBlur={event => { updateField('taskFocus', event.currentTarget.value.split('\n').map(value => value.trim()).filter(Boolean)); liveDraft.endField('taskFocus') }} onChange={event => updateField('taskFocus', event.target.value.split('\n'))} rows={2} /></div>
           <p className="gf-help">Every player needs one Task objective. Constraints and Task focus are optional.</p>
           <div className="gf-players">
             {liveDraft.draft.game.players.map((_player, index) => (
@@ -2256,6 +2566,8 @@ function GameForm({ draft, games, onClose, onTerminal, categoryMeta }: { draft: 
             ))}
           </div>
           <div className="gf-field"><label htmlFor="game-rationale">Game rationale (optional)</label><textarea id="game-rationale" value={liveDraft.draft.game.designRationale || ''} onFocus={() => liveDraft.beginField('designRationale')} onBlur={() => liveDraft.endField('designRationale')} onChange={e => updateField('designRationale', e.target.value)} rows={2} /></div>
+          <div className="gf-field"><label htmlFor="game-outcome">Win &amp; reset</label><textarea id="game-outcome" value={liveDraft.draft.game.roundOutcome ?? ''} onFocus={() => liveDraft.beginField('roundOutcome')} onBlur={() => liveDraft.endField('roundOutcome')} onChange={e => updateField('roundOutcome', e.target.value)} rows={3} /></div>
+          <div className="gf-field"><label htmlFor="game-progression-notes">Progression &amp; scaling</label><textarea id="game-progression-notes" value={liveDraft.draft.game.progressionNotes ?? ''} onFocus={() => liveDraft.beginField('progressionNotes')} onBlur={() => liveDraft.endField('progressionNotes')} onChange={e => updateField('progressionNotes', e.target.value)} rows={3} /></div>
           <div className="gf-field"><label htmlFor="game-tags">Tags (comma separated)</label><input id="game-tags" value={liveDraft.draft.game.tags.join(', ')} onFocus={() => liveDraft.beginField('tags')} onBlur={() => liveDraft.endField('tags')} onChange={e => updateField('tags', e.target.value.split(',').map(tag => tag.trim()).filter(Boolean))} /></div>
           {formError && <p className="gf-error" role="alert">{formError}</p>}
           <div className="gf-actions">

@@ -45,17 +45,8 @@ export type PresentedBlock = {
 const quotedParagraph = /^"[\s\S]+"$/
 const stepHeading = /^Step\s+(\d+):\s+(.+)$/i
 const checklistHeading = /^Quick Reference:\s+.*Checklist\b/i
-const winConditionHeading = /^Win condition examples?:/i
-const constraintHeading = /^(?:Step\s+\d+:\s+Set the Constraints|Types of constraints:)$/i
 const checklistLead = /^Before running any game, confirm:\s*$/i
 const checklistItem = /^(?:I know the invariant\b|The game exposes\b|There is a clear win condition\b|The game is live and resisted\b|The starting position\b|I can progress this game\b|I'm not explaining\b)/i
-const constraintLabel = /^(?:constraint|task constraints?|starting position|partner constraint|remove a win condition|continuous vs\.? terminal games|zero-sum design)\s*(?::|[-–—])/i
-const constraintExample = /^(?:chest to chest|double seated|standing(?:,|\s)|resistant vs\.?\s+cooperative|larger vs\.?\s+smaller partner|experienced vs\.?\s+inexperienced)/i
-const winConditionLabel = /^(?:win conditions?|how to win|the win condition should)\s*:?$/i
-const winConditionCriterion = /^(?:be achievable through|be directly connected to|be simple enough to)\b/i
-const playerWinCondition = /^(?:top|bottom|attacker|attacking|defender|defending|player)\b[\s\S]*(?:→|=)\s*(?:you\s+)?win\b/i
-const terminalPlayerTask = /^(?:top|bottom|attacking|defending)\s+player\s*\(terminal\)\s*:/i
-const playerTask = /^(?:top|bottom|attacking|defending)\s+player(?:\s*\([^)]*\))?\s*:/i
 
 export type PresentationContext = {
   section?: 'checklist' | 'win-condition' | 'constraint'
@@ -69,10 +60,6 @@ function readableString(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const text = value.trim()
   return text ? text : null
-}
-
-function plainLabel(text: string): string {
-  return text.replace(/\*\*/g, '').replace(/__/g, '').trim()
 }
 
 function blockTextValue(block: ManualBlock): string | null {
@@ -168,7 +155,6 @@ export function presentBlocks(blocks: ManualBlock[], mode: ManualMode): Presente
   return (Array.isArray(blocks) ? blocks : []).map(block => {
     const presented = presentBlock(block, mode, { section })
     const isHeading = isRecord(block) && block.type === 'heading'
-    const text = isRecord(block) && typeof block.text === 'string' ? plainLabel(block.text) : ''
     if (presented.kind === 'checklist' && isHeading) {
       section = 'checklist'
     } else if (isHeading) {

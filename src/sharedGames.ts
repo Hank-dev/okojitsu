@@ -1,4 +1,4 @@
-import type { CategoryMeta, CategoryMetaMap, Game, PlayerRole, Progression, Skill } from './types'
+import type { CategoryMeta, CategoryMetaMap, Game, PlayerRole, Progression } from './types'
 
 const SKILLS: ReadonlySet<string> = new Set(['connection', 'distance', 'destabilize', 'segment', 'isolate', 'immobilize'])
 
@@ -52,7 +52,11 @@ export function isGame(value: unknown): value is Game {
     && value.players.length > 0
     && value.players.every(isPlayerRole)
     && isStringArray(value.constraints)
+    && (value.taskFocus === undefined || isStringArray(value.taskFocus))
     && (value.designRationale === undefined || typeof value.designRationale === 'string')
+    && (value.roundOutcome === undefined || typeof value.roundOutcome === 'string')
+    && (value.progressionNotes === undefined || typeof value.progressionNotes === 'string')
+    && (value.instructionsEdited === undefined || typeof value.instructionsEdited === 'boolean')
     && isStringArray(value.tags)
     && Array.isArray(value.skills)
     && value.skills.every(skill => typeof skill === 'string' && SKILLS.has(skill))

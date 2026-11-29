@@ -1,0 +1,78 @@
+{
+  "workbookSha256": "a7229473f3f560a6f7e547d248d97f36ab685c2d1ce7dd5735585aa80b2d43de",
+  "source": "@Standard JJ — Greg Souders Knowledge Base.xlsx",
+  "sourceGames": 863,
+  "dashboardGameCount": 416,
+  "checks": {
+    "difficulty_labels_retained": 863,
+    "new_games": 855,
+    "verbatim_rationales": 855,
+    "verbatim_round_outcomes": 855,
+    "verbatim_player_tasks": 1710,
+    "original_progression_notes_retained": 822,
+    "verbatim_setups": 850,
+    "merged_records_with_full_original_retained": 8,
+    "resolved_setups_with_original_retained": 5
+  },
+  "existingGamesUnchanged": 188,
+  "sourceProgressionsRetained": 300,
+  "exactMappedLinks": 81,
+  "ladders": {
+    "curated-from-game-progression-notes": 8,
+    "exact-source-and-title-links": 67
+  },
+  "sourceRecordsNeedingReview": [
+    {
+      "row": 134,
+      "title": "Belly Up Continuous Destabilization Game",
+      "reason": "Workbook inconsistency: both player-task columns describe guard connection/destabilization, while the outcome assigns shin-to-body contact to the bottom player. Confirm the roles and outcome with the original lesson before using this game."
+    },
+    {
+      "row": 266,
+      "title": "Closest-Thing Attach + Wrestle-Up (Sud Ahmed)",
+      "reason": "Workbook role ambiguity: the Top Player Task describes the bottom player's actions; the other task is a generic escape instruction. Confirm the player assignments with the original lesson."
+    },
+    {
+      "row": 269,
+      "title": "Continuous Post-Hook Destabilization (Captain Game 1)",
+      "reason": "Workbook role ambiguity: the Top Player Task explicitly describes the bottom player's continuous work, while the other task refers to defending the top player's objectives. Confirm the player assignments with the original lesson."
+    },
+    {
+      "row": 276,
+      "title": "Destabilization-From-Seated Continuous (Taylor 2)",
+      "reason": "Workbook role ambiguity: the Top Player Task explicitly describes the bottom player's continuous work; the stated top-player outcome is a standing escape. Confirm the player assignments with the original lesson."
+    },
+    {
+      "row": 279,
+      "title": "Wrestle-Up-Simulation Continuous (Liam/Michael)",
+      "reason": "Workbook role ambiguity: the Top Player Task describes the bottom player's wrestle-up pressure, while the other task refers to defending the top player's objectives. Confirm the player assignments with the original lesson."
+    },
+    {
+      "row": 280,
+      "title": "Push-Pull Terminal Shoulder-or-Hip (Liam/Michael)",
+      "reason": "Workbook role ambiguity: the Top Player Task describes bottom-player shoulder/hip attachments, while the other task refers to defending the top player's objectives. Confirm the player assignments with the original lesson."
+    },
+    {
+      "row": 349,
+      "title": "Playing the Whole Space — Even Start Game",
+      "reason": "Workbook grading conflict: this even-start ruleset is labelled Advanced here and Intermediate in Games row 651. Both source records are retained; the grade has not been independently established."
+    },
+    {
+      "row": 651,
+      "title": "Playing the Whole Space — Even Start",
+      "reason": "Workbook grading conflict: this even-start ruleset is labelled Intermediate here and Advanced in Games row 349. Both source records are retained; the grade has not been independently established."
+    },
+    {
+      "row": 733,
+      "title": "Entanglement with False Grip - Continuous Maintenance",
+      "reason": "Workbook outcome ambiguity: the attacking task is continuous maintenance, but the source calls maintaining the grip until the defender escapes a win. Confirm the attacker's endpoint/reset interpretation with the original lesson."
+    }
+  ],
+  "limitations": [
+    "Fidelity is checked against the XLSX, not against the original recordings or transcripts.",
+    "Difficulty labels belong to the workbook; categories, skills and game types are import interpretations.",
+    "Coach sequences are inferred from progression notes and explicitly labelled as such.",
+    "The full original records of merged rows remain in the manifest; equivalence is a reviewed semantic judgement, not verbatim equality."
+  ],
+  "result": "PASS: all asserted source-fidelity and structural checks"
+}

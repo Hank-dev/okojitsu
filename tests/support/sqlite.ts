@@ -11,13 +11,16 @@ export function sqliteDatabase() {
     constructor(private query: string) {}
     bind(...values: unknown[]) { this.values = values; return this }
     async all<T>() { return { results: sqlite.prepare(this.query).all(...this.values as never[]) as T[] } }
-    async run() { return { meta: { changes: Number(sqlite.prepare(this.query).run(...this.values as never[]).changes) } } }
+    execute() { return { meta: { changes: Number(sqlite.prepare(this.query).run(...this.values as never[]).changes) } } }
+    async run() { return this.execute() }
   }
   const db: D1Database = {
     prepare: query => new Statement(query),
     async batch(statements) {
       sqlite.exec('BEGIN')
-      try { const results = []; for (const statement of statements) results.push(await statement.run()); sqlite.exec('COMMIT'); return results }
+      // DatabaseSync transactions must not yield between statements. D1
+      // serializes transactions; overlapping BEGINs would only test this shim.
+      try { const results = []; for (const statement of statements) results.push((statement as Statement).execute()); sqlite.exec('COMMIT'); return results }
       catch (cause) { sqlite.exec('ROLLBACK'); throw cause }
     },
   }

@@ -5,11 +5,14 @@ import { D1AccountStore, authenticatedIdentity } from '../src/server/accountStor
 import { createBlankSessionDraft, createSessionDraftFromSession } from '../src/sharedSessionDrafts.ts'
 import { sqliteDatabase } from './support/sqlite.ts'
 import { PasswordAuth } from '../src/server/passwordAuth.ts'
+import { SEED_GAMES } from '../src/gameCatalogue.ts'
+import { createLibraryGameFromVariation, createSessionGameVariation } from '../src/sessionGameVariations.ts'
+import { createGameDraftFromGame } from '../src/sharedGameDrafts.ts'
 
 function setup() {
   const { db, sqlite } = sqliteDatabase()
   const accounts = new D1AccountStore(db)
-  const env = { DB: db, ADMIN_PASSWORD: 'test-only-password', ADMIN_SESSION_SECRET: 'test-only-secret', ASSETS: { fetch: async () => new Response('asset') } }
+  const env = { DB: db, OWNER_EMAIL: 'owner@example.test', ADMIN_PASSWORD: 'test-only-password', ADMIN_SESSION_SECRET: 'test-only-secret', ASSETS: { fetch: async () => new Response('asset') } }
   async function call(path: string, { id, method = 'GET', body, cookie, origin }: { id?: string; method?: string; body?: unknown; cookie?: string; origin?: string } = {}) {
     const headers = new Headers()
     if (id) { headers.set('oai-authenticated-user-id', id); headers.set('oai-authenticated-user-email', `${id}@example.test`) }
@@ -100,6 +103,48 @@ test('coaches cannot modify the shared library, categories, imports or admin dat
   }
   assert.equal((await call('/api/sessions')).status, 200)
   assert.equal((await call('/api/games')).status, 200)
+})
+
+test('coaches can publish session adjustments but cannot publish them to the shared game library', async () => {
+  const { call, member } = setup()
+  await member('alice'); await member('bob')
+  const original = SEED_GAMES[0]
+  const variation = createSessionGameVariation(original)
+  variation.title = 'Alice session variation'
+  const draft = createBlankSessionDraft('alice-variation')
+  draft.session.games = [{ gameId: original.id, duration: 7, variation }]
+  draft.session.duration = 7
+  assert.equal((await call('/api/session-drafts', { id: 'alice', method: 'POST', body: draft })).status, 201)
+  assert.equal((await call('/api/session-drafts/alice-variation', { id: 'bob', method: 'PATCH', body: { patches: [{ path: 'games', value: draft.session.games }] } })).status, 404)
+  const result = await call('/api/session-drafts/alice-variation/publish', { id: 'alice', method: 'POST' })
+  assert.equal(result.status, 201)
+  assert.equal((await result.json()).session.games[0].variation.title, variation.title)
+  const games = (await (await call('/api/games')).json()).games
+  assert.equal(games.some((game: { id: string }) => game.id === variation.id), false)
+  assert.ok([401, 403].includes((await call('/api/game-drafts', { id: 'alice', method: 'POST', body: {} })).status))
+})
+
+test('admins publish a session variation as a distinct library game, retaining its player and shared cues', async () => {
+  const { call, member } = setup()
+  await member('admin', 'admin')
+  const original = SEED_GAMES[0]
+  const before = structuredClone(original)
+  const variation = createSessionGameVariation(original)
+  variation.title = 'Independent library variation'
+  variation.taskFocus = ['Choose connections together']
+  variation.players[0].taskFocus = ['Keep the near elbow connected']
+  const draft = createGameDraftFromGame('variation-library-draft', createLibraryGameFromVariation(variation), 'create', null)
+  assert.equal((await call('/api/game-drafts', { id: 'admin', method: 'POST', body: draft })).status, 201)
+  const response = await call('/api/game-drafts/variation-library-draft/publish', { id: 'admin', method: 'POST' })
+  assert.equal(response.status, 201)
+  const game = (await response.json()).game
+  assert.notEqual(game.id, original.id)
+  assert.notEqual(game.id, variation.id)
+  assert.deepEqual(game.taskFocus, variation.taskFocus)
+  assert.deepEqual(game.players[0].taskFocus, variation.players[0].taskFocus)
+  const games = (await (await call('/api/games')).json()).games
+  assert.deepEqual(games.find((entry: { id: string }) => entry.id === game.id), game)
+  assert.deepEqual(original, before)
 })
 
 test('old sessions and drafts remain admin managed and cross-site writes are rejected', async () => {

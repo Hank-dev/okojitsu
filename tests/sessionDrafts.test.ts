@@ -4,6 +4,8 @@ import {
   applySessionDraftPatches,
   createBlankSessionDraft,
   createSessionDraftFromSession,
+  isSessionDraft,
+  isSessionDraftDate,
   mergeRemoteSessionDraft,
 } from '../src/sharedSessionDrafts.ts'
 
@@ -51,5 +53,17 @@ test('opens an existing session for replacement without changing its id', () => 
   assert.equal(edit.publishMode, 'replace')
   assert.equal(edit.sourceSessionId, source.id)
   assert.equal(edit.session.id, source.id)
+  assert.equal(edit.session.date, source.date.slice(0, 10))
   assert.deepEqual(edit.session.games, source.games)
+})
+
+test('allows a blank date while editing and validates actual calendar dates', () => {
+  const empty = applySessionDraftPatches(createBlankSessionDraft('date-edit'), [{ path: 'date', value: '' }])
+  assert.equal(empty.session.date, '')
+  assert.equal(isSessionDraft(empty), true)
+  assert.equal(isSessionDraftDate(empty.session.date), false)
+  assert.equal(isSessionDraftDate('2026-02-30'), false)
+  const filled = applySessionDraftPatches(empty, [{ path: 'date', value: '2028-02-29' }])
+  assert.equal(isSessionDraft(filled), true)
+  assert.equal(isSessionDraftDate(filled.session.date), true)
 })

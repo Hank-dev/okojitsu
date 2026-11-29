@@ -218,6 +218,7 @@ test('reset and add-minute preserve the requested state semantics', () => {
   const extended = addMinute(running, 1_000)
   assert.equal(extended.status, 'running')
   assert.equal(extended.endAtMs, 120_000)
+  assert.equal(extended.remainingSeconds, 119)
 
   const finished = sampleTimer(running, 60_001)
   const restartedDeliberately = addMinute(finished, 60_001)
