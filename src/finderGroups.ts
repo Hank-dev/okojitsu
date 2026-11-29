@@ -205,6 +205,9 @@ export const FINDER_GROUPS = {
           'standard-jj-0853-first-to-chest-to-back-find-maintain-and-submit',
           'corbe-cebu-back-even-scramble',
         ],
+        'Keep them down, then take the back or submit': [
+          'sjj-all-levels-0921-chest-to-back-before-they-stand',
+        ],
         'Finish the back take from a seatbelt': [
           'custom-variation-267cef02-3878-4588-8852-42e00423847d',
           'standard-jj-0475-cops-and-robbers-back-position-kids-game',
@@ -296,6 +299,8 @@ export const FINDER_GROUPS = {
           'standard-jj-0703-regular-round-with-task-focus-integration',
           'standard-jj-0793-full-round-no-pull-without-closed-hand-connection',
           'transcript-competition-score-rounds',
+          'sjj-all-levels-0921-round-mount-back-or-submit',
+          'sjj-all-levels-0921-score-then-finish',
         ],
         'Rotation and student-designed rounds': [
           'standard-jj-0467-two-in-one-out-groups-of-three',
