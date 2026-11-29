@@ -109,3 +109,15 @@ test('filtering keeps family order and stepping moves through the ladder', () =>
   assert.equal(middle.harder?.id, third.game.id)
   assert.equal(familyNeighbours(family, 'not-in-family'), null)
 })
+
+test('the passer can look for staying on top: own games first, then the guard player\'s put-down and wrestle-up games', () => {
+  const problem = index.problems.get('open-guard')!.find(item => item.side === 'top' && item.label === 'Stay on top and keep them down')!
+  assert.ok(problem, 'open guard has the passer problem')
+  assert.equal(problem.families[0].versions[0].game.id, 'ttbjj-eirik-1124-stay-on-top-keep-them-down')
+  const borrowed = problem.families.filter(family => family.mirror)
+  assert.ok(borrowed.length > 5)
+  assert.ok(borrowed.every(family => ['Force posts or put the passer down', 'Wrestle up or come on top'].some(label => family.key.includes(`|${label} › `))))
+  for (const id of ['closed-guard', 'half-guard'] as const) {
+    assert.ok(index.problems.get(id)!.some(item => item.side === 'top' && item.label === 'Stay on top and keep them down'), id)
+  }
+})

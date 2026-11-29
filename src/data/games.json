@@ -47680,5 +47680,103 @@
     ],
     "progression": null,
     "sourceUrl": "https://youtu.be/RQUJHUHLWVY"
+  },
+  {
+    "id": "ttbjj-eirik-1124-stay-on-top-keep-them-down",
+    "title": "Stay on Top, Keep Them Down",
+    "category": "guard-passing",
+    "source": "TTBJJ Tirsdag — Eirik (session 24 Nov 2026)",
+    "level": "beginner",
+    "type": "mixed",
+    "startingPosition": "Bottom player on their back with legs up. Top player standing.",
+    "players": [
+      {
+        "role": "Top player / Passer",
+        "objective": "Stay on top for as long as you can: keep the feet off you and keep their feet off the ground.",
+        "winCondition": "No win condition. Survive on top as long as possible.",
+        "constraints": [
+          "Never both knees down.",
+          "No chest-to-chest.",
+          "If they expose their back you may put your chest on their back, but no hooks."
+        ],
+        "taskFocus": [
+          "Their feet never touch you.",
+          "Keep their feet off the ground."
+        ]
+      },
+      {
+        "role": "Bottom player / Guard player",
+        "objective": "Use your feet to off-balance the passer, or get back up.",
+        "winCondition": "Make the top player's hips touch the mat, or stand up.",
+        "constraints": []
+      }
+    ],
+    "constraints": [
+      "Reset after the bottom player wins."
+    ],
+    "designRationale": "The fundamental task of passing is to stay on top and keep them down; passing is a set of conditions to maintain, not a sequence. If the feet can touch you, they can off-balance you. If their feet can touch the ground, they can stand up. Keeping the feet off you and off the ground limits the guard player's whole offense. Used to open a passing session; you can never get too good at this game.",
+    "tags": [
+      "ttbjj",
+      "session",
+      "guard-passing",
+      "stay-on-top",
+      "feet-off",
+      "stand-up"
+    ],
+    "skills": [
+      "connection",
+      "distance",
+      "immobilize"
+    ],
+    "progression": null,
+    "sourceUrl": null
+  },
+  {
+    "id": "ttbjj-eirik-1124-touch-both-sides-then-connect",
+    "title": "Touch Both Sides, Then Connect at the Center",
+    "category": "guard-passing",
+    "source": "TTBJJ Tirsdag — Eirik (session 24 Nov 2026)",
+    "level": "beginner",
+    "type": "terminal",
+    "startingPosition": "Bottom player on their back with legs up. Top player standing.",
+    "players": [
+      {
+        "role": "Top player / Passer",
+        "objective": "Touch both sides of their body with a shin, at least once per side (anywhere from foot to head), then connect at the center.",
+        "winCondition": "After touching both sides, connect to the hips or shoulders past at least one leg.",
+        "constraints": [
+          "Both shin touches come before the connection."
+        ],
+        "taskFocus": [
+          "Keep the feet off you.",
+          "Keep their feet off the ground."
+        ]
+      },
+      {
+        "role": "Bottom player / Guard player",
+        "objective": "Off-balance the passer, get up or recover closed guard.",
+        "winCondition": "Make the top player's hips touch the mat, stand up, or close guard.",
+        "constraints": []
+      }
+    ],
+    "constraints": [
+      "Reset after either player wins."
+    ],
+    "designRationale": "Get past the feet, then past the knees: that is where the passer's attention goes. Requiring a touch on both sides before connecting forces the passer to find different ways around the guard without being shown how. There is no agreement between the players; the guard player resists from the start.",
+    "tags": [
+      "ttbjj",
+      "session",
+      "guard-passing",
+      "passing-touches",
+      "stay-on-top"
+    ],
+    "skills": [
+      "connection",
+      "distance",
+      "segment",
+      "immobilize"
+    ],
+    "progression": null,
+    "sourceUrl": null
   }
 ]

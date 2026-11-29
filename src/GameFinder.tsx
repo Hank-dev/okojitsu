@@ -190,9 +190,11 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
     )
   }
 
-  const renderFamilies = (families: FinderFamily[], showProblem = false) => {
-    const grouped = families.filter(family => family.versions.length > 1)
-    const singles = families.filter(family => family.versions.length === 1)
+  const renderFamilySet = (families: FinderFamily[], showProblem: boolean) => {
+    // A handful of single games reads better as full cards than as a list.
+    const few = families.length <= 3
+    const grouped = families.filter(family => few || family.versions.length > 1)
+    const singles = families.filter(family => !few && family.versions.length === 1)
     return <>
       {grouped.map(family => renderFamily(family, showProblem))}
       {singles.length > 0 && (
@@ -201,6 +203,19 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
           {singles.map(family => <div key={family.key}>{renderVersions(family)}</div>)}
         </section>
       )}
+    </>
+  }
+
+  // A problem's own games come first; games borrowed from the other side follow under their own heading.
+  const renderFamilies = (families: FinderFamily[], showProblem = false) => {
+    const own = families.filter(family => !family.mirror)
+    const borrowed = families.filter(family => family.mirror)
+    if (!own.length || !borrowed.length) return renderFamilySet(families, showProblem)
+    const other = positionMeta?.sides.find(side => side.id !== borrowed[0].side)?.label ?? 'Other player'
+    return <>
+      {renderFamilySet(own, showProblem)}
+      <h3 className="finder-borrowed">{other}&apos;s games <span>{sideLabel(borrowed[0].side).toLowerCase()} task first · {borrowed.length}</span></h3>
+      {renderFamilySet(borrowed, showProblem)}
     </>
   }
 
@@ -295,7 +310,7 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
                       </label>
                     )}
                   </header>
-                  {problem.mirror && <p className="finder-note">These games are written from the top player&apos;s task. Here you play the other side: the escaping player&apos;s win condition is listed first.</p>}
+                  {problem.families.some(family => family.mirror) && <p className="finder-note">{problem.mirror ? 'These games are' : 'Some of these games are'} written from the other player&apos;s task. Here you play the {sideLabel(problem.side).toLowerCase()}, so that player&apos;s task is listed first.</p>}
                   {families.length ? renderFamilies(families) : <p className="finder-note">No games from this start. <button type="button" className="finder-inline" onClick={() => setStart('all')}>Show every start</button></p>}
                 </>
               })() : (
