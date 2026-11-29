@@ -31,4 +31,6 @@ export const RETIRED_SEED_GAMES: Readonly<Record<string, string>> = {
   'standard-jj-0554-hand-fight-three-touches-or-locked-hands-live-class-game-1': 'standard-jj-0447-hand-touch-knee-touch-with-close-hand-connection',
   // First to three touches
   'standard-jj-0341-snapdown-exposure-game-hands-and-knees-touch': 'standard-jj-0446-hand-touch-knee-touch-collection-game',
+  // Neutral to a closed-hand connection, then destabilize (same class, written up twice)
+  'standard-jj-0138-neutral-to-connection-to-destabilization-game': 'standard-jj-0656-neutral-to-connection-to-destabilization',
 }

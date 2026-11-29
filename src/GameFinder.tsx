@@ -226,8 +226,8 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
 
   const sideLabel = (side: FinderSide) => positionMeta?.sides.find(item => item.id === side)?.label ?? ''
   const problemsBySide = positionMeta ? positionMeta.sides.map(side => ({ side, items: problems.filter(item => item.side === side.id) })).filter(group => group.items.length) : []
-  // Each family once: borrowed copies for the other side are not counted again.
-  const positionCount = (id: FinderPositionId) => (visibleProblems.get(id) ?? []).reduce((sum, item) => sum + item.families.filter(family => !family.mirror).length, 0)
+  // A position whose games are all filtered out by the search or filters is greyed out.
+  const hasGames = (id: FinderPositionId) => (visibleProblems.get(id) ?? []).length > 0
 
   // Search without a position: families from every position, grouped where they live.
   if (searching && !position) {
@@ -258,16 +258,12 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
         <>
           <p className="finder-lead">Where does the round start?</p>
           <div className="finder-positions">
-            {FINDER_POSITIONS.map(item => {
-              const count = positionCount(item.id)
-              return (
-                <button key={item.id} type="button" className="finder-position" disabled={count === 0} onClick={() => choosePosition(item.id)}>
-                  <strong>{item.label}</strong>
-                  <span>{item.hint}</span>
-                  <small>{count} {count === 1 ? 'family' : 'families'}</small>
-                </button>
-              )
-            })}
+            {FINDER_POSITIONS.map(item => (
+              <button key={item.id} type="button" className="finder-position" disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>
+                <strong>{item.label}</strong>
+                <span>{item.hint}</span>
+              </button>
+            ))}
           </div>
         </>
       ) : (
@@ -275,7 +271,7 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
           <div className="finder-position-bar" role="group" aria-label="Position">
             <button type="button" className="finder-all" onClick={() => choosePosition(null)}>All positions</button>
             {FINDER_POSITIONS.map(item => (
-              <button key={item.id} type="button" aria-pressed={item.id === position} disabled={positionCount(item.id) === 0} onClick={() => choosePosition(item.id)}>{item.label}</button>
+              <button key={item.id} type="button" aria-pressed={item.id === position} disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>{item.label}</button>
             ))}
           </div>
           <div className="finder-body">
