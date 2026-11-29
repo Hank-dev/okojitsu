@@ -1288,7 +1288,7 @@ function LibraryPage({ isAdmin, games: allGames, customGames, sessions, category
     setFocusedFamily(family)
     setFocused(gameId)
   }
-  const finderIndex = useMemo(() => browseBy === 'finder' ? buildFinderIndex(allGames) : null, [allGames, browseBy])
+  const finderIndex = useMemo(() => buildFinderIndex(allGames), [allGames])
   const finderMatchingIds = useMemo(() => new Set(matchingGames.map(game => game.id)), [matchingGames])
   const focusedLadder = focused && focusedFamily ? familyNeighbours(focusedFamily, focused) : null
 
@@ -1681,13 +1681,13 @@ function LibraryPage({ isAdmin, games: allGames, customGames, sessions, category
           <ObjectiveVariation games={gamesMatchingGrip} objective={subcategory} start={startingPosition} value={objectiveVariation} onChange={setObjectiveVariation} legLocks={activeTab === LEG_LOCKS} />
         </>}
       </section>}
-      {browseBy === 'finder' && finderIndex && (
+      {browseBy === 'finder' && (
         <GameFinder
           index={finderIndex}
           matchingIds={finderMatchingIds}
           searching={search.trim() !== ''}
           usageCounts={gameUsageCounts}
-          onOpen={(game, context, trigger) => openFocusedGame(game.id, trigger, context.family)}
+          onOpen={(game, family, trigger) => openFocusedGame(game.id, trigger, family)}
         />
       )}
       {browseBy !== 'finder' && !wrestlingEntry && <>
@@ -1720,9 +1720,9 @@ function LibraryPage({ isAdmin, games: allGames, customGames, sessions, category
     </div>
     {focusedGame && (
       <GameDetailDialog title={focusedGame.title} onClose={closeFocusedGame}>
-          {focusedFamily && focusedLadder && focusedLadder.total > 1 && (
+          {focusedLadder && focusedLadder.total > 1 && (
             <nav className="finder-dialog-ladder" aria-label="Versions of this game">
-              <span><strong>{focusedFamily.title}</strong> · {hasDefaultGame(focusedFamily) ? 'version' : 'game'} {focusedLadder.index + 1} of {focusedLadder.total}, beginner first</span>
+              <span><strong>{focusedLadder.family.title}</strong> · {hasDefaultGame(focusedLadder.family) ? 'version' : 'game'} {focusedLadder.index + 1} of {focusedLadder.total}, beginner first</span>
               <button type="button" disabled={!focusedLadder.simpler} onClick={() => focusedLadder.simpler && setFocused(focusedLadder.simpler.id)}>← Previous</button>
               <button type="button" disabled={!focusedLadder.harder} onClick={() => focusedLadder.harder && setFocused(focusedLadder.harder.id)}>Next →</button>
             </nav>

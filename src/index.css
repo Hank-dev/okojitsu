@@ -3053,7 +3053,7 @@ html, body, #root {
 
 .finder-position-bar { display: flex; gap: 6px; overflow-x: auto; padding: 0 0 14px; border-bottom: 1px solid var(--border); scrollbar-width: none; }
 .finder-position-bar::-webkit-scrollbar { display: none; }
-.finder-position-bar button { flex: 0 0 auto; min-height: 34px; padding: 7px 11px; border: 1px solid var(--border); background: transparent; color: var(--text-secondary); font: 11px var(--font-mono) !important; white-space: nowrap; }
+.finder-position-bar button { flex: 0 0 auto; min-height: 34px; padding: 7px 11px; border: 1px solid var(--border); background: transparent; color: var(--text-secondary); font: 11px var(--font-mono); white-space: nowrap; }
 .finder-position-bar button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 65%, var(--border)); background: var(--accent-glow); color: var(--accent); }
 .finder-position-bar button:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-light); }
 .finder-position-bar button:disabled { opacity: 0.35; cursor: default; }
@@ -3064,13 +3064,12 @@ html, body, #root {
 .finder-side + .finder-side { margin-top: 18px; }
 .finder-side h2, .finder-overview h2 { margin: 0 0 6px; color: var(--accent); font: 700 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
 .finder-side ul { list-style: none; margin: 0; padding: 0; }
-.finder-side button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-left: 2px solid transparent; background: transparent; color: var(--text-secondary) !important; font-size: 14px !important; line-height: 1.35; text-align: left; }
+.finder-side button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-left: 2px solid transparent; background: transparent; color: var(--text-secondary); font-size: 14px; line-height: 1.35; text-align: left; }
 .finder-side button small { color: var(--text-muted); font: 11px var(--font-mono); }
-.finder-side button:hover { color: var(--text-primary) !important; background: var(--bg-hover); }
-.finder-side button[aria-pressed="true"] { border-left-color: var(--accent); background: var(--accent-glow); color: var(--text-primary) !important; }
+.finder-side button:hover { color: var(--text-primary); background: var(--bg-hover); }
+.finder-side button[aria-pressed="true"] { border-left-color: var(--accent); background: var(--accent-glow); color: var(--text-primary); }
 
 .finder-results { min-width: 0; scroll-margin-top: 150px; }
-.finder-family, .finder-hit { scroll-margin-top: 150px; }
 .finder-overview section + section { margin-top: 22px; }
 .finder-overview-row { display: grid; gap: 4px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--border); background: transparent; text-align: left; }
 .finder-overview-row strong { font-size: 16px; font-weight: 600; }
@@ -3086,7 +3085,6 @@ html, body, #root {
 .finder-start { display: grid; gap: 4px; min-width: min(100%, 260px); color: var(--text-muted); font: 11px var(--font-mono); }
 .finder-start select { min-height: 38px; padding: 6px 8px; border: 1px solid var(--border-light); background: var(--bg-primary); color: var(--text-primary); font: 13px var(--font-sans); }
 .finder-note { margin: 14px 0 0; padding: 10px 12px; border-left: 2px solid var(--field-note); color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
-.finder-inline { padding: 0; border: 0; background: none; color: var(--accent) !important; text-decoration: underline; }
 
 .finder-family { padding: 20px 0 18px; border-bottom: 1px solid var(--border); }
 .finder-family-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 16px; flex-wrap: wrap; }
@@ -3115,9 +3113,6 @@ html, body, #root {
 .finder-ladder-note { overflow: hidden; color: var(--text-secondary); font-size: 13px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .finder-ladder-meta { display: flex; gap: 8px; color: var(--text-muted); font: 10px var(--font-mono); white-space: nowrap; }
 .finder-used { color: var(--accent); }
-.finder-ladder .finder-ladder-twin { grid-template-columns: 38px minmax(0, 1fr); padding: 2px 6px 8px; }
-.finder-ladder-twin > span:first-child { color: var(--text-muted); font: 9px var(--font-mono); text-transform: uppercase; }
-.finder-ladder-twin .finder-ladder-title { color: var(--text-secondary); font-weight: 500; }
 .finder-more { margin-top: 8px; padding: 4px 0; border: 0; background: none; color: var(--accent) !important; font: 11px var(--font-mono) !important; }
 
 .finder-singles { padding: 20px 0; }
@@ -3130,7 +3125,7 @@ html, body, #root {
 .finder-borrowed span { margin-left: 8px; color: var(--text-muted); font-weight: 400; letter-spacing: 0.04em; text-transform: none; }
 .finder-hit { margin-bottom: 28px; }
 .finder-hit-head { display: flex; gap: 8px; align-items: baseline; padding-bottom: 6px; border-bottom: 1px solid var(--border-light); color: var(--text-primary); font: 700 12px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
-.finder-hit-head button { padding: 0; border: 0; background: none; color: var(--accent) !important; font: inherit !important; text-transform: inherit; }
+.finder-hit-head button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-transform: inherit; }
 
 .finder-dialog-ladder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); color: var(--text-secondary); font: 11px var(--font-mono); }
 .finder-dialog-ladder span { flex: 1 1 260px; }
@@ -3149,9 +3144,7 @@ html, body, #root {
   .finder-positions { grid-template-columns: minmax(0, 1fr); }
   .finder-position { padding: 14px 16px; }
   .finder-body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .finder-problems { position: static; max-height: none; overflow: visible; }
-  .finder-body.has-problem .finder-problems { display: none; }
-  .finder-body:not(.has-problem) .finder-problems { display: none; }
+  .finder-problems { display: none; }
   .finder-rules div { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .finder-ladder button { grid-template-columns: 34px minmax(0, 1fr); gap: 4px 10px; }
   .finder-ladder-meta { grid-column: 2 / -1; flex-wrap: wrap; white-space: normal; }
