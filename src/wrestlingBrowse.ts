@@ -13,7 +13,7 @@ const singleLegHoldGameIds = [
   'standard-jj-0796-single-leg-maintain-and-move',
 ]
 
-const additionalFamilies = [
+export const wrestlingFamilies = [
   { title: 'Keep a single leg and move your partner', objective: WRESTLING_CONNECTION_GOAL, gameIds: singleLegHoldGameIds },
   { title: 'Keep a single leg and off-balance repeatedly', objective: 'Off-balance to hands, knees or hips', gameIds: [
     'standard-jj-0676-single-leg-stay-connected-and-continuously-destabilize-continuous',
@@ -118,11 +118,11 @@ const additionalFamilies = [
   ] },
 ]
 
-export const reviewedWrestlingGoals = new Map(additionalFamilies.flatMap(({ objective, gameIds }) =>
+export const reviewedWrestlingGoals = new Map(wrestlingFamilies.flatMap(({ objective, gameIds }) =>
   gameIds.map(id => [id, objective] as const),
 ))
 
-export const rearWaistOffBalanceGames = new Set(additionalFamilies
+export const rearWaistOffBalanceGames = new Set(wrestlingFamilies
   .filter(family => family.excludeLegFinish)
   .flatMap(family => family.gameIds),
 )
@@ -187,7 +187,7 @@ export function groupWrestlingGames(games: readonly Game[], groupsFirst = false)
   const byId = new Map(games.map(game => [game.id, game]))
   const memberIds = new Set<string>()
   const familiesByDefault = new Map<string, NonNullable<WrestlingBrowseRow['family']>>()
-  for (const { title, gameIds } of [...handLockFamilies, ...additionalFamilies]) {
+  for (const { title, gameIds } of [...handLockFamilies, ...wrestlingFamilies]) {
     const matches = gameIds.flatMap(id => {
       const game = byId.get(id)
       return game?.category === 'standing' ? [game] : []

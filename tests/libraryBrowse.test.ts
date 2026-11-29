@@ -46,6 +46,10 @@ function mount(games = SEED_GAMES) {
     UNCATEGORIZED_SUBCATEGORY: '__uncategorized__',
     SEED_GAME_IDS: new Set(SEED_GAMES.map(game => game.id)),
     AtlasGameCard: 'GameCard',
+    // The position-and-problem finder has its own tests; these cover the category and series views.
+    GameFinder: 'GameFinder',
+    buildFinderIndex: () => ({ families: [], problems: new Map(), familyOf: new Map() }),
+    familyNeighbours: () => null,
   }
   const component = new Function(...Object.keys(bindings), `${compiled}\nreturn LibraryPage`)(...Object.values(bindings))
   const props = { isAdmin: false, games, customGames: [], sessions: [], categoryMeta: CATEGORY_META, refreshSharedGames: async () => {}, registerExitGuard: () => {} }
@@ -62,6 +66,8 @@ function mount(games = SEED_GAMES) {
   const groupNodes = () => all().filter(node => typeof node.type === 'function' && node.type.name === 'WrestlingGameGroup')
   const chooseSeries = (chain: string) => find(node => node.type === 'select' && node.children.flat().some((child: any) => child?.type === 'optgroup')).props.onChange({ target: { value: chain } })
   const chooseWrestlingObjective = (goal: string) => find(node => typeof node.type === 'function' && node.type.name === 'WrestlingObjectivePicker').props.onChange(goal)
+  assert.ok(all().some(node => node.type === 'GameFinder'), 'the library opens on the position-and-problem finder')
+  click('Subcategories')
   return { all, find, click, cards, groupNodes, chooseSeries, chooseWrestlingObjective }
 }
 
