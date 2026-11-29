@@ -8,6 +8,8 @@ import { SEED_SESSIONS } from './data/sessions-seed'
 import { SEED_GAMES as GAMES, normalizeLegacyGame } from './gameCatalogue'
 import { SEMINAR_RECORDINGS } from './data/seminar-recordings'
 import GameDetailDialog from './GameDetailDialog'
+import GameFinder from './GameFinder'
+import { buildFinderIndex, familyNeighbours, type FinderFamily } from './gameFinder'
 import SessionGameEditor from './SessionGameEditor'
 import { createLibraryGameFromVariation, createSessionGameVariation, replaceSessionVariationWithGame, resolveSessionGame } from './sessionGameVariations'
 import { createDraftNavigation, type RegisterDraftExitGuard } from './draftNavigation'
@@ -1193,7 +1195,7 @@ function LibraryPage({ isAdmin, games: allGames, customGames, sessions, category
   const [startingPosition, setStartingPosition] = useState('all')
   const [objectiveVariation, setObjectiveVariation] = useState('all')
   const [mountGrip, setMountGrip] = useState('all')
-  const [browseBy, setBrowseBy] = useState<'subcategories' | 'series'>('subcategories')
+  const [browseBy, setBrowseBy] = useState<'finder' | 'subcategories' | 'series'>('finder')
   const [series, setSeries] = useState('all')
   const [level, setLevel] = useState('all')
   const [type, setType] = useState('all')
@@ -1209,6 +1211,7 @@ function LibraryPage({ isAdmin, games: allGames, customGames, sessions, category
   const visibleCount = pageSize * pageCount
   useEffect(() => { setPageCount(1) }, [search, activeTab, subcategory, startingPosition, wrestlingStartGroup, objectiveVariation, mountGrip, browseBy, series, level, type, skillFilter, sort])
   const [focused, setFocused] = useState<string | null>(null)
+  const [focusedFamily, setFocusedFamily] = useState<FinderFamily | null>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [taxonomyOpen, setTaxonomyOpen] = useState(false)
   const [gameDraftsOpen, setGameDraftsOpen] = useState(false)
@@ -1280,10 +1283,14 @@ function LibraryPage({ isAdmin, games: allGames, customGames, sessions, category
   }, [allGames, focused])
 
 
-  const openFocusedGame = (gameId: string, trigger: HTMLElement) => {
+  const openFocusedGame = (gameId: string, trigger: HTMLElement, family: FinderFamily | null = null) => {
     lastFocusedTrigger.current = trigger
+    setFocusedFamily(family)
     setFocused(gameId)
   }
+  const finderIndex = useMemo(() => browseBy === 'finder' ? buildFinderIndex(allGames) : null, [allGames, browseBy])
+  const finderMatchingIds = useMemo(() => new Set(matchingGames.map(game => game.id)), [matchingGames])
+  const focusedLadder = focused && focusedFamily ? familyNeighbours(focusedFamily, focused) : null
 
   const renderGameCard = (game: Game, compact = false) => (
     <AtlasGameCard
@@ -1291,7 +1298,7 @@ function LibraryPage({ isAdmin, games: allGames, customGames, sessions, category
       game={game}
       custom={customIds.has(game.id) && !(savedLegLockGroup(game) && SEED_GAME_IDS.has(game.id))}
       categoryMeta={categoryMeta}
-      browseBy={browseBy}
+      browseBy={browseBy === 'series' ? 'series' : 'subcategories'}
       compact={compact}
       deletionCandidate={isAdmin && deletionCandidates.has(game.id)}
       onOpen={event => openFocusedGame(game.id, event.currentTarget)}
@@ -1302,6 +1309,7 @@ function LibraryPage({ isAdmin, games: allGames, customGames, sessions, category
     const trigger = lastFocusedTrigger.current
     lastFocusedTrigger.current = null
     setFocused(null)
+    setFocusedFamily(null)
     window.requestAnimationFrame(() => {
       if (trigger?.isConnected) {
         trigger.focus()
@@ -1491,7 +1499,7 @@ function LibraryPage({ isAdmin, games: allGames, customGames, sessions, category
     setObjectiveVariation('all')
   }
 
-  const chooseBrowseBy = (value: 'subcategories' | 'series') => {
+  const chooseBrowseBy = (value: 'finder' | 'subcategories' | 'series') => {
     setBrowseBy(value)
     setActiveTab('all')
     setShowAllWrestling(false)
@@ -1580,6 +1588,7 @@ function LibraryPage({ isAdmin, games: allGames, customGames, sessions, category
         </section>
       )}
       <div className="atlas-browse-by" role="group" aria-label="Browse library by">
+        <button type="button" aria-pressed={browseBy === 'finder'} onClick={() => chooseBrowseBy('finder')}>Position &amp; problem</button>
         <button type="button" aria-pressed={browseBy === 'subcategories'} onClick={() => chooseBrowseBy('subcategories')}>Subcategories</button>
         <button type="button" aria-pressed={browseBy === 'series'} onClick={() => chooseBrowseBy('series')}>Series</button>
       </div>
@@ -1672,7 +1681,16 @@ function LibraryPage({ isAdmin, games: allGames, customGames, sessions, category
           <ObjectiveVariation games={gamesMatchingGrip} objective={subcategory} start={startingPosition} value={objectiveVariation} onChange={setObjectiveVariation} legLocks={activeTab === LEG_LOCKS} />
         </>}
       </section>}
-      {!wrestlingEntry && <>
+      {browseBy === 'finder' && finderIndex && (
+        <GameFinder
+          index={finderIndex}
+          matchingIds={finderMatchingIds}
+          searching={search.trim() !== ''}
+          usageCounts={gameUsageCounts}
+          onOpen={(game, context, trigger) => openFocusedGame(game.id, trigger, context.family)}
+        />
+      )}
+      {browseBy !== 'finder' && !wrestlingEntry && <>
         <div className="atlas-results-head">
           <div className="atlas-results-copy">
             <strong>{wrestlingBrowse ? (startingPosition === 'all' ? wrestlingStartGroup?.label ?? 'Wrestling games' : startingPosition) : browseBy === 'series' ? 'Browse series in teaching order' : 'Browse the library'}</strong>
@@ -1702,6 +1720,13 @@ function LibraryPage({ isAdmin, games: allGames, customGames, sessions, category
     </div>
     {focusedGame && (
       <GameDetailDialog title={focusedGame.title} onClose={closeFocusedGame}>
+          {focusedFamily && focusedLadder && focusedLadder.total > 1 && (
+            <nav className="finder-dialog-ladder" aria-label="Versions of this game">
+              <span><strong>{focusedFamily.title}</strong> · version {focusedLadder.index + 1} of {focusedLadder.total}, beginner versions first</span>
+              <button type="button" disabled={!focusedLadder.simpler} onClick={() => focusedLadder.simpler && setFocused(focusedLadder.simpler.id)}>← Previous</button>
+              <button type="button" disabled={!focusedLadder.harder} onClick={() => focusedLadder.harder && setFocused(focusedLadder.harder.id)}>Next →</button>
+            </nav>
+          )}
           <GameDetailInline
             key={focusedGame.id}
             game={focusedGame}
@@ -1712,7 +1737,7 @@ function LibraryPage({ isAdmin, games: allGames, customGames, sessions, category
             onDelete={isAdmin ? () => { void deleteFocusedGame() } : undefined}
             deletionCandidate={isAdmin && deletionCandidates.has(focusedGame.id)}
             onToggleDeletionCandidate={isAdmin ? () => onSetDeletionCandidate(focusedGame.id, !deletionCandidates.has(focusedGame.id)) : undefined}
-            onNavigate={game => setFocused(game.id)}
+            onNavigate={game => { setFocusedFamily(null); setFocused(game.id) }}
           />
       </GameDetailDialog>
     )}

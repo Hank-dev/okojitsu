@@ -3034,3 +3034,117 @@ html, body, #root {
 .session-scope { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
 .session-scope [aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
 @media (max-width: 600px) { .account-card { padding: 16px; } .account-actions .btn { white-space: normal; } }
+
+/* ============ GAME FINDER (position → problem → family) ============ */
+.finder { margin-top: 8px; min-width: 0; }
+.finder-lead { margin: 4px 0 14px; color: var(--text-secondary); font: 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.finder-summary { margin: 8px 0 18px; color: var(--text-secondary); font-size: 14px; }
+.finder button { font: inherit; color: inherit; cursor: pointer; }
+.finder button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.finder-positions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--border); border-left: 1px solid var(--border); }
+.finder-position { display: grid; gap: 6px; align-content: start; padding: 18px 20px; min-width: 0; border: 0; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: transparent; text-align: left; }
+.finder-position strong { font-size: 18px; font-weight: 600; }
+.finder-position span { color: var(--text-secondary); font-size: 13px; line-height: 1.45; }
+.finder-position small { color: var(--accent); font: 11px var(--font-mono); }
+.finder-position:hover:not(:disabled) { background: var(--bg-hover); }
+.finder-position:hover:not(:disabled) strong { color: var(--accent); }
+.finder-position:disabled { opacity: 0.4; cursor: default; }
+
+.finder-position-bar { display: flex; gap: 6px; overflow-x: auto; padding: 0 0 14px; border-bottom: 1px solid var(--border); scrollbar-width: none; }
+.finder-position-bar::-webkit-scrollbar { display: none; }
+.finder-position-bar button { flex: 0 0 auto; min-height: 34px; padding: 7px 11px; border: 1px solid var(--border); background: transparent; color: var(--text-secondary); font: 11px var(--font-mono) !important; white-space: nowrap; }
+.finder-position-bar button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 65%, var(--border)); background: var(--accent-glow); color: var(--accent); }
+.finder-position-bar button:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-light); }
+.finder-position-bar button:disabled { opacity: 0.35; cursor: default; }
+.finder-position-bar .finder-all { color: var(--text-primary); }
+
+.finder-body { display: grid; grid-template-columns: minmax(220px, 290px) minmax(0, 1fr); gap: 32px; padding-top: 18px; }
+.finder-problems { position: sticky; top: 156px; align-self: start; max-height: calc(100vh - 176px); overflow-y: auto; scrollbar-width: thin; }
+.finder-side + .finder-side { margin-top: 18px; }
+.finder-side h2, .finder-overview h2 { margin: 0 0 6px; color: var(--accent); font: 700 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.finder-side ul { list-style: none; margin: 0; padding: 0; }
+.finder-side button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-left: 2px solid transparent; background: transparent; color: var(--text-secondary) !important; font-size: 14px !important; line-height: 1.35; text-align: left; }
+.finder-side button small { color: var(--text-muted); font: 11px var(--font-mono); }
+.finder-side button:hover { color: var(--text-primary) !important; background: var(--bg-hover); }
+.finder-side button[aria-pressed="true"] { border-left-color: var(--accent); background: var(--accent-glow); color: var(--text-primary) !important; }
+
+.finder-results { min-width: 0; scroll-margin-top: 150px; }
+.finder-family, .finder-hit { scroll-margin-top: 150px; }
+.finder-overview section + section { margin-top: 22px; }
+.finder-overview-row { display: grid; gap: 4px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--border); background: transparent; text-align: left; }
+.finder-overview-row strong { font-size: 16px; font-weight: 600; }
+.finder-overview-row span { color: var(--text-muted); font-size: 13px; line-height: 1.45; }
+.finder-overview-row:hover strong { color: var(--accent); }
+
+.finder-results-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--border-light); }
+.finder-results-head h2 { margin: 4px 0 6px; font-family: var(--font-display); font-size: clamp(26px, 3vw, 36px); font-weight: 400; letter-spacing: -0.02em; line-height: 1.05; }
+.finder-results-head p { color: var(--text-secondary); font: 11px var(--font-mono); }
+.finder-back { padding: 0; border: 0; background: none; color: var(--text-muted) !important; font: 11px var(--font-mono) !important; }
+.finder-back::before { content: '← '; }
+.finder-back:hover { color: var(--accent) !important; }
+.finder-start { display: grid; gap: 4px; min-width: min(100%, 260px); color: var(--text-muted); font: 11px var(--font-mono); }
+.finder-start select { min-height: 38px; padding: 6px 8px; border: 1px solid var(--border-light); background: var(--bg-primary); color: var(--text-primary); font: 13px var(--font-sans); }
+.finder-note { margin: 14px 0 0; padding: 10px 12px; border-left: 2px solid var(--field-note); color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+.finder-inline { padding: 0; border: 0; background: none; color: var(--accent) !important; text-decoration: underline; }
+
+.finder-family { padding: 20px 0 18px; border-bottom: 1px solid var(--border); }
+.finder-family-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 16px; flex-wrap: wrap; }
+.finder-family-head h3 { font-size: 19px; font-weight: 600; line-height: 1.25; }
+.finder-family-head span { color: var(--text-muted); font: 11px var(--font-mono); }
+.finder-rules { display: grid; gap: 4px; margin: 10px 0 12px; }
+.finder-rules div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; }
+.finder-rules dt { padding-top: 2px; color: var(--text-muted); font: 11px var(--font-mono); overflow-wrap: anywhere; }
+.finder-rules dd { margin: 0; color: var(--text-secondary); font-size: 14px; line-height: 1.5; }
+
+.finder-ladder { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.finder-ladder li { border-bottom: 1px solid var(--border); }
+.finder-ladder button { display: grid; grid-template-columns: 38px minmax(160px, 0.9fr) minmax(0, 1.4fr) auto; align-items: baseline; gap: 12px; width: 100%; padding: 8px 6px; border: 0; background: transparent; text-align: left; }
+.finder-ladder button:hover { background: var(--bg-hover); }
+.finder-ladder button:hover .finder-ladder-title { color: var(--accent); }
+.finder-level { color: var(--finder-level); font: 700 10px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.finder-ladder-title { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.finder-ladder-note { overflow: hidden; color: var(--text-secondary); font-size: 13px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.finder-ladder-meta { display: flex; gap: 8px; color: var(--text-muted); font: 10px var(--font-mono); white-space: nowrap; }
+.finder-used { color: var(--accent); }
+.finder-ladder .finder-ladder-twin { grid-template-columns: 38px minmax(0, 1fr); padding: 2px 6px 8px; }
+.finder-ladder-twin > span:first-child { color: var(--text-muted); font: 9px var(--font-mono); text-transform: uppercase; }
+.finder-ladder-twin .finder-ladder-title { color: var(--text-secondary); font-weight: 500; }
+.finder-more { margin-top: 8px; padding: 4px 0; border: 0; background: none; color: var(--accent) !important; font: 11px var(--font-mono) !important; }
+
+.finder-singles { padding: 20px 0; }
+.finder-singles h3 { margin-bottom: 8px; color: var(--text-secondary); font: 700 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.finder-singles h3 span { color: var(--text-muted); font-weight: 400; }
+.finder-singles .finder-ladder { border-top: 0; }
+.finder-singles > div:first-of-type .finder-ladder { border-top: 1px solid var(--border); }
+
+.finder-hit { margin-bottom: 28px; }
+.finder-hit-head { display: flex; gap: 8px; align-items: baseline; padding-bottom: 6px; border-bottom: 1px solid var(--border-light); color: var(--text-primary); font: 700 12px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.finder-hit-head button { padding: 0; border: 0; background: none; color: var(--accent) !important; font: inherit !important; text-transform: inherit; }
+
+.finder-dialog-ladder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); color: var(--text-secondary); font: 11px var(--font-mono); }
+.finder-dialog-ladder span { flex: 1 1 260px; }
+.finder-dialog-ladder strong { color: var(--text-primary); font-weight: 600; }
+.finder-dialog-ladder button { min-height: 32px; padding: 4px 10px; border: 1px solid var(--border-light); background: transparent; color: var(--text-primary); font: inherit; cursor: pointer; }
+.finder-dialog-ladder button:disabled { opacity: 0.35; cursor: default; }
+.finder-dialog-ladder button:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
+
+@media (max-width: 1100px) {
+  .finder-positions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .finder-ladder button { grid-template-columns: 38px minmax(0, 1fr) auto; }
+  .finder-ladder-note { grid-column: 2 / -1; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}
+
+@media (max-width: 768px) {
+  .finder-positions { grid-template-columns: minmax(0, 1fr); }
+  .finder-position { padding: 14px 16px; }
+  .finder-body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .finder-problems { position: static; max-height: none; overflow: visible; }
+  .finder-body.has-problem .finder-problems { display: none; }
+  .finder-body:not(.has-problem) .finder-problems { display: none; }
+  .finder-rules div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .finder-ladder button { grid-template-columns: 34px minmax(0, 1fr); gap: 4px 10px; }
+  .finder-ladder-meta { grid-column: 2 / -1; flex-wrap: wrap; white-space: normal; }
+  .finder-results-head { align-items: stretch; }
+  .finder-start { width: 100%; }
+}

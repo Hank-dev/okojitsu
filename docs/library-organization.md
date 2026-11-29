@@ -1,6 +1,7 @@
 # Library categories and series
 
-The library has separate **Subcategories** and **Series** views. Subcategories
+The library opens on **Position & problem** (see `game-finder.md`). It also has
+separate **Subcategories** and **Series** views. Subcategories
 describe the problems played. Series are ordered teaching sequences and appear
 under topic groups in both the library and the class builder. Switching library
 views clears the category/series selection; search and difficulty still apply.
