@@ -9,7 +9,7 @@ import { SEED_GAMES as GAMES, normalizeLegacyGame } from './gameCatalogue'
 import { SEMINAR_RECORDINGS } from './data/seminar-recordings'
 import GameDetailDialog from './GameDetailDialog'
 import GameFinder from './GameFinder'
-import { buildFinderIndex, familyNeighbours, type FinderFamily } from './gameFinder'
+import { buildFinderIndex, familyNeighbours, hasDefaultGame, type FinderFamily } from './gameFinder'
 import SessionGameEditor from './SessionGameEditor'
 import { createLibraryGameFromVariation, createSessionGameVariation, replaceSessionVariationWithGame, resolveSessionGame } from './sessionGameVariations'
 import { createDraftNavigation, type RegisterDraftExitGuard } from './draftNavigation'
@@ -1722,7 +1722,7 @@ function LibraryPage({ isAdmin, games: allGames, customGames, sessions, category
       <GameDetailDialog title={focusedGame.title} onClose={closeFocusedGame}>
           {focusedFamily && focusedLadder && focusedLadder.total > 1 && (
             <nav className="finder-dialog-ladder" aria-label="Versions of this game">
-              <span><strong>{focusedFamily.title}</strong> · version {focusedLadder.index + 1} of {focusedLadder.total}, beginner versions first</span>
+              <span><strong>{focusedFamily.title}</strong> · {hasDefaultGame(focusedFamily) ? 'version' : 'game'} {focusedLadder.index + 1} of {focusedLadder.total}, beginner first</span>
               <button type="button" disabled={!focusedLadder.simpler} onClick={() => focusedLadder.simpler && setFocused(focusedLadder.simpler.id)}>← Previous</button>
               <button type="button" disabled={!focusedLadder.harder} onClick={() => focusedLadder.harder && setFocused(focusedLadder.harder.id)}>Next →</button>
             </nav>

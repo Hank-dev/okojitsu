@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  FINDER_POSITIONS, familyGameCount, filterFamily, levelSpan,
+  FINDER_POSITIONS, familyGameCount, filterFamily, hasDefaultGame, levelRank, levelSpan,
   type FinderFamily, type FinderIndex, type FinderPositionId, type FinderProblem, type FinderSide,
 } from './gameFinder'
 import type { Game, PlayerRole } from './types'
 import { LEVEL_META } from './types'
 
 const STORAGE_KEY = 'okojitsu:finder'
-const LADDER_PREVIEW = 3
 const LEVEL_SHORT: Record<string, string> = { beginner: 'Beg', intermediate: 'Int', advanced: 'Adv', 'all-levels': 'All' }
 
 type Saved = { position: FinderPositionId | null; problem: string | null }
@@ -56,6 +55,14 @@ function playersFor(game: Game, side: FinderSide) {
 function versionNote(game: Game, side: FinderSide) {
   const player = playersFor(game, side)[0]
   return player ? goal(player) : game.roundOutcome ?? ''
+}
+
+/** " (easier and harder)", " (harder)", " (easier)" or nothing, from the levels around the default game. */
+function spread(family: FinderFamily, pick: Game) {
+  const rank = levelRank(pick.level)
+  const easier = family.versions.some(version => levelRank(version.game.level) < rank)
+  const harder = family.versions.some(version => levelRank(version.game.level) > rank)
+  return easier && harder ? ' (easier and harder)' : harder ? ' (harder)' : easier ? ' (easier)' : ''
 }
 
 function LevelTag({ level }: { level: string }) {
@@ -141,6 +148,7 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
               <span className="finder-ladder-title">{version.game.title}</span>
               <span className="finder-ladder-note">{versionNote(version.game, family.side)}</span>
               <span className="finder-ladder-meta">
+                {version.game.id === family.representative && hasDefaultGame(family) && <span className="finder-default">default</span>}
                 {mixedStarts && startOf(version.starts) && <span>{startOf(version.starts)}</span>}
                 {used > 0 && <span className="finder-used">used {used}×</span>}
               </span>
@@ -157,12 +165,32 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
     </ol>
   }
 
+  // Different games under one problem: show them side by side instead of hiding all but one.
+  const renderChoice = (family: FinderFamily, showProblem: boolean) => {
+    const [low, high] = levelSpan(family)
+    return (
+      <article className="finder-family" key={family.key}>
+        <header className="finder-family-head">
+          <h3>{family.title}</h3>
+          <span>
+            {showProblem && <>{family.problem} · </>}
+            {family.versions.length} different games
+            {' · '}{LEVEL_META[low]?.label ?? low}{high !== low && <> → {LEVEL_META[high]?.label ?? high}</>}
+          </span>
+        </header>
+        <p className="finder-choice-note">Pick one: these games share a goal but play differently.</p>
+        {renderVersions(family)}
+      </article>
+    )
+  }
+
   const renderFamily = (family: FinderFamily, showProblem = false) => {
-    const base = family.versions[0].game
+    if (family.versions.length > 1 && !hasDefaultGame(family)) return renderChoice(family, showProblem)
+    const pick = family.versions.find(version => version.game.id === family.representative)?.game ?? family.versions[0].game
     const [low, high] = levelSpan(family)
     const open = expanded.has(family.key)
-    const versions = open ? family.versions : family.versions.slice(0, LADDER_PREVIEW)
-    const games = familyGameCount(family)
+    const others = family.versions.length - 1
+    const used = usageCounts[pick.id] ?? 0
     return (
       <article className="finder-family" key={family.key}>
         <header className="finder-family-head">
@@ -170,22 +198,28 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
           <span>
             {showProblem && <>{family.problem} · </>}
             {family.versions.length} {family.versions.length === 1 ? 'version' : 'versions'}
-            {games > family.versions.length && <> · {games} games</>}
             {' · '}{LEVEL_META[low]?.label ?? low}{high !== low && <> → {LEVEL_META[high]?.label ?? high}</>}
           </span>
         </header>
+        <button type="button" className="finder-pick" onClick={event => onOpen(pick, { family }, event.currentTarget)}>
+          {others > 0 && <span className="finder-pick-label">Run this one</span>}
+          <span className="finder-pick-title">{pick.title}</span>
+          <LevelTag level={pick.level} />
+          {used > 0 && <span className="finder-used">used {used}×</span>}
+          <span className="finder-pick-open" aria-hidden="true">Open →</span>
+        </button>
         <dl className="finder-rules">
-          <div><dt>Start</dt><dd>{base.startingPosition}</dd></div>
-          {playersFor(base, family.side).slice(0, 2).map((player, playerIndex) => goal(player) && (
+          <div><dt>Start</dt><dd>{pick.startingPosition}</dd></div>
+          {playersFor(pick, family.side).slice(0, 2).map((player, playerIndex) => goal(player) && (
             <div key={playerIndex}><dt>{roleName(player.role)}</dt><dd>{goal(player)}</dd></div>
           ))}
         </dl>
-        {renderVersions(family, versions)}
-        {family.versions.length > LADDER_PREVIEW && (
+        {others > 0 && (
           <button type="button" className="finder-more" aria-expanded={open} onClick={() => toggle(family.key)}>
-            {open ? 'Show fewer versions' : `Show all ${family.versions.length} versions`}
+            {open ? 'Hide the other versions' : `${others} other ${others === 1 ? 'version' : 'versions'}${spread(family, pick)}`}
           </button>
         )}
+        {open && renderVersions(family)}
       </article>
     )
   }

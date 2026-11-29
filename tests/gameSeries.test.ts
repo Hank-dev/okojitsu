@@ -50,7 +50,7 @@ test('standing topics distinguish collecting connections, entering shots, finish
 })
 
 test('source-free titles retain meaningful differences between consecutive-touch variants', () => {
-  const games = SEED_GAMES.filter(game => ['standard-jj-0047-', 'standard-jj-0808-'].some(prefix => game.id.startsWith(prefix)))
+  const games = SEED_GAMES.filter(game => ['standard-jj-0047-', 'standard-jj-0742-'].some(prefix => game.id.startsWith(prefix)))
   assert.equal(new Set(games.map(game => game.title)).size, 2)
   for (const game of games) {
     assert.doesNotMatch(game.title, /Skool|Corbe|Souders|B-Team|Team Carvalho/)

@@ -72,6 +72,8 @@ export interface FinderVersion {
   starts: readonly string[]
   /** Games with practically the same rules, listed under this version. */
   sameRules: Game[]
+  /** How close the rules are to the family's common core (higher is more typical). */
+  typicality: number
 }
 
 export interface FinderFamily {
@@ -85,6 +87,39 @@ export interface FinderFamily {
   /** False when the family was formed from rule similarity alone. */
   reviewed: boolean
   versions: FinderVersion[]
+  /** The one game to run by default: the curated default, else the most typical version. */
+  representative: string
+  /** Mean rule similarity between versions; below DEFAULT_GAME_COHESION they are different games. */
+  cohesion: number
+}
+
+/**
+ * Families at least this alike are variants of one game and get a default; looser ones list every game.
+ * Rule-text similarity is rough: reworded copies of one game often score 0.10–0.20, so the cut-off is low
+ * and the families below were checked by hand.
+ */
+export const DEFAULT_GAME_COHESION = 0.1
+const DIFFERENT_GAMES = new Set([
+  'standing|Get behind — from clinch and ties',
+  'standing|Attach to one leg',
+  'open-guard|Use arms or legs to attach to a shoulder',
+  'open-guard|Put the hips on the mat',
+  'open-guard|Turn the partner over or get on top',
+  'open-guard|Choose a wrestle-up, leg entry or shoulder grip',
+  'half-guard|Reclose guard or find another guard',
+  'legs|Even / double seated',
+  'legs|Grounded vs standing',
+  'legs|Connect hands — other starts',
+  'legs|Entanglement or upper-body control',
+  'legs|Inside position (no entanglement yet)',
+])
+const SAME_GAME = new Set(['legs|Continuous round'])
+
+export function hasDefaultGame(family: FinderFamily) {
+  if (family.versions.length < 2) return false
+  const key = `${family.position}|${family.title}`
+  if (SAME_GAME.has(key)) return true
+  return !DIFFERENT_GAMES.has(key) && family.cohesion >= DEFAULT_GAME_COHESION
 }
 
 export interface FinderProblem {
@@ -143,8 +178,11 @@ for (const [position, sides] of Object.entries(FINDER_GROUPS) as [FinderPosition
 }
 
 const standingFamilyOf = new Map<string, string>()
+// The curated wrestling families list their default game first.
+const curatedOrder = new Map<string, readonly string[]>()
 for (const { title, gameIds } of [...handLockFamilies, ...wrestlingFamilies]) {
   for (const id of gameIds) if (!standingFamilyOf.has(id)) standingFamilyOf.set(id, title)
+  if (!curatedOrder.has(title)) curatedOrder.set(title, gameIds)
 }
 const handLockIds = new Set(handLockFamilies.flatMap(family => family.gameIds))
 const curatedStandingGoal = new Map(wrestlingFamilies.flatMap(family => family.gameIds.map(id => [id, family.objective] as const)))
@@ -375,9 +413,37 @@ function orderVersions(games: Game[], vectors: Map<string, Vector>, starts: Map<
   for (const game of sorted) {
     const twin = versions.find(version => cosine(vectors.get(version.game.id), vectors.get(game.id)) >= SAME_RULES_SIMILARITY)
     if (twin) twin.sameRules.push(game)
-    else versions.push({ game, starts: starts.get(game.id) ?? [], sameRules: [] })
+    else versions.push({ game, starts: starts.get(game.id) ?? [], sameRules: [], typicality: centrality.get(game.id) ?? 0 })
   }
   return versions
+}
+
+function meanSimilarity(list: readonly (Vector | undefined)[]) {
+  if (list.length < 2) return 1
+  let sum = 0
+  let pairs = 0
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { sum += cosine(list[i], list[j]); pairs++ }
+  return sum / pairs
+}
+
+/**
+ * The curated default when there is one. Otherwise the most typical version at the family's most
+ * common level: text similarity alone favours the hardest variant, which combines every condition.
+ */
+export function pickRepresentative(versions: readonly FinderVersion[], preferred: readonly string[] = []): string {
+  for (const id of preferred) {
+    const version = versions.find(item => item.game.id === id || item.sameRules.some(game => game.id === id))
+    if (version) return version.game.id
+  }
+  const counts = new Map<string, number>()
+  for (const version of versions) counts.set(version.game.level, (counts.get(version.game.level) ?? 0) + 1)
+  const [level] = [...counts].sort((a, b) => b[1] - a[1] || levelRank(a[0]) - levelRank(b[0]))[0]
+  let best: FinderVersion | undefined
+  for (const version of versions) {
+    if (version.game.level !== level) continue
+    if (!best || version.typicality > best.typicality + 1e-9) best = version
+  }
+  return (best ?? versions[0]).game.id
 }
 
 export function buildFinderIndex(games: readonly Game[]): FinderIndex {
@@ -426,6 +492,8 @@ export function buildFinderIndex(games: readonly Game[]): FinderIndex {
     }
 
     const bucketFamilies = groups.flatMap(group => splitByStart(orderVersions(group.games, vectors, bucket.starts)).map(({ suffix, versions }) => ({
+      representative: pickRepresentative(versions, group.reviewed && bucket.position === 'standing' ? curatedOrder.get(group.title) : undefined),
+      cohesion: meanSimilarity(versions.map(version => vectors.get(version.game.id))),
       key: `${bucket.position}|${bucket.side}|${bucket.problem}|${group.title}${suffix ? ` — ${suffix}` : ''}`,
       title: suffix ? `${group.title} — ${suffix}` : group.title,
       position: bucket.position,
@@ -504,7 +572,9 @@ export function filterFamily(family: FinderFamily, keep: (game: Game, starts: re
     const games = [version.game, ...version.sameRules].filter(game => keep(game, version.starts))
     return games.length ? [{ ...version, game: games[0], sameRules: games.slice(1) }] : []
   })
-  return versions.length ? { ...family, versions } : null
+  if (!versions.length) return null
+  const kept = versions.some(version => version.game.id === family.representative)
+  return { ...family, versions, representative: kept ? family.representative : pickRepresentative(versions) }
 }
 
 export function levelSpan(family: FinderFamily) {
