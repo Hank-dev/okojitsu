@@ -72,6 +72,9 @@ export const PINNING_GROUPS = {
       'tournament-pinning-submission',
       'standard-jj-0810-week-23-pinning-game-jump-in-scalability-test',
     ],
+    'Reach mount or back mount before they stand': [
+      'sjj-all-levels-0921-north-south-to-mount-back-or-submit',
+    ],
   },
   'Build or hold a submission setup': {
     'Head-and-arm or chest-to-back': [

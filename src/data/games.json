@@ -47464,5 +47464,221 @@
       "prevId": "corbe-kaohsiung-headlock-to-reverse-guard",
       "nextId": null
     }
+  },
+  {
+    "id": "sjj-all-levels-0921-chest-to-back-before-they-stand",
+    "title": "Chest-to-Back — Take the Back or Submit Before They Stand",
+    "category": "back-control",
+    "source": "Standard Jiu-Jitsu — All Levels 9/21/2026",
+    "level": "intermediate",
+    "type": "terminal",
+    "startingPosition": "Attacker starts with their chest on the partner's back and no hooks. Change the chest-to-back start every round: connected at the waist, connected at the shoulders, front headlock, or the partner grounded on hands, elbows or belly.",
+    "players": [
+      {
+        "role": "Top player / Attacker",
+        "objective": "Keep the partner grounded from chest-to-back and finish by taking the back or submitting. Take the partner's base away first: get them off their hands, elbows and knees.",
+        "winCondition": "Take the back with hooks in, or submit the partner.",
+        "constraints": [
+          "No hooks at the start; getting the hooks in is the win."
+        ]
+      },
+      {
+        "role": "Bottom player / Defender",
+        "objective": "Use any tactic to get up.",
+        "winCondition": "Stand up: both feet on the mat and both hands off the mat. This wins even if the attacker is still connected, for example with one hook in.",
+        "constraints": []
+      }
+    ],
+    "constraints": [
+      "Vary the chest-to-back start every round.",
+      "Standing up means both feet on the mat and both hands off the mat.",
+      "Reset after a back take, a submission or a stand-up."
+    ],
+    "designRationale": "Pinning is holding someone down wherever they are: on hands, elbows, belly or back. Starting chest-to-back without hooks makes the attacker keep the partner grounded long enough to take the back or finish. Class priorities: do not let your partner stand up while you attack them, and prioritize mount and back mount, taking whichever one your partner gives you.",
+    "tags": [
+      "standard-jj",
+      "transcript",
+      "back-control",
+      "chest-to-back",
+      "pinning",
+      "stand-up"
+    ],
+    "skills": [
+      "connection",
+      "destabilize",
+      "immobilize"
+    ],
+    "progression": null,
+    "sourceUrl": "https://youtu.be/RQUJHUHLWVY"
+  },
+  {
+    "id": "sjj-all-levels-0921-legs-to-mount-back-or-submit",
+    "title": "Legs Start — Mount, Back Mount or Submission Before They Stand",
+    "category": "leg-locks",
+    "subcategory": "Come up or take the back › Leg submission or back take",
+    "source": "Standard Jiu-Jitsu — All Levels 9/21/2026",
+    "level": "intermediate",
+    "type": "terminal",
+    "startingPosition": "Attacker grounded in a precursor to an entanglement: one of the partner's ankles in one armpit, the other ankle in a hand, and a post or hook somewhere on the partner. Alternate with the north–south start.",
+    "players": [
+      {
+        "role": "Attacker",
+        "objective": "Entangle and submit, or leave the legs and come up to the upper body. Play the whole space and attack the whole body.",
+        "winCondition": "Mount, back mount or a submission, whichever happens first.",
+        "constraints": []
+      },
+      {
+        "role": "Defender",
+        "objective": "Get to your feet.",
+        "winCondition": "Stand up with both hands off the mat. This wins even while the attacker is attached or entangled.",
+        "constraints": []
+      }
+    ],
+    "constraints": [
+      "Alternate this start with the north–south chest-to-chest start; the objectives stay the same.",
+      "Standing up means both feet on the mat and both hands off the mat."
+    ],
+    "designRationale": "The same objective from the legs and from north–south: hold the partner down from wherever you are, move between lower and upper body freely, and finish in mount, back mount or a submission. Class priorities: do not let your partner stand up while you attack them, and prioritize mount and back mount, taking whichever one your partner gives you.",
+    "tags": [
+      "standard-jj",
+      "transcript",
+      "leg-locks",
+      "entanglement",
+      "whole-space",
+      "pinning",
+      "stand-up"
+    ],
+    "skills": [
+      "connection",
+      "isolate",
+      "immobilize"
+    ],
+    "progression": null,
+    "sourceUrl": "https://youtu.be/RQUJHUHLWVY"
+  },
+  {
+    "id": "sjj-all-levels-0921-north-south-to-mount-back-or-submit",
+    "title": "North–South Start — Mount, Back Mount or Submission Before They Stand",
+    "category": "pinning",
+    "source": "Standard Jiu-Jitsu — All Levels 9/21/2026",
+    "level": "intermediate",
+    "type": "terminal",
+    "startingPosition": "North–south, chest to chest. Alternate with the legs start (one ankle in the armpit, the other ankle in hand).",
+    "players": [
+      {
+        "role": "Top player",
+        "objective": "Hold the partner down and move to the upper or lower body as they react. Play the whole space and attack the whole body.",
+        "winCondition": "Mount, back mount or a submission, whichever happens first.",
+        "constraints": []
+      },
+      {
+        "role": "Bottom player",
+        "objective": "Get to your feet.",
+        "winCondition": "Stand up with both hands off the mat. This wins even while the top player is still attached.",
+        "constraints": []
+      }
+    ],
+    "constraints": [
+      "Alternate this start with the legs start; the objectives stay the same.",
+      "Standing up means both feet on the mat and both hands off the mat."
+    ],
+    "designRationale": "The same objective from north–south and from the legs: hold the partner down from wherever you are and finish in mount, back mount or a submission before they get up. Class priorities: do not let your partner stand up while you attack them, and prioritize mount and back mount, taking whichever one your partner gives you.",
+    "tags": [
+      "standard-jj",
+      "transcript",
+      "pinning",
+      "north-south",
+      "stand-up"
+    ],
+    "skills": [
+      "connection",
+      "destabilize",
+      "immobilize"
+    ],
+    "progression": null,
+    "sourceUrl": "https://youtu.be/RQUJHUHLWVY"
+  },
+  {
+    "id": "sjj-all-levels-0921-round-mount-back-or-submit",
+    "title": "Open Round — Mount, Back Mount or Submission Wins",
+    "category": "whole-space",
+    "source": "Standard Jiu-Jitsu — All Levels 9/21/2026",
+    "level": "intermediate",
+    "type": "terminal",
+    "startingPosition": "Regular round, played however the players choose.",
+    "players": [
+      {
+        "role": "Player 1",
+        "objective": "Hold the partner down while covering the hips: chest-to-chest with the shins over the hips for mount, chest-to-back with the feet over the hips for back mount. If you cannot cover the hips, find what is in the way.",
+        "winCondition": "Mount, back mount or a submission, whichever happens first.",
+        "constraints": []
+      },
+      {
+        "role": "Player 2",
+        "objective": "Same as player 1.",
+        "winCondition": "Mount, back mount or a submission, whichever happens first.",
+        "constraints": []
+      }
+    ],
+    "constraints": [
+      "Reset after mount, back mount or a submission."
+    ],
+    "designRationale": "Mount and back mount are, functionally, holding someone down while covering their hips: with the legs chest-to-chest, with the feet chest-to-back. Framing the goal as covering the hips shows clearly what is blocking you. Class priorities: do not let your partner stand up while you attack them, and prioritize mount and back mount, taking whichever one your partner gives you.",
+    "tags": [
+      "standard-jj",
+      "transcript",
+      "whole-space",
+      "regular-round",
+      "mount",
+      "back-mount"
+    ],
+    "skills": [
+      "connection",
+      "immobilize"
+    ],
+    "progression": null,
+    "sourceUrl": "https://youtu.be/RQUJHUHLWVY"
+  },
+  {
+    "id": "sjj-all-levels-0921-score-then-finish",
+    "title": "Score, Then Finish Without Being Scored On",
+    "category": "whole-space",
+    "source": "Standard Jiu-Jitsu — All Levels 9/21/2026",
+    "level": "intermediate",
+    "type": "terminal",
+    "startingPosition": "Regular round from standing with classic jiu-jitsu scoring: takedown, sweep, pass, knee on belly, mount and back mount.",
+    "players": [
+      {
+        "role": "First player to score",
+        "objective": "After scoring, keep going all the way to a submission without giving up a score.",
+        "winCondition": "Submit the partner before they score.",
+        "constraints": []
+      },
+      {
+        "role": "Player scored on",
+        "objective": "Score back by any classic score.",
+        "winCondition": "Any score after the partner's first score.",
+        "constraints": []
+      }
+    ],
+    "constraints": [
+      "Classic scores: takedown, sweep (bottom to top), guard pass, knee on belly, mount, back mount.",
+      "Start over after a submission or a rescore."
+    ],
+    "designRationale": "Scoring first is not enough: the player ahead has to keep control all the way to the finish, and the player behind always has a live way back. Class priorities: do not let your partner stand up while you attack them, and prioritize mount and back mount, taking whichever one your partner gives you.",
+    "tags": [
+      "standard-jj",
+      "transcript",
+      "whole-space",
+      "regular-round",
+      "scoring"
+    ],
+    "skills": [
+      "connection",
+      "destabilize",
+      "immobilize"
+    ],
+    "progression": null,
+    "sourceUrl": "https://youtu.be/RQUJHUHLWVY"
   }
 ]
