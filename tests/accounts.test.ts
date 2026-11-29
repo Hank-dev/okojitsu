@@ -12,7 +12,7 @@ import { createGameDraftFromGame } from '../src/sharedGameDrafts.ts'
 function setup() {
   const { db, sqlite } = sqliteDatabase()
   const accounts = new D1AccountStore(db)
-  const env = { DB: db, OWNER_EMAIL: 'owner@example.test', ADMIN_PASSWORD: 'test-only-password', ADMIN_SESSION_SECRET: 'test-only-secret', ASSETS: { fetch: async () => new Response('asset') } }
+  const env = { DB: db, OWNER_EMAIL: 'owner@example.test', TRUST_SITES_IDENTITY: 'true', ADMIN_PASSWORD: 'test-only-password', ADMIN_SESSION_SECRET: 'test-only-secret', ASSETS: { fetch: async () => new Response('asset') } }
   async function call(path: string, { id, method = 'GET', body, cookie, origin }: { id?: string; method?: string; body?: unknown; cookie?: string; origin?: string } = {}) {
     const headers = new Headers()
     if (id) { headers.set('oai-authenticated-user-id', id); headers.set('oai-authenticated-user-email', `${id}@example.test`) }

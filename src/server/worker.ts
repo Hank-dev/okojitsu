@@ -45,6 +45,8 @@ type SiteEnvironment = {
   DB: D1Database
   ASSETS: AssetFetcher
   OWNER_EMAIL?: string
+  // Only ChatGPT Sites strips forged oai-* identity headers. Never set on Cloudflare.
+  TRUST_SITES_IDENTITY?: string
   OWNER_RECOVERY_HASH?: string
   OWNER_RECOVERY_EXPIRES?: string
   ADMIN_PASSWORD?: string
@@ -767,7 +769,8 @@ async function validAdminSession(request: Request, environment: SiteEnvironment)
 
 function siteAssetRequest(request: Request) {
   const url = new URL(request.url)
-  return new Request(new URL('/client' + (url.pathname === '/' ? '/index.html' : url.pathname), url), request)
+  // Assets are served from dist/client at the site root.
+  return new Request(new URL(url.pathname, url), request)
 }
 
 export default {
@@ -789,7 +792,7 @@ export default {
     await accounts.retireOldAdminResetLinks()
     const auth = new PasswordAuth(environment.DB)
     if (environment.OWNER_RECOVERY_HASH) await auth.provisionOwnerRecovery(environment.OWNER_RECOVERY_HASH, Number(environment.OWNER_RECOVERY_EXPIRES))
-    const identity = authenticatedIdentity(request)
+    const identity = environment.TRUST_SITES_IDENTITY === 'true' ? authenticatedIdentity(request) : null
     const passwordUser = await auth.user(request)
     const previousUser = !passwordUser && identity && !await auth.hasPassword(identity.id) ? await accounts.get(identity.id) : null
     const user = passwordUser || previousUser
