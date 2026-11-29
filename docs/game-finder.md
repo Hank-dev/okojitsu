@@ -16,7 +16,7 @@ as a ladder from beginner to advanced. The previous **Subcategories** and
 | Woods et al. (2020), *Sport practitioners as sport ecology designers*, Frontiers in Psychology | The coach designs a landscape fitted to the learner; tasks guide search. | The finder offers a starting game and its neighbours, not a prescription. The coach still adjusts. |
 | Faceted-search guidance (Hearst's Flamenco work, via secondary summaries) | Few facets, previews of the next step, no dead ends. | Two required choices. Counts and family-name previews on every problem; start position is an optional filter. |
 
-## How games are placed (`src/gameFinder.ts`)
+## How games are placed (`src/finderIndex.ts`)
 
 - **Guard / passing**: reviewed objectives and variations (`guardGroups.ts`,
   `passingGroups.ts`). The start label decides open, closed or half guard; guard
@@ -42,7 +42,7 @@ as a ladder from beginner to advanced. The previous **Subcategories** and
   hardest variant, which combines every condition.
 - A family whose games really differ lists them side by side instead ("Pick one").
   The split is mean rule similarity ≥ 0.10 plus a hand-checked list of exceptions in
-  `gameFinder.ts`; rule text alone under-rates reworded copies of one game.
+  `finderIndex.ts`; rule text alone under-rates reworded copies of one game.
 - Duplicates removed from the library are listed in `src/retiredGames.ts` with the game
   kept in their place. They stay in `data/games.json`; delete a line to restore one.
   2026-11-29: 21 consecutive-touch duplicates retired (45 touch games → 24).

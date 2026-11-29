@@ -5,7 +5,7 @@ import { FINDER_GROUPS } from '../src/finderGroups.ts'
 import {
   DEFAULT_GAME_COHESION, FINDER_POSITIONS, buildFinderIndex, familyNeighbours, filterFamily,
   getFinderPlacements, hasDefaultGame, levelRank, pickRepresentative, type FinderVersion,
-} from '../src/gameFinder.ts'
+} from '../src/finderIndex.ts'
 import type { Game } from '../src/types.ts'
 
 const index = buildFinderIndex(SEED_GAMES)

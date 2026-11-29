@@ -35,7 +35,7 @@ The build runs `tsc -b` first — any TypeScript error fails the build. Always v
 | `src/App.tsx` | Navigation and shared application state; Library, Builder, and supporting page UI. |
 | `src/GameDetailDialog.tsx` | Shared game-detail dialog with focus, Escape, and scroll-lock handling. |
 | `src/GameFinder.tsx` | Library's default view: position → problem → game families (see `docs/game-finder.md`). |
-| `src/gameFinder.ts`, `src/finderGroups.ts` | **Pure logic** for the finder index (placements, families, version ladder) and reviewed placements for turtle, back, submissions, whole-space and stand-up games. |
+| `src/finderIndex.ts`, `src/finderGroups.ts` | **Pure logic** for the finder index (placements, families, version ladder) and reviewed placements for turtle, back, submissions, whole-space and stand-up games. |
 | `src/SessionsPage.tsx` | Saved-session browser, timeline, and class runner. |
 | `src/FieldManualPage.tsx` | Theory and coaching article reader. |
 | `src/AccountPage.tsx` | Account setup, sign-in, and user administration. |

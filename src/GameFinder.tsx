@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   FINDER_POSITIONS, filterFamily, hasDefaultGame, levelRank, levelSpan, mainStart,
   type FinderFamily, type FinderIndex, type FinderPositionId, type FinderProblem, type FinderSide,
-} from './gameFinder'
+} from './finderIndex'
 import type { Game, PlayerRole } from './types'
 import { LEVEL_META } from './types'
 
