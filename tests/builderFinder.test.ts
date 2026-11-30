@@ -134,15 +134,17 @@ test('GameFinder supports direct + Add and Added state in builder mode while lea
     storageKey: null,
   })
 
-  // Pick Open guard: problem overview appears once (no duplicate sidebar rail yet).
+  // Pick Open guard: problem overview appears once (no duplicate sidebar rail, no count numbers).
   builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Open guard'))!.props.onClick()
   assert.ok(builderFinder.all().some(node => node.props.className === 'finder-overview'))
   assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-problems'), 'overview does not duplicate the problem list in a sidebar')
+  assert.ok(!builderFinder.all().some(node => node.type === 'small'), 'problem overview rows omit count numbers')
 
-  // Pick first problem: sidebar problem switcher appears alongside results.
+  // Pick first problem: sidebar problem switcher appears alongside results without count numbers.
   builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-overview-row')!.props.onClick()
   assert.ok(builderFinder.all().some(node => node.props.className === 'finder-problems'))
   assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-overview'))
+  assert.ok(!builderFinder.all().some(node => node.type === 'small'), 'sidebar problem list omits count numbers')
 
   // Expanding "other versions" lists only the other versions without repeating the featured pick.
   const firstPickTitle = textOf(builderFinder.all().find(node => node.props.className === 'finder-pick-title'))

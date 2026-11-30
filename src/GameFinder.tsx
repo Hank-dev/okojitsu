@@ -311,7 +311,7 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
                       {items.map(item => (
                         <li key={item.key}>
                           <button type="button" aria-pressed={item.key === problemKey} onClick={() => chooseProblem(item.key === problemKey ? null : item.key)}>
-                            <span>{item.label}</span><small>{item.families.length}</small>
+                            <span>{item.label}</span>
                           </button>
                         </li>
                       ))}
@@ -357,10 +357,7 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
                       <div className={problemsBySide.length === 1 ? 'finder-overview-grid' : undefined}>
                         {items.map(item => (
                           <button type="button" className="finder-overview-row" key={item.key} onClick={() => chooseProblem(item.key)}>
-                            <span className="finder-overview-head">
-                              <strong>{item.label}</strong>
-                              <small>{item.families.length}</small>
-                            </span>
+                            <strong>{item.label}</strong>
                             <span className="finder-overview-preview">{item.families.slice(0, 4).map(family => family.title).join(' · ')}{item.families.length > 4 && ` · +${item.families.length - 4} more`}</span>
                           </button>
                         ))}
