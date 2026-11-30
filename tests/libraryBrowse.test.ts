@@ -18,11 +18,14 @@ import * as wrestlingBrowse from '../src/wrestlingBrowse.ts'
 import * as legLocks from '../src/legLockTaxonomy.ts'
 import { resolveSessionGame } from '../src/sessionGameVariations.ts'
 import { CATEGORY_META, LEVEL_META, TYPE_META, SKILL_ORDER, SKILL_META } from '../src/types.ts'
+import * as browseFilters from '../src/browseFilters.ts'
+import * as controls from '../src/BrowseControls.tsx'
 
-const source = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
-const from = source.indexOf('const WRESTLING_PAGE_SIZE')
-const to = source.indexOf('// ============ BUILDER ============', from)
-const compiled = ts.transpileModule(source.slice(from, to), {
+// Evaluate the real LibraryPage with its imports replaced by the bindings below.
+const source = readFileSync(new URL('../src/LibraryPage.tsx', import.meta.url), 'utf8')
+  .replace(/^import[\s\S]*?from ['"][^'"]+['"]\s*$/gm, '')
+  .replace('export default function LibraryPage', 'function LibraryPage')
+const compiled = ts.transpileModule(source, {
   compilerOptions: { jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022 },
 }).outputText
 
@@ -42,9 +45,9 @@ function mount(games = SEED_GAMES) {
     useMemo: (fn: () => unknown) => fn(), useCallback: (fn: unknown) => fn,
     useRef: (current: unknown) => ({ current }), useEffect: () => {},
     ...library, ...subcategories, ...series, ...wrestling, ...handLocks, ...wrestlingBrowse, ...pinning, ...legLocks, ...passing, ...guard,
-    LEVEL_META, TYPE_META, SKILL_ORDER, SKILL_META,
-    UNCATEGORIZED_SUBCATEGORY: '__uncategorized__',
-    SEED_GAME_IDS: new Set(SEED_GAMES.map(game => game.id)),
+    ...browseFilters, ...controls,
+    LEVEL_META, TYPE_META, SKILL_ORDER, SKILL_META, SEED_GAMES,
+    usePolling: () => {},
     AtlasGameCard: 'GameCard',
     // The position-and-problem finder has its own tests; these cover the category and series views.
     GameFinder: 'GameFinder',
@@ -78,7 +81,7 @@ test('Leg Locks combines saved objectives, starting position, and subcategory', 
   const ids = ['woj-control-no-submit', 'rob-cole-control-entanglement', 'woj-one-arm-controlled']
   const games = seeds.map(game => {
     if (!ids.includes(game.id)) return game
-    return { ...game, subcategory: legLocks.legLockGroupLabel(game.id === ids[2] ? { ...groups, subcategory: 'One arm' } : groups) }
+    return { ...game, subcategory: [groups.objective, game.id === ids[2] ? 'One arm' : groups.subcategory].join(' › ') }
   })
   const ui = mount(games)
   ui.click('Leg Locks')

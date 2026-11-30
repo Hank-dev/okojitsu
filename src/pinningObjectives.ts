@@ -1,4 +1,5 @@
 import { PINNING_GROUPS } from './pinningGroups'
+import { indexReviewedGroups } from './reviewedTaxonomy'
 import type { Game } from './types'
 
 export const PINNING_OBJECTIVES = Object.keys(PINNING_GROUPS)
@@ -17,12 +18,7 @@ export const PINNING_START_LABELS = [
 export const MOUNT_START = PINNING_START_LABELS[0]
 export const MOUNT_GRIP_LABELS = ['Underhooks', 'Wrist control', 'No established grip', 'Other or unspecified grip'] as const
 
-const seedIndex = new Map<string, { objective: string; variation: string }>()
-for (const [objective, variations] of Object.entries(PINNING_GROUPS)) {
-  for (const [variation, ids] of Object.entries(variations)) {
-    for (const id of ids) seedIndex.set(id, { objective, variation })
-  }
-}
+const seedIndex = indexReviewedGroups(PINNING_GROUPS)
 
 // Custom games use their stated top-player goal. Preserve manual tags as a fallback.
 export function getPinningObjective(game: Game): string | undefined {

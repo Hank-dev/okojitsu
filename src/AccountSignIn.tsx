@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { accountRequest } from './accounts'
+import { api } from './api'
 
 export function PasswordForm({ mode, email = '', name = '', token, onRefresh }: {
-  mode: 'login' | 'register' | 'setup' | 'change' | 'migrate'; email?: string; name?: string; token?: string; onRefresh: () => Promise<void>
+  mode: 'login' | 'register' | 'setup' | 'change'; email?: string; name?: string; token?: string; onRefresh: () => Promise<void>
 }) {
   const [values, setValues] = useState({ email, name, password: '', currentPassword: '' })
   const [confirmation, setConfirmation] = useState('')
@@ -17,7 +17,7 @@ export function PasswordForm({ mode, email = '', name = '', token, onRefresh }: 
     setBusy(true)
     try {
       const path = mode === 'setup' ? 'accept' : mode === 'change' ? 'change-password' : mode
-      await accountRequest(`/api/auth/${path}`, 'POST', { ...values, token })
+      await api(`/api/auth/${path}`, 'POST', { ...values, token })
       setValues(previous => ({ ...previous, password: '', currentPassword: '' })); setConfirmation('')
       if (mode === 'setup') { window.location.assign('/?account=1'); return }
       await onRefresh(); setNotice(mode === 'login' ? 'Signed in.' : mode === 'register' ? 'Your coach account is ready.' : 'Your password is saved.')
@@ -41,7 +41,7 @@ export function AcceptInvitation({ token, onRefresh }: { token: string; onRefres
   useEffect(() => {
     let current = true
     setInvitation(null); setError('')
-    void accountRequest<{ name: string; email: string }>('/api/auth/invitation', 'POST', { token })
+    void api<{ name: string; email: string }>('/api/auth/invitation', 'POST', { token })
       .then(value => { if (current) setInvitation(value) }).catch(cause => { if (current) setError(cause.message) })
     return () => { current = false }
   }, [token])
@@ -51,13 +51,13 @@ export function AcceptInvitation({ token, onRefresh }: { token: string; onRefres
   </div></section>
 }
 
-export function InviteForm({ onInvite, busy, initialRole = 'coach', allowAdmin = false, setupOwner = false }: { onInvite: (body: unknown) => Promise<void>; busy: boolean; initialRole?: 'coach' | 'admin'; allowAdmin?: boolean; setupOwner?: boolean }) {
-  const [values, setValues] = useState({ name: setupOwner ? 'Johannes' : '', email: '', role: setupOwner ? 'admin' : initialRole })
+export function InviteForm({ onInvite, busy, initialRole = 'coach', allowAdmin = false }: { onInvite: (body: unknown) => Promise<void>; busy: boolean; initialRole?: 'coach' | 'admin'; allowAdmin?: boolean }) {
+  const [values, setValues] = useState({ name: '', email: '', role: initialRole })
   return <form className="account-form" onSubmit={event => { event.preventDefault(); void onInvite(values) }}>
     <h3>{values.role === 'admin' ? 'Add an administrator' : 'Add a coach'}</h3>
     <label>Name<input required maxLength={100} value={values.name} onChange={event => setValues(previous => ({ ...previous, name: event.target.value }))} /></label>
     <label>Email<input type="email" required autoComplete="off" value={values.email} onChange={event => setValues(previous => ({ ...previous, email: event.target.value }))} /></label>
-    <label>Role<select disabled={setupOwner} value={values.role} onChange={event => setValues(previous => ({ ...previous, role: event.target.value === 'admin' ? 'admin' : 'coach' }))}><option value="coach">Coach</option>{allowAdmin && <option value="admin">Admin</option>}</select></label>
+    <label>Role<select value={values.role} onChange={event => setValues(previous => ({ ...previous, role: event.target.value === 'admin' ? 'admin' : 'coach' }))}><option value="coach">Coach</option>{allowAdmin && <option value="admin">Admin</option>}</select></label>
     <p>{values.role === 'admin' ? 'Administrators can manage users, shared games, categories and all sessions.' : 'Coaches can build and publish their own sessions. Only administrators can manage users and shared games.'}</p>
     <p>Next, copy the setup link and send it to this person. They choose their own password. No email is sent automatically.</p>
     <button className="btn btn-primary" disabled={busy} type="submit">{busy ? 'Creating link…' : 'Create setup link'}</button>

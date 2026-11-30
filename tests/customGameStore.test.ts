@@ -45,12 +45,11 @@ test('stores custom games and categories in shared D1 content tables', async () 
   assert.deepEqual(await games.list(), [])
 })
 
-test('creates a category only when its key is still absent', async () => {
+test('saves and replaces a category', async () => {
   const categories = new D1CustomCategoryStore(new MemoryD1())
   const competing = { ...turtle, label: 'Turtle Circle' }
 
-  assert.deepEqual(await categories.createIfAbsent('turtle', turtle), turtle)
-  assert.equal(await categories.createIfAbsent('turtle', competing), null)
+  assert.deepEqual(await categories.upsert('turtle', turtle), turtle)
   assert.deepEqual((await categories.snapshot()).categories, { turtle })
 
   assert.deepEqual(await categories.upsert('turtle', competing), competing)
@@ -65,7 +64,7 @@ test('rolls back a pending category when game publication fails and allows a ret
   database.failAtStatement = 1
   database.failAtStatementError = new Error('UNIQUE constraint failed: custom_games.id')
 
-  const first = await games.publishWithCategory(game, { key: 'turtle', category: turtle }, 'create', 'draft-create-retry', 4)
+  const first = await games.publish(game, { key: 'turtle', category: turtle }, 'create', 'draft-create-retry', 4)
 
   assert.deepEqual(first, { kind: 'game-conflict' })
   assert.deepEqual((await categories.snapshot()).categories, {})
@@ -73,7 +72,7 @@ test('rolls back a pending category when game publication fails and allows a ret
 
   database.failAtStatement = null
   database.failAtStatementError = null
-  const retry = await games.publishWithCategory(game, { key: 'turtle', category: turtle }, 'create', 'draft-create-retry', 4)
+  const retry = await games.publish(game, { key: 'turtle', category: turtle }, 'create', 'draft-create-retry', 4)
 
   assert.deepEqual(retry, { kind: 'saved', game })
   assert.deepEqual((await categories.snapshot()).categories, { turtle })
@@ -87,7 +86,7 @@ test('rolls back a pending category when the replacement target is missing', asy
   const categories = new D1CustomCategoryStore(database)
   database.drafts.set('draft-missing-replace', { revision: 6 })
 
-  const result = await games.publishWithCategory(game, { key: 'turtle', category: turtle }, 'replace', 'draft-missing-replace', 6)
+  const result = await games.publish(game, { key: 'turtle', category: turtle }, 'replace', 'draft-missing-replace', 6)
 
   assert.deepEqual(result, { kind: 'game-conflict' })
   assert.deepEqual((await categories.snapshot()).categories, {})
@@ -101,7 +100,7 @@ test('does not write a category or game when the claimed draft revision was reco
   const categories = new D1CustomCategoryStore(database)
   database.drafts.set('draft-recovered', { revision: 9 })
 
-  const result = await games.publishWithCategory(game, { key: 'turtle', category: turtle }, 'create', 'draft-recovered', 8)
+  const result = await games.publish(game, { key: 'turtle', category: turtle }, 'create', 'draft-recovered', 8)
 
   assert.deepEqual(result, { kind: 'draft-conflict' })
   assert.deepEqual((await categories.snapshot()).categories, {})
@@ -117,7 +116,7 @@ test('rethrows an unknown batch error for the Worker 500 path', async () => {
   database.batchError = outage
 
   await assert.rejects(
-    games.publishWithCategory(game, { key: 'turtle', category: turtle }, 'create', 'draft-outage', 2),
+    games.publish(game, { key: 'turtle', category: turtle }, 'create', 'draft-outage', 2),
     error => error === outage,
   )
 })

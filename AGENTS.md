@@ -4,9 +4,9 @@
 
 ## Project overview
 
-ØkoJitsu is a React app for ecological jiu-jitsu coaching, with a Sites Worker API and D1 database. Sessions, live drafts, custom games, categories and coach accounts are server-backed.
+ØkoJitsu is a React app for ecological jiu-jitsu coaching, with a Cloudflare Worker API and D1 database. Sessions, live drafts, custom games, categories and coach accounts are server-backed.
 
-Accounts use application-owned email/password authentication. Open registration creates active coaches; admins can also create private, expiring setup links. Only the active owner administrator can grant administrative access. A temporary migration path may read Sites-dispatch ChatGPT identity headers for accounts created before this change. Roles are `coach`/`admin` and status is `pending`/`active`/`disabled`. Enforce ownership and membership on the server for every write and private draft read. Never grant admin access from an email, browser state, or open registration. See README.md for bootstrap, migration, and shared-password retirement.
+Accounts use application-owned email/password authentication. Open registration creates active coaches; admins can also create private, expiring setup links. Only the active owner administrator can grant administrative access. Roles are `coach`/`admin` and status is `pending`/`active`/`disabled`. Enforce ownership and membership on the server for every write and private draft read. Never grant admin access from an email, browser state, request headers, or open registration. See README.md for owner password recovery.
 
 ## Tech stack
 
@@ -32,7 +32,13 @@ The build runs `tsc -b` first — any TypeScript error fails the build. Always v
 
 | File | Responsibility |
 |---|---|
-| `src/App.tsx` | Navigation and shared application state; Library, Builder, and supporting page UI. |
+| `src/App.tsx` | Navigation, account, shared games/sessions state and polling; Home, Memes and the draft start panel. |
+| `src/LibraryPage.tsx` | Game Library: finder, subcategory and series views, game dialog, admin game drafts. |
+| `src/BuilderPage.tsx`, `src/GamePicker.tsx`, `src/PlanningTools.tsx` | Class Builder: session form and slots; "Add Games" sidebar; session generator and suggestions. |
+| `src/GameForm.tsx`, `src/GameDetail.tsx`, `src/TaxonomyManager.tsx` | Live game-draft editor; game card and details; admin category organizer. |
+| `src/browseFilters.ts`, `src/BrowseControls.tsx` | Category, objective, start and series filters shared by the Library and the Builder sidebar. |
+| `src/api.ts` | The only client for the Worker API (`api()` plus typed helpers, `gameDrafts`, `sessionDrafts`). |
+| `src/ResourcesPage.tsx`, `src/data/resources.json` | Resources page and its links. |
 | `src/GameDetailDialog.tsx` | Shared game-detail dialog with focus, Escape, and scroll-lock handling. |
 | `src/GameFinder.tsx` | Library's default view: position → problem → game families (see `docs/game-finder.md`). |
 | `src/gameFinder.ts`, `src/finderGroups.ts` | **Pure logic** for the finder index (placements, families, version ladder) and reviewed placements for turtle, back, submissions, whole-space and stand-up games. |
@@ -42,8 +48,9 @@ The build runs `tsc -b` first — any TypeScript error fails the build. Always v
 | `src/index.css`, `src/sessions.css` | Design tokens, shared/component styles, and responsive rules. No preprocessor. |
 | `src/gameCatalogue.ts` | Seed game catalog and legacy-game normalization. |
 | `src/draftNavigation.ts` | Saves pending draft changes before leaving the editor. |
-| `src/useLiveGameDraft.ts`, `src/useLiveSessionDraft.ts` | Live draft editing, autosave, and server synchronization. |
-| `src/server/` | Sites Worker API routes, authentication, and D1-backed stores. |
+| `src/useLiveDraft.ts` | Live draft editing, autosave and server synchronization for game and session drafts. |
+| `src/usePolling.ts` | Interval/focus/online refresh used for account, games and draft lists. |
+| `src/server/` | Worker API routes (`worker.ts`), password authentication, and D1-backed stores. |
 | `db/schema.ts`, `drizzle/` | Database schema and additive migrations. |
 | `src/types.ts` | TypeScript interfaces (`Game`, `SessionPlan`, `PlayerRole`, `Skill`, `Progression`) and metadata constants (`CATEGORY_META`, `LEVEL_META`, `TYPE_META`, `SKILL_META`, `SKILL_ORDER`). |
 | `src/sessionGenerator.ts` | **Pure logic** — deterministic session generator. No React imports. Exports `generateSession(games, options)`. |
@@ -51,7 +58,6 @@ The build runs `tsc -b` first — any TypeScript error fails the build. Always v
 | `src/data/games.json` | Seed game definitions. Shared overrides and custom games come from the API. |
 | `src/data/theory-full.json` | Theory articles (parsed from source document). |
 | `src/data/coaching-full.json` | Coaching articles. |
-| `src/data/sessions-seed.ts` | Pre-built session templates used to initialize the shared store and identify legacy seed sessions. |
 
 ### Design tokens
 

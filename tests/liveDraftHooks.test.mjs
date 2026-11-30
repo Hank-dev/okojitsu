@@ -4,34 +4,29 @@ import { setImmediate } from 'node:timers/promises'
 import { mountHook } from './support/hookHarness.mjs'
 import * as gameModel from '../src/sharedGameDrafts.ts'
 import * as sessionModel from '../src/sharedSessionDrafts.ts'
-import * as queue from '../src/liveDraftQueue.ts'
 
 const models = [
   { name: 'game', create: gameModel.createBlankGameDraft, apply: gameModel.applyGameDraftPatches, merge: gameModel.mergeRemoteDraft },
   { name: 'session', create: sessionModel.createBlankSessionDraft, apply: sessionModel.applySessionDraftPatches, merge: sessionModel.mergeRemoteSessionDraft },
 ]
 
-function mount(model, patch) {
-  const name = model.name === 'game' ? 'Game' : 'Session'
+function mount(model, patch, overrides = {}, onPublished = () => {}) {
   const initial = model.create('hook-test')
   let server = initial
-  const save = async (id, patches) => {
-    if (patch) return patch(id, patches, saveDefault)
-    return saveDefault(id, patches)
-  }
   const saveDefault = async (_id, patches) => {
     server = { ...model.apply(server, patches), revision: server.revision + 1 }
     return server
   }
-  return mountHook(new URL(`../src/useLive${name}Draft.ts`, import.meta.url), `useLive${name}Draft`, initial, {
-    ...queue,
-    [`apply${name}DraftPatches`]: model.apply,
-    [model.name === 'game' ? 'mergeRemoteDraft' : 'mergeRemoteSessionDraft']: model.merge,
-    [`patch${name}Draft`]: save,
-    [`fetch${name}Draft`]: async () => server,
-    [`publish${name}Draft`]: async () => server[model.name],
-    [`delete${name}Draft`]: async () => {},
-  })
+  const draftModel = {
+    patch: (id, patches) => patch ? patch(id, patches, saveDefault) : saveDefault(id, patches),
+    get: async () => server,
+    publish: async () => server[model.name],
+    remove: async () => {},
+    apply: model.apply,
+    mergeRemote: model.merge,
+    ...overrides,
+  }
+  return mountHook(new URL('../src/useLiveDraft.ts', import.meta.url), 'useLiveDraft', initial, {}, onPublished, [draftModel])
 }
 
 for (const model of models) {
@@ -120,3 +115,52 @@ test('session date can be cleared, saved and completed during editing', async ()
   assert.equal(hook.result.getDraft().session.date, '2028-02-29')
   hook.unmount()
 })
+
+for (const model of models) {
+  test(`${model.name} publish completes even if an outstanding poll sees the draft disappear first`, async () => {
+    let rejectPoll, finishPublish
+    const published = model.create('published')[model.name]
+    const notifications = []
+    const hook = mount(model, undefined, {
+      get: () => new Promise((_resolve, reject) => { rejectPoll = reject }),
+      publish: () => new Promise(resolve => { finishPublish = resolve }),
+    }, value => notifications.push(value))
+    hook.advance(1000)
+    const publishing = hook.result.publish()
+    await setImmediate()
+    rejectPoll(Object.assign(new Error('Draft not found.'), { status: 404 }))
+    await setImmediate()
+    assert.equal(hook.render().terminalState, null)
+    finishPublish(published)
+    assert.equal(await publishing, published)
+    assert.equal(hook.render().terminalState, 'published')
+    assert.deepEqual(notifications, [published])
+    hook.unmount()
+  })
+
+  test(`${model.name} publish that vanishes after a non-publishing poll still counts as published`, async () => {
+    let rejectPublish
+    const hook = mount(model, undefined, {
+      get: async () => ({ ...model.create('hook-test'), isPublishing: false }),
+      publish: () => new Promise((_resolve, reject) => { rejectPublish = reject }),
+    })
+    const publishing = hook.result.publish()
+    await setImmediate()
+    hook.advance(1000)
+    await setImmediate()
+    rejectPublish(Object.assign(new Error('Draft not found.'), { status: 404 }))
+    assert.equal(await publishing, null)
+    assert.equal(hook.render().terminalState, 'published')
+    hook.unmount()
+  })
+
+  test(`${model.name} edits made after unmount are never sent`, async () => {
+    let calls = 0
+    const hook = mount(model, async (id, patches, save) => { calls++; return save(id, patches) })
+    hook.unmount()
+    hook.result.update({ path: 'title', value: 'Too late' })
+    hook.advance(400)
+    await setImmediate()
+    assert.equal(calls, 0)
+  })
+}

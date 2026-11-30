@@ -6,7 +6,11 @@ const css = readFileSync('src/index.css', 'utf8')
 const sessionsCss = readFileSync('src/sessions.css', 'utf8')
 const reader = readFileSync('src/FieldManualPage.tsx', 'utf8')
 const sessionsPage = readFileSync('src/SessionsPage.tsx', 'utf8')
-const app = readFileSync('src/App.tsx', 'utf8')
+const source = name => readFileSync(`src/${name}.tsx`, 'utf8')
+const builder = source('BuilderPage') + source('GamePicker')
+const library = source('LibraryPage')
+const gameForm = source('GameForm')
+const app = ['App', 'LibraryPage', 'BuilderPage', 'GamePicker', 'GameForm', 'GameDetail', 'TaxonomyManager', 'BrowseControls'].map(source).join('\n')
 const types = readFileSync('src/types.ts', 'utf8')
 const games = JSON.parse(readFileSync('src/data/games.json', 'utf8'))
 
@@ -49,16 +53,14 @@ test('does not show the hover-only game preview control on mobile', () => {
 })
 
 test('keeps every class-builder category reachable from Add Games', () => {
-  assert.match(app, /<BuilderPage[\s\S]*?games=\{ALL_GAMES\}/)
-  assert.match(app, /<label className="builder-category-filter">[\s\S]*?<select className="builder-category-select" value=\{sidebarCategory\}/)
-  assert.match(app, /builderCategories\.map\(\(\[key, category\]\) =>/)
+  assert.match(app, /<BuilderPage[\s\S]*?games=\{allGames\}/)
+  assert.match(builder, /<label className="builder-category-filter">[\s\S]*?<select className="builder-category-select" value=\{category\}/)
+  assert.match(builder, /categories\.map\(\(\[key, meta\]\) =>/)
   assert.match(css, /\.builder-category-filter\s*\{[^}]*display:\s*grid;/s)
   assert.match(css, /\.builder-category-select\s*\{[^}]*min-height:\s*44px;/s)
 })
 
 test('gives the class-builder game picker a comfortably tall scroll area', () => {
-  const builder = app.slice(app.indexOf('function BuilderPage'), app.indexOf('function GameForm'))
-
   assert.match(builder, /<div className="builder-games-list">/)
   assert.match(css, /\.builder-sidebar\s*\{[^}]*max-height:\s*none;/s)
   assert.match(css, /\.builder-games-list\s*\{[^}]*flex:\s*0 0 auto;[^}]*height:\s*clamp\(420px,\s*70dvh,\s*960px\);/s)
@@ -66,27 +68,24 @@ test('gives the class-builder game picker a comfortably tall scroll area', () =>
 })
 
 test('locks parent builder controls while a nested game form is open or a session is publishing', () => {
-  const builder = app.slice(app.indexOf('function BuilderPage'), app.indexOf('function GameForm'))
-
-  assert.match(builder, /<div className="builder-main" inert=\{Boolean\(activeDraft\) \|\| Boolean\(adjustingGame\) \|\| isSavingSession\}>/)
-  assert.match(builder, /<aside className="builder-sidebar" id="builder-add-games" inert=\{Boolean\(activeDraft\) \|\| Boolean\(adjustingGame\) \|\| isSavingSession\}>/)
-  assert.match(builder, /<\/aside>\s*\{adjustingGame && <SessionGameEditor[\s\S]*?\{activeDraft && <GameForm/)
+  assert.match(builder, /const locked = Boolean\(activeDraft\) \|\| Boolean\(adjustingGame\) \|\| isSavingSession/)
+  assert.match(builder, /<div className="builder-main" inert=\{locked\}>/)
+  assert.match(builder, /<GamePicker [^>]*inert=\{locked\}/)
+  assert.match(builder, /<aside className="builder-sidebar" id="builder-add-games" inert=\{inert\}>/)
+  assert.match(builder, /\{adjustingGame && <SessionGameEditor[\s\S]*?\{activeDraft && <GameForm/)
 })
 
 test('keeps the Other games subcategory available when a category has no named subcategories', () => {
-  const app = readFileSync('src/App.tsx', 'utf8')
-
-  assert.match(app, /disabled=\{subcategories\.length === 0 && uncategorizedCount === 0\}/)
-  assert.match(app, /activeTab !== 'all' && \(subcategories\.length > 0 \|\| uncategorizedCount > 0\)/)
-  assert.match(app, /disabled=\{sidebarSubcategories\.length === 0 && sidebarUncategorizedCount === 0\}/)
-  assert.match(app, /sidebarCategory !== 'all' && \(sidebarSubcategories\.length > 0 \|\| sidebarUncategorizedCount > 0\)/)
+  assert.match(library, /disabled=\{subcategories\.length === 0 && uncategorizedCount === 0\}/)
+  assert.match(library, /category !== 'all' && \(subcategories\.length > 0 \|\| uncategorizedCount > 0\)/)
+  assert.match(builder, /disabled=\{subcategories\.length === 0 && uncategorized === 0\}/)
+  assert.match(builder, /category !== 'all' && \(subcategories\.length > 0 \|\| uncategorized > 0\)/)
 })
 
 test('lets coaches create and add a published game from the Class Builder', () => {
   assert.match(app, /<BuilderPage[\s\S]*?onRefreshGames=\{refreshSharedGames\}/)
-  const builder = app.slice(app.indexOf('function BuilderPage'), app.indexOf('function GameForm'))
   assert.match(builder, /Create game/)
-  assert.match(builder, /createGameDraft\(createBlankGameDraft\(`draft-\$\{crypto\.randomUUID\(\)\}`\)\)/)
+  assert.match(builder, /gameDrafts\.create\(createBlankGameDraft\(`draft-\$\{crypto\.randomUUID\(\)\}`\)\)/)
   assert.match(builder, /await onRefreshGames\(\)/)
   assert.match(builder, /\{ gameId: game\.id, duration: 6 \}/)
   assert.match(builder, /activeDraft && <GameForm/)
@@ -94,14 +93,12 @@ test('lets coaches create and add a published game from the Class Builder', () =
 })
 
 test('lets the new game form create a category with a name and emoji', () => {
-  const gameForm = app.slice(app.indexOf('function GameForm'))
   assert.match(gameForm, /Create new category/)
   assert.match(gameForm, /Category name/)
   assert.match(gameForm, /Emoji/)
 })
 
 test('uses one required task objective and source-backed optional task focus', () => {
-  const gameForm = app.slice(app.indexOf('function GameForm'))
   assert.match(gameForm, /Every player needs one Task objective/)
   assert.match(gameForm, /htmlFor=\{`gf-task-objective-\$\{index\}`\}>Task objective<\/label>/)
   assert.match(gameForm, /id=\{`gf-task-objective-\$\{index\}`\}[\s\S]*?rows=\{3\} required/)
@@ -115,7 +112,6 @@ test('uses one required task objective and source-backed optional task focus', (
 })
 
 test('edits shared game constraints and keeps session-browser rows from shrinking', () => {
-  const gameForm = app.slice(app.indexOf('function GameForm'))
   assert.match(gameForm, /htmlFor="game-shared-constraints">Shared constraints/)
   assert.match(gameForm, /beginField\('constraints'\)/)
   assert.match(gameForm, /updateField\('constraints',[\s\S]*?filter\(Boolean\)\)/)
@@ -123,9 +119,9 @@ test('edits shared game constraints and keeps session-browser rows from shrinkin
 })
 
 test('requires a session date and shows focus in the session browser', () => {
-  const builder = app.slice(app.indexOf('function BuilderPage'), app.indexOf('function GameForm'))
   assert.match(builder, /id="session-date" type="date" required/)
-  assert.match(builder, /beginField\('date'\)/)
+  assert.match(builder, /const field = \(path: 'title' \| 'date' \| 'level' \| 'focus' \| 'notes'\) => \(\{\s*onFocus: \(\) => liveDraft\.beginField\(path\)/)
+  assert.match(builder, /value=\{date\.slice\(0, 10\)\} \{\.\.\.field\('date'\)\}/)
   assert.match(sessionsPage, /sessions-browser-focus/)
   assert.match(sessionsPage, /sortSessionsByDateDescending|formatSessionDate/)
 })
@@ -151,13 +147,11 @@ test('does not publish the Hidden Logic theory article', () => {
   assert.match(app, /<FieldManualPage articles=\{THEORY_FULL\} mode="theory" \/>/)
 })
 
-test('connects the class UI to the shared session service with a recoverable migration path', () => {
-  assert.match(app, /from ['"]\.\/sessionApi['"]/)
+test('connects the class UI to the shared session service', () => {
+  assert.match(app, /from ['"]\.\/api['"]/)
   assert.match(app, /fetchSharedSessions\(\)/)
-  assert.match(app, /createSessionDraft\(/)
-  assert.match(app, /importSharedSessions\(legacySessionImport\.sessions\)/)
-  assert.doesNotMatch(app, /function saveSessions\(/)
-  assert.match(sessionsPage, /Publish local sessions/)
+  assert.match(app, /sessionDrafts\.create\(/)
+  assert.doesNotMatch(app, /localStorage/)
   assert.match(sessionsPage, /Try again/)
   assert.match(sessionsPage, /onDeleteSession\(active\.id\)/)
   assert.match(sessionsCss, /\.shared-sessions-notice\s*\{[^}]*border:1px solid var\(--border\)/s)
@@ -166,10 +160,10 @@ test('connects the class UI to the shared session service with a recoverable mig
 test('exposes the live session draft workbench to administrators', () => {
   assert.match(app, /Start a shared session/)
   assert.match(app, /Live session drafts/)
-  assert.match(app, /useLiveSessionDraft/)
+  assert.match(builder, /useLiveDraft\(draft, onPublished, SESSION_DRAFT_MODEL\)/)
   assert.match(app, /createSessionDraftFromSession/)
-  assert.match(app, /Publish session/)
-  assert.match(app, /Discard/)
+  assert.match(builder, /Publish session/)
+  assert.match(builder, /Discard/)
   assert.match(sessionsPage, /Live session drafts/)
   assert.match(sessionsPage, /Start shared session/)
 })
@@ -197,16 +191,14 @@ test('opens full game details from session games and supports additive subcatego
 
 test('keeps the taxonomy organizer canonical, stable during refreshes, and admin-only', () => {
   assert.match(app, /CONSOLIDATED_CATEGORY_KEYS/)
-  assert.match(app, /SEED_GAMES as GAMES, normalizeLegacyGame/)
-  assert.doesNotMatch(app, /loaded\.games\.map\(game => normalizeLegacyGame/)
+  assert.doesNotMatch(app, /normalizeLegacyGame/)
   assert.match(app, /\}, \[categoryKey\]\)/)
-  assert.match(app, /isAdmin && taxonomyOpen && <TaxonomyManager/)
-  assert.match(app, /isAdmin && <button className="atlas-organize"/)
+  assert.match(library, /isAdmin && taxonomyOpen && <TaxonomyManager/)
+  assert.match(library, /isAdmin && <button className="atlas-organize"/)
 })
 
 test('edits built-in games in place and presents every saved game rationale', () => {
-  const library = app.slice(app.indexOf('function LibraryPage'), app.indexOf('// ============ BUILDER'))
-  assert.match(app, /mergeGamesWithOverrides\(GAMES, customGames, deletedSeedGameIds\)/)
+  assert.match(app, /mergeGamesWithOverrides\(SEED_GAMES, shared\.games, shared\.deletedSeedGameIds\)/)
   assert.doesNotMatch(library, /id: `custom-\$\{crypto\.randomUUID\(\)\}`/)
   assert.match(library, /draftGame,[\s\S]*?isCustom \? 'replace' : 'create',[\s\S]*?game\.id/)
   assert.match(app, /getSourceDocumentRationale\(game\)/)
@@ -214,70 +206,52 @@ test('edits built-in games in place and presents every saved game rationale', ()
 
 test('loads custom games and categories from shared storage across pages', () => {
   assert.match(app, /fetchSharedGames\(\)/)
-  assert.match(app, /importSharedGames\(gamesToImport, categoriesToImport\)/)
-  assert.match(app, /<BuilderPage[\s\S]*?games=\{ALL_GAMES\}/)
-  assert.doesNotMatch(app, /localStorage\.setItem\(CUSTOM_GAMES_KEY/)
-  assert.doesNotMatch(app, /localStorage\.setItem\(CUSTOM_CATEGORIES_KEY/)
+  assert.match(app, /usePolling\(refreshSharedGames, SHARED_GAMES_REFRESH_MS\)/)
+  assert.match(app, /<BuilderPage[\s\S]*?games=\{allGames\}/)
+  assert.doesNotMatch(app, /localStorage/)
 })
 
 test('gives admins a private entry point to active shared game drafts', () => {
-  assert.match(app, /isAdmin && <button id="game-drafts-toggle"[^\n]*aria-controls="game-drafts-panel"[^\n]*>Game drafts<\/button>/)
-  assert.match(app, /id="game-drafts-panel"[^>]*hidden=\{!gameDraftsOpen\}/)
+  assert.match(library, /isAdmin && <button id="game-drafts-toggle"[^\n]*aria-controls="game-drafts-panel"[^\n]*>Game drafts<\/button>/)
+  assert.match(library, /id="game-drafts-panel"[^>]*hidden=\{!gameDraftsOpen\}/)
   assert.doesNotMatch(app, /Collaborative workbench/)
-  assert.match(app, /fetchGameDrafts\(\)/)
-  assert.match(app, /createGameDraft\(/)
+  assert.match(library, /gameDrafts\.list\(\)/)
+  assert.match(library, /gameDrafts\.create\(/)
 })
 
 test('labels the collaborative form and exposes publish and discard controls', () => {
-  const gameForm = app.slice(app.indexOf('function GameForm'))
   assert.match(gameForm, /Live draft/)
   assert.match(gameForm, /Publish game/)
   assert.match(gameForm, /Discard draft/)
 })
 
 test('discards an untouched game draft instead of leaving it in the live-draft list', () => {
-  const gameForm = app.slice(app.indexOf('function GameForm'))
-  const library = app.slice(app.indexOf('function LibraryPage'), app.indexOf('function BuilderPage'))
 
   assert.match(gameForm, /if \(isEmptyGameDraft\(liveDraft\.draft\)\) \{\s*await liveDraft\.discard\(\)\s*return\s*\}/s)
   assert.match(library, /Discard empty drafts/)
 })
 
 test('keeps only the latest live-draft request eligible to open', () => {
-  const library = app.slice(app.indexOf('function LibraryPage'), app.indexOf('// ============ BUILDER'))
-  for (const action of ['openNewDraft', 'openEditDraft', 'openExistingDraft']) {
-    const start = library.indexOf(`const ${action}`)
-    const end = library.indexOf('\n  const ', start + 1)
-    const block = library.slice(start, end === -1 ? undefined : end)
-    assert.match(block, /const requestId = \+\+liveDraftRequestIdRef\.current/)
-    assert.match(block, /if \(requestId !== liveDraftRequestIdRef\.current\) return/)
-  }
+  const start = library.indexOf('const openDraft = async')
+  const block = library.slice(start, library.indexOf('\n  const openNewDraft', start))
+  assert.match(block, /const requestId = \+\+liveDraftRequestIdRef\.current/)
+  assert.match(block, /if \(requestId !== liveDraftRequestIdRef\.current\) return/)
+  for (const action of ['openNewDraft', 'openExistingDraft', 'openEditDraft']) assert.match(library, new RegExp(`const ${action} = [^\\n]*\\n?[\\s\\S]*?openDraft\\(`))
   assert.match(library, /const closeActiveDraft = \(\) => \{\s*liveDraftRequestIdRef\.current \+= 1\s*setActiveDraft\(null\)/s)
   assert.match(library, /onClose=\{closeActiveDraft\}/)
   assert.match(library, /const handleDraftTerminal[\s\S]*?closeActiveDraft\(\)/)
 })
 
 test('refreshes the open game draft list with latest-request and cleanup guards', () => {
-  const library = app.slice(app.indexOf('function LibraryPage'), app.indexOf('// ============ BUILDER'))
   const refreshStart = library.indexOf('const refreshLiveDrafts = useCallback')
-  const refreshEnd = library.indexOf('\n  useEffect', refreshStart)
-  const refresh = library.slice(refreshStart, refreshEnd)
-  const effectStart = library.indexOf('useEffect(() => {\n    if (!isAdmin)', refreshEnd)
-  const effect = library.slice(effectStart, library.indexOf('\n  const openNewDraft', effectStart))
-
-  assert.match(library, /const liveDraftRefreshRequestIdRef = useRef\(0\)/)
-  assert.match(library, /const liveDraftRefreshMountedRef = useRef\(false\)/)
-  assert.match(refresh, /const requestId = \+\+liveDraftRefreshRequestIdRef\.current/)
-  assert.equal((refresh.match(/requestId !== liveDraftRefreshRequestIdRef\.current/g) || []).length, 2)
-  assert.match(refresh, /if \(!isAdmin \|\| !liveDraftRefreshMountedRef\.current \|\| requestId !== liveDraftRefreshRequestIdRef\.current\) return/)
-  assert.match(effect, /liveDraftRefreshMountedRef\.current = false/)
-  assert.match(effect, /liveDraftRefreshRequestIdRef\.current \+= 1/)
-  assert.match(effect, /if \(!gameDraftsOpen\) return/)
-  assert.match(effect, /return \(\) => \{\s*liveDraftRefreshMountedRef\.current = false\s*liveDraftRefreshRequestIdRef\.current \+= 1\s*window\.clearInterval\(interval\)/s)
+  const refresh = library.slice(refreshStart, library.indexOf('\n  }, [])', refreshStart))
+  assert.match(refresh, /const requestId = \+\+draftListRequestIdRef\.current/)
+  assert.equal((refresh.match(/requestId [!=]== draftListRequestIdRef\.current/g) || []).length, 2)
+  assert.match(library, /usePolling\(refreshLiveDrafts, GAME_DRAFT_LIST_REFRESH_MS, isAdmin && gameDraftsOpen\)/)
+  assert.match(library, /if \(isAdmin\) return\s*draftListRequestIdRef\.current \+= 1\s*setLiveDrafts\(null\)/s)
 })
 
 test('syncs live pending-category mode without interrupting an active category field', () => {
-  const gameForm = app.slice(app.indexOf('function GameForm'))
   assert.match(gameForm, /const isEditingPendingCategoryRef = useRef\(false\)/)
   assert.match(gameForm, /useEffect\(\(\) => \{\s*if \(isEditingPendingCategoryRef\.current\) return\s*setIsCreatingCategory\(liveDraft\.draft\.pendingCategory !== null\)\s*\}, \[liveDraft\.draft\.pendingCategory\]\)/s)
   assert.match(gameForm, /const beginPendingCategoryField = \(path: 'pendingCategory\.label' \| 'pendingCategory\.emoji'\) => \{\s*isEditingPendingCategoryRef\.current = true\s*liveDraft\.beginField\(path\)/s)
@@ -287,7 +261,6 @@ test('syncs live pending-category mode without interrupting an active category f
 })
 
 test('gives only the live-draft close control a 44px target', () => {
-  const gameForm = app.slice(app.indexOf('function GameForm'))
   assert.match(gameForm, /className="modal-close live-draft-close"/)
   assert.match(css, /\.live-draft-close\s*\{[^}]*min-width:\s*44px[^}]*min-height:\s*44px/s)
 })
@@ -307,7 +280,6 @@ test('uses a left drag handle instead of arrows to reorder class games', () => {
 })
 
 test('drains the live draft before every normal close surface dismisses the form', () => {
-  const gameForm = app.slice(app.indexOf('function GameForm'))
   assert.match(gameForm, /const closeInFlightRef = useRef\(false\)/)
   assert.match(gameForm, /const handleClose = async \(\) => \{\s*if \(closeInFlightRef\.current\) return\s*closeInFlightRef\.current = true[\s\S]*?const drained = await liveDraft\.close\(\)[\s\S]*?if \(drained\) \{\s*onClose\(\)\s*return\s*\}[\s\S]*?closeInFlightRef\.current = false/s)
   assert.match(gameForm, /const closeFromBackdrop = \(event: React\.PointerEvent<HTMLDivElement>\) => \{\s*if \(event\.target === event\.currentTarget\) void handleClose\(\)\s*\}/s)

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CategoryMetaMap, Game, PlayerRole, SessionPlan } from './types'
 import { LEVEL_META } from './types'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
-import type { LegacySessionParse } from './sharedSessions'
 import type { SessionDraftSummary } from './sharedSessionDrafts'
 import SessionDraftList from './SessionDraftList'
 import { buildSessionTimeline, filterSessions, resolveActiveSession } from './sessions'
@@ -20,10 +19,7 @@ type Props = {
   categoryMeta: CategoryMetaMap
   syncStatus: 'loading' | 'ready' | 'error'
   syncError: string
-  legacySessionImport: LegacySessionParse
-  isPublishingLegacySessions: boolean
   onRetry: () => void
-  onPublishLegacySessions: () => void
   onDeleteSession: (id: string) => Promise<void>
   liveSessionDrafts: SessionDraftSummary[]
   sessionDraftError: string
@@ -94,23 +90,12 @@ function GameSupportingDetails({ game, gameById }: { game: Game; gameById: Reado
   </>
 }
 
-function SharedSessionNotice({
-  isAdmin, syncStatus, syncError, legacySessionImport, isPublishingLegacySessions, onRetry, onPublishLegacySessions,
-}: Pick<Props, 'isAdmin' | 'syncStatus' | 'syncError' | 'legacySessionImport' | 'isPublishingLegacySessions' | 'onRetry' | 'onPublishLegacySessions'>) {
-  const localCount = legacySessionImport.sessions.length
-  const shouldShow = syncStatus !== 'ready' || localCount > 0
-  if (!shouldShow) return null
-
+function SharedSessionNotice({ syncStatus, syncError, onRetry }: Pick<Props, 'syncStatus' | 'syncError' | 'onRetry'>) {
+  if (syncStatus === 'ready') return null
   return (
     <section className={`shared-sessions-notice is-${syncStatus}`} aria-live="polite">
       {syncStatus === 'loading' && <p>Loading the shared session list…</p>}
       {syncStatus === 'error' && <div><strong>Shared sessions are unavailable.</strong><p>{syncError || 'Check your connection and try again.'}</p><button type="button" className="btn btn-secondary" onClick={onRetry}>Try again</button></div>}
-      {localCount > 0 && <div className="legacy-sessions-import">
-        <strong>{localCount} local {localCount === 1 ? 'session is' : 'sessions are'} ready to publish.</strong>
-        <p>Publish them once so everyone can use the same classes on every browser.</p>
-        {isAdmin ? <button type="button" className="btn btn-primary" disabled={isPublishingLegacySessions} onClick={onPublishLegacySessions}>{isPublishingLegacySessions ? 'Publishing…' : 'Publish local sessions'}</button> : <p>Sign in as admin to publish these sessions.</p>}
-        {legacySessionImport.ignoredCount > 0 && <small>{legacySessionImport.ignoredCount} malformed legacy entries will be ignored.</small>}
-      </div>}
     </section>
   )
 }
@@ -130,7 +115,7 @@ function LiveSessionDrafts({ drafts, error, loading, onStart, onOpen }: { drafts
   )
 }
 
-export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, categoryMeta, syncStatus, syncError, legacySessionImport, isPublishingLegacySessions, onRetry, onPublishLegacySessions, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, onStartLiveSessionDraft, onOpenLiveSessionDraft, onEdit, onCopyEdit, onOpenGame }: Props) {
+export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, categoryMeta, syncStatus, syncError, onRetry, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, onStartLiveSessionDraft, onOpenLiveSessionDraft, onEdit, onCopyEdit, onOpenGame }: Props) {
   const [scope, setScope] = useState<'all' | 'mine'>('all')
   const [activeId, setActiveId] = useState(sessions[0]?.id ?? '')
   const [query, setQuery] = useState('')
@@ -386,15 +371,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
   if (!active) return (
     <div className="sessions-empty-page">
       <p className="sessions-eyebrow">Class workspace</p><h1>My Sessions</h1>
-      <SharedSessionNotice
-        isAdmin={isAdmin}
-        syncStatus={syncStatus}
-        syncError={syncError}
-        legacySessionImport={legacySessionImport}
-        isPublishingLegacySessions={isPublishingLegacySessions}
-        onRetry={onRetry}
-        onPublishLegacySessions={onPublishLegacySessions}
-      />
+      <SharedSessionNotice syncStatus={syncStatus} syncError={syncError} onRetry={onRetry} />
       {canPlan && <LiveSessionDrafts drafts={liveSessionDrafts} error={sessionDraftError} loading={sessionDraftLoading} onStart={onStartLiveSessionDraft} onOpen={onOpenLiveSessionDraft} />}
       <div className="empty-state"><div className="empty-state-icon" aria-hidden="true">📋</div><h2>{syncStatus === 'loading' ? 'Loading sessions' : syncStatus === 'error' ? 'Could not load sessions' : 'No sessions yet'}</h2><p>{syncStatus === 'loading' ? 'Getting the shared class list.' : syncStatus === 'error' ? 'Try again to reconnect to the shared class list.' : 'Build a class to create the first shared session.'}</p></div>
     </div>
@@ -405,15 +382,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
 
   return (
     <div className="sessions-page">
-      <SharedSessionNotice
-        isAdmin={isAdmin}
-        syncStatus={syncStatus}
-        syncError={syncError}
-        legacySessionImport={legacySessionImport}
-        isPublishingLegacySessions={isPublishingLegacySessions}
-        onRetry={onRetry}
-        onPublishLegacySessions={onPublishLegacySessions}
-      />
+      <SharedSessionNotice syncStatus={syncStatus} syncError={syncError} onRetry={onRetry} />
       {canPlan && <LiveSessionDrafts drafts={liveSessionDrafts} error={sessionDraftError} loading={sessionDraftLoading} onStart={onStartLiveSessionDraft} onOpen={onOpenLiveSessionDraft} />}
       <button type="button" className="sessions-browser-toggle" aria-expanded={browserOpen} aria-controls="sessions-browser-panel" onClick={() => setBrowserOpen(v => !v)}>
         <span><small>{visibleSessions.length} saved {visibleSessions.length === 1 ? 'session' : 'sessions'} · tap to browse</small><strong>{active.title}</strong></span><span className="sessions-browser-toggle-icon" aria-hidden="true">{browserOpen ? '▲' : '▼'}</span>
