@@ -1,10 +1,10 @@
 {
-  "totalGames": 1057,
+  "totalGames": 1063,
   "categories": {
     "guard-passing": 93,
     "pinning": 128,
     "standing": 248,
-    "guard": 177,
+    "guard": 178,
     "turtle": 19,
     "seated-guard": 14,
     "half-guard": 5,
@@ -13,9 +13,9 @@
     "armbar": 9,
     "front-headlock": 6,
     "kimura": 3,
-    "leg-locks": 220,
+    "leg-locks": 224,
     "triangle": 2,
-    "whole-space": 14,
+    "whole-space": 15,
     "stand-up": 10,
     "submissions": 52
   }

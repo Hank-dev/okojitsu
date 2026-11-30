@@ -305,6 +305,7 @@ export const FINDER_GROUPS = {
           'standard-jj-0793-full-round-no-pull-without-closed-hand-connection',
           'transcript-competition-score-rounds',
           'sjj-all-levels-0921-score-then-finish',
+          'sjj-foundations-pt2-w3-regular-round-upper-sub-or-entangle',
         ],
         'Rotation and student-designed rounds': [
           'standard-jj-0467-two-in-one-out-groups-of-three',
