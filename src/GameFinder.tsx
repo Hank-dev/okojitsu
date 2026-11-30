@@ -235,10 +235,10 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
     const hits = FINDER_POSITIONS.flatMap(item => (visibleProblems.get(item.id) ?? [])
       .map(entry => ({ position: item, problem: entry, families: entry.families.filter(family => !family.mirror) }))
       .filter(entry => entry.families.length))
-    const total = hits.reduce((sum, hit) => sum + hit.families.length, 0)
+    const total = hits.reduce((sum, hit) => sum + hit.families.reduce((count, family) => count + family.versions.length, 0), 0)
     return (
       <section className="finder" aria-label="Find a game">
-        <p className="finder-summary">{total ? `${total} ${total === 1 ? 'family' : 'families'} match the search.` : 'No games match the search.'}</p>
+        <p className="finder-summary">{total ? `${total} ${total === 1 ? 'game matches' : 'games match'} the search.` : 'No games match the search.'}</p>
         {hits.map(hit => (
           <section className="finder-hit" key={`${hit.position.id}|${hit.problem.key}`}>
             <h2 className="finder-hit-head">
@@ -300,7 +300,7 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
                     <div>
                       <button type="button" className="finder-back" onClick={() => chooseProblem(null)}>All {positionMeta?.label.toLowerCase()} problems</button>
                       <h2>{problem.label}</h2>
-                      <p>{positionMeta?.label}{positionMeta && positionMeta.sides.length > 1 && <> · {sideLabel(problem.side)}</>} · {families.length} {families.length === 1 ? 'family' : 'families'}, {games} {games === 1 ? 'game' : 'games'}</p>
+                      <p>{positionMeta?.label}{positionMeta && positionMeta.sides.length > 1 && <> · {sideLabel(problem.side)}</>} · {games} {games === 1 ? 'game' : 'games'}</p>
                     </div>
                     {startOptions.length > 1 && (
                       <label className="finder-start">
