@@ -270,7 +270,7 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
       <div className="atlas-toolbar">
         <label className="atlas-search">
           <span>Search games</span>
-          <input value={search} onChange={event => update({ search: event.target.value })} placeholder="Title, rationale, or starting position" />
+          <input value={search} onChange={event => update({ search: event.target.value })} placeholder="Title, position, rationale or source" />
         </label>
         <button className="atlas-filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="atlas-filter-panel" onClick={() => setFiltersOpen(open => !open)}>Filters</button>
         {isAdmin && <button className="atlas-create" type="button" onClick={() => void openNewDraft()}>Create game</button>}

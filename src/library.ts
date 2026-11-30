@@ -30,6 +30,7 @@ export function gameMatchesSearch(game: Game, query: string): boolean {
   if (!needle) return true
   const values = [
     game.title,
+    game.source,
     game.startingPosition,
     game.designRationale ?? '',
   ]

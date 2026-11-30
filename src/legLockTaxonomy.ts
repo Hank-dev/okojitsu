@@ -21,7 +21,7 @@ export function savedLegLockGroup(game: Game): LegLockGroup | null {
 
 export const LEG_LOCK_STARTS = [
   'SLX / standard ashi', 'Saddle / cross ashi', 'Outside ashi', '50/50', '80/20 or 90/10',
-  'Inside entanglement', 'Inside position (no entanglement yet)', 'Even / double seated',
+  'Inside entanglement', 'Inside position (no entanglement yet)', 'Both ankles controlled', 'Even / double seated',
   'Grounded vs standing', 'Knee shield / half guard', 'Closed guard', 'Other grounded guard',
   'Leg drag / rear hip connection', 'Woj lock', 'Open or multiple starts', 'Other or unclear start',
 ]
@@ -40,6 +40,7 @@ const startPatterns: Array<[string, RegExp]> = [
   ['Even / double seated', /\b(?:even|equal|symmetric(?:al)?) (?:start|position|entanglement)|each.{0,35}(?:inside|between)|one (?:inside hook|leg (?:on the )?inside) each|double (?:butt scoot|seated)|both (?:players )?(?:start )?seated/i],
   ['Grounded vs standing', /\b(?:standing|on (?:their|the) feet)\b/i],
   ['Inside position (no entanglement yet)', /\binside position\b|(?:both )?feet (?:on the )?inside|feet between|inside hooks/i],
+  ['Both ankles controlled', /\bankles?\b[^.;]{0,25}\barmpit\b[^.;]{0,25}\bother ankle\b/i],
   ['Other grounded guard', /\b(?:guard|double knees|kneeling|double x)\b/i],
 ]
 

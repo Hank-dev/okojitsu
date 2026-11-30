@@ -140,7 +140,7 @@ const STANDING_PROBLEMS = [
   'Play an open wrestling round',
 ] as const
 const LEG_LOCK_PROBLEMS = [
-  'Enter an entanglement', 'Keep the entanglement', 'Switch or upgrade the entanglement',
+  'Enter an entanglement', 'Keep the entanglement', 'Keep them down', 'Switch or upgrade the entanglement',
   'Secure a finishing grip', 'Finish a submission', 'Come up or take the back', 'Escape or defend the leg',
 ]
 const BREAK_DOWN = 'Break down a base'

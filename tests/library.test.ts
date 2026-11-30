@@ -29,8 +29,8 @@ const mixed: Game = {
   progression: null,
 }
 
-test('searches only title, starting position, and rationale', () => {
-  for (const query of ['feet off', 'supine', 'balance']) {
+test('searches only title, source, starting position, and rationale', () => {
+  for (const query of ['feet off', 'test', 'supine', 'balance']) {
     assert.equal(gameMatchesSearch(mixed, query), true)
   }
   for (const query of ['keep the feet', 'touches their butt', 'passer', 'no knees', 'guard-passing', 'warmup', 'after a score']) {

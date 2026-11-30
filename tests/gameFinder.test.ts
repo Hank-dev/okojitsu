@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { SEED_GAMES } from '../src/gameCatalogue.ts'
 import { FINDER_GROUPS } from '../src/finderGroups.ts'
+import { gameMatchesSearch } from '../src/library.ts'
 import {
   DEFAULT_GAME_COHESION, FINDER_POSITIONS, buildFinderIndex, familyNeighbours, filterFamily,
   getFinderPlacements, hasDefaultGame, levelRank, pickRepresentative, type FinderVersion,
@@ -23,6 +24,26 @@ function game(overrides: Partial<Game>): Game {
 test('every seed game can be found under a position and a problem', () => {
   const placed = new Set(index.families.flatMap(item => item.versions.map(version => version.game.id)))
   assert.deepEqual(SEED_GAMES.filter(item => !placed.has(item.id)).map(item => item.id), [])
+})
+
+test('the September 21 class is searchable and its hold-down and mount rounds are easy to browse', () => {
+  const prefix = 'sjj-all-levels-0921-'
+  const paths = [
+    ['chest-to-back-before-they-stand', 'back', 'Take the back'],
+    ['legs-to-mount-back-or-submit', 'legs', 'Keep them down'],
+    ['north-south-to-mount-back-or-submit', 'pins', 'Advance through pins'],
+    ['round-mount-back-or-submit', 'open', 'Reach mount, back mount or a submission'],
+    ['score-then-finish', 'open', 'Spar with a task focus'],
+  ] as const
+  const matches = SEED_GAMES.filter(game => gameMatchesSearch(game, 'All Levels 9/21/2026'))
+  assert.deepEqual(matches.map(game => game.id).sort(), paths.map(([id]) => prefix + id).sort())
+  for (const [id, position, problem] of paths) {
+    const families = index.problems.get(position)?.find(item => item.label === problem)?.families ?? []
+    const found = families.find(item => item.versions.some(({ game }) => game.id === prefix + id))
+    assert.ok(found, `${position} › ${problem} is missing ${id}`)
+    if (id !== 'score-then-finish') assert.equal(found.representative, prefix + id)
+    if (position === 'legs') assert.deepEqual(found.versions[0].starts, ['Both ankles controlled'])
+  }
 })
 
 test('every position offers problems and no family is empty', () => {
