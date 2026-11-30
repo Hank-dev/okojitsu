@@ -180,7 +180,7 @@ test('offers edit-in-place or copy-and-edit for an existing session', () => {
 test('opens full game details from session games and supports additive subcategories', () => {
   assert.match(sessionsPage, /Game series/)
   assert.match(sessionsPage, /Game \{game\.progression\.step\} of \{game\.progression\.totalSteps\}/)
-  assert.match(sessionsPage, /if \(game\) onOpenGame\(game, \{ games: timeline\.map\([\s\S]*?index: item\.index \}\)/)
+  assert.match(sessionsPage, /if \(game\) onOpenGame\(game, \{ games: sessionGames, index: item\.gameIndex \}\)/)
   assert.doesNotMatch(sessionsPage, /aria-controls=\{detailId\}/)
   assert.match(app, /flatMap\(getGameSubcategories\)/)
   assert.match(app, /gameHasSubcategory/)
@@ -272,7 +272,7 @@ test('uses a left drag handle instead of arrows to reorder class games', () => {
   assert.match(app, /KeyboardSensor/)
   assert.match(app, /sortableKeyboardCoordinates/)
   assert.match(app, /className="session-slot-drag-handle"/)
-  assert.match(app, /aria-label=\{`Drag \$\{game\.title\} to reorder`\}/)
+  assert.match(app, /aria-label=\{`Drag block \$\{index \+ 1\} to reorder`\}/)
   assert.doesNotMatch(app, /session-slot-order/)
   assert.match(css, /\.session-slot-drag-handle\s*\{[^}]*min-width:\s*44px[^}]*min-height:\s*44px[^}]*touch-action:\s*none;/s)
   assert.match(css, /\.session-slot-drag-handle:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--accent\)/s)
@@ -339,7 +339,7 @@ test('exposes progressbar semantics and anchored heading focus', () => {
 
 test('integrates accessible run-dialog timer controls and lifecycle guards', () => {
   assert.match(sessionsPage, /from ['"]\.\/sessionTimer['"]/) 
-  for (const helper of ['TimerState', 'addMinute', 'createTimerState', 'formatRemainingTime', 'markCompletionSignaled', 'pauseTimer', 'resetTimer', 'sampleTimer', 'startTimer']) {
+  for (const helper of ['addMinute', 'createTimerState', 'formatRemainingTime', 'markCompletionSignaled', 'pauseTimer', 'resetTimer', 'sampleTimer', 'startTimer']) {
     assert.match(sessionsPage, new RegExp(`\\b${helper}\\b`))
   }
   assert.match(sessionsPage, /aria-label="Game timer"/)
@@ -348,7 +348,7 @@ test('integrates accessible run-dialog timer controls and lifecycle guards', () 
   assert.match(sessionsPage, /className="btn btn-secondary session-run-timer-reset"[\s\S]*?aria-label="Reset timer"[\s\S]*?>Reset</)
   assert.doesNotMatch(sessionsPage, />Start<\/button>/)
   assert.doesNotMatch(sessionsPage, />Pause<\/button>/)
-  assert.match(sessionsPage, /createTimerState\(runItem\.duration\)/)
+  assert.match(sessionsPage, /createTimerState\(entry\.duration\)/)
   assert.match(sessionsPage, /Date\.now\(\)/)
   assert.match(sessionsPage, /navigator\.vibrate/)
   assert.match(sessionsPage, /AudioContext/)
@@ -399,13 +399,12 @@ test('announces meaningful timer actions without putting ticking digits in a liv
   assert.doesNotMatch(sessionsPage, /<span className="session-run-timer-digits"[^>]*aria-live/)
 })
 
-test('guards completion signaling to the active run generation', () => {
-  assert.match(sessionsPage, /const \[timerRunKey, setTimerRunKey\] = useState\('closed'\)/)
-  assert.match(sessionsPage, /const activeTimerRunRef = useRef<\{ runKey: string; generation: number \} \| null>\(null\)/)
-  assert.match(sessionsPage, /!runItem[\s\S]*runKey === 'closed'[\s\S]*timerRunKey !== runKey/)
-  assert.match(sessionsPage, /activeRun\.runKey !== runKey/)
-  assert.match(sessionsPage, /timerGenerationRef\.current !== generation/)
-  assert.match(sessionsPage, /\}, \[playCompletionSignal, runItem, runKey, timerRunKey, timer\.completionSignaled, timer\.hasStarted, timer\.status\]\)/)
+test('scopes completion signaling to each mounted game timer', () => {
+  assert.match(sessionsPage, /<RunStation key=\{`\$\{runKey\}:\$\{entry\.gameId\}`\}/)
+  assert.match(sessionsPage, /return \(\) => window\.clearInterval\(interval\)/)
+  assert.match(sessionsPage, /useEffect\(\(\) => \(\) => clearAlarm\(entry\.gameId\)/)
+  assert.match(sessionsPage, /if \(timer\.status !== 'finished' \|\| !timer\.hasStarted \|\| timer\.completionSignaled\) return/)
+  assert.match(sessionsPage, /playCompletionSignal\(entry\.gameId\)[\s\S]*?setTimer\(markCompletionSignaled\)/)
 })
 
 test('locks phone-first timer presentation and responsive accessibility contracts', () => {

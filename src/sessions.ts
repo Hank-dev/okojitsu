@@ -3,8 +3,49 @@ import { resolveSessionGame } from './sessionGameVariations'
 
 export type SessionTimelineItem = SessionGame & {
   index: number
+  gameIndex: number
   startMinute: number
   endMinute: number
+  parallelGame?: SessionGame
+}
+
+export type SessionBlock = { game: SessionGame; parallelGame?: SessionGame }
+
+export function groupSessionGames(games: SessionGame[]): SessionBlock[] {
+  const blocks: SessionBlock[] = []
+  for (const game of games) {
+    const previous = blocks.at(-1)
+    if (game.parallelWithPrevious && previous) previous.parallelGame = game
+    else blocks.push({ game })
+  }
+  return blocks
+}
+
+function blockDuration(game: SessionGame, parallelGame?: SessionGame) {
+  return Math.max(0, Number.isFinite(game.duration) ? game.duration : 0, parallelGame?.duration ?? 0)
+}
+
+export function sessionDuration(games: SessionGame[]) {
+  return groupSessionGames(games).reduce((total, { game, parallelGame }) => total + blockDuration(game, parallelGame), 0)
+}
+
+export function canPairSessionGames(game: SessionGame | undefined, next: SessionGame | undefined, afterNext?: SessionGame) {
+  return Boolean(game && next && game.kind !== 'technique' && next.kind !== 'technique'
+    && !game.parallelWithPrevious && !next.parallelWithPrevious && !afterNext?.parallelWithPrevious)
+}
+
+export function unpairSessionGame(game: SessionGame): SessionGame {
+  const { parallelWithPrevious: _parallel, ...single } = game
+  return single
+}
+
+export function removeSessionGame(games: SessionGame[], gameId: string) {
+  const index = games.findIndex(game => game.gameId === gameId)
+  if (index < 0) return games
+  return games.flatMap((game, at) => {
+    if (at === index) return []
+    return at === index + 1 && game.parallelWithPrevious ? [unpairSessionGame(game)] : [game]
+  })
 }
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
@@ -51,15 +92,18 @@ export function filterSessions(sessions: SessionPlan[], games: Game[], query: st
 
 export function buildSessionTimeline(session: SessionPlan): SessionTimelineItem[] {
   let currentMinute = 0
-  return session.games.map((game, index) => {
-    const duration = Math.max(0, Number.isFinite(game.duration) ? game.duration : 0)
+  let gameIndex = 0
+  return groupSessionGames(session.games).map(({ game, parallelGame }, index) => {
     const item = {
       ...game,
+      ...(parallelGame ? { parallelGame } : {}),
       index,
+      gameIndex,
       startMinute: currentMinute,
-      endMinute: currentMinute + duration,
+      endMinute: currentMinute + blockDuration(game, parallelGame),
     }
     currentMinute = item.endMinute
+    gameIndex += parallelGame ? 2 : 1
     return item
   })
 }
@@ -67,10 +111,13 @@ export function buildSessionTimeline(session: SessionPlan): SessionTimelineItem[
 export function reorderSessionGames(games: SessionGame[], fromIndex: number, toIndex: number): SessionGame[] {
   if (!Number.isInteger(fromIndex) || !Number.isInteger(toIndex) || fromIndex < 0 || toIndex < 0 || fromIndex >= games.length || toIndex >= games.length || fromIndex === toIndex) return games
 
-  const reordered = [...games]
-  const [movedGame] = reordered.splice(fromIndex, 1)
-  reordered.splice(toIndex, 0, movedGame)
-  return reordered
+  const reordered = groupSessionGames(games)
+  const fromBlock = reordered.findIndex(({ game, parallelGame }) => game === games[fromIndex] || parallelGame === games[fromIndex])
+  const toBlock = reordered.findIndex(({ game, parallelGame }) => game === games[toIndex] || parallelGame === games[toIndex])
+  if (fromBlock === toBlock) return games
+  const [movedBlock] = reordered.splice(fromBlock, 1)
+  reordered.splice(toBlock, 0, movedBlock)
+  return reordered.flatMap(({ game, parallelGame }) => parallelGame ? [game, parallelGame] : [game])
 }
 
 export function resolveActiveSession(sessions: SessionPlan[], activeId: string): SessionPlan | undefined {

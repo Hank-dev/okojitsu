@@ -1445,6 +1445,25 @@ textarea { background-color: #000000; }
   box-shadow: none;
 }
 .session-slot:hover { border-color: var(--border-light); }
+.session-slot-games, .session-slot-game { display: contents; }
+.session-slot-pair-action {
+  margin-top: 6px; padding: 3px 0; border: 0; background: none;
+  color: var(--text-secondary); text-decoration: underline; cursor: pointer; text-align: left;
+}
+.session-slot-pair-action:hover, .session-slot-pair-action:focus-visible { color: var(--accent); }
+.session-slot.session-slot-paired {
+  display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: start;
+}
+.session-slot-paired .session-slot-games { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.session-slot-paired .session-slot-game {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0;
+  padding: 12px; border: 1px solid var(--border);
+}
+.session-slot-paired .session-slot-info { flex: 1 0 100%; min-width: 0; overflow-wrap: anywhere; }
+.session-slot-unpair { grid-area: 1 / 3; justify-self: end; align-self: center; margin: 0; }
+@media (max-width: 540px) {
+  .session-slot-paired .session-slot-games { grid-template-columns: minmax(0, 1fr); }
+}
 .technique-add { align-self: flex-start; }
 .technique-slot { align-items: flex-start; }
 .technique-slot-fields { flex: 1 1 240px; min-width: 0; display: grid; gap: 10px; }

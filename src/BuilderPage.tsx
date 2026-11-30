@@ -9,7 +9,7 @@ import { useLiveDraft, type LiveDraftModel } from './useLiveDraft'
 import { applySessionDraftPatches, isSessionDraftDate, mergeRemoteSessionDraft, type SessionDraft, type SessionDraftPatch, type SessionDraftPatchPath } from './sharedSessionDrafts'
 import { createBlankGameDraft, createGameDraftFromGame, type GameDraft } from './sharedGameDrafts'
 import { createLibraryGameFromVariation, createSessionGameVariation, replaceSessionVariationWithGame, resolveSessionGame } from './sessionGameVariations'
-import { reorderSessionGames } from './sessions'
+import { canPairSessionGames, groupSessionGames, removeSessionGame, reorderSessionGames, sessionDuration, unpairSessionGame, type SessionBlock } from './sessions'
 import SessionGameEditor from './SessionGameEditor'
 import GameDetailDialog from './GameDetailDialog'
 import { GameDetailInline, type SessionGameContext } from './GameDetail'
@@ -39,22 +39,40 @@ function SortableTechniqueSlot({ slot, index, onChange, onRemove, onFocus, onBlu
   </div>
 }
 
-function SortableSessionSlot({ slot, index, game, categoryMeta, onOpen, onAdjust, onDurationChange, onRemove }: { slot: SessionGame; index: number; game: Game; categoryMeta: CategoryMetaMap; onOpen: () => void; onAdjust: () => void; onDurationChange: (duration: number) => void; onRemove: () => void }) {
-  const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({ id: slot.gameId })
+function SortableSessionSlot({ block, index, gameById, categoryMeta, onOpen, onAdjust, onDurationChange, onRemove, onPair }: {
+  block: SessionBlock; index: number; gameById: ReadonlyMap<string, Game>; categoryMeta: CategoryMetaMap
+  onOpen: (slot: SessionGame, game: Game) => void; onAdjust: (slot: SessionGame, game: Game) => void
+  onDurationChange: (id: string, duration: number) => void; onRemove: (id: string) => void; onPair?: () => void
+}) {
+  const { game: first, parallelGame } = block
+  const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({ id: first.gameId })
   return (
-    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={`session-slot${isDragging ? ' is-dragging' : ''}`}>
-      <button ref={setActivatorNodeRef} type="button" className="session-slot-drag-handle" aria-label={`Drag ${game.title} to reorder`} title="Drag to reorder" {...attributes} {...listeners}>{DRAG_DOTS}</button>
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={`session-slot${parallelGame ? ' session-slot-paired' : ''}${isDragging ? ' is-dragging' : ''}`}>
+      <button ref={setActivatorNodeRef} type="button" className="session-slot-drag-handle" aria-label={`Drag block ${index + 1} to reorder`} title="Drag to reorder" {...attributes} {...listeners}>{DRAG_DOTS}</button>
       <div className="session-slot-num">{index + 1}</div>
-      <div className="session-slot-info">
-        <button type="button" className="session-slot-title" onClick={onOpen}>{game.title}</button>
-        <div className="session-slot-cat">{categoryMeta[game.category]?.label}{slot.variation && <span className="session-variation-badge">Adjusted</span>}</div>
+      <div className="session-slot-games">
+        {(parallelGame ? [first, parallelGame] : [first]).map((slot, gameIndex) => {
+          const game = resolveSessionGame(slot, gameById)
+          const title = game?.title ?? 'Unavailable game'
+          return <div className="session-slot-game" key={slot.gameId}>
+            <div className="session-slot-info">
+              {parallelGame && <div className="session-slot-cat">Game {gameIndex + 1}</div>}
+              {game ? <button type="button" className="session-slot-title" onClick={() => onOpen(slot, game)}>{title}</button> : <strong>{title}</strong>}
+              {game && <div className="session-slot-cat">{categoryMeta[game.category]?.label}{slot.variation && <span className="session-variation-badge">Adjusted</span>}</div>}
+              {!parallelGame && onPair && <button type="button" className="session-slot-pair-action" onClick={onPair}>Pair with next game</button>}
+            </div>
+            {game && <>
+              {!parallelGame && <button type="button" className="session-slot-view" onClick={() => onOpen(slot, game)} aria-label={`View details for ${title}`}>View game</button>}
+              <button type="button" className="session-slot-view" onClick={() => onAdjust(slot, game)} aria-label={`Adjust ${title} for this session`}>Adjust game</button>
+            </>}
+            <label className="session-slot-duration">
+              <input aria-label={`Duration for ${title} in minutes`} type="number" value={slot.duration} onChange={event => onDurationChange(slot.gameId, Math.max(0, parseInt(event.target.value) || 0))} min={0} /><span>min</span>
+            </label>
+            <button type="button" className="session-slot-remove" aria-label={`Remove ${title}`} onClick={() => onRemove(slot.gameId)}>✕</button>
+          </div>
+        })}
       </div>
-      <button type="button" className="session-slot-view" onClick={onOpen} aria-label={`View details for ${game.title}`}>View game</button>
-      <button type="button" className="session-slot-view" onClick={onAdjust} aria-label={`Adjust ${game.title} for this session`}>Adjust game</button>
-      <div className="session-slot-duration">
-        <input type="number" value={slot.duration} onChange={event => onDurationChange(parseInt(event.target.value) || 0)} min={1} max={30} /><span>min</span>
-      </div>
-      <button type="button" className="session-slot-remove" aria-label={`Remove ${game.title}`} onClick={onRemove}>✕</button>
+      {parallelGame && <button type="button" className="session-slot-pair-action session-slot-unpair" onClick={onPair}>Run separately</button>}
     </div>
   )
 }
@@ -91,7 +109,8 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
     const present = new Set(games.map(game => game.category))
     return Object.entries(categoryMeta).filter(([key]) => present.has(key))
   }, [games, categoryMeta])
-  const totalDuration = slots.reduce((sum, slot) => sum + slot.duration, 0)
+  const blocks = groupSessionGames(slots)
+  const totalDuration = sessionDuration(slots)
   const locked = Boolean(activeDraft) || Boolean(adjustingGame) || isSavingSession
 
   useEffect(() => {
@@ -165,8 +184,15 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
       setDraftError(errorMessage(cause, 'The game was published, but the class builder could not refresh yet.'))
     }
   }
-  const removeSlot = (index: number) => updateSlots(current => current.filter((_, other) => other !== index))
-  const updateSlot = (index: number, field: keyof SessionGame, value: SessionGame[keyof SessionGame]) => updateSlots(current => current.map((slot, other) => other === index ? { ...slot, [field]: value } : slot))
+  const removeSlot = (id: string) => updateSlots(current => removeSessionGame(current, id))
+  const updateSlot = (id: string, field: 'title' | 'text' | 'duration', value: string | number) => updateSlots(current => current.map(slot => slot.gameId === id ? { ...slot, [field]: value } : slot))
+  const togglePair = (id: string, nextId: string, paired: boolean) => updateSlots(current => {
+    const index = current.findIndex(slot => slot.gameId === id)
+    const next = current[index + 1]
+    if (index < 0 || next?.gameId !== nextId || Boolean(next.parallelWithPrevious) !== paired) return current
+    if (!paired && !canPairSessionGames(current[index], next, current[index + 2])) return current
+    return current.map((slot, at) => at === index + 1 ? paired ? unpairSessionGame(slot) : { ...slot, parallelWithPrevious: true } : slot)
+  })
   const dragSensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -241,20 +267,25 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
         </button>
         {automaticToolsOpen && <SessionGenerator games={games} categoryMeta={categoryMeta} categories={builderCategories} onUse={useGeneratedSession} />}
         <DndContext sensors={dragSensors} collisionDetection={closestCenter} onDragEnd={reorderSlot}>
-          <SortableContext items={slots.map(slot => slot.gameId)} strategy={verticalListSortingStrategy}>
+          <SortableContext items={blocks.map(block => block.game.gameId)} strategy={verticalListSortingStrategy}>
             <div className="session-slots" aria-label="Session content order">
               <div className="session-slots-heading">
                 <div><p className="sessions-eyebrow">Class content</p><h3>Session flow</h3></div>
-                <span>{slots.length} {slots.length === 1 ? 'block' : 'blocks'} · {totalDuration} min</span>
+                <span>{blocks.length} {blocks.length === 1 ? 'block' : 'blocks'} · {totalDuration} min</span>
               </div>
               <button type="button" className="btn btn-secondary technique-add" onClick={addTechnique}>Add technique / text block</button>
               {slots.length === 0 ? (
                 <div className="planning-placeholder"><h3>No games selected</h3><p>Choose games in Add Games below to build your class. Each game’s duration and order can be adjusted afterward.</p><a className="btn btn-secondary" href="#builder-add-games">Browse games</a></div>
-              ) : slots.map((slot, index) => {
-                if (slot.kind === 'technique') return <SortableTechniqueSlot key={slot.gameId} slot={slot} index={index} onChange={(name, value) => updateSlot(index, name, value)} onRemove={() => removeSlot(index)} onFocus={() => liveDraft.beginField('games')} onBlur={() => liveDraft.endField('games')} />
-                const game = resolveSessionGame(slot, gameById)
-                if (!game) return <div className="session-slot" key={slot.gameId}><span>This game is currently unavailable. Your slot is retained ({slot.duration} min).</span><button type="button" className="btn btn-secondary" onClick={() => removeSlot(index)}>Remove unavailable game</button></div>
-                return <SortableSessionSlot key={slot.gameId} slot={slot} index={index} game={game} categoryMeta={categoryMeta} onOpen={() => onSelect(game, { games: slots.map(other => resolveSessionGame(other, gameById)), index })} onAdjust={() => setAdjustingGame({ sourceId: slot.gameId, source: gameById.get(slot.gameId), game: slot.variation ? structuredClone(slot.variation) : createSessionGameVariation(game) })} onDurationChange={duration => updateSlot(index, 'duration', duration)} onRemove={() => removeSlot(index)} />
+              ) : blocks.map((block, index) => {
+                const { game: slot, parallelGame } = block
+                if (slot.kind === 'technique') return <SortableTechniqueSlot key={slot.gameId} slot={slot} index={index} onChange={(name, value) => updateSlot(slot.gameId, name, value)} onRemove={() => removeSlot(slot.gameId)} onFocus={() => liveDraft.beginField('games')} onBlur={() => liveDraft.endField('games')} />
+                const nextBlock = blocks[index + 1]
+                const partner = parallelGame ?? (canPairSessionGames(slot, nextBlock?.game, nextBlock?.parallelGame) ? nextBlock.game : undefined)
+                return <SortableSessionSlot key={slot.gameId} block={block} index={index} gameById={gameById} categoryMeta={categoryMeta}
+                  onOpen={(entry, game) => onSelect(game, { games: slots.map(other => resolveSessionGame(other, gameById)), index: slots.indexOf(entry) })}
+                  onAdjust={(entry, game) => setAdjustingGame({ sourceId: entry.gameId, source: gameById.get(entry.gameId), game: entry.variation ? structuredClone(entry.variation) : createSessionGameVariation(game) })}
+                  onDurationChange={(id, duration) => updateSlot(id, 'duration', duration)} onRemove={removeSlot}
+                  onPair={partner ? () => togglePair(slot.gameId, partner.gameId, Boolean(parallelGame)) : undefined} />
               })}
             </div>
           </SortableContext>
@@ -266,7 +297,7 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
           <div className="summary-row"><span>Categories</span><span>{new Set(slots.map(slot => resolveSessionGame(slot, gameById)?.category).filter(Boolean)).size}</span></div>
         </div>)}
         {automaticToolsOpen && <GameSuggestions slots={slots} games={games} categoryMeta={categoryMeta} onAdd={addGame} />}
-        {slots.length > 0 && <button className="btn btn-primary builder-publish-session" onClick={() => { void saveSession() }} disabled={isSavingSession}>{isSavingSession ? 'Publishing shared session…' : `Publish session — ${slots.length} blocks, ${totalDuration} min`}</button>}
+        {slots.length > 0 && <button className="btn btn-primary builder-publish-session" onClick={() => { void saveSession() }} disabled={isSavingSession}>{isSavingSession ? 'Publishing shared session…' : `Publish session — ${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}, ${totalDuration} min`}</button>}
         {saveSessionError && <p className="builder-session-error" role="alert">{saveSessionError}</p>}
         {gameUpdateMessage && <p className="gf-help" role="status">{gameUpdateMessage}</p>}
       </div>

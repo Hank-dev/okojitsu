@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { CategoryMetaMap, Game, PlayerRole, SessionPlan } from './types'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { CategoryMetaMap, Game, PlayerRole, SessionGame, SessionPlan } from './types'
 import { LEVEL_META } from './types'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
 import type { SessionDraftSummary } from './sharedSessionDrafts'
 import SessionDraftList from './SessionDraftList'
-import { buildSessionTimeline, filterSessions, resolveActiveSession } from './sessions'
+import { buildSessionTimeline, filterSessions, groupSessionGames, resolveActiveSession, type SessionTimelineItem } from './sessions'
 import { resolveSessionGame } from './sessionGameVariations'
-import { type TimerState, addMinute, createTimerState, formatRemainingTime, markCompletionSignaled, pauseTimer, resetTimer, sampleTimer, startTimer } from './sessionTimer'
+import { addMinute, createTimerState, formatRemainingTime, markCompletionSignaled, pauseTimer, resetTimer, sampleTimer, startTimer } from './sessionTimer'
 import './sessions.css'
 import { canManageSession } from './accounts'
 
@@ -115,6 +115,105 @@ function LiveSessionDrafts({ drafts, error, loading, onStart, onOpen }: { drafts
   )
 }
 
+function RunStation({ entry, block, blockCount, endMinute, stationNumber, classNotes, gameById, prepareAlarm, playCompletionSignal, clearAlarm, children }: {
+  entry: SessionGame; block: SessionTimelineItem; blockCount: number; endMinute: number; stationNumber?: number
+  classNotes: string; gameById: ReadonlyMap<string, Game>; prepareAlarm: () => void
+  playCompletionSignal: (id: string) => void; clearAlarm: (id: string) => void; children?: ReactNode
+}) {
+  const [rolesSwapped, setRolesSwapped] = useState(false)
+  const [timer, setTimer] = useState(() => createTimerState(entry.duration))
+  const [timerAnnouncement, setTimerAnnouncement] = useState('')
+  const runGame = resolveSessionGame(entry, gameById)
+  const runSharedConstraints = runGame ? getPresentedSharedConstraints(runGame) : []
+
+  useEffect(() => () => clearAlarm(entry.gameId), [clearAlarm, entry.gameId])
+  useEffect(() => {
+    if (timer.status !== 'running') return
+    const interval = window.setInterval(() => setTimer(current => sampleTimer(current, Date.now())), 250)
+    return () => window.clearInterval(interval)
+  }, [timer.status])
+
+  useEffect(() => {
+    if (timer.status !== 'finished' || !timer.hasStarted || timer.completionSignaled) return
+    playCompletionSignal(entry.gameId)
+    setTimerAnnouncement('Finished.')
+    setTimer(markCompletionSignaled)
+  }, [entry.gameId, playCompletionSignal, timer.completionSignaled, timer.hasStarted, timer.status])
+
+  return <div className="session-run-station" role={stationNumber ? 'group' : undefined} aria-label={stationNumber ? `Game ${stationNumber}` : undefined}>
+    <div className="session-run-content">
+      <p className="session-run-game-number">{entry.kind === 'technique' ? 'Technique' : `Game${stationNumber ? ` ${stationNumber}` : ''}`} · Block {block.index + 1} of {blockCount} · {entry.duration} min</p>
+      <h2>{entry.kind === 'technique' ? entry.title || 'Technique' : runGame?.title ?? entry.gameId}</h2>
+      {entry.kind !== 'technique' && entry.notes && <p className="session-run-coach-note">Coach cue: {entry.notes}</p>}
+      {entry.kind === 'technique' ? <p className="technique-text">{entry.text || 'No instructions added.'}</p> : runGame ? <>
+        <div className="session-run-start"><span className="session-detail-label">Starting position</span><p>{runGame.startingPosition || 'Not provided.'}</p></div>
+        <span className={`badge badge-level-${runGame.level}`}>{LEVEL_META[runGame.level]?.label ?? runGame.level}</span>
+        {runGame.tags.includes('source-review') && <span className="badge badge-level-intermediate">Source needs review</span>}
+        <div className="session-player-grid session-run-players">{runGame.players.map((player, i) => <PlayerTask key={i} game={runGame} player={player} index={i} partner={runGame.players.length === 2 ? `Partner ${((i === 0) !== rolesSwapped) ? 'A' : 'B'}` : undefined} />)}</div>
+        {runGame.roundOutcome && <div className="session-shared-constraints"><span className="session-detail-label">Win &amp; reset</span><p>{runGame.roundOutcome}</p></div>}
+        {runSharedConstraints.length > 0 && <div className="session-shared-constraints"><span className="session-detail-label">Shared constraints</span><ul className="session-constraint-list">{runSharedConstraints.map((constraint, index) => <li key={index}>{constraint}</li>)}</ul></div>}
+        {runGame.progressionNotes && <div className="session-shared-constraints"><span className="session-detail-label">Source rules &amp; progression notes</span><p>{runGame.progressionNotes}</p></div>}
+        <details className="session-run-supporting"><summary>Coaching details</summary><GameSupportingDetails game={runGame} gameById={gameById} />{classNotes && <div className="session-run-class-notes"><span className="session-detail-label">Class notes</span><p>{classNotes}</p></div>}</details>
+      </> : <p className="session-run-missing" role="status">This game is no longer in the library. You can still use its timer or move to the next game.</p>}
+      <div className="session-run-time"><span>{block.startMinute}–{block.startMinute + entry.duration} min in the plan</span><span>{Math.max(0, endMinute - block.endMinute)} min planned after this block</span></div>
+    </div>
+    <aside className="session-run-console">
+        <section className="session-run-timer" aria-label="Game timer">
+          <div className="session-run-timer-display">
+            <span className="session-run-timer-digits">{formatRemainingTime(timer.remainingSeconds)}</span>
+            <span className={`session-run-timer-status is-${timer.status}`} role="status" aria-live="polite">
+              {timer.status === 'running' ? 'Running' : timer.status === 'finished' ? 'Time’s up' : timer.hasStarted ? 'Paused' : 'Ready'}
+            </span>
+            <span
+              className="session-run-timer-announcement"
+              aria-live="polite"
+              aria-atomic="true"
+            >{timerAnnouncement}</span>
+          </div>
+          <div className="session-run-timer-controls">
+            <button type="button" className="btn btn-primary session-run-timer-toggle" aria-label={timer.status === 'running' ? 'Pause timer' : 'Start timer'} title={timer.status === 'running' ? 'Pause timer' : 'Start timer'} disabled={timer.status === 'finished' || timer.remainingSeconds === 0} onClick={() => {
+              if (timer.status === 'running') {
+                const nextTimer = pauseTimer(timer, Date.now())
+                setTimer(nextTimer)
+                if (nextTimer !== timer) setTimerAnnouncement(`Paused. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
+                return
+              }
+              prepareAlarm()
+              const nextTimer = startTimer(timer, Date.now())
+              setTimer(nextTimer)
+              if (nextTimer !== timer) setTimerAnnouncement(`Started. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
+            }}>{timer.status === 'running' ? 'Pause timer' : timer.hasStarted ? 'Resume timer' : 'Start timer'}</button>
+            <button type="button" className="btn btn-secondary session-run-timer-add" aria-label="Add one minute" title="Add one minute" onClick={() => {
+              if (timer.status === 'finished') clearAlarm(entry.gameId)
+              const nextTimer = addMinute(timer, Date.now())
+              setTimer(nextTimer)
+              setTimerAnnouncement(`Added one minute. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
+            }}>+1 min</button>
+            <button type="button" className="btn btn-secondary session-run-timer-reset" aria-label="Reset timer" title="Reset timer" onClick={() => {
+              clearAlarm(entry.gameId)
+              const nextTimer = resetTimer(entry.duration)
+              setTimer(nextTimer)
+              setTimerAnnouncement(`Reset. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
+            }}>Reset</button>
+          </div>
+          {runGame?.players.length === 2 && <div className="session-run-role-switch"><button type="button" className="btn btn-secondary" onClick={() => {
+            const nextSwapped = !rolesSwapped
+            setRolesSwapped(nextSwapped)
+            setTimerAnnouncement(`Switch roles. Partner A: ${runGame.players[nextSwapped ? 1 : 0].role}. Partner B: ${runGame.players[nextSwapped ? 0 : 1].role}.`)
+          }}>Switch roles</button><span role="status">{rolesSwapped ? 'Partner A takes the second task.' : 'Partner A takes the first task.'}</span></div>}
+          {!stationNumber && timer.status === 'finished' && <p className="session-run-finished">Ready to move on? Choose {block.index === blockCount - 1 ? 'Finish class' : 'Next block'}, or add a minute.</p>}
+        </section>
+      {children}
+    </aside>
+  </div>
+}
+
+function blockTitle(block: SessionTimelineItem, gameById: ReadonlyMap<string, Game>) {
+  if (block.kind === 'technique') return block.title || 'Technique'
+  return (block.parallelGame ? [block, block.parallelGame] : [block])
+    .map(slot => resolveSessionGame(slot, gameById)?.title ?? 'Unavailable game').join(' + ')
+}
+
 export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, categoryMeta, syncStatus, syncError, onRetry, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, onStartLiveSessionDraft, onOpenLiveSessionDraft, onEdit, onCopyEdit, onOpenGame }: Props) {
   const [scope, setScope] = useState<'all' | 'mine'>('all')
   const [activeId, setActiveId] = useState(sessions[0]?.id ?? '')
@@ -123,17 +222,10 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
   const [menuOpen, setMenuOpen] = useState(false)
   const [editChoiceOpen, setEditChoiceOpen] = useState(false)
   const [runGameIndex, setRunGameIndex] = useState<number | null>(null)
-  const [rolesSwapped, setRolesSwapped] = useState(false)
   const runDialogRef = useRef<HTMLDialogElement>(null)
   const runTriggerRef = useRef<HTMLButtonElement>(null)
 
-  const [timer, setTimer] = useState<TimerState>(() => createTimerState(0))
-  const [timerAnnouncement, setTimerAnnouncement] = useState('')
-  const [timerRunKey, setTimerRunKey] = useState('closed')
-  const timerIntervalRef = useRef<number | null>(null)
-  const timerGenerationRef = useRef(0)
-  const activeTimerRunRef = useRef<{ runKey: string; generation: number } | null>(null)
-  const alarmCleanupRef = useRef<(() => void) | null>(null)
+  const alarmRef = useRef<{ id: string; cleanup: () => void } | null>(null)
   const audioContextRef = useRef<AudioContext | null>(null)
 
   const prepareAlarm = useCallback(() => {
@@ -144,30 +236,16 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
     } catch {}
   }, [])
 
+  const clearAlarm = useCallback((id?: string) => {
+    const alarm = alarmRef.current
+    if (!alarm || (id && alarm.id !== id)) return
+    alarm.cleanup()
+    alarmRef.current = null
+  }, [])
+
   useEffect(() => () => {
-    void audioContextRef.current?.close().catch(() => {})
-  }, [])
-
-  const clearAlarm = useCallback(() => {
-    alarmCleanupRef.current?.()
-    alarmCleanupRef.current = null
-  }, [])
-
-  const clearTimerWork = useCallback((preserveActiveRun = false) => {
-    timerGenerationRef.current += 1
-    if (preserveActiveRun && activeTimerRunRef.current) {
-      activeTimerRunRef.current = {
-        ...activeTimerRunRef.current,
-        generation: timerGenerationRef.current,
-      }
-    } else {
-      activeTimerRunRef.current = null
-    }
-    if (timerIntervalRef.current !== null) {
-      window.clearInterval(timerIntervalRef.current)
-      timerIntervalRef.current = null
-    }
     clearAlarm()
+    void audioContextRef.current?.close().catch(() => {})
   }, [clearAlarm])
 
   const visibleSessions = useMemo(() => filterSessions(scope === 'mine' && userId ? sessions.filter(session => session.ownerId === userId) : sessions, games, query), [sessions, games, query, scope, userId])
@@ -175,7 +253,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
   const gameById = useMemo(() => new Map(games.map(game => [game.id, game])), [games])
   const timeline = useMemo(() => active ? buildSessionTimeline(active) : [], [active])
   const runItem = runGameIndex === null ? null : timeline[runGameIndex] ?? null
-  const runKey = runItem ? `${active?.id}:${runItem.gameId}:${runItem.index}:${runItem.duration}` : 'closed'
+  const runKey = runItem && JSON.stringify([active?.id, runItem.index, runItem.gameId, runItem.duration, runItem.parallelGame?.gameId, runItem.parallelGame?.duration])
   const runOverlayOpen = runItem !== null
 
   useEffect(() => {
@@ -200,37 +278,8 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [editChoiceOpen])
 
-  useEffect(() => {
-    clearTimerWork()
-    const nextRunKey = runItem ? runKey : 'closed'
-    setTimerRunKey(nextRunKey)
-    if (!runItem) return
-    const generation = timerGenerationRef.current
-    activeTimerRunRef.current = { runKey, generation }
-    setTimer(createTimerState(runItem.duration))
-    setTimerAnnouncement('')
-    setRolesSwapped(false)
-    return () => {
-      activeTimerRunRef.current = null
-      clearTimerWork()
-    }
-  }, [clearTimerWork, runKey])
-
-  useEffect(() => {
-    if (!runItem || timer.status !== 'running') return
-    const generation = timerGenerationRef.current
-    const interval = window.setInterval(() => {
-      if (timerGenerationRef.current !== generation) return
-      setTimer(current => sampleTimer(current, Date.now()))
-    }, 250)
-    timerIntervalRef.current = interval
-    return () => {
-      window.clearInterval(interval)
-      if (timerIntervalRef.current === interval) timerIntervalRef.current = null
-    }
-  }, [runKey, timer.status])
-
-  const playCompletionSignal = useCallback(() => {
+  const playCompletionSignal = useCallback((id: string) => {
+    clearAlarm()
     const audioContext = audioContextRef.current
     let oscillator: OscillatorNode | null = null
     let gain: GainNode | null = null
@@ -269,50 +318,21 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
     } catch {}
 
     try { navigator.vibrate?.(ALARM_VIBRATION_PATTERN) } catch {}
-    return cleanup
-  }, [])
-
-  useEffect(() => {
-    const activeRun = activeTimerRunRef.current
-    const generation = activeRun?.generation
-    if (
-      !runItem ||
-      runKey === 'closed' ||
-      timerRunKey !== runKey ||
-      !activeRun ||
-      activeRun.runKey !== runKey ||
-      generation === undefined ||
-      timerGenerationRef.current !== generation ||
-      timer.status !== 'finished' ||
-      !timer.hasStarted ||
-      timer.completionSignaled
-    ) return
-    alarmCleanupRef.current = playCompletionSignal()
-    setTimerAnnouncement('Finished.')
-    setTimer(current => {
-      const latestRun = activeTimerRunRef.current
-      if (
-        !latestRun ||
-        latestRun.runKey !== runKey ||
-        latestRun.generation !== generation ||
-        timerGenerationRef.current !== generation
-      ) return current
-      return markCompletionSignaled(current)
-    })
-  }, [playCompletionSignal, runItem, runKey, timerRunKey, timer.completionSignaled, timer.hasStarted, timer.status])
+    alarmRef.current = { id, cleanup }
+  }, [clearAlarm])
 
   const closeRun = useCallback(() => {
-    clearTimerWork()
+    clearAlarm()
     void audioContextRef.current?.suspend().catch(() => {})
     setRunGameIndex(null)
     window.setTimeout(() => runTriggerRef.current?.focus(), 0)
-  }, [clearTimerWork])
+  }, [clearAlarm])
 
   const changeRunGame = useCallback((nextIndex: number) => {
     if (runGameIndex === null || runGameIndex === nextIndex) return
-    clearTimerWork()
+    clearAlarm()
     setRunGameIndex(nextIndex)
-  }, [clearTimerWork, runGameIndex])
+  }, [clearAlarm, runGameIndex])
 
   useEffect(() => {
     const dialog = runDialogRef.current
@@ -377,8 +397,13 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
     </div>
   )
 
-  const runGame = runItem ? resolveSessionGame(runItem, gameById) : undefined
-  const runSharedConstraints = runGame ? getPresentedSharedConstraints(runGame) : []
+  const runAgenda = runItem && <nav className="session-run-agenda" aria-label="Class blocks">
+    <h3>Class flow</h3>
+    {timeline.map(item => <button key={`${item.gameId}-${item.index}`} type="button" aria-current={item.index === runItem.index ? 'step' : undefined} onClick={() => changeRunGame(item.index)}>
+      <span>{String(item.index + 1).padStart(2, '0')}</span><strong>{blockTitle(item, gameById)}</strong><small>{item.endMinute - item.startMinute} min</small>
+    </button>)}
+  </nav>
+  const sessionGames = active.games.map(slot => resolveSessionGame(slot, gameById))
 
   return (
     <div className="sessions-page">
@@ -397,7 +422,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
           {visibleSessions.length ? (
             <div className="sessions-browser-list">{visibleSessions.map(session => (
               <button type="button" key={session.id} className="sessions-browser-item" aria-pressed={active.id === session.id} onClick={() => selectSession(session)}>
-                <strong>{session.title}</strong><span>{formatSessionDate(session.date)} · {LEVEL_META[session.level]?.label ?? session.level} · {session.duration} min · {session.games.length} blocks</span>
+                <strong>{session.title}</strong><span>{formatSessionDate(session.date)} · {LEVEL_META[session.level]?.label ?? session.level} · {session.duration} min · {groupSessionGames(session.games).length} blocks</span>
                 {session.focus && <span className="sessions-browser-focus">{session.focus}</span>}
               </button>
             ))}</div>
@@ -410,7 +435,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
           <header className="session-workspace-header">
             <div className="session-title-group">
               <p className="sessions-eyebrow">Selected session</p><h1>{active.title}</h1>
-              <div className="session-meta"><span>{formatSessionDate(active.date)}</span><span>{LEVEL_META[active.level]?.label ?? active.level}</span><span>{active.duration} min</span><span>{active.games.length} blocks</span></div>
+              <div className="session-meta"><span>{formatSessionDate(active.date)}</span><span>{LEVEL_META[active.level]?.label ?? active.level}</span><span>{active.duration} min</span><span>{timeline.length} {timeline.length === 1 ? 'block' : 'blocks'}</span></div>
               <p className="session-workspace-focus">{active.ownerName || 'Shared collection'}</p>
               {active.focus && <p className="session-workspace-focus">{active.focus}</p>}
             </div>
@@ -436,9 +461,28 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
               if (item.kind === 'technique') return <article className="session-timeline-item technique-timeline" key={item.gameId}>
                 <span className="session-sequence">{String(item.index + 1).padStart(2, '0')}</span><span className="session-time-range">{item.startMinute}–{item.endMinute} min</span><div className="session-timeline-copy"><span className="session-category">Technique / instruction</span><strong>{item.title || 'Technique'}</strong>{item.text && <p className="technique-text">{item.text}</p>}</div>
               </article>
+              if (item.parallelGame) return (
+                <article className="session-timeline-item technique-timeline parallel-timeline" key={item.gameId}>
+                  <span className="session-sequence">{String(item.index + 1).padStart(2, '0')}</span>
+                  <span className="session-time-range">{item.startMinute}–{item.endMinute} min</span>
+                  <div className="session-timeline-copy">
+                    <span className="session-category">Parallel games</span>
+                    <div className="parallel-timeline-games">
+                      {[item, item.parallelGame].map((slot, index) => {
+                        const parallelGame = resolveSessionGame(slot, gameById)
+                        return <button key={slot.gameId} className="parallel-timeline-game" type="button" disabled={!parallelGame} onClick={() => { if (parallelGame) onOpenGame(parallelGame, { games: sessionGames, index: item.gameIndex + index }) }}>
+                          <span className="session-category">{slot.duration} min {slot.variation && <span className="session-variation-badge">Adjusted</span>}</span>
+                          <strong>{parallelGame?.title ?? 'Unavailable game'}</strong>
+                          {slot.notes && <small>{slot.notes}</small>}
+                        </button>
+                      })}
+                    </div>
+                  </div>
+                </article>
+              )
               return (
                 <article className="session-timeline-item" key={`${item.gameId}-${item.index}`}>
-                  <button type="button" className="session-timeline-trigger" onClick={() => { if (game) onOpenGame(game, { games: timeline.map(slot => resolveSessionGame(slot, gameById)), index: item.index }) }} disabled={!game}>
+                  <button type="button" className="session-timeline-trigger" onClick={() => { if (game) onOpenGame(game, { games: sessionGames, index: item.gameIndex }) }} disabled={!game}>
                     <span className="session-sequence">{String(item.index + 1).padStart(2, '0')}</span>
                     <span className="session-time-range">{item.startMinute}–{item.endMinute} min</span>
                     <span className="session-timeline-copy"><span className="session-category"><span aria-hidden="true">{category?.emoji ?? '◌'}</span>{category?.label ?? 'Game'}{item.variation && <span className="session-variation-badge">Adjusted</span>}</span><strong>{game?.title ?? item.gameId}</strong>{item.notes && <small>{item.notes}</small>}</span>
@@ -456,75 +500,20 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
         <dialog ref={runDialogRef} className="session-run-dialog" aria-label={`Run class: ${active.title}`} tabIndex={-1} onCancel={event => { event.preventDefault(); closeRun() }}>
           <header className="session-run-header"><div><p className="sessions-eyebrow">Run class</p><div className="session-run-class-title">{active.title}</div></div><button type="button" className="btn btn-secondary session-run-exit" onClick={closeRun}>Exit class</button></header>
           <div className="session-run-progressbar" role="progressbar" aria-label="Class game progress" aria-valuemin={1} aria-valuemax={timeline.length} aria-valuenow={runItem.index + 1}><span style={{ width: `${((runItem.index + 1) / timeline.length) * 100}%` }} /></div>
-          <div className="session-run-body">
-          <div className="session-run-content" key={runKey}>
-            <p className="session-run-game-number">{runItem.kind === 'technique' ? 'Technique' : 'Game'} · Block {runItem.index + 1} of {timeline.length} · {runItem.duration} min</p>
-            <h2>{runItem.kind === 'technique' ? runItem.title || 'Technique' : runGame?.title ?? runItem.gameId}</h2>
-            {runItem.kind !== 'technique' && runItem.notes && <p className="session-run-coach-note">Coach cue: {runItem.notes}</p>}
-            {runItem.kind === 'technique' ? <p className="technique-text">{runItem.text || 'No instructions added.'}</p> : runGame ? <>
-              <div className="session-run-start"><span className="session-detail-label">Starting position</span><p>{runGame.startingPosition || 'Not provided.'}</p></div>
-              <span className={`badge badge-level-${runGame.level}`}>{LEVEL_META[runGame.level]?.label ?? runGame.level}</span>
-              {runGame.tags.includes('source-review') && <span className="badge badge-level-intermediate">Source needs review</span>}
-              <div className="session-player-grid session-run-players">{runGame.players.map((player, i) => <PlayerTask key={i} game={runGame} player={player} index={i} partner={runGame.players.length === 2 ? `Partner ${((i === 0) !== rolesSwapped) ? 'A' : 'B'}` : undefined} />)}</div>
-              {runGame.roundOutcome && <div className="session-shared-constraints"><span className="session-detail-label">Win &amp; reset</span><p>{runGame.roundOutcome}</p></div>}
-              {runSharedConstraints.length > 0 && <div className="session-shared-constraints"><span className="session-detail-label">Shared constraints</span><ul className="session-constraint-list">{runSharedConstraints.map((constraint, index) => <li key={index}>{constraint}</li>)}</ul></div>}
-              {runGame.progressionNotes && <div className="session-shared-constraints"><span className="session-detail-label">Source rules &amp; progression notes</span><p>{runGame.progressionNotes}</p></div>}
-              <details className="session-run-supporting"><summary>Coaching details</summary><GameSupportingDetails game={runGame} gameById={gameById} />{active.notes && <div className="session-run-class-notes"><span className="session-detail-label">Class notes</span><p>{active.notes}</p></div>}</details>
-            </> : <p className="session-run-missing" role="status">This game is no longer in the library. You can still use its timer or move to the next game.</p>}
-              <div className="session-run-time"><span>{runItem.startMinute}–{runItem.endMinute} min in the plan</span><span>{Math.max(0, (timeline.at(-1)?.endMinute ?? 0) - runItem.endMinute)} min planned after this block</span></div>
-          </div>
-          <aside className="session-run-console">
-              <section className="session-run-timer" aria-label="Game timer">
-                <div className="session-run-timer-display">
-                  <span className="session-run-timer-digits">{formatRemainingTime(timer.remainingSeconds)}</span>
-                  <span className={`session-run-timer-status is-${timer.status}`} role="status" aria-live="polite">
-                    {timer.status === 'running' ? 'Running' : timer.status === 'finished' ? 'Time’s up' : timer.hasStarted ? 'Paused' : 'Ready'}
-                  </span>
-                  <span
-                    className="session-run-timer-announcement"
-                    aria-live="polite"
-                    aria-atomic="true"
-                  >{timerAnnouncement}</span>
-                </div>
-                <div className="session-run-timer-controls">
-                  <button type="button" className="btn btn-primary session-run-timer-toggle" aria-label={timer.status === 'running' ? 'Pause timer' : 'Start timer'} title={timer.status === 'running' ? 'Pause timer' : 'Start timer'} disabled={timer.status === 'finished' || timer.remainingSeconds === 0} onClick={() => {
-                    if (timer.status === 'running') {
-                      const nextTimer = pauseTimer(timer, Date.now())
-                      setTimer(nextTimer)
-                      if (nextTimer !== timer) setTimerAnnouncement(`Paused. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
-                      return
-                    }
-                    prepareAlarm()
-                    const nextTimer = startTimer(timer, Date.now())
-                    setTimer(nextTimer)
-                    if (nextTimer !== timer) setTimerAnnouncement(`Started. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
-                  }}>{timer.status === 'running' ? 'Pause timer' : timer.hasStarted ? 'Resume timer' : 'Start timer'}</button>
-                  <button type="button" className="btn btn-secondary session-run-timer-add" aria-label="Add one minute" title="Add one minute" onClick={() => {
-                    if (timer.status === 'finished') clearAlarm()
-                    const nextTimer = addMinute(timer, Date.now())
-                    setTimer(nextTimer)
-                    setTimerAnnouncement(`Added one minute. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
-                  }}>+1 min</button>
-                  <button type="button" className="btn btn-secondary session-run-timer-reset" aria-label="Reset timer" title="Reset timer" onClick={() => {
-                    clearTimerWork(true)
-                    const nextTimer = resetTimer(runItem.duration)
-                    setTimer(nextTimer)
-                    setTimerAnnouncement(`Reset. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
-                  }}>Reset</button>
-                </div>
-                {runGame?.players.length === 2 && <div className="session-run-role-switch"><button type="button" className="btn btn-secondary" onClick={() => {
-                  const nextSwapped = !rolesSwapped
-                  setRolesSwapped(nextSwapped)
-                  setTimerAnnouncement(`Switch roles. Partner A: ${runGame.players[nextSwapped ? 1 : 0].role}. Partner B: ${runGame.players[nextSwapped ? 0 : 1].role}.`)
-                }}>Switch roles</button><span role="status">{rolesSwapped ? 'Partner A takes the second task.' : 'Partner A takes the first task.'}</span></div>}
-                {timer.status === 'finished' && <p className="session-run-finished">Ready to move on? Choose {runItem.index === timeline.length - 1 ? 'Finish class' : 'Next block'}, or add a minute.</p>}
-              </section>
-              <nav className="session-run-agenda" aria-label="Class blocks"><h3>Class flow</h3>{timeline.map(item => <button key={`${item.gameId}-${item.index}`} type="button" aria-current={item.index === runItem.index ? 'step' : undefined} onClick={() => changeRunGame(item.index)}><span>{String(item.index + 1).padStart(2, '0')}</span><strong>{item.kind === 'technique' ? item.title || 'Technique' : resolveSessionGame(item, gameById)?.title ?? 'Unavailable game'}</strong><small>{item.duration} min</small></button>)}</nav>
-          </aside>
+          <div className={`session-run-body${runItem.parallelGame ? ' is-parallel' : ''}`}>
+            {(runItem.parallelGame ? [runItem, runItem.parallelGame] : [runItem]).map((entry, index) => (
+              <RunStation key={`${runKey}:${entry.gameId}`} entry={entry} block={runItem} blockCount={timeline.length}
+                endMinute={timeline.at(-1)?.endMinute ?? 0} stationNumber={runItem.parallelGame ? index + 1 : undefined}
+                classNotes={active.notes} gameById={gameById} prepareAlarm={prepareAlarm}
+                playCompletionSignal={playCompletionSignal} clearAlarm={clearAlarm}>
+                {!runItem.parallelGame && runAgenda}
+              </RunStation>
+            ))}
+            {runItem.parallelGame && <aside className="session-run-parallel-agenda">{runAgenda}</aside>}
           </div>
           <footer className="session-run-controls">
             <button type="button" className="btn btn-secondary" disabled={runItem.index === 0} onClick={() => changeRunGame(Math.max(runItem.index - 1, 0))}>Previous block</button>
-            <div className="session-run-next"><span>{runItem.index === timeline.length - 1 ? 'Last block' : 'Up next'}</span><strong>{runItem.index === timeline.length - 1 ? active.title : timeline[runItem.index + 1].kind === 'technique' ? timeline[runItem.index + 1].title || 'Technique' : resolveSessionGame(timeline[runItem.index + 1], gameById)?.title ?? 'Unavailable game'}</strong></div>
+            <div className="session-run-next"><span>{runItem.index === timeline.length - 1 ? 'Last block' : 'Up next'}</span><strong>{runItem.index === timeline.length - 1 ? active.title : blockTitle(timeline[runItem.index + 1], gameById)}</strong></div>
             <button type="button" className="btn btn-primary" onClick={() => runItem.index === timeline.length - 1 ? closeRun() : changeRunGame(runItem.index + 1)}>{runItem.index === timeline.length - 1 ? 'Finish class' : 'Next block'}</button>
           </footer>
         </dialog>

@@ -1,6 +1,7 @@
 import type { SessionGame, SessionPlan } from './types'
-import { isSessionGame } from './sharedSessions'
+import { hasValidParallelGames, isSessionGame } from './sharedSessions'
 import { cloneSessionGame } from './sessionGameVariations'
+import { sessionDuration } from './sessions'
 
 export type SessionDraftPublishMode = 'create' | 'replace'
 
@@ -31,7 +32,7 @@ export type SessionDraftPatch =
 
 const DRAFT_KEYS = new Set(['id', 'ownerId', 'sourceSessionId', 'publishMode', 'session', 'revision', 'isPublishing', 'createdAt', 'updatedAt'])
 const SESSION_KEYS = new Set(['id', 'ownerId', 'ownerName', 'title', 'date', 'duration', 'level', 'focus', 'games', 'notes'])
-const GAME_KEYS = new Set(['gameId', 'duration', 'notes', 'variation', 'snapshot', 'kind', 'title', 'text'])
+const GAME_KEYS = new Set(['gameId', 'duration', 'notes', 'variation', 'snapshot', 'kind', 'title', 'text', 'parallelWithPrevious'])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -88,7 +89,7 @@ function cloneDraft(draft: SessionDraft): SessionDraft {
 }
 
 function validGames(games: SessionGame[]) {
-  return games.every(isGame) && new Set(games.map(game => game.gameId)).size === games.length
+  return games.every(isGame) && hasValidParallelGames(games) && new Set(games.map(game => game.gameId)).size === games.length
 }
 
 export function createBlankSessionDraft(id: string): SessionDraft {
@@ -133,7 +134,7 @@ export function applySessionDraftPatches(draft: SessionDraft, patches: SessionDr
     if (patch.path === 'games') next.session.games = cloneGames(patch.value)
     else next.session[patch.path] = patch.value
   }
-  next.session.duration = next.session.games.reduce((total, game) => total + game.duration, 0)
+  next.session.duration = sessionDuration(next.session.games)
   return next
 }
 
@@ -146,7 +147,7 @@ export function isSessionDraft(value: unknown): value is SessionDraft {
     && isSession(value.session)
     && (value.publishMode !== 'replace' || (typeof value.sourceSessionId === 'string' && value.sourceSessionId === value.session.id))
     && validGames(value.session.games)
-    && value.session.duration === value.session.games.reduce((total, game) => total + game.duration, 0)
+    && value.session.duration === sessionDuration(value.session.games)
     && typeof value.revision === 'number' && Number.isInteger(value.revision) && value.revision >= 0
     && typeof value.isPublishing === 'boolean'
     && isTimestamp(value.createdAt) && isTimestamp(value.updatedAt)
