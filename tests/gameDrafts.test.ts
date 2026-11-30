@@ -12,17 +12,14 @@ import {
 } from '../src/sharedGameDrafts.ts'
 import {
   LIVE_DRAFT_TIMING,
-  endLiveGameDraftField,
-  flushLiveGameDraftPatches,
-  getLiveGameDraftTerminalTransition,
-  getLiveGameDraftTerminalState,
-  getQueuedGameDraftPatches,
-  mergeLiveGameDraft,
-  reconcileLiveGameDraftPublishIntent,
-  startLiveGameDraftClose,
-  startLiveGameDraftLifecycle,
-  startLiveGameDraftPublish,
-} from '../src/useLiveGameDraft.ts'
+  flushDraftPatches,
+  getNewerDraftPatches,
+  mergeLiveDraft,
+  startDraftOperation,
+  terminalStateOf,
+} from '../src/useLiveDraft.ts'
+
+const gameModel = { apply: applyGameDraftPatches, mergeRemote: mergeRemoteDraft }
 
 function deferred<T>() {
   let resolve: (value: T) => void = () => undefined
@@ -41,44 +38,6 @@ test('identifies only untouched new-game forms as empty', () => {
   assert.equal(isEmptyGameDraft(applyGameDraftPatches(blank, [{ path: 'title', value: 'Leg pummel' }])), false)
   assert.equal(isEmptyGameDraft(applyGameDraftPatches(blank, [{ path: 'startingPosition', value: 'Double seated SLX' }])), false)
   assert.equal(isEmptyGameDraft({ ...blank, game: { ...blank.game, category: 'guard' } }), false)
-})
-
-test('reactivates mounted state after StrictMode effect replay and blocks writes after unmount', () => {
-  const mounted = { current: false }
-  let pollingStarts = 0
-  let timerClears = 0
-  let pollingStops = 0
-  let writes = 0
-  const writeIfMounted = () => {
-    if (mounted.current) writes += 1
-  }
-
-  const firstCleanup = startLiveGameDraftLifecycle(
-    mounted,
-    () => { pollingStarts += 1 },
-    () => { timerClears += 1 },
-    () => { pollingStops += 1 },
-  )
-  assert.equal(mounted.current, true)
-  firstCleanup()
-  assert.equal(mounted.current, false)
-
-  const replayCleanup = startLiveGameDraftLifecycle(
-    mounted,
-    () => { pollingStarts += 1 },
-    () => { timerClears += 1 },
-    () => { pollingStops += 1 },
-  )
-  assert.equal(mounted.current, true)
-  writeIfMounted()
-  replayCleanup()
-  writeIfMounted()
-
-  assert.equal(writes, 1)
-  assert.equal(mounted.current, false)
-  assert.equal(pollingStarts, 2)
-  assert.equal(timerClears, 2)
-  assert.equal(pollingStops, 2)
 })
 
 test('waits for spawned A2 and free B saves before publishing', async () => {
@@ -120,8 +79,8 @@ test('waits for spawned A2 and free B saves before publishing', async () => {
   }
 
   const publishSlot: { current: Promise<string | null> | null } = { current: null }
-  const publishResult = startLiveGameDraftPublish(publishSlot, async () => {
-    const flushed = await flushLiveGameDraftPatches({
+  const publishResult = startDraftOperation(publishSlot, async () => {
+    const flushed = await flushDraftPatches({
       isActive: () => true,
       pendingPatches: () => [...pending.values()],
       inFlightPromises: () => inFlight.values(),
@@ -164,54 +123,30 @@ test('queues newer same-path patches after an older save settles in request orde
     [newerSource.path, newerSource],
   ])
 
-  assert.deepEqual(getQueuedGameDraftPatches(pending, [savedTitle, savedSource]), [newerTitle, newerSource])
-  assert.deepEqual(getQueuedGameDraftPatches(pending, [newerTitle]), [])
+  assert.deepEqual(getNewerDraftPatches(pending, [savedTitle, savedSource]), [newerTitle, newerSource])
+  assert.deepEqual(getNewerDraftPatches(pending, [newerTitle]), [])
 })
 
-test('keeps a focused local field through remote merges until its matching blur', () => {
+test('keeps a focused local field through remote merges', () => {
   const local = applyGameDraftPatches(createBlankGameDraft('draft-focus'), [{ path: 'title', value: 'Local title' }])
   const remote = applyGameDraftPatches(createBlankGameDraft('draft-focus'), [
     { path: 'title', value: 'Remote title' },
     { path: 'source', value: 'Seminar' },
   ])
 
-  const stillFocused = mergeLiveGameDraft(local, remote, 'title', [])
-  const afterDifferentFieldBlur = endLiveGameDraftField('title', 'source')
-  const afterMatchingBlur = endLiveGameDraftField(afterDifferentFieldBlur, 'title')
+  const stillFocused = mergeLiveDraft(gameModel, local, remote, 'title', [])
 
   assert.equal(stillFocused.game.title, 'Local title')
   assert.equal(stillFocused.game.source, 'Seminar')
-  assert.equal(afterDifferentFieldBlur, 'title')
-  assert.equal(afterMatchingBlur, null)
-  assert.equal(mergeLiveGameDraft(local, remote, afterMatchingBlur, []).game.title, 'Remote title')
+  assert.equal(mergeLiveDraft(gameModel, local, remote, null, []).game.title, 'Remote title')
 })
 
 test('classifies a missing draft as published after local publish intent', () => {
   const draft = createBlankGameDraft('draft-publish-intent')
 
-  assert.equal(getLiveGameDraftTerminalState(draft, false), 'discarded')
-  assert.equal(getLiveGameDraftTerminalState(draft, true), 'published')
-  assert.equal(getLiveGameDraftTerminalState({ ...draft, isPublishing: true }, false), 'published')
-})
-
-test('keeps local publish intent when a nonpublishing poll precedes a 404 publish failure', async () => {
-  const draft = createBlankGameDraft('draft-publish-race')
-  let publishIntent = false
-  let publishInFlight = false
-  let rejectPublish: (reason: Error) => void = () => undefined
-  const publish = new Promise<never>((_resolve, reject) => { rejectPublish = reject })
-
-  publishIntent = true
-  publishInFlight = true
-  const polledDraft = await Promise.resolve({ ...draft, isPublishing: false })
-  publishIntent = reconcileLiveGameDraftPublishIntent(publishIntent, publishInFlight, polledDraft)
-  rejectPublish(Object.assign(new Error('Draft not found.'), { status: 404 }))
-
-  await assert.rejects(publish, error => error instanceof Error && error.message === 'Draft not found.')
-  publishInFlight = false
-
-  assert.equal(getLiveGameDraftTerminalState(draft, publishIntent), 'published')
-  assert.equal(reconcileLiveGameDraftPublishIntent(publishIntent, publishInFlight, polledDraft), false)
+  assert.equal(terminalStateOf(draft, false), 'discarded')
+  assert.equal(terminalStateOf(draft, true), 'published')
+  assert.equal(terminalStateOf({ ...draft, isPublishing: true }, false), 'published')
 })
 
 test('coalesces duplicate publish calls before a second async publish operation starts', async () => {
@@ -224,8 +159,8 @@ test('coalesces duplicate publish calls before a second async publish operation 
     return published
   }
 
-  const first = startLiveGameDraftPublish(publishSlot, startPublish)
-  const duplicate = startLiveGameDraftPublish(publishSlot, startPublish)
+  const first = startDraftOperation(publishSlot, startPublish)
+  const duplicate = startDraftOperation(publishSlot, startPublish)
 
   assert.strictEqual(duplicate, first)
   await Promise.resolve()
@@ -245,7 +180,7 @@ test('drains an immediate edit before close cancels its 400ms debounce', async (
 
   const flush = async () => {
     clearedDebounce = true
-    return flushLiveGameDraftPatches({
+    return flushDraftPatches({
       isActive: () => true,
       pendingPatches: () => [...pending.values()],
       inFlightPromises: () => [],
@@ -258,22 +193,14 @@ test('drains an immediate edit before close cancels its 400ms debounce', async (
     })
   }
 
-  const firstClose = startLiveGameDraftClose(closeSlot, flush)
-  const duplicateClose = startLiveGameDraftClose(closeSlot, flush)
+  const firstClose = startDraftOperation(closeSlot, flush)
+  const duplicateClose = startDraftOperation(closeSlot, flush)
 
   assert.strictEqual(duplicateClose, firstClose)
   assert.equal(await firstClose, true)
   assert.equal(clearedDebounce, true)
   assert.deepEqual(savedTitles, ['Persisted before close'])
   assert.equal(closeSlot.current, null)
-})
-
-test('preserves the first terminal state and only transitions out of active once', () => {
-  const published = getLiveGameDraftTerminalTransition('active', 'published')
-  const laterDiscard = getLiveGameDraftTerminalTransition(published.remoteState, 'discarded')
-
-  assert.deepEqual(published, { remoteState: 'published', didTransition: true })
-  assert.deepEqual(laterDiscard, { remoteState: 'published', didTransition: false })
 })
 
 test('applies changes to different draft fields without dropping either change', () => {
@@ -309,8 +236,8 @@ test('does not let a stale save response overwrite a newer accepted poll revisio
     game: { ...initial.game, title: 'Local title' },
   }
 
-  const acceptedPoll = mergeLiveGameDraft(local, newerPoll, null, [localTitlePatch])
-  const afterStaleSave = mergeLiveGameDraft(acceptedPoll, staleSave, null, [])
+  const acceptedPoll = mergeLiveDraft(gameModel, local, newerPoll, null, [localTitlePatch])
+  const afterStaleSave = mergeLiveDraft(gameModel, acceptedPoll, staleSave, null, [])
 
   assert.equal(acceptedPoll.revision, 2)
   assert.equal(afterStaleSave.revision, 2)

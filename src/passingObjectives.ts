@@ -1,4 +1,4 @@
-import { getManualGameSubcategories } from './gameSubcategories'
+import { reviewedObjectives } from './reviewedTaxonomy'
 import { PASSING_GROUPS, REVIEWED_PASSING_STARTS } from './passingGroups'
 import type { Game } from './types'
 
@@ -25,13 +25,6 @@ const startLabels = {
 const otherStart = 'Other or unspecified start'
 export const PASSING_START_LABELS = [...Object.values(startLabels), otherStart]
 
-const reviewedGroups = new Map<string, { objective: string; variation: string }>()
-for (const [objective, variations] of Object.entries(PASSING_GROUPS)) {
-  for (const [variation, ids] of Object.entries(variations)) {
-    for (const id of ids) reviewedGroups.set(id, { objective, variation })
-  }
-}
-
 const reviewedStarts = new Map<string, string[]>()
 for (const key of Object.keys(REVIEWED_PASSING_STARTS) as Array<keyof typeof REVIEWED_PASSING_STARTS>) {
   for (const id of REVIEWED_PASSING_STARTS[key]) {
@@ -40,21 +33,9 @@ for (const key of Object.keys(REVIEWED_PASSING_STARTS) as Array<keyof typeof REV
   }
 }
 
-export function getPassingObjectives(game: Game): string[] {
-  if (game.category !== PASSING) return []
-  const manual = getManualGameSubcategories(game)
-  const explicitObjectives = manual.filter(label => Object.hasOwn(PASSING_GROUPS, label))
-  if (explicitObjectives.length) return explicitObjectives
-  const reviewed = reviewedGroups.get(game.id)
-  return reviewed ? [reviewed.objective] : manual
-}
-
-export function getPassingVariations(game: Game, objective: string): readonly string[] {
-  const reviewed = reviewedGroups.get(game.id)
-  return reviewed && objective === reviewed.objective && getPassingObjectives(game).includes(objective)
-    ? [reviewed.variation]
-    : []
-}
+const reviewed = reviewedObjectives(PASSING, PASSING_GROUPS)
+export const getPassingObjectives = reviewed.objectives
+export const getPassingVariations = reviewed.variations
 
 const startRules = [
   [startLabels.seated, /\b(?:seated|shin[ -]to[ -]shin)\b/i],

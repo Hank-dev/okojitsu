@@ -1,4 +1,4 @@
-import type { CategoryMeta, CategoryMetaMap, Game, PlayerRole, Progression } from './types'
+import type { CategoryMeta, Game, PlayerRole, Progression } from './types'
 
 const SKILLS: ReadonlySet<string> = new Set(['connection', 'distance', 'destabilize', 'segment', 'isolate', 'immobilize'])
 
@@ -89,10 +89,6 @@ export function isCategoryMeta(value: unknown): value is CategoryMeta {
 
 export function isCategoryKey(value: unknown): value is string {
   return isNonEmptyString(value) && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)
-}
-
-export function isCategoryMetaMap(value: unknown): value is CategoryMetaMap {
-  return isRecord(value) && Object.entries(value).every(([key, meta]) => isCategoryKey(key) && isCategoryMeta(meta))
 }
 
 export function parseGamePayload(value: string): Game | null {

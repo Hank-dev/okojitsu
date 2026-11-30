@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { SessionPlan } from '../src/types.ts'
-import { isSessionPlan, parseLegacySessions } from '../src/sharedSessions.ts'
+import { isSessionPlan } from '../src/sharedSessions.ts'
 
 const validSession: SessionPlan = {
   id: 'session-user',
@@ -20,22 +20,4 @@ test('accepts a complete SessionPlan and rejects malformed session-like values',
   assert.equal(isSessionPlan({ ...validSession, games: [{ gameId: 'guard-game', duration: -1 }] }), false)
   assert.equal(isSessionPlan({ ...validSession, notes: null }), false)
   assert.equal(isSessionPlan('seed-fundamentals'), false)
-})
-
-test('imports only valid non-seed local sessions once', () => {
-  const parsed = parseLegacySessions(JSON.stringify([
-    validSession,
-    { ...validSession, title: 'Duplicate id' },
-    { ...validSession, id: 'seed-fundamentals' },
-    'seed-all-levels',
-    { id: 'incomplete' },
-  ]), new Set(['seed-fundamentals', 'seed-all-levels']))
-
-  assert.deepEqual(parsed.sessions.map(session => session.id), [validSession.id])
-  assert.equal(parsed.ignoredCount, 4)
-})
-
-test('treats absent or malformed browser data as having no import candidates', () => {
-  assert.deepEqual(parseLegacySessions(null, new Set()), { sessions: [], ignoredCount: 0 })
-  assert.deepEqual(parseLegacySessions('{broken', new Set()), { sessions: [], ignoredCount: 0 })
 })

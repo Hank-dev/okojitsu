@@ -20,7 +20,7 @@ Ecological jiu-jitsu coaching app — browse a library of [CLA (Constraints-Led 
 ## Tech Stack
 
 - **React 19** + **TypeScript** + **Vite 6**
-- dnd-kit for accessible session-game reordering; Drizzle ORM for the Sites Worker API's D1 stores
+- dnd-kit for accessible session-game reordering; Drizzle ORM for the Cloudflare Worker API's D1 stores
 - Pure CSS (no framework) — Night Dojo dark theme
 - `sessionGenerator.ts` — deterministic session generation algorithm
 - `suggestionEngine.ts` — complementary-game suggestion engine (progression, balance, skill match, role flip)
@@ -31,7 +31,7 @@ Ecological jiu-jitsu coaching app — browse a library of [CLA (Constraints-Led 
 ### Coach accounts
 
 Visitors can browse the public library and published sessions. Personal accounts use
-an ØkoJitsu email and password, so no ChatGPT account is required. Open registration
+an ØkoJitsu email and password. Open registration
 creates active coach accounts only. Coaches can immediately create their own sessions.
 Only the active owner administrator (the address in the `OWNER_EMAIL` secret) can grant admin
 rights, change admin access, or reset admin passwords. This address is reserved from
@@ -44,15 +44,23 @@ reset. Coaches create private drafts, publish sessions, copy other sessions, and
 edit/delete their own sessions. Admins also manage the shared game library,
 categories, all sessions and drafts, and user access.
 
-To activate the owner: open **Have the old shared admin password? Start here**, enter
-the existing admin password, and select **Set up owner account**. Create the link
-for Johannes, open it and choose a personal password. The shared password only
-permits bootstrapping that reserved owner account; it cannot invite other admins.
-Sign in as Johannes to promote registered coaches or invite further admins.
-Shared-password access is
-permanently retired once two password-enabled admins are active. The last active
-password-enabled admin cannot be disabled or demoted. The owner must remain active.
-The owner email identifies the protected account; no passwords are embedded in source.
+The owner account (the `OWNER_EMAIL` address) already exists in production. The last
+active password-enabled admin cannot be disabled or demoted, and the owner must remain an
+active administrator. The owner email identifies the protected account; no passwords are
+embedded in source.
+
+**Owner password recovery.** There is no email delivery, so the owner recovers access
+with a one-time setup link written straight into D1:
+
+```bash
+TOKEN=$(openssl rand -hex 32)
+HASH=$(printf %s "$TOKEN" | sha256sum | cut -d' ' -f1)
+EXPIRES=$(( $(date +%s) * 1000 + 3600000 ))   # one hour
+npx wrangler d1 execute okojitsu --remote --command "INSERT INTO account_invites (token_hash, account_id, expires_at) SELECT '$HASH', id, $EXPIRES FROM accounts WHERE lower(trim(email)) = lower('OWNER EMAIL HERE') ON CONFLICT(account_id) DO UPDATE SET token_hash = excluded.token_hash, expires_at = excluded.expires_at"
+echo "https://okojitsu.hanky.workers.dev/?account=1#invite=$TOKEN"
+```
+
+Open the printed link and choose a new password; the link works once.
 
 Existing ownerless sessions and drafts remain admin managed. A copied session gets
 the copying coach as its owner. Drafts remain visible only to their owner and admins.
@@ -64,14 +72,9 @@ are revoked when an account is disabled or its password changes. Outstanding set
 and reset links are also revoked on role changes, so a coach link cannot become
 an administrator reset credential after promotion.
 
-Accounts created with the previous ChatGPT sign-in can use the temporary migration
-section on **Your account** once to set an ØkoJitsu password and preserve ownership.
-That compatibility path relies on Sites dispatch sanitizing
-`oai-authenticated-user-*` headers; do not expose this Worker directly or trust
-those headers from a public proxy. Database changes are additive Drizzle migrations.
+Database changes are additive Drizzle migrations, applied by `npm run deploy`.
 Run `npm run test:accounts` for invitation, password, ownership, access revocation,
-and permission regression tests. Game suggestions/approval and archiving are not
-part of this initial account release.
+and permission regression tests.
 
 ### Local development
 
@@ -87,33 +90,33 @@ npm run preview  # preview production build
 
 ```
 src/
-├── App.tsx              # Navigation, shared state, Library and Builder UI
-├── GameDetailDialog.tsx # Shared game dialog and focus/keyboard lifecycle
+├── App.tsx              # Navigation, account, shared games/sessions state, small pages
+├── LibraryPage.tsx      # Game library: finder, subcategory and series views, admin drafts
+├── BuilderPage.tsx      # Class Builder session form (GamePicker.tsx sidebar, PlanningTools.tsx)
+├── GameForm.tsx         # Live game-draft editor
+├── GameDetail.tsx       # Game card and full game details
+├── browseFilters.ts     # Category/objective/series filters shared by Library and Builder
+├── api.ts               # Same-origin client for the Worker API
+├── useLiveDraft.ts      # Live draft editing and synchronization (games and sessions)
+├── usePolling.ts        # Refresh on an interval, on focus and when back online
 ├── SessionsPage.tsx     # Session browser, timeline, and class runner
 ├── FieldManualPage.tsx  # Theory and coaching article reader
-├── AccountPage.tsx      # Account setup, sign-in, and user administration
+├── AccountPage.tsx      # Sign-in, account and user administration
 ├── index.css            # Shared styles, design tokens, and responsive rules
 ├── sessions.css         # Session workspace and runner styles
-├── gameCatalogue.ts     # Seed catalog and legacy-game normalization
-├── draftNavigation.ts   # Save pending draft changes before navigation
-├── useLiveGameDraft.ts  # Game-draft editing and synchronization
-├── useLiveSessionDraft.ts # Session-draft editing and synchronization
-├── types.ts             # TypeScript interfaces and metadata constants
 ├── sessionGenerator.ts  # Smart session generator (pure logic, no React)
 ├── suggestionEngine.ts  # Game suggestion engine (pure logic, no React)
-├── main.tsx             # React entry point
 ├── server/              # Worker routes, authentication, and D1 stores
 └── data/
     ├── games.json       # Seed CLA game definitions
     ├── theory-full.json # Theory article content
     ├── coaching-full.json # Coaching article content
-    ├── sessions-seed.ts # Pre-built session templates
+    ├── resources.json   # Resources page links
     └── games-meta.json  # Game metadata
 ```
 
 Database tables are defined in `db/schema.ts`; additive migrations live in `drizzle/`.
-The API owns shared games, categories, sessions, drafts, and accounts. localStorage
-is used only to import and clear data from older browser-only versions.
+The API owns shared games, categories, sessions, drafts, and accounts.
 
 ## Design System
 

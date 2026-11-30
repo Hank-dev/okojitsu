@@ -3,7 +3,7 @@ import { stripTypeScriptTypes } from 'node:module'
 
 // Execute the hook itself with controlled React primitives and browser timers.
 // This keeps asynchronous save tests deterministic without a DOM dependency.
-export function mountHook(url, exportName, initial, dependencies, onPublished = () => {}) {
+export function mountHook(url, exportName, initial, dependencies, onPublished = () => {}, args = []) {
   const source = stripTypeScriptTypes(readFileSync(url, 'utf8'))
     .replace(/^import[\s\S]*?from ['"][^'"]+['"]\s*$/gm, '')
     .replace(/^export /gm, '')
@@ -39,7 +39,10 @@ export function mountHook(url, exportName, initial, dependencies, onPublished = 
     timers.set(id, { callback, due: clock + delay, interval })
     return id
   }
+  const listeners = new Map()
   const window = {
+    addEventListener: (type, listener) => listeners.set(listener, type),
+    removeEventListener: (_type, listener) => listeners.delete(listener),
     setTimeout: (callback, delay) => addTimer(callback, delay, null),
     clearTimeout: id => timers.delete(id),
     setInterval: (callback, delay) => addTimer(callback, delay, delay),
@@ -49,7 +52,7 @@ export function mountHook(url, exportName, initial, dependencies, onPublished = 
   const hook = new Function(...Object.keys(bindings), `${source}\nreturn ${exportName}`)(...Object.values(bindings))
   const render = () => {
     cursor = 0
-    result = hook(initial, onPublished)
+    result = hook(initial, onPublished, ...args)
     while (effects.length) effects.shift()()
     return result
   }
@@ -70,6 +73,7 @@ export function mountHook(url, exportName, initial, dependencies, onPublished = 
       }
       clock = end
     },
+    emit(type) { for (const [listener, listenerType] of [...listeners]) if (listenerType === type) listener() },
     unmount() { for (const slot of slots) slot?.cleanup?.() },
   }
 }

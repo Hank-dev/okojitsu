@@ -1,4 +1,4 @@
-import { getManualGameSubcategories } from './gameSubcategories'
+import { reviewedObjectives } from './reviewedTaxonomy'
 import { GUARD_GROUPS } from './guardGroups'
 import type { Game } from './types'
 
@@ -30,31 +30,17 @@ export const GUARD_START_LABELS = [...Object.values(startLabels), otherStart]
 
 type GuardStart = keyof typeof startLabels
 
-const reviewedGroups = new Map<string, { objective: string; variation: string; starts: readonly string[] }>()
 const groups: Record<string, Record<string, Record<string, readonly GuardStart[]>>> = GUARD_GROUPS
-for (const [objective, variations] of Object.entries(groups)) {
-  for (const [variation, games] of Object.entries(variations)) {
-    for (const [id, starts] of Object.entries(games)) {
-      reviewedGroups.set(id, { objective, variation, starts: starts.map(start => startLabels[start]) })
-    }
+const reviewedStarts = new Map<string, readonly string[]>()
+for (const variations of Object.values(groups)) {
+  for (const games of Object.values(variations)) {
+    for (const [id, starts] of Object.entries(games)) reviewedStarts.set(id, starts.map(start => startLabels[start]))
   }
 }
 
-export function getGuardObjectives(game: Game): string[] {
-  if (game.category !== GUARD) return []
-  const manual = getManualGameSubcategories(game)
-  const explicitObjectives = manual.filter(label => Object.hasOwn(GUARD_GROUPS, label))
-  if (explicitObjectives.length) return explicitObjectives
-  const reviewed = reviewedGroups.get(game.id)
-  return reviewed ? [reviewed.objective] : manual
-}
-
-export function getGuardVariations(game: Game, objective: string): readonly string[] {
-  const reviewed = reviewedGroups.get(game.id)
-  return reviewed && objective === reviewed.objective && getGuardObjectives(game).includes(objective)
-    ? [reviewed.variation]
-    : []
-}
+const reviewed = reviewedObjectives(GUARD, groups)
+export const getGuardObjectives = reviewed.objectives
+export const getGuardVariations = reviewed.variations
 
 const startRules = [
   ['closed', /\bclos(?:e|ed) guard\b/i],
@@ -71,8 +57,8 @@ const startRules = [
 
 export function getGuardStarts(game: Game): readonly string[] {
   if (game.category !== GUARD) return []
-  const reviewed = reviewedGroups.get(game.id)
-  if (reviewed) return reviewed.starts
+  const reviewedStart = reviewedStarts.get(game.id)
+  if (reviewedStart) return reviewedStart
 
   const setup = game.startingPosition.split(/\b(?:then|wins? by|the goal is|works? to)\b/i)[0]
   const starts = new Set<GuardStart>(startRules.filter(([, pattern]) => pattern.test(setup)).map(([key]) => key))

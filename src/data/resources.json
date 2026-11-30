@@ -1,0 +1,201 @@
+[
+  {
+    "title": "Source People",
+    "items": [
+      {
+        "title": "Greg Souders",
+        "role": "CLA Coach & Invariant Framework",
+        "meta": "Standard Jiu-Jitsu, Maryland",
+        "handle": "@GD_STS",
+        "text": "The primary source for the games and coaching methodology in this project. Greg runs Standard Jiu-Jitsu and teaches ecological jiu-jitsu through constrained live games. His invariant framework — make and maintain connection, manage distance, destabilize, segment, isolate, immobilize — is the lens through which all CLA games are designed.",
+        "links": [
+          {
+            "label": "Instagram",
+            "url": "https://instagram.com/GD_STS"
+          },
+          {
+            "label": "Spotify Playlist",
+            "url": "https://open.spotify.com/playlist/6wDBsSfC7EINQuzwPhvuC6?si=d3f2ecc0335b420e"
+          },
+          {
+            "label": "YouTube CLA Playlist",
+            "url": "https://youtube.com/playlist?list=PLEmjNuJJkxDJFpzJqn3E4ZWSpFd02sZyx&si=Uy5ujjXo4OJfF_3c"
+          }
+        ]
+      },
+      {
+        "title": "Rob Gray",
+        "role": "Perception-Action Researcher",
+        "meta": "Arizona State University",
+        "handle": "@Shoeprize",
+        "text": "Researcher and author whose work on ecological psychology and the Constraints-Led Approach provides the theoretical foundation for CLA in sports. His Perception Action Podcast is the best deep-dive resource on why ecological training works.",
+        "links": [
+          {
+            "label": "Perception Action Podcast",
+            "url": "https://open.spotify.com/show/6P7OPFNTMnwRYjVsj8OYaM?si=c63b2e04bbd744e9"
+          },
+          {
+            "label": "Book: How We Learn to Move",
+            "url": "https://www.goodreads.com/book/show/59507312-how-we-learn-to-move"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Books",
+    "items": [
+      {
+        "title": "How We Learn to Move",
+        "meta": "Rob Gray (2024)",
+        "text": "The definitive book on ecological approaches to movement learning. Covers the science behind CLA and why constraints-based training works better than traditional instruction.",
+        "links": [
+          {
+            "label": "View",
+            "url": "https://www.goodreads.com/book/show/59507312-how-we-learn-to-move"
+          }
+        ]
+      },
+      {
+        "title": "Constraints-Led Approach: Principles for Sports Coaching and Practice Design",
+        "meta": "Ian Renshaw, Keith Davids, Daniel Araujo",
+        "text": "Academic textbook on implementing CLA in sport. Provides the theoretical framework and practical examples across multiple sports.",
+        "links": [
+          {
+            "label": "View",
+            "url": "https://www.akademika.no/hjem-og-fritid/sport-og-friluft/constraints-led-approach/9781138104075"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Podcasts",
+    "items": [
+      {
+        "title": "Perception Action Podcast",
+        "meta": "Rob Gray",
+        "text": "The go-to podcast on ecological psychology and CLA in sports. Rob Gray breaks down research into actionable coaching insights.",
+        "links": [
+          {
+            "label": "Listen",
+            "url": "https://open.spotify.com/show/6P7OPFNTMnwRYjVsj8OYaM?si=c63b2e04bbd744e9"
+          }
+        ]
+      },
+      {
+        "title": "Greg Souders Podcast Appearances",
+        "meta": "Various",
+        "text": "Spotify playlist collecting Greg Souders podcast appearances covering CLA, coaching philosophy, and ecological dynamics.",
+        "links": [
+          {
+            "label": "Listen",
+            "url": "https://open.spotify.com/playlist/6wDBsSfC7EINQuzwPhvuC6?si=d3f2ecc0335b420e"
+          }
+        ]
+      },
+      {
+        "title": "BJJ Instructional Shortcuts Are A Lie — All You Need Is Live Work",
+        "meta": "Podcast #54",
+        "text": "YouTube playlist featuring Greg Souders explaining CLA games, seminars, and coaching sessions at Standard Jiu-Jitsu.",
+        "links": [
+          {
+            "label": "Listen",
+            "url": "https://youtube.com/playlist?list=PLEmjNuJJkxDJFpzJqn3E4ZWSpFd02sZyx&si=Uy5ujjXo4OJfF_3c"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Videos & Seminars",
+    "grid": true,
+    "items": [
+      {
+        "title": "CLA Games Video Series",
+        "meta": "YouTube",
+        "text": "YouTube playlist with CLA game demonstrations and seminar recordings.",
+        "links": [
+          {
+            "label": "Watch",
+            "url": "https://youtube.com/playlist?list=PLEmjNuJJkxDJDUg-UOFO_SpeKvusKIzmO&si=CiSLo8fCRBX-LMKc"
+          }
+        ]
+      },
+      {
+        "title": "Seated Handfight — Philippines Seminar",
+        "meta": "YouTube",
+        "text": "Greg Souders teaching the seated handfight game at a seminar in the Philippines.",
+        "links": [
+          {
+            "label": "Watch",
+            "url": "https://www.youtube.com/watch?v=kmU390aEbFQ"
+          }
+        ]
+      },
+      {
+        "title": "Stay Connected — B-Team Day 2",
+        "meta": "YouTube",
+        "text": "Greg at B-Team: bottom player explores connection as a task, not a win condition.",
+        "links": [
+          {
+            "label": "Watch",
+            "url": "https://www.youtube.com/watch?v=rv7_sUfup9o"
+          }
+        ]
+      },
+      {
+        "title": "Whole Game / Stay Connected",
+        "meta": "YouTube",
+        "text": "Full game demonstration from the CLA Games video series.",
+        "links": [
+          {
+            "label": "Watch",
+            "url": "https://www.youtube.com/watch?v=EQ6GNe2tmXM&list=PLEmjNuJJkxDJDUg-UOFO_SpeKvusKIzmO&index=9"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Articles",
+    "items": [
+      {
+        "title": "How CLA Is Changing Sports Training",
+        "meta": "The Athletic / NYT",
+        "text": "Article on how CLA is being adopted by professional sports teams and elite athletes, including Wembanyama and Ohtani.",
+        "links": [
+          {
+            "label": "Read",
+            "url": "https://www.nytimes.com/athletic/6665943/2025/09/29/sports-training-cla-coaching-wembanyana-ohtani/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Also Mentioned",
+    "items": [
+      {
+        "title": "John Danaher",
+        "text": "Elite grappler and instructor known for detailed technical instruction. The document argues that even Danaher's success comes from the live environment, not the instruction itself. His instructionals follow the same pattern: the first 5-20 minutes contain the entire framework as principles.",
+        "links": []
+      },
+      {
+        "title": "Gordon Ryan",
+        "text": "Five-time ADCC champion. His training methodology (start in live situations, figure out solutions in the moment) is used as evidence that even elite grapplers learn through trial and error and interaction with the live environment.",
+        "links": []
+      },
+      {
+        "title": "Ryan Hall",
+        "text": "BJJ black belt and ADCC medalist. His breakdown of the triangle into four conditions (threat, lock, angle, finish) is used as an example of low-variability submission analysis — submissions are explicit about what makes them work.",
+        "links": []
+      },
+      {
+        "title": "Claude (AI)",
+        "text": "This document was generated with the help of Claude AI to summarise and structure transcripts from Greg Souders, Rob Gray, and other sources. The AI organizes the theory but the ideas originate from the referenced coaches and researchers.",
+        "links": []
+      }
+    ]
+  }
+]
