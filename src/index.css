@@ -2483,10 +2483,16 @@ html, body, #root {
 .finder-side button[aria-pressed="true"] { border-left-color: var(--accent); background: var(--accent-glow); color: var(--text-primary); }
 
 .finder-results { min-width: 0; scroll-margin-top: 150px; }
-.finder-overview section + section { margin-top: 22px; }
+.finder-overview { padding-top: 14px; }
+.finder-overview-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px; align-items: start; }
+.finder-overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 36px; align-items: start; }
+.finder-overview section { min-width: 0; }
+.finder-overview h2 { padding-bottom: 8px; border-bottom: 1px solid var(--border-light); }
 .finder-overview-row { display: grid; gap: 4px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--border); background: transparent; text-align: left; }
+.finder-overview-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .finder-overview-row strong { font-size: 16px; font-weight: 600; }
-.finder-overview-row span { color: var(--text-muted); font-size: 13px; line-height: 1.45; }
+.finder-overview-head small { flex: 0 0 auto; color: var(--text-muted); font: 11px var(--font-mono); }
+.finder-overview-preview { color: var(--text-muted); font-size: 13px; line-height: 1.45; }
 .finder-overview-row:hover strong { color: var(--accent); }
 
 .finder-results-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--border-light); }
@@ -2570,6 +2576,8 @@ html, body, #root {
 @media (max-width: 768px) {
   .finder-positions { grid-template-columns: minmax(0, 1fr); }
   .finder-position { padding: 14px 16px; }
+  .finder-overview-columns, .finder-overview-grid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .finder-overview-grid { gap: 0; }
   .finder-body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .finder-problems { display: none; }
   .finder-rules div { grid-template-columns: minmax(0, 1fr); gap: 0; }

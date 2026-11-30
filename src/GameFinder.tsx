@@ -149,10 +149,11 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
     )
   }
 
-  const renderVersions = (family: FinderFamily) => {
+  const renderVersions = (family: FinderFamily, excludeId?: string) => {
+    const versions = excludeId ? family.versions.filter(version => version.game.id !== excludeId) : family.versions
     const mixedStarts = new Set(family.versions.map(version => mainStart(version.starts))).size > 1
     return <ol className="finder-ladder">
-      {family.versions.map(version => {
+      {versions.map(version => {
         const used = usageCounts[version.game.id] ?? 0
         return (
           <li key={version.game.id} className={onAdd ? 'finder-ladder-row' : undefined}>
@@ -161,7 +162,7 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
               <span className="finder-ladder-title">{version.game.title}</span>
               <span className="finder-ladder-note">{versionNote(version.game, family.side)}</span>
               <span className="finder-ladder-meta">
-                {version.game.id === family.representative && hasDefaultGame(family) && <span className="finder-default">default</span>}
+                {!excludeId && version.game.id === family.representative && hasDefaultGame(family) && <span className="finder-default">default</span>}
                 {mixedStarts && mainStart(version.starts) && <span>{mainStart(version.starts)}</span>}
                 {used > 0 && <span className="finder-used">used {used}×</span>}
               </span>
@@ -215,7 +216,7 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
               {open ? 'Hide the other versions' : `${others} other ${others === 1 ? 'version' : 'versions'}${spread(family, pick)}`}
             </button>
           )}
-          {open && renderVersions(family)}
+          {open && renderVersions(family, pick.id)}
         </>}
       </article>
     )
@@ -300,69 +301,78 @@ export default function GameFinder({ index, matchingIds, searching, usageCounts,
               <button key={item.id} type="button" aria-pressed={item.id === position} disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>{item.label}</button>
             ))}
           </div>
-          <div className="finder-body">
-            <nav className="finder-problems" aria-label={`${positionMeta?.label} problems`}>
-              {problemsBySide.map(({ side, items }) => (
-                <div className="finder-side" key={side.id}>
-                  {positionMeta && positionMeta.sides.length > 1 && <h2>{side.label}</h2>}
-                  <ul>
-                    {items.map(item => (
-                      <li key={item.key}>
-                        <button type="button" aria-pressed={item.key === problemKey} onClick={() => chooseProblem(item.key === problemKey ? null : item.key)}>
-                          <span>{item.label}</span><small>{item.families.length}</small>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </nav>
-            <div className="finder-results" id={resultsId}>
-              {problem ? (() => {
-                const families = problem.families.flatMap(family => activeStart === 'all' ? family : filterFamily(family, (_, starts) => starts.includes(activeStart)) ?? [])
-                const games = families.reduce((sum, family) => sum + family.versions.length, 0)
-                return <>
-                  <header className="finder-results-head">
-                    <div>
-                      <button type="button" className="finder-back" onClick={() => chooseProblem(null)}>All {positionMeta?.label.toLowerCase()} problems</button>
-                      <h2>{problem.label}</h2>
-                      <p>{positionMeta?.label}{positionMeta && positionMeta.sides.length > 1 && <> · {sideLabel(problem.side)}</>} · {games} {games === 1 ? 'game' : 'games'}</p>
-                    </div>
-                    {startOptions.length > 1 && (
-                      <label className="finder-start">
-                        <span>Start</span>
-                        <select value={activeStart} onChange={event => setStart(event.target.value)}>
-                          <option value="all">Any start</option>
-                          {startOptions.map(([label, count]) => <option key={label} value={label}>{label} ({count})</option>)}
-                        </select>
-                      </label>
-                    )}
-                  </header>
-                  {problem.families.some(family => family.mirror) && <p className="finder-note">{problem.mirror ? 'These games are' : 'Some of these games are'} written from the other player&apos;s task. Here you play the {sideLabel(problem.side).toLowerCase()}, so that player&apos;s task is listed first.</p>}
-                  {renderFamilies(families)}
-                </>
-              })() : (
-                <div className="finder-overview">
-                  {problemsBySide.length > 0 ? <>
-                    <p className="finder-lead">What can&apos;t they solve yet?</p>
-                    {problemsBySide.map(({ side, items }) => (
-                      <section key={side.id}>
-                        {positionMeta && positionMeta.sides.length > 1 && <h2>{side.label}</h2>}
+          {problem ? (
+            <div className="finder-body">
+              <nav className="finder-problems" aria-label={`${positionMeta?.label} problems`}>
+                {problemsBySide.map(({ side, items }) => (
+                  <div className="finder-side" key={side.id}>
+                    {positionMeta && positionMeta.sides.length > 1 && <h2>{side.label}</h2>}
+                    <ul>
+                      {items.map(item => (
+                        <li key={item.key}>
+                          <button type="button" aria-pressed={item.key === problemKey} onClick={() => chooseProblem(item.key === problemKey ? null : item.key)}>
+                            <span>{item.label}</span><small>{item.families.length}</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </nav>
+              <div className="finder-results" id={resultsId}>
+                {(() => {
+                  const families = problem.families.flatMap(family => activeStart === 'all' ? family : filterFamily(family, (_, starts) => starts.includes(activeStart)) ?? [])
+                  const games = families.reduce((sum, family) => sum + family.versions.length, 0)
+                  return <>
+                    <header className="finder-results-head">
+                      <div>
+                        <button type="button" className="finder-back" onClick={() => chooseProblem(null)}>All {positionMeta?.label.toLowerCase()} problems</button>
+                        <h2>{problem.label}</h2>
+                        <p>{positionMeta?.label}{positionMeta && positionMeta.sides.length > 1 && <> · {sideLabel(problem.side)}</>} · {games} {games === 1 ? 'game' : 'games'}</p>
+                      </div>
+                      {startOptions.length > 1 && (
+                        <label className="finder-start">
+                          <span>Start</span>
+                          <select value={activeStart} onChange={event => setStart(event.target.value)}>
+                            <option value="all">Any start</option>
+                            {startOptions.map(([label, count]) => <option key={label} value={label}>{label} ({count})</option>)}
+                          </select>
+                        </label>
+                      )}
+                    </header>
+                    {problem.families.some(family => family.mirror) && <p className="finder-note">{problem.mirror ? 'These games are' : 'Some of these games are'} written from the other player&apos;s task. Here you play the {sideLabel(problem.side).toLowerCase()}, so that player&apos;s task is listed first.</p>}
+                    {renderFamilies(families)}
+                  </>
+                })()}
+              </div>
+            </div>
+          ) : (
+            <div className="finder-overview">
+              {problemsBySide.length > 0 ? <>
+                <p className="finder-lead">What can&apos;t they solve yet?</p>
+                <div className={problemsBySide.length > 1 ? 'finder-overview-columns' : 'finder-overview-single'}>
+                  {problemsBySide.map(({ side, items }) => (
+                    <section key={side.id}>
+                      {positionMeta && positionMeta.sides.length > 1 && <h2>{side.label}</h2>}
+                      <div className={problemsBySide.length === 1 ? 'finder-overview-grid' : undefined}>
                         {items.map(item => (
                           <button type="button" className="finder-overview-row" key={item.key} onClick={() => chooseProblem(item.key)}>
-                            <strong>{item.label}</strong>
-                            <span>{item.families.slice(0, 4).map(family => family.title).join(' · ')}{item.families.length > 4 && ` · +${item.families.length - 4} more`}</span>
+                            <span className="finder-overview-head">
+                              <strong>{item.label}</strong>
+                              <small>{item.families.length}</small>
+                            </span>
+                            <span className="finder-overview-preview">{item.families.slice(0, 4).map(family => family.title).join(' · ')}{item.families.length > 4 && ` · +${item.families.length - 4} more`}</span>
                           </button>
                         ))}
-                      </section>
-                    ))}
-                  </> : (
-                    <p className="finder-summary">No {positionMeta?.label.toLowerCase()} games match these filters.</p>
-                  )}
+                      </div>
+                    </section>
+                  ))}
                 </div>
+              </> : (
+                <p className="finder-summary">No {positionMeta?.label.toLowerCase()} games match these filters.</p>
               )}
             </div>
-          </div>
+          )}
         </>
       )}
     </section>

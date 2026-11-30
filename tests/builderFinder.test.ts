@@ -134,9 +134,26 @@ test('GameFinder supports direct + Add and Added state in builder mode while lea
     storageKey: null,
   })
 
-  // Pick Open guard → first problem.
+  // Pick Open guard: problem overview appears once (no duplicate sidebar rail yet).
   builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Open guard'))!.props.onClick()
+  assert.ok(builderFinder.all().some(node => node.props.className === 'finder-overview'))
+  assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-problems'), 'overview does not duplicate the problem list in a sidebar')
+
+  // Pick first problem: sidebar problem switcher appears alongside results.
   builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-overview-row')!.props.onClick()
+  assert.ok(builderFinder.all().some(node => node.props.className === 'finder-problems'))
+  assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-overview'))
+
+  // Expanding "other versions" lists only the other versions without repeating the featured pick.
+  const firstPickTitle = textOf(builderFinder.all().find(node => node.props.className === 'finder-pick-title'))
+  const moreBtn = builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-more')!
+  moreBtn.props.onClick()
+  const expandedTitles = builderFinder.all()
+    .filter(node => node.type === 'article' && node.props.className === 'finder-family')[0]
+    .children
+  const firstFamilyOpenButtons = builderFinder.all().filter(node => node.props.className === 'finder-ladder-title')
+  assert.ok(expandedTitles)
+  assert.ok(!firstFamilyOpenButtons.some(node => textOf(node) === firstPickTitle), 'expanded other versions do not repeat the default pick')
 
   const addBtn = builderFinder.all().find(node => node.type === 'button' && String(node.props.className ?? '').includes('finder-add-btn'))!
   assert.ok(addBtn, 'builder mode renders + Add buttons')
