@@ -8,34 +8,39 @@ import { MOUNT_START } from './pinningObjectives'
 import { LEG_LOCKS } from './legLockTaxonomy'
 import { getPresentedTaskObjective } from './sourceDocumentPresentation'
 import { ObjectiveVariation, PositionFilter, WrestlingGameGroup, WrestlingObjectivePicker } from './BrowseControls'
+import GameFinder from './GameFinder'
+import { buildFinderIndex, type FinderFamily } from './gameFinder'
 import {
   browseObjectiveOptions, countBrowseObjectiveGames, getBrowseObjectives, inCategory, matchBrowseFilters, matchesGameStart, matchesMountGrip,
-  NO_FILTERS, refineByObjective, sortBrowseGames, UNCATEGORIZED_SUBCATEGORY, usesObjectiveFilters, WRESTLING_PAGE_SIZE, wrestlingRuleSummary, type BrowseFilters,
+  NO_FILTERS, refineByObjective, sortBrowseGames, UNCATEGORIZED_SUBCATEGORY, usesObjectiveFilters, WRESTLING_PAGE_SIZE, wrestlingRuleSummary, type BrowseFilters, type BrowseView,
 } from './browseFilters'
 
-/** The Class Builder's "Add Games" sidebar. */
-export default function GamePicker({ games, sessions, categoryMeta, categories, isAdmin, draftError, inert, onSelect, onAdd, onCreateGame }: {
+/** The Class Builder's "Add Games" panel. */
+export default function GamePicker({ games, sessions, categoryMeta, categories, addedGameIds, isAdmin, draftError, inert, onSelect, onAdd, onCreateGame }: {
   games: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; categories: [string, CategoryMetaMap[string]][]
-  isAdmin: boolean; draftError: string; inert: boolean
-  onSelect: (game: Game) => void; onAdd: (game: Game) => void; onCreateGame: () => void
+  addedGameIds?: ReadonlySet<string>; isAdmin: boolean; draftError: string; inert: boolean
+  onSelect: (game: Game, family?: FinderFamily | null) => void; onAdd: (game: Game) => void; onCreateGame: () => void
 }) {
-  const [filters, setFilters] = useState<BrowseFilters>(NO_FILTERS)
+  const [filters, setFilters] = useState<BrowseFilters>({ ...NO_FILTERS, view: 'finder' })
   const [pageCount, setPageCount] = useState(1)
   const [hovered, setHovered] = useState<{ game: Game; x: number; y: number } | null>(null)
   useEffect(() => { setPageCount(1) }, [filters])
 
   const { view, category, subcategory, search } = filters
   const update = (patch: Partial<BrowseFilters>) => setFilters(current => ({ ...current, ...patch }))
+  const chooseView = (nextView: BrowseView) => setFilters(current => ({ ...inCategory(current, 'all'), view: nextView, series: 'all' }))
   const chooseSubcategory = (value: string, keepStart = false) => update({ subcategory: value, ...(keepStart ? {} : { start: 'all' }), mountGrip: 'all', variation: 'all' })
 
   const categoryLabels = useMemo(() => Object.fromEntries(Object.entries(categoryMeta).map(([key, meta]) => [key, meta.label])), [categoryMeta])
   const usage = useMemo(() => countGameUsage(sessions), [sessions])
+  const finderIndex = useMemo(() => buildFinderIndex(games), [games])
   const seriesGroups = useMemo(() => groupGameSeries(games, categoryLabels), [games, categoryLabels])
   const { labels: subcategories, uncategorized } = useMemo(
     () => browseObjectiveOptions(games, category, categoryMeta[category]?.subcategories),
     [games, category, categoryMeta],
   )
   const matching = useMemo(() => matchBrowseFilters(games, filters), [games, filters])
+  const finderMatchingIds = useMemo(() => new Set(matching.map(game => game.id)), [matching])
   const matchingGrip = matching.filter(game => matchesMountGrip(game, filters.mountGrip))
   const sorted = useMemo(() => sortBrowseGames(refineByObjective(matching, filters), filters, 'recommended', categoryLabels, usage), [matching, filters, categoryLabels, usage])
   const wrestlingBrowse = view === 'categories' && category === 'standing'
@@ -46,6 +51,7 @@ export default function GamePicker({ games, sessions, categoryMeta, categories, 
 
   const renderGame = (game: Game) => {
     const meta = categoryMeta[game.category] || categoryMeta.submissions
+    const added = addedGameIds?.has(game.id) ?? false
     return (
       <div key={game.id} className="builder-game-item" style={{ '--cat-color': meta.color } as React.CSSProperties} data-game-id={game.id}>
         <button type="button" className="builder-game-item-info" onClick={() => onSelect(game)}>
@@ -64,7 +70,10 @@ export default function GamePicker({ games, sessions, categoryMeta, categories, 
             onClick={() => onSelect(game)}
             onMouseEnter={event => setHovered({ game, x: event.clientX, y: event.clientY })}
             onMouseLeave={() => setHovered(null)}>👁</button>
-          <button type="button" className="builder-add-btn" aria-label={`Add ${game.title}`} onClick={() => onAdd(game)}>+ Add</button>
+          <button type="button" className={added ? 'builder-add-btn is-added' : 'builder-add-btn'} disabled={added}
+            aria-label={added ? `${game.title} is in this session` : `Add ${game.title}`} onClick={() => onAdd(game)}>
+            {added ? 'Added' : '+ Add'}
+          </button>
         </div>
       </div>
     )
@@ -92,10 +101,11 @@ export default function GamePicker({ games, sessions, categoryMeta, categories, 
       {draftError && <p className="builder-draft-error" role="alert">{draftError}</p>}
       <input className="search-input builder-search" placeholder="Title, rationale, or starting position…" value={search} onChange={event => update({ search: event.target.value })} />
       <div className="builder-browse-by" role="group" aria-label="Browse games by">
-        <button type="button" aria-pressed={view === 'categories'} onClick={() => update({ view: 'categories' })}>Categories</button>
-        <button type="button" aria-pressed={view === 'series'} onClick={() => update({ view: 'series' })}>Series</button>
+        <button type="button" aria-pressed={view === 'finder'} onClick={() => chooseView('finder')}>Position &amp; problem</button>
+        <button type="button" aria-pressed={view === 'categories'} onClick={() => chooseView('categories')}>Categories</button>
+        <button type="button" aria-pressed={view === 'series'} onClick={() => chooseView('series')}>Series</button>
       </div>
-      {view === 'categories' ? <>
+      {view === 'categories' && <>
         <label className="builder-category-filter">
           <span>Category</span>
           <select className="builder-category-select" value={category} onChange={event => setFilters(current => inCategory(current, event.target.value))}>
@@ -120,7 +130,8 @@ export default function GamePicker({ games, sessions, categoryMeta, categories, 
             {difficultyFilters}
           </details> : <ObjectiveVariation games={matchingGrip} objective={subcategory} start={filters.start} value={filters.variation} onChange={variation => update({ variation })} legLocks={category === LEG_LOCKS} />}
         </>}
-      </> : <label className="builder-category-filter">
+      </>}
+      {view === 'series' && <label className="builder-category-filter">
         <span>Series</span>
         <select className="builder-category-select" value={filters.series} onChange={event => update({ series: event.target.value })}>
           <option value="all">All series</option>
@@ -129,22 +140,36 @@ export default function GamePicker({ games, sessions, categoryMeta, categories, 
       </label>}
       {view === 'series' && seriesGroups.length === 0 && <p className="gf-help">No series available yet.</p>}
       {!wrestlingBrowse && difficultyFilters}
-      <div className="builder-count">{wrestlingBrowse ? `${rows.length} cards · ${sorted.length} games` : `${sorted.length} games · ${view === 'series' && filters.series !== 'all' ? 'series order' : 'most used first'}`}</div>
-      {!wrestlingBrowse && view === 'categories' && category !== 'all' && (subcategories.length > 0 || uncategorized > 0) && <div className="builder-subcategory-picker" aria-label="Filter by subcategory">
-        <span>{usesObjectiveFilters(category) ? 'Game objectives' : 'Subcategories'}</span>
-        <button type="button" aria-pressed={subcategory === 'all'} onClick={() => chooseSubcategory('all')}>All <b>{games.filter(game => game.category === category).length}</b></button>
-        {subcategories.map(value => <button key={value} type="button" aria-pressed={subcategory === value} onClick={() => chooseSubcategory(value)}>{value} <b>{countBrowseObjectiveGames(games, category, value)}</b></button>)}
-        {uncategorized > 0 && <button type="button" aria-pressed={subcategory === UNCATEGORIZED_SUBCATEGORY} onClick={() => chooseSubcategory(UNCATEGORIZED_SUBCATEGORY)}>Other games <b>{uncategorized}</b></button>}
-      </div>}
-      <div className="builder-games-list">
-        {sorted.length === 0 && <div className="planning-placeholder"><h3>{games.length ? 'No matching games' : 'No games available'}</h3><p>{games.length ? 'Try a different title or clear the filters to see the full library.' : 'New library games will appear here when they are added.'}</p>{games.length > 0 && <button type="button" className="btn btn-secondary" onClick={() => setFilters(NO_FILTERS)}>Clear filters</button>}</div>}
-        {rows.slice(0, visibleCount).map(({ game, family }) => family
-          ? <WrestlingGameGroup key={family.title} title={family.title} variants={family.variants.map(renderGame)}>
-              {renderGame(game)}
-            </WrestlingGameGroup>
-          : renderGame(game))}
-        {rows.length > visibleCount && <button className="btn btn-secondary wrestling-builder-more" type="button" onClick={() => setPageCount(count => count + 1)}>Show more cards</button>}
-      </div>
+      {view === 'finder' ? (
+        <GameFinder
+          index={finderIndex}
+          matchingIds={finderMatchingIds}
+          searching={search.trim() !== ''}
+          usageCounts={usage}
+          addedIds={addedGameIds}
+          onAdd={onAdd}
+          onOpen={(game, family) => onSelect(game, family)}
+          storageKey="okojitsu:builder-finder"
+          resultsId="builder-finder-results"
+        />
+      ) : <>
+        <div className="builder-count">{wrestlingBrowse ? `${rows.length} cards · ${sorted.length} games` : `${sorted.length} games · ${view === 'series' && filters.series !== 'all' ? 'series order' : 'most used first'}`}</div>
+        {!wrestlingBrowse && view === 'categories' && category !== 'all' && (subcategories.length > 0 || uncategorized > 0) && <div className="builder-subcategory-picker" aria-label="Filter by subcategory">
+          <span>{usesObjectiveFilters(category) ? 'Game objectives' : 'Subcategories'}</span>
+          <button type="button" aria-pressed={subcategory === 'all'} onClick={() => chooseSubcategory('all')}>All <b>{games.filter(game => game.category === category).length}</b></button>
+          {subcategories.map(value => <button key={value} type="button" aria-pressed={subcategory === value} onClick={() => chooseSubcategory(value)}>{value} <b>{countBrowseObjectiveGames(games, category, value)}</b></button>)}
+          {uncategorized > 0 && <button type="button" aria-pressed={subcategory === UNCATEGORIZED_SUBCATEGORY} onClick={() => chooseSubcategory(UNCATEGORIZED_SUBCATEGORY)}>Other games <b>{uncategorized}</b></button>}
+        </div>}
+        <div className="builder-games-list">
+          {sorted.length === 0 && <div className="planning-placeholder"><h3>{games.length ? 'No matching games' : 'No games available'}</h3><p>{games.length ? 'Try a different title or clear the filters to see the full library.' : 'New library games will appear here when they are added.'}</p>{games.length > 0 && <button type="button" className="btn btn-secondary" onClick={() => setFilters(current => ({ ...NO_FILTERS, view: current.view }))}>Clear filters</button>}</div>}
+          {rows.slice(0, visibleCount).map(({ game, family }) => family
+            ? <WrestlingGameGroup key={family.title} title={family.title} variants={family.variants.map(renderGame)}>
+                {renderGame(game)}
+              </WrestlingGameGroup>
+            : renderGame(game))}
+          {rows.length > visibleCount && <button className="btn btn-secondary wrestling-builder-more" type="button" onClick={() => setPageCount(count => count + 1)}>Show more cards</button>}
+        </div>
+      </>}
       {hovered && (
         <div className="builder-hover-preview" style={{ left: Math.min(hovered.x, window.innerWidth - 340), top: Math.min(hovered.y, window.innerHeight - 300) }}>
           <div className="bhp-title">{hovered.game.title}</div>

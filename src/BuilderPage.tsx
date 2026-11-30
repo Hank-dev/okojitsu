@@ -11,10 +11,12 @@ import { createBlankGameDraft, createGameDraftFromGame, type GameDraft } from '.
 import { createLibraryGameFromVariation, createSessionGameVariation, replaceSessionVariationWithGame, resolveSessionGame } from './sessionGameVariations'
 import { reorderSessionGames } from './sessions'
 import SessionGameEditor from './SessionGameEditor'
+import GameDetailDialog from './GameDetailDialog'
+import { GameDetailInline, type SessionGameContext } from './GameDetail'
 import GameForm from './GameForm'
 import GamePicker from './GamePicker'
 import { GameSuggestions, SessionGenerator } from './PlanningTools'
-import type { SessionGameContext } from './GameDetail'
+import { familyNeighbours, hasDefaultGame, type FinderFamily } from './gameFinder'
 import type { RegisterDraftExitGuard } from './draftNavigation'
 
 const SESSION_DRAFT_MODEL: LiveDraftModel<SessionDraft, SessionDraftPatchPath, SessionDraftPatch, SessionPlan> = {
@@ -79,8 +81,12 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
   const [draftError, setDraftError] = useState('')
   const [gameUpdateMessage, setGameUpdateMessage] = useState('')
   const [adjustingGame, setAdjustingGame] = useState<{ sourceId: string; game: Game; source: Game | undefined } | null>(null)
+  const [pickerDetail, setPickerDetail] = useState<{ gameId: string; family: FinderFamily | null } | null>(null)
   const gameDraftSourceRef = useRef<string | null>(null)
   const gameById = useMemo(() => new Map(games.map(game => [game.id, game])), [games])
+  const addedGameIds = useMemo(() => new Set(slots.filter(slot => slot.kind !== 'technique').map(slot => slot.gameId)), [slots])
+  const pickerGame = pickerDetail ? gameById.get(pickerDetail.gameId) ?? null : null
+  const pickerLadder = pickerGame && pickerDetail?.family ? familyNeighbours(pickerDetail.family, pickerGame.id) : null
   const builderCategories = useMemo(() => {
     const present = new Set(games.map(game => game.category))
     return Object.entries(categoryMeta).filter(([key]) => present.has(key))
@@ -264,8 +270,8 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
         {saveSessionError && <p className="builder-session-error" role="alert">{saveSessionError}</p>}
         {gameUpdateMessage && <p className="gf-help" role="status">{gameUpdateMessage}</p>}
       </div>
-      <GamePicker games={games} sessions={sessions} categoryMeta={categoryMeta} categories={builderCategories} isAdmin={isAdmin} draftError={draftError} inert={locked}
-        onSelect={game => onSelect(game)} onAdd={addGame} onCreateGame={() => void openNewGameDraft()} />
+      <GamePicker games={games} sessions={sessions} categoryMeta={categoryMeta} categories={builderCategories} addedGameIds={addedGameIds} isAdmin={isAdmin} draftError={draftError} inert={locked}
+        onSelect={(game, family = null) => setPickerDetail({ gameId: game.id, family })} onAdd={addGame} onCreateGame={() => void openNewGameDraft()} />
       {adjustingGame && <SessionGameEditor key={adjustingGame.sourceId} game={adjustingGame.game} libraryTitle={adjustingGame.source?.title ?? adjustingGame.game.title} sourceAvailable={gameById.has(adjustingGame.sourceId)} isAdjusted={Boolean(slots.find(slot => slot.gameId === adjustingGame.sourceId)?.variation)} canCreate={isAdmin} canUpdate={isAdmin}
         onSave={variation => { saveVariation(adjustingGame.sourceId, variation); setAdjustingGame(null) }}
         onRestore={() => { updateSlots(current => current.map(slot => { if (slot.gameId !== adjustingGame.sourceId) return slot; const { variation: _variation, snapshot: _snapshot, ...rest } = slot; return rest })); setAdjustingGame(null) }}
@@ -279,6 +285,33 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
         onClose={() => { gameDraftSourceRef.current = null; setActiveDraft(null) }}
         registerExitGuard={registerExitGuard}
       />}
+      {pickerGame && (
+        <GameDetailDialog title={pickerGame.title} onClose={() => setPickerDetail(null)}>
+          <nav className="finder-dialog-ladder" aria-label={pickerLadder && pickerLadder.total > 1 ? 'Versions of this game' : 'Add game to session'}>
+            {pickerLadder && pickerLadder.total > 1 ? <>
+              <span><strong>{pickerLadder.family.title}</strong> · {hasDefaultGame(pickerLadder.family) ? 'version' : 'game'} {pickerLadder.index + 1} of {pickerLadder.total}, beginner first</span>
+              <button type="button" disabled={!pickerLadder.simpler} onClick={() => pickerLadder.simpler && setPickerDetail(current => current ? { ...current, gameId: pickerLadder.simpler!.id } : null)}>← Previous</button>
+              <button type="button" disabled={!pickerLadder.harder} onClick={() => pickerLadder.harder && setPickerDetail(current => current ? { ...current, gameId: pickerLadder.harder!.id } : null)}>Next →</button>
+            </> : <span>Add this game to your session plan</span>}
+            <button
+              type="button"
+              className={addedGameIds.has(pickerGame.id) ? 'builder-add-btn finder-dialog-add is-added' : 'builder-add-btn finder-dialog-add'}
+              disabled={addedGameIds.has(pickerGame.id)}
+              onClick={() => addGame(pickerGame)}
+            >
+              {addedGameIds.has(pickerGame.id) ? 'Added to session' : '+ Add to session'}
+            </button>
+          </nav>
+          <GameDetailInline
+            key={pickerGame.id}
+            game={pickerGame}
+            games={games}
+            categoryMeta={categoryMeta}
+            onClose={() => setPickerDetail(null)}
+            onNavigate={game => setPickerDetail({ gameId: game.id, family: null })}
+          />
+        </GameDetailDialog>
+      )}
     </div>
   )
 }
