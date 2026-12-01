@@ -3,10 +3,12 @@ import type { Game, SessionPlan } from './types'
 import { CATEGORY_META } from './types'
 import theoryFullData from './data/theory-full.json'
 import coachingFullData from './data/coaching-full.json'
+import seminarsData from './data/seminars.json'
 import { SEED_GAMES } from './gameCatalogue'
 import GameDetailDialog from './GameDetailDialog'
 import { GameDetailInline, type SessionGameContext } from './GameDetail'
 import LibraryPage from './LibraryPage'
+import SeminarsPage from './SeminarsPage'
 import BuilderPage from './BuilderPage'
 import SessionsPage from './SessionsPage'
 import SessionDraftList from './SessionDraftList'
@@ -14,6 +16,7 @@ import FieldManualPage from './FieldManualPage'
 import ResourcesPage from './ResourcesPage'
 import AccountPage from './AccountPage'
 import type { ManualArticle } from './fieldManual'
+import type { Seminar } from './seminars'
 import type { AccountSession } from './accounts'
 import {
   api, deleteSharedGame, deleteSharedSession, errorMessage, fetchSharedGames, fetchSharedSessions, sessionDrafts,
@@ -26,10 +29,10 @@ import { sortSessionsByDateDescending } from './sessions'
 import { CONSOLIDATED_CATEGORY_KEYS } from './gameSubcategories'
 import { createBlankSessionDraft, createSessionDraftFromSession, type SessionDraft, type SessionDraftPublishMode, type SessionDraftSummary } from './sharedSessionDrafts'
 
-type Page = 'home' | 'theory' | 'library' | 'builder' | 'sessions' | 'coaching' | 'memes' | 'resources' | 'account'
+type Page = 'home' | 'theory' | 'library' | 'seminars' | 'builder' | 'sessions' | 'coaching' | 'memes' | 'resources' | 'account'
 
 const NAVIGATION: [Page, string][] = [
-  ['home', 'Home'], ['theory', 'Theory'], ['library', 'Game Library'], ['builder', 'Class Builder'],
+  ['home', 'Home'], ['theory', 'Theory'], ['library', 'Game Library'], ['seminars', 'Seminars'], ['builder', 'Class Builder'],
   ['sessions', 'Sessions'], ['coaching', 'Coaching'], ['memes', 'Memes'], ['resources', 'Resources'],
 ]
 
@@ -40,6 +43,7 @@ const NO_SHARED_GAMES: SharedGames = { games: [], categories: {}, deletedSeedGam
 
 const THEORY_FULL = (theoryFullData as ManualArticle[]).filter(article => article.id !== 'hidden-logic')
 const COACHING_FULL = coachingFullData as ManualArticle[]
+const SEMINARS = seminarsData as Seminar[]
 
 export default function App() {
   const [page, setPage] = useState<Page>(() => new URLSearchParams(window.location.search).has('account') ? 'account' : 'home')
@@ -227,6 +231,7 @@ export default function App() {
         {page === 'home' && <HomePage setPage={setPage} />}
         {page === 'theory' && <FieldManualPage articles={THEORY_FULL} mode="theory" />}
         {page === 'library' && <LibraryPage isAdmin={isAdmin} games={allGames} customGames={shared.games} sessions={sessions} categoryMeta={categoryMeta} refreshSharedGames={refreshSharedGames} onDeleteGame={removeSharedGame} deletionCandidates={deletionCandidates} onSetDeletionCandidate={changeDeletionCandidate} onGamePublished={() => { void navTo('sessions') }} registerExitGuard={navigation.register} />}
+        {page === 'seminars' && <SeminarsPage seminars={SEMINARS} games={allGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} />}
         {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
         {page === 'builder' && canPlan && (activeSessionDraft ? (
           <BuilderPage

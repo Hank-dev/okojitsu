@@ -17,10 +17,22 @@ export async function api<T = void>(path: string, method = 'GET', body?: unknown
     credentials: 'same-origin',
     ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   })
-  const data: unknown = response.status === 204 ? undefined : await response.json().catch(() => undefined)
+  let data: unknown
+  let validJson = response.status === 204
+  if (response.status !== 204) {
+    try {
+      data = await response.json()
+      validJson = true
+    } catch {
+      validJson = false
+    }
+  }
   if (!response.ok) {
     const message = (data as { error?: unknown } | undefined)?.error
     throw new ApiError(typeof message === 'string' ? message : 'Unable to reach ØkoJitsu. Please try again.', response.status)
+  }
+  if (!validJson) {
+    throw new ApiError('Unable to reach the ØkoJitsu API. Seed data is still available locally.', response.status)
   }
   return data as T
 }

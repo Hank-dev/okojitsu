@@ -48132,5 +48132,484 @@
       "nextId": null
     },
     "sourceUrl": "https://youtu.be/hN2TiFBqHyg"
+  },
+  {
+    "id": "sjj-queretaro-day2-single-leg-hold-and-move",
+    "title": "Single Leg — Knee-to-Ankle Movement Capacity",
+    "category": "standing",
+    "source": "Greg Souders — Querétaro Seminar Day 2 (Foundations)",
+    "level": "beginner",
+    "type": "mixed",
+    "startingPosition": "Both players standing. Attacker starts holding the partner's leg off the floor at the knee.",
+    "players": [
+      {
+        "role": "Attacker",
+        "objective": "Continuous task (no win condition): stay connected to your partner's leg, work from the knee out to the ankle, and move your partner around the mat without letting go. Do not take them down—if they fall, keep holding the leg and make them get back up.",
+        "winCondition": "Continuous — maintain connection to the leg and move your partner around without losing it.",
+        "constraints": [
+          "No takedowns yet—if your partner falls, stay attached and let them get back up."
+        ]
+      },
+      {
+        "role": "Defender",
+        "objective": "Stay balanced (get back up if you fall) and win by pulling your leg completely free.",
+        "winCondition": "Pull your leg completely free.",
+        "constraints": []
+      }
+    ],
+    "constraints": [
+      "Switch roles every time the defender frees the leg."
+    ],
+    "designRationale": "Day-one Foundations entry to the single leg: start beginners already holding the leg so they build connection and movement capacity before fighting for takedowns or entries.",
+    "tags": [
+      "standard-jj",
+      "foundations",
+      "queretaro-day-2",
+      "standing",
+      "single-leg",
+      "ankle",
+      "connection"
+    ],
+    "skills": [
+      "connection",
+      "distance",
+      "destabilize"
+    ],
+    "progression": {
+      "chain": "sjj-queretaro-day2",
+      "chainLabel": "Querétaro Day 2 — Foundations Blueprint",
+      "step": 1,
+      "totalSteps": 9,
+      "prevId": null,
+      "nextId": "sjj-queretaro-day2-single-leg-ankle-to-hips"
+    },
+    "sourceUrl": "https://youtu.be/Y6sRkU28PDw"
+  },
+  {
+    "id": "sjj-queretaro-day2-single-leg-ankle-to-hips",
+    "title": "Single Leg — Out to the Ankle and Put Hips Down",
+    "category": "standing",
+    "source": "Greg Souders — Querétaro Seminar Day 2 (Foundations)",
+    "level": "beginner",
+    "type": "terminal",
+    "startingPosition": "Both players standing. Attacker starts holding one of the partner's legs at the knee.",
+    "players": [
+      {
+        "role": "Attacker",
+        "objective": "Move your partner around, slide your grip from the knee out to the ankle (into either armpit or any ankle attachment), and win by making your partner fall all the way down onto their hips (you may take them to their hands first, but their hips must touch the mat to win).",
+        "winCondition": "Slide from knee to ankle and put your partner's hips on the mat.",
+        "constraints": [
+          "Must move grip from the knee out to the ankle before finishing.",
+          "Hands touching the mat alone does not win—partner's hips must hit the mat."
+        ]
+      },
+      {
+        "role": "Defender",
+        "objective": "Stay balanced and use your hands to fight the attacker's hands, winning by pulling your leg completely free.",
+        "winCondition": "Pull your leg completely free.",
+        "constraints": []
+      }
+    ],
+    "constraints": [
+      "Switch roles after every win."
+    ],
+    "designRationale": "Adds a terminal takedown outcome onto the exact knee-to-ankle movement built in Game 1 so beginners learn how elevating and controlling the ankle drops the opponent's hips to the floor.",
+    "tags": [
+      "standard-jj",
+      "foundations",
+      "queretaro-day-2",
+      "standing",
+      "single-leg",
+      "ankle",
+      "takedown"
+    ],
+    "skills": [
+      "connection",
+      "destabilize",
+      "immobilize"
+    ],
+    "progression": {
+      "chain": "sjj-queretaro-day2",
+      "chainLabel": "Querétaro Day 2 — Foundations Blueprint",
+      "step": 2,
+      "totalSteps": 9,
+      "prevId": "sjj-queretaro-day2-single-leg-hold-and-move",
+      "nextId": "sjj-queretaro-day2-over-under-to-single-leg"
+    },
+    "sourceUrl": "https://youtu.be/Y6sRkU28PDw"
+  },
+  {
+    "id": "sjj-queretaro-day2-over-under-to-single-leg",
+    "title": "Over-Under Clinch — Get to a Leg and Put Hips Down",
+    "category": "standing",
+    "source": "Greg Souders — Querétaro Seminar Day 2 (Foundations)",
+    "level": "beginner",
+    "type": "terminal",
+    "startingPosition": "Both players standing in a symmetrical over-under clinch (each player has one arm under and one arm over).",
+    "players": [
+      {
+        "role": "Both players",
+        "objective": "Stay connected at all times, use any connection to reach one of your partner's legs, work out to the ankle, and win by putting your partner down onto their hips (straight back or via their hands).",
+        "winCondition": "Reach a partner's leg, move to the ankle, and put their hips on the mat.",
+        "constraints": [
+          "Must stay connected—if players break completely apart, restart immediately."
+        ]
+      }
+    ],
+    "constraints": [
+      "Both players attack simultaneously for the same win condition.",
+      "If you disconnect completely, restart from the over-under clinch."
+    ],
+    "designRationale": "Backward-chains one step out from holding the leg: beginners now learn how to reach the single leg from an upper-body clinch once they already know what to do with the leg when they get there.",
+    "tags": [
+      "standard-jj",
+      "foundations",
+      "queretaro-day-2",
+      "standing",
+      "single-leg",
+      "over-under",
+      "clinch"
+    ],
+    "skills": [
+      "connection",
+      "distance",
+      "destabilize"
+    ],
+    "progression": {
+      "chain": "sjj-queretaro-day2",
+      "chainLabel": "Querétaro Day 2 — Foundations Blueprint",
+      "step": 3,
+      "totalSteps": 9,
+      "prevId": "sjj-queretaro-day2-single-leg-ankle-to-hips",
+      "nextId": "sjj-queretaro-day2-entanglement-outside-and-inside"
+    },
+    "sourceUrl": "https://youtu.be/Y6sRkU28PDw"
+  },
+  {
+    "id": "sjj-queretaro-day2-entanglement-outside-and-inside",
+    "title": "Standard Entanglement — Switch to Outside and Inside",
+    "category": "leg-locks",
+    "subcategory": "Switch or upgrade the entanglement",
+    "source": "Greg Souders — Querétaro Seminar Day 2 (Foundations)",
+    "level": "beginner",
+    "type": "terminal",
+    "startingPosition": "Seated vs. seated. Attacker starts in a standard entanglement (both feet inside to set up, pick an ankle into the armpit, kick the same leg through, and attach foot and knee to the partner's hip).",
+    "players": [
+      {
+        "role": "Attacker",
+        "objective": "Stay attached to your partner's hip and ankle and win by hitting both foot positions in either order (holding each for a second): move both feet to the outside of the hip AND cross your partner's leg to the other side of your body with both feet on the inside.",
+        "winCondition": "Achieve both outside entanglement and cross-leg inside entanglement (in either order, holding each for a second).",
+        "constraints": [
+          "Order does not matter—either outside then inside or inside then outside wins once both are held briefly."
+        ]
+      },
+      {
+        "role": "Defender",
+        "objective": "Separate the attacker's feet, pull your leg back, and win by getting both of your feet between the attacker's knees (inside position).",
+        "winCondition": "Get both feet between the attacker's knees.",
+        "constraints": [
+          "Stay grounded with beginners—no standing up and no hard rotational tearing out."
+        ]
+      }
+    ],
+    "constraints": [
+      "No submissions — win on switching to both outside and cross-leg inside positions.",
+      "Having the defender fight for inside position instead of running away keeps knees safer and gives both players exposure to inside position.",
+      "For new or injury-sensitive rooms, forbid standing up and turning away to pull the leg out."
+    ],
+    "designRationale": "First Foundations entanglement game: starts beginners inside standard entanglement so they learn what an entanglement is and experience switching between outside and cross-leg inside positions without submissions.",
+    "tags": [
+      "standard-jj",
+      "foundations",
+      "queretaro-day-2",
+      "leg-locks",
+      "standard-entanglement",
+      "outside-entanglement",
+      "inside-entanglement",
+      "inside-position"
+    ],
+    "skills": [
+      "connection",
+      "segment",
+      "isolate"
+    ],
+    "progression": {
+      "chain": "sjj-queretaro-day2",
+      "chainLabel": "Querétaro Day 2 — Foundations Blueprint",
+      "step": 4,
+      "totalSteps": 9,
+      "prevId": "sjj-queretaro-day2-over-under-to-single-leg",
+      "nextId": "sjj-queretaro-day2-inside-entangle-both-legs"
+    },
+    "sourceUrl": "https://youtu.be/Y6sRkU28PDw"
+  },
+  {
+    "id": "sjj-queretaro-day2-inside-entangle-both-legs",
+    "title": "Inside Position — Entangle One Leg, Then the Other",
+    "category": "leg-locks",
+    "subcategory": "Enter an entanglement",
+    "source": "Greg Souders — Querétaro Seminar Day 2 (Foundations)",
+    "level": "beginner",
+    "type": "terminal",
+    "startingPosition": "Both players seated. Attacker starts with both feet inside between the partner's knees and both hands on the partner's ankles.",
+    "players": [
+      {
+        "role": "Attacker",
+        "objective": "Use any stereotypical entanglement (standard foot-and-knee, both feet outside, or both feet inside) to entangle one of your partner's legs, then stay attached and switch to entangle their other leg to win.",
+        "winCondition": "Entangle one leg, then transition to entangle the other leg.",
+        "constraints": [
+          "Use clear stereotypical entanglements (foot-and-knee, feet outside, or feet inside) so beginners can see success clearly."
+        ]
+      },
+      {
+        "role": "Defender",
+        "objective": "Steal inside position at any time—win by getting both of your feet between the attacker's knees before they entangle both legs.",
+        "winCondition": "Get both feet between the attacker's knees.",
+        "constraints": [
+          "For beginners or safety-focused rooms, no standing up and no spinning away to yank the leg free; separate feet and pull straight back."
+        ]
+      }
+    ],
+    "constraints": [
+      "No submissions — win on entangling one leg and switching to the other.",
+      "Encouraging verbal tapping ('tap, tap, tap') whenever knee pressure is felt keeps beginner leg work safe."
+    ],
+    "designRationale": "Steps one link back from starting entangled: beginners now enter entanglements from inside position and learn leg-to-leg switching while defenders learn to reclaim inside position.",
+    "tags": [
+      "standard-jj",
+      "foundations",
+      "queretaro-day-2",
+      "leg-locks",
+      "inside-position",
+      "leg-to-leg"
+    ],
+    "skills": [
+      "connection",
+      "distance",
+      "isolate"
+    ],
+    "progression": {
+      "chain": "sjj-queretaro-day2",
+      "chainLabel": "Querétaro Day 2 — Foundations Blueprint",
+      "step": 5,
+      "totalSteps": 9,
+      "prevId": "sjj-queretaro-day2-entanglement-outside-and-inside",
+      "nextId": "sjj-queretaro-day2-standing-destabilize-then-entangle"
+    },
+    "sourceUrl": "https://youtu.be/Y6sRkU28PDw"
+  },
+  {
+    "id": "sjj-queretaro-day2-standing-destabilize-then-entangle",
+    "title": "Inside Guard vs. Standing — Put Down First, Then Entangle",
+    "category": "leg-locks",
+    "subcategory": "Enter an entanglement",
+    "source": "Greg Souders — Querétaro Seminar Day 2 (Foundations)",
+    "level": "beginner",
+    "type": "terminal",
+    "startingPosition": "Bottom player seated/supine with both feet between the standing partner's knees and one hand on an ankle. Top player standing.",
+    "players": [
+      {
+        "role": "Bottom player",
+        "objective": "Keep at least one foot between your partner's legs and use only the tops and bottoms of your feet plus ankle grips to destabilize and knock your partner down to the floor (you may grab the second leg once live). Once they are on the floor, secure any leg entanglement to win.",
+        "winCondition": "Destabilize the standing partner to the floor, then secure any leg entanglement.",
+        "constraints": [
+          "Cannot entangle while the partner is standing—put them down first using only the tops and bottoms of your feet and ankle grips."
+        ]
+      },
+      {
+        "role": "Top player",
+        "objective": "Clear both legs to the outside of the bottom player's feet and touch your shin anywhere from their hips to their shoulders to win. If you fall, you cannot stand back up to win—instead win by getting both feet to the inside (inside position).",
+        "winCondition": "While standing: clear outside both feet and touch shin from hips to shoulders. If knocked down: get both feet to the inside.",
+        "constraints": [
+          "Once knocked down, stay grounded—no standing back up into an entanglement."
+        ]
+      }
+    ],
+    "constraints": [
+      "No entangling while standing and no standing back up once knocked down—protects beginner knees while teaching counter-inside-position recovery."
+    ],
+    "designRationale": "Teaches beginners that entanglements work best after destabilizing a standing passer to the floor, while removing the high-risk standing-back-up knee-twist scenario.",
+    "tags": [
+      "standard-jj",
+      "foundations",
+      "queretaro-day-2",
+      "leg-locks",
+      "guard",
+      "destabilize",
+      "inside-position",
+      "safety"
+    ],
+    "skills": [
+      "connection",
+      "distance",
+      "destabilize",
+      "isolate"
+    ],
+    "progression": {
+      "chain": "sjj-queretaro-day2",
+      "chainLabel": "Querétaro Day 2 — Foundations Blueprint",
+      "step": 6,
+      "totalSteps": 9,
+      "prevId": "sjj-queretaro-day2-inside-entangle-both-legs",
+      "nextId": "sjj-queretaro-day2-front-headlock-strangle-grips"
+    },
+    "sourceUrl": "https://youtu.be/Y6sRkU28PDw"
+  },
+  {
+    "id": "sjj-queretaro-day2-front-headlock-strangle-grips",
+    "title": "Front Headlock — High Hand or Outside-Shoulder Grip",
+    "category": "front-headlock",
+    "source": "Greg Souders — Querétaro Seminar Day 2 (Foundations)",
+    "level": "beginner",
+    "type": "terminal",
+    "startingPosition": "Defender on all fours. Attacker in front headlock (chest-to-back) with open hands—one hand on the defender's chin and one on their elbow.",
+    "players": [
+      {
+        "role": "Attacker",
+        "objective": "Fight to either strangle-ready grip to win (even if your partner falls over): drive your chin hand high above your partner's shoulder and connect your hands, OR connect both hands outside your partner's shoulder and shift your body to that side to sit.",
+        "winCondition": "Connect hands with the chin hand high above the shoulder, OR connect hands outside the shoulder and shift your body to that side.",
+        "constraints": [
+          "Start with open hands (chin and elbow), not already locked."
+        ]
+      },
+      {
+        "role": "Defender",
+        "objective": "Fight the attacker's hands and win by pulling your head completely free by any means (stand up, pull guard, tackle).",
+        "winCondition": "Separate the hands and pull your head completely free.",
+        "constraints": []
+      }
+    ],
+    "constraints": [
+      "Win on securing the aligned strangle grip—no finish required."
+    ],
+    "designRationale": "Teaches beginner guillotine and head-and-arm mechanics without static drilling: instead of starting locked, beginners fight from open chin-and-elbow control to the two grip alignments that close both sides of the neck.",
+    "tags": [
+      "standard-jj",
+      "foundations",
+      "queretaro-day-2",
+      "front-headlock",
+      "guillotine",
+      "strangle"
+    ],
+    "skills": [
+      "connection",
+      "isolate",
+      "immobilize"
+    ],
+    "progression": {
+      "chain": "sjj-queretaro-day2",
+      "chainLabel": "Querétaro Day 2 — Foundations Blueprint",
+      "step": 7,
+      "totalSteps": 9,
+      "prevId": "sjj-queretaro-day2-standing-destabilize-then-entangle",
+      "nextId": "sjj-queretaro-day2-front-headlock-grip-and-legs"
+    },
+    "sourceUrl": "https://youtu.be/Y6sRkU28PDw"
+  },
+  {
+    "id": "sjj-queretaro-day2-front-headlock-grip-and-legs",
+    "title": "Front Headlock — Strangle Grip Plus Leg or Hip Capture",
+    "category": "front-headlock",
+    "source": "Greg Souders — Querétaro Seminar Day 2 (Foundations)",
+    "level": "beginner",
+    "type": "terminal",
+    "startingPosition": "Defender on all fours. Attacker in front headlock (chest-to-back) with open hands—one hand on the defender's chin and one on their elbow.",
+    "players": [
+      {
+        "role": "Attacker",
+        "objective": "Fulfill both conditions simultaneously in either order to win: lock one of the two front-strangle grips (chin hand high above the shoulder with connected hands, OR hands connected outside the shoulder) AND recruit your legs to capture one of your partner's legs, wrap around their waist/hips, or cover their hips if they fall over.",
+        "winCondition": "Hold either front-strangle grip while capturing a leg, wrapping the waist, or covering the hips.",
+        "constraints": [
+          "Order does not matter—either grip first then legs/hips, or legs/hips first then grip."
+        ]
+      },
+      {
+        "role": "Defender",
+        "objective": "Fight the attacker's hands and win by pulling your head completely free.",
+        "winCondition": "Pull your head completely free.",
+        "constraints": []
+      }
+    ],
+    "constraints": [
+      "Win when both hand alignment and lower-body immobilization are held together."
+    ],
+    "designRationale": "Adds the second half of front-strangle mechanics—immobilizing the lower body with the legs so the attacker can hold the partner still and compress harder—representing 90–95% of guillotine finishing mechanics.",
+    "tags": [
+      "standard-jj",
+      "foundations",
+      "queretaro-day-2",
+      "front-headlock",
+      "guillotine",
+      "strangle",
+      "immobilize"
+    ],
+    "skills": [
+      "connection",
+      "isolate",
+      "immobilize"
+    ],
+    "progression": {
+      "chain": "sjj-queretaro-day2",
+      "chainLabel": "Querétaro Day 2 — Foundations Blueprint",
+      "step": 8,
+      "totalSteps": 9,
+      "prevId": "sjj-queretaro-day2-front-headlock-strangle-grips",
+      "nextId": "sjj-queretaro-day2-standing-headlock-to-strangle-or-entangle"
+    },
+    "sourceUrl": "https://youtu.be/Y6sRkU28PDw"
+  },
+  {
+    "id": "sjj-queretaro-day2-standing-headlock-to-strangle-or-entangle",
+    "title": "Standing Front Headlock — Hands-Down Strangle or Leg Entanglement",
+    "category": "whole-space",
+    "source": "Greg Souders — Querétaro Seminar Day 2 (Foundations)",
+    "level": "beginner",
+    "type": "terminal",
+    "startingPosition": "Both players standing. Attacker starts in a standing front headlock.",
+    "players": [
+      {
+        "role": "Attacker",
+        "objective": "Play the whole space and win via either path: (1) force your partner's hands to touch the mat first, then secure a high-hand strangle grip plus leg or hip capture; OR (2) leave the head, get to a leg, take your partner down to the floor, and secure any leg entanglement.",
+        "winCondition": "Force hands to mat then achieve high-hand strangle grip + leg/hip capture, OR attack a leg, put partner down, and entangle.",
+        "constraints": [
+          "For the strangle path, partner's hands must touch the mat before securing the finishing grip and leg/hip capture."
+        ]
+      },
+      {
+        "role": "Defender",
+        "objective": "Break all connections, get back to your feet, and win by separating completely from the attacker at any time.",
+        "winCondition": "Break all connections and separate on your feet.",
+        "constraints": []
+      }
+    ],
+    "constraints": [
+      "Defender wins at any point by breaking all connections and separating."
+    ],
+    "designRationale": "Capstone integration combining every track from the Foundations class—standing leg attacks, whole-space transitions, front-headlock strangle grips, and grounded leg entanglements—into one live dual-threat game.",
+    "tags": [
+      "standard-jj",
+      "foundations",
+      "queretaro-day-2",
+      "whole-space",
+      "front-headlock",
+      "single-leg",
+      "leg-locks"
+    ],
+    "skills": [
+      "connection",
+      "distance",
+      "destabilize",
+      "isolate",
+      "immobilize"
+    ],
+    "progression": {
+      "chain": "sjj-queretaro-day2",
+      "chainLabel": "Querétaro Day 2 — Foundations Blueprint",
+      "step": 9,
+      "totalSteps": 9,
+      "prevId": "sjj-queretaro-day2-front-headlock-grip-and-legs",
+      "nextId": null
+    },
+    "sourceUrl": "https://youtu.be/Y6sRkU28PDw"
   }
 ]

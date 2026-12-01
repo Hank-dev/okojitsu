@@ -1,0 +1,801 @@
+.seminars-page {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: clamp(24px, 3vw, 40px) clamp(16px, 3vw, 32px) 72px;
+  background: #000000;
+  color: var(--text-primary);
+}
+
+.seminars-empty {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 56px 24px;
+}
+
+.seminars-empty h1 {
+  margin: 8px 0 12px;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 400;
+}
+
+.seminars-empty p {
+  color: var(--text-secondary);
+}
+
+.seminars-mobile-toggle {
+  display: none;
+}
+
+.seminars-workspace {
+  display: grid;
+  grid-template-columns: 276px minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 48px);
+  align-items: start;
+}
+
+.seminar-eyebrow,
+.seminar-detail-label,
+.seminar-block-kicker,
+.seminar-timestamp,
+.seminar-outline-tag,
+.seminar-theme-tag {
+  font-family: var(--font-mono);
+}
+
+.seminar-eyebrow {
+  margin: 0 0 10px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.seminar-detail-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ============ LEFT RAIL ============ */
+.seminars-rail {
+  position: sticky;
+  top: 84px;
+  max-height: calc(100vh - 104px);
+  overflow-y: auto;
+  padding-right: 18px;
+  border-right: 1px solid var(--border-light);
+  background: #000000;
+}
+
+.seminars-rail-section + .seminars-rail-section {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.seminar-coach-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.seminar-coach-filter button {
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-light);
+  background: #000000;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: 600 10px var(--font-mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.seminar-coach-filter button:hover {
+  border-color: var(--text-muted);
+  color: var(--text-primary);
+}
+
+.seminar-coach-filter button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.seminar-coach-filter button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.seminars-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 296px;
+  overflow-y: auto;
+}
+
+.seminar-selector {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 10px;
+  border: 0;
+  border-left: 2px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: #000000;
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font-sans);
+}
+
+.seminar-selector:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.seminar-selector[aria-current="page"] {
+  border-left-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.seminar-selector strong {
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.seminar-selector span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.seminar-outline-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.seminar-outline-item {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 6px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: #000000;
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-align: left;
+  font: 12px/1.35 var(--font-sans);
+}
+
+.seminar-outline-item:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border-left-color: var(--border-light);
+}
+
+.seminar-outline-item.is-game {
+  color: var(--text-primary);
+  border-left-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.seminar-outline-item.is-game .seminar-outline-tag {
+  color: var(--accent);
+}
+
+.seminar-outline-item.is-note .seminar-outline-tag {
+  color: var(--field-note);
+}
+
+.seminar-outline-item.is-qa .seminar-outline-tag {
+  color: var(--text-muted);
+}
+
+.seminar-outline-tag {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding-top: 2px;
+}
+
+.seminar-outline-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+/* ============ MAIN HEADER ============ */
+.seminars-main {
+  min-width: 0;
+  background: #000000;
+}
+
+.seminar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.seminar-header-copy {
+  min-width: 0;
+  max-width: 780px;
+}
+
+.seminar-header h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 4.5vw, 52px);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.seminar-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 14px;
+}
+
+.seminar-meta-row span {
+  color: var(--text-secondary);
+  font: 11px/1.4 var(--font-mono);
+}
+
+.seminar-meta-row span + span::before {
+  content: '·';
+  margin-right: 14px;
+  color: var(--text-muted);
+}
+
+.seminar-summary {
+  margin-top: 16px;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.seminar-themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.seminar-theme-tag {
+  padding: 3px 8px;
+  border: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.seminar-related-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.seminar-header-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.seminar-header-actions .btn {
+  min-height: 44px;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+/* ============ TOOLBAR ============ */
+.seminar-toolbar {
+  position: sticky;
+  top: 60px;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  background: #000000;
+  border-bottom: 1px solid var(--border);
+}
+
+.seminar-filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.seminar-filter-tabs button {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-light);
+  background: #000000;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: 600 11px var(--font-mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.seminar-filter-tabs button:hover {
+  border-color: var(--text-muted);
+  color: var(--text-primary);
+}
+
+.seminar-filter-tabs button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.seminar-search {
+  position: relative;
+  flex: 1 1 240px;
+  max-width: 360px;
+}
+
+.seminar-search > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.seminar-search input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-light);
+  background: #000000;
+  color: var(--text-primary);
+  font: 14px var(--font-sans);
+}
+
+.seminar-search input::placeholder {
+  color: var(--text-muted);
+}
+
+.seminar-search input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* ============ STREAM ============ */
+.seminar-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 24px;
+}
+
+.seminar-section-divider {
+  margin: 16px 0 4px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border-light);
+}
+
+.seminar-section-divider h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 400;
+}
+
+.seminar-block {
+  scroll-margin-top: 132px;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  background: #000000;
+}
+
+.seminar-block-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.seminar-block-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.seminar-block-kicker.is-note {
+  color: var(--field-note);
+}
+
+.seminar-block-kicker.is-game {
+  color: var(--accent);
+}
+
+.seminar-block-kicker.is-qa {
+  color: var(--text-secondary);
+}
+
+.seminar-timestamp {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.seminar-timestamp:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.seminar-block-title {
+  margin: 0 0 12px;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.seminar-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 74ch;
+}
+
+.seminar-prose p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+/* ============ NOTE BLOCK ============ */
+.seminar-note-block {
+  border-left: 3px solid var(--field-note);
+}
+
+.seminar-quote {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-left: 2px solid var(--border-light);
+  color: #d9d6cd;
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.seminar-quote cite {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-muted);
+  font: normal 10px/1.3 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.seminar-takeaways {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.seminar-takeaways .seminar-detail-label {
+  color: var(--field-note);
+}
+
+.seminar-takeaways ul,
+.seminar-coach-cues ul,
+.seminar-player-constraints ul,
+.seminar-player-focus ul,
+.seminar-game-constraints ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* ============ GAME BLOCK ============ */
+.seminar-game-block {
+  border-color: var(--border-light);
+  border-left: 3px solid var(--accent);
+}
+
+.seminar-game-meta-left,
+.seminar-game-meta-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.seminar-game-sublabel,
+.seminar-game-category {
+  font: 600 11px var(--font-mono);
+  color: var(--text-muted);
+}
+
+.seminar-open-game-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-light);
+  background: #000000;
+  color: var(--accent);
+  cursor: pointer;
+  font: 600 11px var(--font-mono);
+  white-space: nowrap;
+}
+
+.seminar-open-game-btn:hover {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.seminar-game-setup {
+  margin: 0 0 14px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.55;
+  max-width: 74ch;
+}
+
+.seminar-game-start {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-left: 3px solid var(--accent);
+  background: #000000;
+}
+
+.seminar-game-start p {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.seminar-player-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 12px;
+}
+
+.seminar-player {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: #000000;
+}
+
+.seminar-player-2 {
+  border-left-color: var(--orange);
+}
+
+.seminar-player-role {
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.seminar-player-objective p {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.seminar-player-constraints,
+.seminar-player-focus {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.seminar-player-constraints .seminar-detail-label,
+.seminar-game-constraints .seminar-detail-label {
+  color: #fb923c;
+}
+
+.seminar-player-focus p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-style: italic;
+}
+
+.seminar-game-extra,
+.seminar-game-constraints {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  background: #000000;
+}
+
+.seminar-game-extra p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.seminar-game-constraints {
+  border-color: rgba(249, 115, 22, 0.35);
+}
+
+.seminar-coach-cues {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--field-note) 35%, var(--border));
+  border-left: 3px solid var(--field-note);
+  background: #000000;
+}
+
+.seminar-coach-cues .seminar-detail-label {
+  color: var(--field-note);
+}
+
+.seminar-missing-game {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* ============ Q&A BLOCK ============ */
+.seminar-qa-block {
+  border-left: 3px solid var(--border-light);
+}
+
+.seminar-qa-question {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.seminar-no-results {
+  margin-top: 24px;
+  padding: 32px 20px;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.seminar-no-results p {
+  margin: 8px 0 16px;
+  color: var(--text-secondary);
+}
+
+/* ============ FOCUS & MOTION ============ */
+.seminar-selector:focus-visible,
+.seminar-outline-item:focus-visible,
+.seminar-filter-tabs button:focus-visible,
+.seminar-open-game-btn:focus-visible,
+.seminar-timestamp:focus-visible,
+.seminars-mobile-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width: 900px) {
+  .seminars-workspace {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .seminars-mobile-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    border: 1px solid var(--border-light);
+    background: #000000;
+    color: var(--text-primary);
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .seminars-mobile-toggle small {
+    display: block;
+    color: var(--text-muted);
+    font: 10px var(--font-mono);
+    text-transform: uppercase;
+  }
+
+  .seminars-mobile-toggle strong {
+    display: block;
+    font-size: 14px;
+  }
+
+  .seminars-rail {
+    display: none;
+    position: static;
+    max-height: none;
+    padding: 0 0 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .seminars-rail.is-open {
+    display: block;
+  }
+
+  .seminar-header {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .seminar-header-actions {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .seminar-header-actions .btn {
+    flex: 1 1 180px;
+  }
+}
+
+@media (max-width: 768px) {
+  .seminars-page {
+    padding: 18px 16px 56px;
+  }
+
+  .seminar-toolbar {
+    position: static;
+  }
+
+  .seminar-search {
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  .seminar-block {
+    padding: 16px;
+  }
+
+  .seminar-block-title {
+    font-size: 18px;
+  }
+
+  .seminar-meta-row {
+    gap: 6px 0;
+  }
+}
