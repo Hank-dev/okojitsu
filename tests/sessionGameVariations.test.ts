@@ -4,7 +4,7 @@ import { SEED_GAMES } from '../src/gameCatalogue.ts'
 import { createLibraryGameFromVariation, createSessionGameVariation, replaceSessionVariationWithGame, resolveSessionGame } from '../src/sessionGameVariations.ts'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from '../src/sourceDocumentPresentation.ts'
 import { applySessionDraftPatches, createBlankSessionDraft, createSessionDraftFromSession, isSessionDraftPatch, mergeRemoteSessionDraft } from '../src/sharedSessionDrafts.ts'
-import { isSessionGame, isSessionPlan, parseLegacySessions } from '../src/sharedSessions.ts'
+import { isSessionGame, isSessionPlan } from '../src/sharedSessions.ts'
 import { buildSessionTimeline, filterSessions } from '../src/sessions.ts'
 import { applyGameDraftPatches, createGameDraftFromGame, isGameDraftPatch, mergeRemoteDraft } from '../src/sharedGameDrafts.ts'
 import type { SessionGame } from '../src/types.ts'
@@ -77,8 +77,7 @@ test('rejects malformed snapshots without breaking old sessions', () => {
   }
   assert.equal(isSessionGame({ gameId: source.id, duration: 6 }), true)
   const session = applySessionDraftPatches(createBlankSessionDraft('legacy'), [{ path: 'games', value: [slot] }]).session
-  assert.equal(isSessionPlan(session), true)
-  assert.deepEqual(parseLegacySessions(JSON.stringify([session]), new Set()).sessions, [JSON.parse(JSON.stringify(session))])
+  assert.equal(isSessionPlan(JSON.parse(JSON.stringify(session))), true)
 })
 
 test('new library drafts create a separate game and replace only the adjusted slot, retaining timing and notes', () => {

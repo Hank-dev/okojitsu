@@ -2,7 +2,7 @@ import { scrypt, timingSafeEqual } from 'node:crypto'
 import type { Account } from '../accounts'
 import { ownerEmail } from './owner'
 import type { D1Database } from './sessionStore'
-import { adminAccess, type AccountActor } from './accountStore'
+import { adminAccess } from './accountStore'
 
 const encoder = new TextEncoder()
 const hex = (bytes: Uint8Array) => [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('')
@@ -10,7 +10,7 @@ const unhex = (value: string) => Uint8Array.from(value.match(/../g) ?? [], pair 
 const randomToken = () => hex(crypto.getRandomValues(new Uint8Array(32)))
 const digest = async (value: string) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value))))
 const sessionSeconds = 60 * 60 * 24 * 30
-export const passwordCookie = '__Host-okojitsu_session'
+const passwordCookie = '__Host-okojitsu_session'
 export const sessionCookie = (token: string) => `${passwordCookie}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${token ? sessionSeconds : 0}`
 export const normalizedEmail = (value: unknown) => typeof value === 'string' ? value.trim().toLowerCase() : ''
 export const validEmail = (value: string) => value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
@@ -39,24 +39,6 @@ function cookieToken(request: Request) {
 
 export class PasswordAuth {
   constructor(private db: D1Database) {}
-  // A hosting-owner-provisioned, expiring reset. The durable marker prevents
-  // reissuing a consumed invitation, including after redeploys or concurrent requests.
-  async provisionOwnerRecovery(tokenHash: string, expiresAt: number) {
-    if (!/^[a-f0-9]{64}$/.test(tokenHash) || !Number.isSafeInteger(expiresAt)
-      || expiresAt <= Date.now() || expiresAt > Date.now() + 48 * 60 * 60 * 1000) return
-    const marker = `owner-recovery:${tokenHash}`
-    await this.db.batch([
-      this.db.prepare(`INSERT INTO account_invites (token_hash, account_id, expires_at)
-        SELECT ?, a.id, ? FROM accounts a WHERE lower(trim(a.email)) = ?
-        AND a.role = 'admin' AND a.status = 'active'
-        AND NOT EXISTS (SELECT 1 FROM account_settings WHERE key = ?)
-        ON CONFLICT(account_id) DO UPDATE SET token_hash = excluded.token_hash, expires_at = excluded.expires_at`)
-        .bind(tokenHash, expiresAt, ownerEmail, marker),
-      this.db.prepare(`INSERT OR IGNORE INTO account_settings (key)
-        SELECT ? WHERE EXISTS (SELECT 1 FROM account_invites WHERE token_hash = ?)`)
-        .bind(marker, tokenHash),
-    ])
-  }
   async register(name: string, email: string, password: string): Promise<PasswordCredential | null> {
     const id = crypto.randomUUID()
     const encoded = await hashPassword(password)
@@ -71,9 +53,6 @@ export class PasswordAuth {
         SELECT id, email, ? FROM accounts WHERE id = ?`).bind(encoded, id),
     ])
     return Number(results[0].meta?.changes ?? 0) ? { account_id: id, password_hash: encoded } : null
-  }
-  async hasPassword(id: string) {
-    return Boolean((await this.db.prepare('SELECT account_id FROM account_passwords WHERE account_id = ?').bind(id).all()).results.length)
   }
   async user(request: Request) {
     const token = cookieToken(request)
@@ -126,50 +105,33 @@ export class PasswordAuth {
       .bind(await digest(token), accountId, Date.now() + 48 * 60 * 60 * 1000).run()
     return token
   }
-  async inviteAuthorized(accountId: string, actor: AccountActor) {
+  async inviteAuthorized(accountId: string, actorId: string) {
     const token = randomToken()
-    const admin = adminAccess(actor), owner = adminAccess(actor, true)
-    const bootstrap = adminAccess({ userId: null, legacyAdmin: !actor.userId && actor.legacyAdmin })
+    const admin = adminAccess(actorId), owner = adminAccess(actorId, true)
     // Promotion and invitation insertion serialize: a coach reset cannot be
     // issued from a role snapshot taken before they became an administrator.
     const result = await this.db.prepare(`INSERT INTO account_invites (token_hash, account_id, expires_at)
       SELECT ?, a.id, ? FROM accounts a WHERE a.id = ? AND a.status != 'disabled' AND (
         (${owner.sql})
         OR (a.role = 'coach' AND lower(trim(a.email)) != ? AND (${admin.sql}))
-        OR (a.role = 'admin' AND a.status = 'pending' AND lower(trim(a.email)) = ?
-          AND NOT EXISTS (SELECT 1 FROM account_passwords p WHERE p.account_id = a.id) AND (${bootstrap.sql}))
       ) ON CONFLICT(account_id) DO UPDATE SET token_hash = excluded.token_hash, expires_at = excluded.expires_at`)
-      .bind(await digest(token), Date.now() + 48 * 60 * 60 * 1000, accountId,
-        ...owner.values, ownerEmail, ...admin.values, ownerEmail, ...bootstrap.values).run()
+      .bind(await digest(token), Date.now() + 48 * 60 * 60 * 1000, accountId, ...owner.values, ownerEmail, ...admin.values).run()
     return Number(result.meta?.changes ?? 0) ? token : null
   }
-  async changePassword(accountId: string, currentPassword: string, password: string) {
+  async changePassword(accountId: string, currentPassword: string, password: string): Promise<PasswordCredential | null> {
     const row = (await this.db.prepare('SELECT password_hash FROM account_passwords WHERE account_id = ?')
       .bind(accountId).all<{ password_hash: string }>()).results[0]
     if (!await verifyPassword(currentPassword, row?.password_hash)) return null
-    return this.savePassword(accountId, password, row.password_hash)
-  }
-  async migratePassword(accountId: string, password: string) {
-    return this.savePassword(accountId, password, null)
-  }
-  private async savePassword(accountId: string, password: string, previousHash: string | null): Promise<PasswordCredential | null> {
     const encoded = await hashPassword(password)
-    const eligibility = previousHash === null
-      ? 'NOT EXISTS (SELECT 1 FROM account_passwords WHERE account_id = a.id)'
-      : 'EXISTS (SELECT 1 FROM account_passwords WHERE account_id = a.id AND password_hash = ?)'
-    const values = previousHash === null ? [] : [previousHash]
     // Recheck status and the credential after hashing. Another password change
-    // or migration cannot be overwritten by a request authorized earlier.
+    // cannot be overwritten by a request authorized earlier.
     const saved = 'EXISTS (SELECT 1 FROM account_passwords WHERE account_id = ? AND password_hash = ?)'
     const results = await this.db.batch([
-      this.db.prepare(`INSERT INTO account_passwords (account_id, email, password_hash)
-        SELECT a.id, lower(trim(a.email)), ? FROM accounts a WHERE a.id = ? AND a.status = 'active' AND ${eligibility}
-        ON CONFLICT(account_id) DO UPDATE SET password_hash = excluded.password_hash`)
-        .bind(encoded, accountId, ...values),
+      this.db.prepare(`UPDATE account_passwords SET password_hash = ? WHERE account_id = ? AND password_hash = ?
+        AND EXISTS (SELECT 1 FROM accounts WHERE id = ? AND status = 'active')`)
+        .bind(encoded, accountId, row.password_hash, accountId),
       this.db.prepare(`DELETE FROM account_sessions WHERE account_id = ? AND ${saved}`).bind(accountId, accountId, encoded),
       this.db.prepare(`DELETE FROM account_invites WHERE account_id = ? AND ${saved}`).bind(accountId, accountId, encoded),
-      this.db.prepare(`INSERT OR IGNORE INTO account_settings (key) SELECT 'legacy-retired'
-        WHERE (SELECT count(*) FROM accounts a JOIN account_passwords p ON a.id = p.account_id WHERE a.role = 'admin' AND a.status = 'active') >= 2`),
     ])
     return Number(results[0].meta?.changes ?? 0) ? { account_id: accountId, password_hash: encoded } : null
   }
@@ -199,8 +161,6 @@ export class PasswordAuth {
       this.db.prepare(`DELETE FROM account_sessions WHERE account_id IN (${eligible})`).bind(tokenHash, now),
       this.db.prepare(`UPDATE accounts SET name = ?, status = 'active' WHERE id IN (${eligible})`).bind(name, tokenHash, now),
       this.db.prepare('DELETE FROM account_invites WHERE token_hash = ?').bind(tokenHash),
-      this.db.prepare(`INSERT OR IGNORE INTO account_settings (key) SELECT 'legacy-retired'
-        WHERE (SELECT count(*) FROM accounts a JOIN account_passwords p ON a.id = p.account_id WHERE a.role = 'admin' AND a.status = 'active') >= 2`),
     ])
     return Number(results[0].meta?.changes ?? 0) ? { account_id: invitation.id, password_hash: encoded } : null
   }

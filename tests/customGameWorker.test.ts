@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { CategoryMeta, Game } from '../src/types.ts'
-import { createWorker, type CategoryStore, type CustomGameStore, type DeletedSeedGameStore } from '../src/server/worker.ts'
+import { createWorker } from '../src/server/worker.ts'
 import { SEED_GAMES } from '../src/gameCatalogue.ts'
 import { mergeGamesWithOverrides } from '../src/library.ts'
 import { D1CustomCategoryStore, D1CustomGameStore, D1DeletedSeedGameStore } from '../src/server/customGameStore.ts'
@@ -24,89 +24,32 @@ function request(path: string, init?: RequestInit) {
 }
 
 test('serves custom games and categories publicly while protecting writes', async () => {
-  let isAdmin = false
-  const storedGames = new Map<string, Game>()
-  const storedCategories: Record<string, CategoryMeta> = {}
-  const deletedSeedGameIds = new Set<string>()
-  const deletedCategoryIds = new Set<string>()
-  const worker = createWorker({
-    store: { ensureSeedSessions: async () => {}, list: async () => [], get: async () => null, publishDraft: async () => { throw new Error('Unused draft publishing fixture.') }, create: async () => null, replace: async () => null, delete: async () => false, importMissing: async () => 0 },
-    gameStore: {
-      async list() { return [...storedGames.values()] },
-      async create(value) { if (storedGames.has(value.id)) return null; storedGames.set(value.id, value); return value },
-      async replace(id, value) { if (!storedGames.has(id)) return null; storedGames.set(id, value); return value },
-      async updateFromSession() { throw new Error('Unused session update fixture.') },
-      async publishWithCategory(value, pendingCategory, mode) {
-        if (Object.hasOwn(storedCategories, pendingCategory.key)) return { kind: 'category-conflict' as const }
-        if (mode === 'create' && storedGames.has(value.id)) return { kind: 'game-conflict' as const }
-        if (mode === 'replace' && !storedGames.has(value.id)) return { kind: 'game-conflict' as const }
-        storedCategories[pendingCategory.key] = pendingCategory.category
-        storedGames.set(value.id, value)
-        return { kind: 'saved' as const, game: value }
-      },
-      async publishWithoutCategory(value, mode) {
-        if (mode === 'create' && storedGames.has(value.id)) return { kind: 'game-conflict' as const }
-        if (mode === 'replace' && !storedGames.has(value.id)) return { kind: 'game-conflict' as const }
-        storedGames.set(value.id, value)
-        return { kind: 'saved' as const, game: value }
-      },
-      async delete(id, options) {
-        if (options?.seed) deletedSeedGameIds.add(id)
-        return storedGames.delete(id) || Boolean(options?.seed)
-      },
-      async importMissing(values) { let count = 0; for (const value of values) if (!storedGames.has(value.id)) { storedGames.set(value.id, value); count += 1 }; return count },
-      async upsertMany(values) { for (const value of values) storedGames.set(value.id, value); return values.length },
-    } satisfies CustomGameStore,
-    categoryStore: {
-      async snapshot() { return { categories: storedCategories, deletedCategoryIds: [...deletedCategoryIds] } },
-      async upsert(key, value) { storedCategories[key] = value; deletedCategoryIds.delete(key); return value },
-      async createIfAbsent(key, value) {
-        if (Object.hasOwn(storedCategories, key)) return null
-        storedCategories[key] = value
-        return value
-      },
-      async delete(key) { delete storedCategories[key]; deletedCategoryIds.add(key) },
-    } satisfies CategoryStore,
-    deletedSeedGameStore: {
-      async list() { return [...deletedSeedGameIds] },
-    } satisfies DeletedSeedGameStore,
-    seedSessions: [],
-    isAdmin: async () => isAdmin,
-    fetchAsset: async () => new Response('asset'),
-  })
+  let admin = false
+  const { worker, sqlite, bulk, catalogue } = databaseWorker(async () => admin)
+  try {
+    assert.deepEqual(await catalogue(), { games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [] })
+    const writes: [string, string, unknown?][] = [
+      ['/api/games/bulk', 'PUT', { games: [game] }],
+      ['/api/categories', 'POST', { key: 'turtle', category }],
+      ['/api/categories/turtle', 'DELETE'],
+      ['/api/games/beginner-feet-off', 'DELETE'],
+    ]
+    for (const [path, method, body] of writes) {
+      const response = await worker.fetch(request(path, { method, headers: { 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) }))
+      assert.equal(response.status, 401, `${method} ${path}`)
+    }
 
-  const initial = await worker.fetch(request('/api/games'))
-  assert.equal(initial.status, 200)
-  assert.deepEqual(await initial.json(), { games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [] })
-
-  const forbidden = await worker.fetch(request('/api/games', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(game),
-  }))
-  assert.equal(forbidden.status, 401)
-  const forbiddenBulk = await worker.fetch(request('/api/games/bulk', {
-    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ games: [game] }),
-  }))
-  assert.equal(forbiddenBulk.status, 401)
-  const forbiddenCategoryDelete = await worker.fetch(request('/api/categories/turtle', { method: 'DELETE' }))
-  assert.equal(forbiddenCategoryDelete.status, 401)
-
-  isAdmin = true
-  const created = await worker.fetch(request('/api/games', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(game),
-  }))
-  assert.equal(created.status, 201)
-
-  const categoryResponse = await worker.fetch(request('/api/categories', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: 'turtle', category }),
-  }))
-  assert.equal(categoryResponse.status, 201)
-  assert.deepEqual(await (await worker.fetch(request('/api/games'))).json(), { games: [game], categories: { turtle: category }, deletedSeedGameIds: [], deletedCategoryIds: [] })
-
-  const deletedSeed = await worker.fetch(request('/api/games/beginner-feet-off', { method: 'DELETE' }))
-  assert.equal(deletedSeed.status, 204)
-  assert.deepEqual(await (await worker.fetch(request('/api/games'))).json(), {
-    games: [game], categories: { turtle: category }, deletedSeedGameIds: ['beginner-feet-off'], deletedCategoryIds: [],
-  })
+    admin = true
+    await bulk([game])
+    const categoryResponse = await worker.fetch(request('/api/categories', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: 'turtle', category }),
+    }))
+    assert.equal(categoryResponse.status, 201)
+    assert.equal((await worker.fetch(request('/api/games/beginner-feet-off', { method: 'DELETE' }))).status, 204)
+    assert.deepEqual(await catalogue(), {
+      games: [game], categories: { turtle: category }, deletedSeedGameIds: ['beginner-feet-off'], deletedCategoryIds: [], deletionCandidateGameIds: [],
+    })
+  } finally { sqlite.close() }
 })
 
 function databaseWorker(isAdmin = async () => true) {
@@ -114,8 +57,8 @@ function databaseWorker(isAdmin = async () => true) {
   const worker = createWorker({
     store: new D1SessionStore(db), gameStore: new D1CustomGameStore(db),
     categoryStore: new D1CustomCategoryStore(db), deletedSeedGameStore: new D1DeletedSeedGameStore(db),
-    seedSessions: [], isAdmin, fetchAsset: async () => new Response('asset'),
-  })
+    isAdmin,
+  } as Parameters<typeof createWorker>[0])
   async function bulk(games: Game[]) {
     const response = await worker.fetch(request('/api/games/bulk', {
       method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ games }),

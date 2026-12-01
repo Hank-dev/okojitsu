@@ -290,6 +290,11 @@ export const FINDER_GROUPS = {
           'corbe-kaohsiung-reverse-guard-to-pin-or-entangle',
         ],
       },
+      'Reach mount, back mount or a submission': {
+        'Cover the hips to mount or take the back': [
+          'sjj-all-levels-0921-round-mount-back-or-submit',
+        ],
+      },
       'Spar with a task focus': {
         'Full rounds with win conditions from class': [
           'fundamentals-whole-game',
@@ -299,8 +304,8 @@ export const FINDER_GROUPS = {
           'standard-jj-0703-regular-round-with-task-focus-integration',
           'standard-jj-0793-full-round-no-pull-without-closed-hand-connection',
           'transcript-competition-score-rounds',
-          'sjj-all-levels-0921-round-mount-back-or-submit',
           'sjj-all-levels-0921-score-then-finish',
+          'sjj-foundations-pt2-w3-regular-round-upper-sub-or-entangle',
         ],
         'Rotation and student-designed rounds': [
           'standard-jj-0467-two-in-one-out-groups-of-three',

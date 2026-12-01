@@ -215,6 +215,7 @@ export const GUARD_GROUPS = {
   "Enter or switch leg entanglements": {
     "Win inside position before entangling": {
       'halfguard-knee-shield-entanglement': ['kneeShield'],
+      'sjj-foundations-pt2-w3-knee-shield-lift-to-entangle': ['kneeShield'],
       'kguard-inside-position': ['kGuard'],
       'dlr-vs-standing': ['kGuard'],
       'standard-jj-0090-cross-hook-inside-position-game': ['singleLeg'],

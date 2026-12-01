@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildSessionTimeline, filterSessions, migrateLegacySessionDates, resolveActiveSession, sortSessionsByDateDescending } from '../src/sessions.ts'
+import { buildSessionTimeline, filterSessions, reorderSessionGames, resolveActiveSession, sortSessionsByDateDescending } from '../src/sessions.ts'
 import {
   addMinute,
   createTimerState,
@@ -119,53 +119,14 @@ test('sorts sessions by their class date with the latest first', () => {
   assert.deepEqual(sessions.map(session => session.id), ['guard-class', 'standing-class'])
 })
 
-test('moves dates out of legacy titles and assigns unused recent Mondays', () => {
-  const migrated = migrateLegacySessionDates([
-    { ...sessions[0], id: 'dated-numeric', title: 'mandag 31.08', date: '2026-08-31T11:03:24.906Z' },
-    { ...sessions[0], id: 'dated-month', title: 'NTNUI 14 sept.', date: '2026-09-14T10:35:41.192Z' },
-    { ...sessions[0], id: 'dated-parenthetical', title: 'Overhook & Kimura (Økt 26.04)', date: '2026-04-15T10:00:00.000Z' },
-    { ...sessions[0], id: 'undated', title: 'Tirsdag TTBJJ', date: '2026-09-07T18:02:28.373Z' },
-    { ...sessions[0], id: 'already-migrated', title: 'Friday class', date: '2026-09-07' },
-  ], '2026-09-14')
-
-  assert.deepEqual(migrated.map(session => [session.id, session.title, session.date]), [
-    ['dated-numeric', 'mandag', '2026-08-31'],
-    ['dated-month', 'NTNUI', '2026-09-14'],
-    ['dated-parenthetical', 'Overhook & Kimura', '2026-04-26'],
-    ['undated', 'Tirsdag TTBJJ', '2026-08-24'],
-    ['already-migrated', 'Friday class', '2026-09-07'],
-  ])
-})
-
-test('moves one selected session game one place without mutating the existing list', async () => {
-  const helpers = await import('../src/sessions.ts') as typeof import('../src/sessions.ts') & {
-    moveSessionGame?: (games: SessionPlan['games'], index: number, direction: -1 | 1) => SessionPlan['games']
-  }
+test('reorders a selected session game to a drag destination without mutating the existing list', () => {
   const games = [
     { gameId: 'first', duration: 6 },
     { gameId: 'second', duration: 8 },
     { gameId: 'third', duration: 10 },
   ]
 
-  assert.equal(typeof helpers.moveSessionGame, 'function')
-  const moved = helpers.moveSessionGame!(games, 1, -1)
-
-  assert.deepEqual(moved.map(game => game.gameId), ['second', 'first', 'third'])
-  assert.deepEqual(games.map(game => game.gameId), ['first', 'second', 'third'])
-})
-
-test('reorders a selected session game to a drag destination without mutating the existing list', async () => {
-  const helpers = await import('../src/sessions.ts') as typeof import('../src/sessions.ts') & {
-    reorderSessionGames?: (games: SessionPlan['games'], fromIndex: number, toIndex: number) => SessionPlan['games']
-  }
-  const games = [
-    { gameId: 'first', duration: 6 },
-    { gameId: 'second', duration: 8 },
-    { gameId: 'third', duration: 10 },
-  ]
-
-  assert.equal(typeof helpers.reorderSessionGames, 'function')
-  const reordered = helpers.reorderSessionGames!(games, 2, 0)
+  const reordered = reorderSessionGames(games, 2, 0)
 
   assert.deepEqual(reordered.map(game => game.gameId), ['third', 'first', 'second'])
   assert.deepEqual(games.map(game => game.gameId), ['first', 'second', 'third'])

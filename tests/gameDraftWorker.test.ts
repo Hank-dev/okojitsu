@@ -171,24 +171,15 @@ class MemoryGameStore implements CustomGameStore {
 
   async updateFromSession(): Promise<Game | null> { throw new Error('Unused session update fixture.') }
 
-  async publishWithCategory(
+  async publish(
     game: Game,
-    pendingCategory: { key: string; category: CategoryMeta },
+    pendingCategory: { key: string; category: CategoryMeta } | null,
     mode: 'create' | 'replace',
     draftId?: string,
     claimedRevision?: number,
   ) {
-    this.publishWithCategoryCalls += 1
+    if (pendingCategory) this.publishWithCategoryCalls += 1
     return this.publishClaimedGame(game, pendingCategory, mode, draftId, claimedRevision)
-  }
-
-  async publishWithoutCategory(
-    game: Game,
-    mode: 'create' | 'replace',
-    draftId: string,
-    claimedRevision: number,
-  ) {
-    return this.publishClaimedGame(game, null, mode, draftId, claimedRevision)
   }
 
   private async publishClaimedGame(
@@ -251,16 +242,6 @@ class MemoryGameStore implements CustomGameStore {
   async delete(id: string) {
     return this.games.delete(id)
   }
-
-  async importMissing(games: Game[]) {
-    let imported = 0
-    for (const game of games) {
-      if (this.games.has(game.id)) continue
-      this.games.set(game.id, clone(game))
-      imported += 1
-    }
-    return imported
-  }
 }
 
 class MemoryCategoryStore implements CategoryStore {
@@ -300,22 +281,17 @@ function makeWorker(admin = true) {
   const gameStore = new MemoryGameStore(draftStore, categoryStore)
   const worker = createWorker({
     store: {
-      ensureSeedSessions: async () => {},
       list: async () => [],
       get: async () => null,
       publishDraft: async () => { throw new Error('Unused session publishing fixture.') },
-      create: async () => null,
-      replace: async () => null,
       delete: async () => false,
-      importMissing: async () => 0,
     },
     draftStore,
     gameStore,
     categoryStore,
-    seedSessions: [],
+    deletedSeedGameStore: { list: async () => [] },
     isAdmin: async () => admin,
-    fetchAsset: async () => new Response('asset'),
-  })
+  } as Parameters<typeof createWorker>[0])
   return { worker, draftStore, gameStore, categoryStore }
 }
 

@@ -77,7 +77,7 @@ test('all source difficulty tiers filter and survive drafts and session-only edi
   }
 })
 
-test('D1 create, replace, bulk and legacy import preserve grades and source outcomes', async () => {
+test('D1 create, replace and bulk updates preserve grades and source outcomes', async () => {
   const { db, sqlite } = sqliteDatabase()
   try {
     const store = new D1CustomGameStore(db)
@@ -86,7 +86,6 @@ test('D1 create, replace, bulk and legacy import preserve grades and source outc
       assert.equal((await store.create(game))?.level, level)
       assert.equal((await store.replace(game.id, { ...game, roundOutcome: 'Updated outcome' }))?.level, level)
       await store.upsertMany([{ ...game, id: `${game.id}-bulk` }])
-      await store.importMissing([{ ...game, id: `${game.id}-import` }])
     }
     for (const game of await store.list()) {
       assert.ok(game.id.includes(game.level))

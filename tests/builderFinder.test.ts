@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import ts from 'typescript'
+import { SEED_GAMES } from '../src/gameCatalogue.ts'
+import * as library from '../src/library.ts'
+import * as series from '../src/gameSeries.ts'
+import * as wrestlingBrowse from '../src/wrestlingBrowse.ts'
+import * as pinning from '../src/pinningObjectives.ts'
+import * as legLocks from '../src/legLockTaxonomy.ts'
+import * as sourceDoc from '../src/sourceDocumentPresentation.ts'
+import * as controls from '../src/BrowseControls.tsx'
+import * as browseFilters from '../src/browseFilters.ts'
+import * as gameFinder from '../src/finderIndex.ts'
+import { CATEGORY_META, LEVEL_META, type Game } from '../src/types.ts'
+
+type Element = { type: unknown; props: Record<string, any>; children: any[] }
+
+function transpileComponent(file: string, name: string) {
+  const source = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')
+    .replace(/^import[\s\S]*?from ['"][^'"]+['"]\s*$/gm, '')
+    .replace(`export default function ${name}`, `function ${name}`)
+  return ts.transpileModule(source, {
+    compilerOptions: { jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022 },
+  }).outputText
+}
+
+function createHarness<P>(compiled: string, name: string, extraBindings: Record<string, unknown>, initialProps: P) {
+  const state: any[] = []
+  let cursor = 0
+  let props = initialProps
+  const bindings = {
+    React: {
+      createElement: (type: unknown, elementProps: any, ...children: any[]): Element => ({ type, props: elementProps ?? {}, children }),
+      Fragment: Symbol.for('react.fragment'),
+    },
+    useState: (initial: any) => {
+      const slot = cursor++
+      if (!(slot in state)) state[slot] = typeof initial === 'function' ? initial() : initial
+      return [state[slot], (next: any) => { state[slot] = typeof next === 'function' ? next(state[slot]) : next }]
+    },
+    useMemo: (fn: () => unknown) => fn(),
+    useEffect: () => {},
+    window: { localStorage: { getItem: () => null, setItem: () => {} }, requestAnimationFrame: () => {} },
+    ...extraBindings,
+  }
+  const component = new Function(...Object.keys(bindings), `${compiled}\nreturn ${name}`)(...Object.values(bindings))
+  const walk = (node: any): Element[] => Array.isArray(node)
+    ? node.flatMap(walk)
+    : node && typeof node === 'object' && 'children' in node
+      ? [node, ...walk(node.children)]
+      : []
+  const all = () => { cursor = 0; return walk(component(props)) }
+  const setProps = (next: Partial<P>) => { props = { ...props, ...next } }
+  return { all, setProps }
+}
+
+const textOf = (node: any): string => Array.isArray(node)
+  ? node.map(textOf).join('')
+  : node && typeof node === 'object' && 'children' in node
+    ? textOf(node.children)
+    : typeof node === 'string' || typeof node === 'number'
+      ? String(node)
+      : ''
+
+const pickerCompiled = transpileComponent('GamePicker.tsx', 'GamePicker')
+const finderCompiled = transpileComponent('GameFinder.tsx', 'GameFinder')
+
+test('Class Builder GamePicker opens on Position & problem and switches cleanly to Categories and Series', () => {
+  const added: Game[] = []
+  const opened: Array<{ game: Game; family: unknown }> = []
+  const categories = Object.entries(CATEGORY_META)
+  const ui = createHarness(pickerCompiled, 'GamePicker', {
+    ...library, ...series, ...wrestlingBrowse, ...pinning, ...legLocks, ...sourceDoc, ...controls, ...browseFilters,
+    LEVEL_META,
+    GameFinder: 'GameFinder',
+    buildFinderIndex: gameFinder.buildFinderIndex,
+  }, {
+    games: SEED_GAMES,
+    sessions: [],
+    categoryMeta: CATEGORY_META,
+    categories,
+    addedGameIds: new Set(['beginner-feet-off']),
+    isAdmin: false,
+    draftError: '',
+    inert: false,
+    onSelect: (game: Game, family?: unknown) => opened.push({ game, family }),
+    onAdd: (game: Game) => added.push(game),
+    onCreateGame: () => {},
+  })
+
+  const finder = ui.all().find(node => node.type === 'GameFinder')
+  assert.ok(finder, 'GamePicker opens on Position & problem')
+  assert.equal(finder.props.storageKey, 'okojitsu:builder-finder')
+  assert.equal(finder.props.resultsId, 'builder-finder-results')
+  assert.equal(finder.props.addedIds.has('beginner-feet-off'), true)
+  const sample = SEED_GAMES[0]
+  finder.props.onAdd(sample)
+  assert.deepEqual(added.map(item => item.id), [sample.id])
+  finder.props.onOpen(sample, { key: 'sample-family' })
+  assert.equal(opened[0].game.id, sample.id)
+  assert.deepEqual(opened[0].family, { key: 'sample-family' })
+
+  // Switching to Categories shows the category selector and game list, then back to Position & problem.
+  const categoriesBtn = ui.all().find(node => node.type === 'button' && textOf(node) === 'Categories')!
+  categoriesBtn.props.onClick()
+  assert.ok(!ui.all().some(node => node.type === 'GameFinder'))
+  assert.ok(ui.all().some(node => node.props.className === 'builder-games-list'))
+  const addedBtn = ui.all().find(node => node.type === 'button' && node.props['aria-label']?.includes('is in this session'))
+  assert.ok(addedBtn?.props.disabled)
+
+  const finderBtn = ui.all().find(node => node.type === 'button' && textOf(node) === 'Position & problem')!
+  finderBtn.props.onClick()
+  assert.ok(ui.all().some(node => node.type === 'GameFinder'))
+})
+
+test('GameFinder supports direct + Add and Added state in builder mode while leaving library mode unchanged', () => {
+  const index = gameFinder.buildFinderIndex(SEED_GAMES)
+  const allIds = new Set(SEED_GAMES.map(item => item.id))
+  const added: Game[] = []
+  const opened: Game[] = []
+
+  const builderFinder = createHarness(finderCompiled, 'GameFinder', {
+    ...gameFinder,
+    LEVEL_META,
+  }, {
+    index,
+    matchingIds: allIds,
+    searching: false,
+    usageCounts: {},
+    addedIds: new Set<string>(),
+    onOpen: (game: Game) => opened.push(game),
+    onAdd: (game: Game) => added.push(game),
+    storageKey: null,
+  })
+
+  // Pick Open guard: problem overview appears once (no duplicate sidebar rail, no count numbers).
+  builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Open guard'))!.props.onClick()
+  assert.ok(builderFinder.all().some(node => node.props.className === 'finder-overview'))
+  assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-problems'), 'overview does not duplicate the problem list in a sidebar')
+  assert.ok(!builderFinder.all().some(node => node.type === 'small'), 'problem overview rows omit count numbers')
+
+  // Pick first problem: sidebar problem switcher appears alongside results without count numbers.
+  builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-overview-row')!.props.onClick()
+  assert.ok(builderFinder.all().some(node => node.props.className === 'finder-problems'))
+  assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-overview'))
+  assert.ok(!builderFinder.all().some(node => node.type === 'small'), 'sidebar problem list omits count numbers')
+
+  // Expanding "other versions" lists only the other versions without repeating the featured pick.
+  const firstPickTitle = textOf(builderFinder.all().find(node => node.props.className === 'finder-pick-title'))
+  const moreBtn = builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-more')!
+  moreBtn.props.onClick()
+  const expandedTitles = builderFinder.all()
+    .filter(node => node.type === 'article' && node.props.className === 'finder-family')[0]
+    .children
+  const firstFamilyOpenButtons = builderFinder.all().filter(node => node.props.className === 'finder-ladder-title')
+  assert.ok(expandedTitles)
+  assert.ok(!firstFamilyOpenButtons.some(node => textOf(node) === firstPickTitle), 'expanded other versions do not repeat the default pick')
+
+  const addBtn = builderFinder.all().find(node => node.type === 'button' && String(node.props.className ?? '').includes('finder-add-btn'))!
+  assert.ok(addBtn, 'builder mode renders + Add buttons')
+  assert.equal(textOf(addBtn), '+ Add')
+  assert.equal(addBtn.props.disabled, false)
+  addBtn.props.onClick()
+  assert.equal(added.length, 1)
+
+  // Re-render with that game marked as added.
+  builderFinder.setProps({ addedIds: new Set([added[0].id]) })
+  const markedBtn = builderFinder.all().find(node => node.type === 'button' && node.props['aria-label'] === `${added[0].title} is in this session`)!
+  assert.ok(markedBtn, 'added game switches to Added state')
+  assert.equal(textOf(markedBtn), 'Added')
+  assert.equal(markedBtn.props.disabled, true)
+
+  // Clicking the game pick still opens details.
+  const openBtn = builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-pick')!
+  openBtn.props.onClick({ currentTarget: null })
+  assert.equal(opened.length, 1)
+
+  // Library mode (no onAdd) renders no add buttons.
+  const libraryFinder = createHarness(finderCompiled, 'GameFinder', {
+    ...gameFinder,
+    LEVEL_META,
+  }, {
+    index,
+    matchingIds: allIds,
+    searching: false,
+    usageCounts: {},
+    onOpen: () => {},
+    storageKey: null,
+  })
+  libraryFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Open guard'))!.props.onClick()
+  libraryFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-overview-row')!.props.onClick()
+  assert.ok(!libraryFinder.all().some(node => String(node.props.className ?? '').includes('finder-add-btn')))
+})
+
+test('BuilderPage wires added game state and version-ladder detail dialog for GamePicker', () => {
+  const builderSource = readFileSync(new URL('../src/BuilderPage.tsx', import.meta.url), 'utf8')
+  assert.match(builderSource, /addedGameIds=\{addedGameIds\}/)
+  assert.match(builderSource, /familyNeighbours\(pickerDetail\.family, pickerGame\.id\)/)
+  assert.match(builderSource, /Added to session/)
+  assert.match(builderSource, /\+ Add to session/)
+})

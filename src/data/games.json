@@ -47515,7 +47515,7 @@
     "id": "sjj-all-levels-0921-legs-to-mount-back-or-submit",
     "title": "Legs Start — Mount, Back Mount or Submission Before They Stand",
     "category": "leg-locks",
-    "subcategory": "Come up or take the back › Leg submission or back take",
+    "subcategory": "Keep them down › Mount, back mount or submission",
     "source": "Standard Jiu-Jitsu — All Levels 9/21/2026",
     "level": "intermediate",
     "type": "terminal",
@@ -47778,5 +47778,359 @@
     ],
     "progression": null,
     "sourceUrl": null
+  },
+  {
+    "id": "sjj-foundations-pt2-w3-standard-to-outside-false-grip",
+    "title": "Standard to Outside Entanglement — False Grip (No Breaking)",
+    "category": "leg-locks",
+    "subcategory": "Switch or upgrade the entanglement › Standard to outside with false grip",
+    "source": "Standard Jiu-Jitsu — Foundations Class: Phase Transitions 2 Week 3",
+    "level": "beginner",
+    "type": "terminal",
+    "startingPosition": "Start in a standard entanglement (foot and knee at the partner's hip, hand on the ankle) against a seated partner. To enter the start from seated with both feet inside and hands on ankles, pick an ankle, kick through, and attach foot and knee to the hip and knee.",
+    "players": [
+      {
+        "role": "Attacker",
+        "objective": "Stay entangled (attached to the partner's hip and ankle; re-entangle if you start to lose it). Win by fulfilling both conditions simultaneously in either order: move your feet from standard to outside entanglement (bringing the middle foot all the way out so both feet attach to the outside of the hip) AND establish a false grip (capturing the toes and getting under the heel). Do not apply breaking pressure.",
+        "winCondition": "Establish both outside entanglement (both feet on the outside of the hip) and a false grip (toes captured, wrist under the heel), in either order.",
+        "constraints": [
+          "No breaking pressure or submissions — stop once both conditions are met.",
+          "Either order counts: false grip then outside feet, or outside feet then false grip."
+        ]
+      },
+      {
+        "role": "Defender",
+        "objective": "Use your hands and other foot to separate the connections and break every attachment. Win by pulling your leg and ankle completely free while staying grounded.",
+        "winCondition": "Break all connections and pull the leg and ankle completely free (if the attacker still holds the ankle, the round continues).",
+        "constraints": [
+          "Stay grounded — cannot stand up to escape."
+        ]
+      }
+    ],
+    "constraints": [
+      "No breaking pressure or submissions — win on both conditions (outside feet and false grip).",
+      "Defender must stay grounded (no standing up) and must clear the ankle completely to win."
+    ],
+    "designRationale": "Part of a 12-week Foundations entangling and heel-hooking cycle working inside-out. Before applying breaking mechanics, the attacker learns to hold the hip and ankle while building the two prerequisites for the outside heel hook—both feet outside and the false grip—in whichever order opens up.",
+    "tags": [
+      "standard-jj",
+      "foundations",
+      "transcript",
+      "leg-locks",
+      "standard-entanglement",
+      "outside-entanglement",
+      "false-grip"
+    ],
+    "skills": [
+      "connection",
+      "segment",
+      "isolate"
+    ],
+    "progression": {
+      "chain": "sjj-foundations-pt2-w3",
+      "chainLabel": "Foundations — Phase Transitions 2 Week 3",
+      "step": 1,
+      "totalSteps": 6,
+      "prevId": null,
+      "nextId": "sjj-foundations-pt2-w3-outside-heel-hook-breaking-pressure"
+    },
+    "sourceUrl": "https://youtu.be/hN2TiFBqHyg"
+  },
+  {
+    "id": "sjj-foundations-pt2-w3-outside-heel-hook-breaking-pressure",
+    "title": "Standard to Outside Entanglement — Slow Heel Hook Breaking Pressure",
+    "category": "leg-locks",
+    "subcategory": "Finish a submission › Heel hook",
+    "source": "Standard Jiu-Jitsu — Foundations Class: Phase Transitions 2 Week 3",
+    "level": "beginner",
+    "type": "terminal",
+    "startingPosition": "Start in a standard entanglement (foot and knee at the partner's hip, hand on the ankle) against a seated, grounded partner.",
+    "players": [
+      {
+        "role": "Attacker",
+        "objective": "Stay entangled and fulfill both conditions first (in either order): establish a false grip (toes captured, wrist under the heel) AND move both feet to the outside. Once both conditions are met, connect hands palm-to-palm and slowly rotate the partner's leg with controlled breaking pressure until they tap to win. You may switch to the other leg mid-round if losing the first.",
+        "winCondition": "After establishing both outside feet and a false grip, connect hands palm-to-palm and apply slow, controlled rotational breaking pressure to get a tap.",
+        "constraints": [
+          "Cannot attempt to twist or break until both feet are on the outside and the false grip is set.",
+          "Apply breaking pressure as slowly as possible—tight and controlled, never quick.",
+          "May switch to the other leg mid-round while searching for outside feet and a false grip."
+        ]
+      },
+      {
+        "role": "Defender",
+        "objective": "Separate the attacker's feet and hands to pull your ankle completely free to win. Stay grounded—no standing and no kneeling. Tap early, using a verbal tap when needed.",
+        "winCondition": "Pull the leg and ankle completely free while staying grounded (no standing or kneeling).",
+        "constraints": [
+          "Stay grounded—no standing and no kneeling."
+        ]
+      }
+    ],
+    "constraints": [
+      "Both feet must be on the outside and the false grip set before applying any breaking force.",
+      "Apply breaking pressure slowly and under control—tight is required, quick is never allowed.",
+      "Verbal tapping (\"tap, tap, tap\") is encouraged because it is faster than tapping with a hand.",
+      "Defender must stay grounded—no standing and no kneeling."
+    ],
+    "designRationale": "Adds live breaking pressure onto the exact prerequisites from Game 1 so beginners experience how outside foot placement, a tight false grip, and a palm-to-palm connection create rotational control—while enforcing slow, safe finishing habits and early verbal tapping.",
+    "tags": [
+      "standard-jj",
+      "foundations",
+      "transcript",
+      "leg-locks",
+      "outside-entanglement",
+      "false-grip",
+      "heel-hook",
+      "breaking-pressure"
+    ],
+    "skills": [
+      "connection",
+      "segment",
+      "isolate",
+      "immobilize"
+    ],
+    "progression": {
+      "chain": "sjj-foundations-pt2-w3",
+      "chainLabel": "Foundations — Phase Transitions 2 Week 3",
+      "step": 2,
+      "totalSteps": 6,
+      "prevId": "sjj-foundations-pt2-w3-standard-to-outside-false-grip",
+      "nextId": "sjj-foundations-pt2-w3-even-hooks-race-to-outside-false-grip"
+    },
+    "sourceUrl": "https://youtu.be/hN2TiFBqHyg"
+  },
+  {
+    "id": "sjj-foundations-pt2-w3-even-hooks-race-to-outside-false-grip",
+    "title": "Even Inside Hooks — Race to Outside Entanglement and False Grip",
+    "category": "leg-locks",
+    "subcategory": "Secure a finishing grip › Toe or heel capture",
+    "source": "Standard Jiu-Jitsu — Foundations Class: Phase Transitions 2 Week 3",
+    "level": "beginner",
+    "type": "terminal",
+    "startingPosition": "Both players start seated on the mat with one hook inside each (between the partner's knees). Switch which leg starts in the center after every win.",
+    "players": [
+      {
+        "role": "Player 1",
+        "objective": "Fight for inside position (getting one or both legs between your partner's knees), enter an entanglement, and win by being the first to fulfill both conditions: a false grip AND both feet on the outside. Deny your partner's setup while building yours. No breaking pressure.",
+        "winCondition": "First player to entangle and hold both outside feet and a false grip (no breaking).",
+        "constraints": [
+          "Stay grounded—no standing up.",
+          "No breaking pressure or submissions."
+        ]
+      },
+      {
+        "role": "Player 2",
+        "objective": "Same as Player 1: fight for inside position, enter an entanglement, and win by being the first to hold both a false grip and both feet on the outside while staying grounded. No breaking pressure.",
+        "winCondition": "First player to entangle and hold both outside feet and a false grip (no breaking).",
+        "constraints": [
+          "Stay grounded—no standing up.",
+          "No breaking pressure or submissions."
+        ]
+      }
+    ],
+    "constraints": [
+      "No breaking pressure or submissions—race to hold both outside feet and a false grip.",
+      "Both players must stay grounded (no standing up).",
+      "Switch which leg starts in the center on every restart."
+    ],
+    "designRationale": "When you can attack a partner's legs, they can often attack yours at the same time. Starting with one inside hook each makes inside position the immediate battleground before transitioning to the same outside-entanglement and false-grip win conditions.",
+    "tags": [
+      "standard-jj",
+      "foundations",
+      "transcript",
+      "leg-locks",
+      "inside-position",
+      "even-start",
+      "outside-entanglement",
+      "false-grip"
+    ],
+    "skills": [
+      "connection",
+      "distance",
+      "segment",
+      "isolate"
+    ],
+    "progression": {
+      "chain": "sjj-foundations-pt2-w3",
+      "chainLabel": "Foundations — Phase Transitions 2 Week 3",
+      "step": 3,
+      "totalSteps": 6,
+      "prevId": "sjj-foundations-pt2-w3-outside-heel-hook-breaking-pressure",
+      "nextId": "sjj-foundations-pt2-w3-double-knees-down-lift-to-entangle"
+    },
+    "sourceUrl": "https://youtu.be/hN2TiFBqHyg"
+  },
+  {
+    "id": "sjj-foundations-pt2-w3-double-knees-down-lift-to-entangle",
+    "title": "Double Knees Down — Lift Knees with Underhooks to Entangle vs. Knee Through",
+    "category": "leg-locks",
+    "subcategory": "Enter an entanglement › Lift knees from double knees down",
+    "source": "Standard Jiu-Jitsu — Foundations Class: Phase Transitions 2 Week 3",
+    "level": "beginner",
+    "type": "terminal",
+    "startingPosition": "Top player starts with double knees down. Bottom player starts seated or supine with both feet on the inside (between the partner's knees) and double underhooks locked beneath the partner's armpits.",
+    "players": [
+      {
+        "role": "Bottom player",
+        "objective": "Keep your feet between the partner's knees and hands locked under their armpits to lift their knees off the mat, pick a leg, and win by reaching either a standard or outside entanglement—OR capitalize immediately if the top player steps a knee up and enter a standard or outside entanglement to win.",
+        "winCondition": "Reach either a standard entanglement or an outside entanglement (by lifting the partner's knees off the mat or by capitalizing when they step a knee up).",
+        "constraints": [
+          "Standard or outside entanglement wins; if you lose double underhooks you may keep fighting for them or enter immediately if the top player steps a knee up."
+        ]
+      },
+      {
+        "role": "Top player",
+        "objective": "At any time (even while the bottom player has double underhooks), step one foot between the partner's feet (one knee up, one knee down) and win by driving that knee all the way through to touch the mat on either side.",
+        "winCondition": "Step one foot into the middle (one knee up, one knee down) and drive that knee through to touch the mat on either side.",
+        "constraints": []
+      }
+    ],
+    "constraints": [
+      "Both standard entanglement and outside entanglement count as a win for the bottom player.",
+      "Top player may step a foot between the partner's feet and drive the knee through at any time."
+    ],
+    "designRationale": "Against a double-knees-down base, hip access for entanglements is closed even with inside feet until one or both knees come off the mat. Pairing the bottom player's double-underhook elevation with the top player's knee-through pass creates a real dilemma: stay low and get lifted, or step up to slice and expose the hip.",
+    "tags": [
+      "standard-jj",
+      "foundations",
+      "transcript",
+      "leg-locks",
+      "double-knees-down",
+      "double-underhooks",
+      "inside-position",
+      "entanglement-entry",
+      "knee-through"
+    ],
+    "skills": [
+      "connection",
+      "destabilize",
+      "segment"
+    ],
+    "progression": {
+      "chain": "sjj-foundations-pt2-w3",
+      "chainLabel": "Foundations — Phase Transitions 2 Week 3",
+      "step": 4,
+      "totalSteps": 6,
+      "prevId": "sjj-foundations-pt2-w3-even-hooks-race-to-outside-false-grip",
+      "nextId": "sjj-foundations-pt2-w3-knee-shield-lift-to-entangle"
+    },
+    "sourceUrl": "https://youtu.be/hN2TiFBqHyg"
+  },
+  {
+    "id": "sjj-foundations-pt2-w3-knee-shield-lift-to-entangle",
+    "title": "Knee Shield Half Guard — Inside Feet and Underhooks to Entangle vs. Knee-Through Pin",
+    "category": "guard",
+    "subcategory": "Half guard",
+    "source": "Standard Jiu-Jitsu — Foundations Class: Phase Transitions 2 Week 3",
+    "level": "beginner",
+    "type": "terminal",
+    "startingPosition": "Knee shield half guard: bottom player has two legs wrapped around one of the top player's legs, with both knees in front of the top player.",
+    "players": [
+      {
+        "role": "Bottom player / Guard player",
+        "objective": "Get two feet to the inside and sit up, hand-fight into underhooks, lift the partner's knees off the mat, and win by reaching a standard or outside entanglement—OR capitalize immediately if the top player steps a knee up and enter an entanglement to win.",
+        "winCondition": "Reach a standard or outside entanglement (by getting both feet inside, sitting up to underhooks and lifting the knees, or by capitalizing when the top player steps a knee up).",
+        "constraints": []
+      },
+      {
+        "role": "Top player / Passer",
+        "objective": "Step one knee up and one knee down, drive that knee through to touch the mat, and win by covering the partner chest-on-chest on either side (both the knee touching the mat and chest on chest are required).",
+        "winCondition": "Drive the stepped-up knee through to touch the mat AND put your chest on the partner's chest (on either side).",
+        "constraints": [
+          "Both the knee touching the mat and chest-on-chest coverage are required to win."
+        ]
+      }
+    ],
+    "constraints": [
+      "Top player must have the driven knee touch the mat AND cover the partner chest-on-chest to win."
+    ],
+    "designRationale": "Backs one step further out from the double-underhooks start into knee shield half guard so the bottom player has to construct the two conditions—both feet inside and lifting a knee off the mat—from scratch, while the passer must finish the knee-through all the way to chest-on-chest.",
+    "tags": [
+      "standard-jj",
+      "foundations",
+      "transcript",
+      "half-guard",
+      "knee-shield",
+      "inside-position",
+      "underhooks",
+      "entanglement-entry",
+      "knee-through"
+    ],
+    "skills": [
+      "connection",
+      "distance",
+      "destabilize",
+      "segment"
+    ],
+    "progression": {
+      "chain": "sjj-foundations-pt2-w3",
+      "chainLabel": "Foundations — Phase Transitions 2 Week 3",
+      "step": 5,
+      "totalSteps": 6,
+      "prevId": "sjj-foundations-pt2-w3-double-knees-down-lift-to-entangle",
+      "nextId": "sjj-foundations-pt2-w3-regular-round-upper-sub-or-entangle"
+    },
+    "sourceUrl": "https://youtu.be/hN2TiFBqHyg"
+  },
+  {
+    "id": "sjj-foundations-pt2-w3-regular-round-upper-sub-or-entangle",
+    "title": "Foundations Regular Round — Upper-Body Submission or Grounded Entanglement",
+    "category": "whole-space",
+    "source": "Standard Jiu-Jitsu — Foundations Class: Phase Transitions 2 Week 3",
+    "level": "beginner",
+    "type": "terminal",
+    "startingPosition": "Regular open round starting from neutral standing engagement. Before engaging, each player chooses an initial strategy: make contact and sit/pull guard immediately, OR wrestle for a takedown (such as a single leg).",
+    "players": [
+      {
+        "role": "Player 1",
+        "objective": "Commit to either wrestling for a takedown or making contact and pulling guard. Win by any upper-body submission (tap) OR by reaching an entanglement against a grounded opponent (optional harder challenge: entanglement with a false grip). Do not finish heel hooks.",
+        "winCondition": "Any upper-body submission (tap), OR reaching an entanglement against a grounded opponent (optional harder challenge: entanglement with a false grip).",
+        "constraints": [
+          "Do not finish heel hooks—catch the entanglement (or entanglement with false grip) as the win condition.",
+          "Finish upper-body submissions to a tap."
+        ]
+      },
+      {
+        "role": "Player 2",
+        "objective": "Same as Player 1: choose to wrestle for a takedown or make contact and pull guard, and win by any upper-body submission (tap) OR by reaching an entanglement against a grounded opponent (optional challenge: entanglement with a false grip). Do not finish heel hooks.",
+        "winCondition": "Any upper-body submission (tap), OR reaching an entanglement against a grounded opponent (optional harder challenge: entanglement with a false grip).",
+        "constraints": [
+          "Do not finish heel hooks—catch the entanglement (or entanglement with false grip) as the win condition.",
+          "Finish upper-body submissions to a tap."
+        ]
+      }
+    ],
+    "constraints": [
+      "Choose an initial engagement strategy: wrestle for a takedown or make contact and pull guard.",
+      "Do not finish heel hooks in the open round—win by catching an entanglement against a grounded opponent (or with a false grip for an added challenge).",
+      "Upper-body submissions are finished to a tap."
+    ],
+    "designRationale": "Integrates the class's entanglement work into a full Foundations round while prompting students to choose a deliberate opening strategy (wrestle vs. pull guard) and keeping leg attacks safe by scoring the entanglement catch rather than finishing heel hooks.",
+    "tags": [
+      "standard-jj",
+      "foundations",
+      "transcript",
+      "whole-space",
+      "regular-round",
+      "entanglement",
+      "guard-pull",
+      "takedown"
+    ],
+    "skills": [
+      "connection",
+      "distance",
+      "destabilize",
+      "segment",
+      "isolate",
+      "immobilize"
+    ],
+    "progression": {
+      "chain": "sjj-foundations-pt2-w3",
+      "chainLabel": "Foundations — Phase Transitions 2 Week 3",
+      "step": 6,
+      "totalSteps": 6,
+      "prevId": "sjj-foundations-pt2-w3-knee-shield-lift-to-entangle",
+      "nextId": null
+    },
+    "sourceUrl": "https://youtu.be/hN2TiFBqHyg"
   }
 ]

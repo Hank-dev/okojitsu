@@ -18,11 +18,14 @@ import * as wrestlingBrowse from '../src/wrestlingBrowse.ts'
 import * as legLocks from '../src/legLockTaxonomy.ts'
 import { resolveSessionGame } from '../src/sessionGameVariations.ts'
 import { CATEGORY_META, LEVEL_META, TYPE_META, SKILL_ORDER, SKILL_META } from '../src/types.ts'
+import * as browseFilters from '../src/browseFilters.ts'
+import * as controls from '../src/BrowseControls.tsx'
 
-const source = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
-const from = source.indexOf('const WRESTLING_PAGE_SIZE')
-const to = source.indexOf('// ============ BUILDER ============', from)
-const compiled = ts.transpileModule(source.slice(from, to), {
+// Evaluate the real LibraryPage with its imports replaced by the bindings below.
+const source = readFileSync(new URL('../src/LibraryPage.tsx', import.meta.url), 'utf8')
+  .replace(/^import[\s\S]*?from ['"][^'"]+['"]\s*$/gm, '')
+  .replace('export default function LibraryPage', 'function LibraryPage')
+const compiled = ts.transpileModule(source, {
   compilerOptions: { jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022 },
 }).outputText
 
@@ -42,9 +45,9 @@ function mount(games = SEED_GAMES) {
     useMemo: (fn: () => unknown) => fn(), useCallback: (fn: unknown) => fn,
     useRef: (current: unknown) => ({ current }), useEffect: () => {},
     ...library, ...subcategories, ...series, ...wrestling, ...handLocks, ...wrestlingBrowse, ...pinning, ...legLocks, ...passing, ...guard,
-    LEVEL_META, TYPE_META, SKILL_ORDER, SKILL_META,
-    UNCATEGORIZED_SUBCATEGORY: '__uncategorized__',
-    SEED_GAME_IDS: new Set(SEED_GAMES.map(game => game.id)),
+    ...browseFilters, ...controls,
+    LEVEL_META, TYPE_META, SKILL_ORDER, SKILL_META, SEED_GAMES,
+    usePolling: () => {},
     AtlasGameCard: 'GameCard',
     // The position-and-problem finder has its own tests; these cover the category and series views.
     GameFinder: 'GameFinder',
@@ -78,7 +81,7 @@ test('Leg Locks combines saved objectives, starting position, and subcategory', 
   const ids = ['woj-control-no-submit', 'rob-cole-control-entanglement', 'woj-one-arm-controlled']
   const games = seeds.map(game => {
     if (!ids.includes(game.id)) return game
-    return { ...game, subcategory: legLocks.legLockGroupLabel(game.id === ids[2] ? { ...groups, subcategory: 'One arm' } : groups) }
+    return { ...game, subcategory: [groups.objective, game.id === ids[2] ? 'One arm' : groups.subcategory].join(' › ') }
   })
   const ui = mount(games)
   ui.click('Leg Locks')
@@ -114,7 +117,7 @@ test('library result counts appear only after narrowing the catalogue', () => {
   const ui = mount()
   const showsMatchCount = () => ui.all().some(node => node.type === 'span' && node.children.includes(' matching '))
   const showsTotal = () => ui.all().some(node => node.type === 'p' && node.children.includes('Showing '))
-  const search = (value: string) => ui.find(node => node.type === 'input' && node.props.placeholder === 'Title, rationale, or starting position').props.onChange({ target: { value } })
+  const search = (value: string) => ui.find(node => node.type === 'input' && node.props.placeholder === 'Title, position, rationale or source').props.onChange({ target: { value } })
 
   assert.ok(ui.cards().length > 0)
   assert.equal(showsMatchCount(), false)
@@ -186,7 +189,7 @@ test('the hand-lock filters preserve meaningful variants and saved game IDs', ()
   assert.deepEqual(new Set(ui.cards()), new Set([original, variant]))
   assert.deepEqual(ui.groupNodes(), [])
 
-  const search = () => ui.find(node => node.type === 'input' && node.props.placeholder === 'Title, rationale, or starting position')
+  const search = () => ui.find(node => node.type === 'input' && node.props.placeholder === 'Title, position, rationale or source')
   search().props.onChange({ target: { value: variant.title } })
   assert.deepEqual(ui.cards(), [variant])
   search().props.onChange({ target: { value: duplicate.title } })
@@ -260,7 +263,7 @@ test('both single-leg finishes are available within the leg-held category', () =
   ui.chooseWrestlingObjective('Finish a leg attack')
   assert.deepEqual(new Set(ui.cards()), new Set([putDown, coverHips]))
   ui.click('Back to starting positions')
-  ui.find(node => node.type === 'input' && node.props.placeholder === 'Title, rationale, or starting position').props.onChange({ target: { value: duplicate.title } })
+  ui.find(node => node.type === 'input' && node.props.placeholder === 'Title, position, rationale or source').props.onChange({ target: { value: duplicate.title } })
   assert.deepEqual(ui.cards(), [duplicate])
   assert.deepEqual(wrestlingBrowse.hideArchivedWrestlingDuplicates([duplicate], ''), [duplicate])
 })
@@ -279,7 +282,7 @@ test('single-leg hold games use one listing while their existing records stay re
   ui.click("Wraslin'")
   ui.click('Leg already held')
   assert.deepEqual(ui.cards(), [original])
-  const search = (value: string) => ui.find(node => node.type === 'input' && node.props.placeholder === 'Title, rationale, or starting position').props.onChange({ target: { value } })
+  const search = (value: string) => ui.find(node => node.type === 'input' && node.props.placeholder === 'Title, position, rationale or source').props.onChange({ target: { value } })
   search('single leg')
   assert.deepEqual(ui.cards(), [original])
   const catalogue = new Map(holds.map(game => [game.id, game]))
@@ -460,7 +463,7 @@ test('counts consecutive touches as a goal when a player scores them, not when t
 
 test('search stays active in series view while only manual memberships enter the topic picker', () => {
   const ui = mount()
-  ui.find(node => node.type === 'input' && node.props.placeholder === 'Title, rationale, or starting position').props.onChange({ target: { value: 'false grip' } })
+  ui.find(node => node.type === 'input' && node.props.placeholder === 'Title, position, rationale or source').props.onChange({ target: { value: 'false grip' } })
   ui.click('Series')
   assert.ok(ui.cards().length > 0)
   assert.ok(ui.cards().every(game => game.progression && library.gameMatchesSearch(game, 'false grip')))

@@ -4,21 +4,8 @@ export const LEG_LOCKS = 'leg-locks'
 const separator = ' › '
 
 export type LegLockGroup = { objective: string; subcategory: string }
-export type LegLockMove = {
-  id: string
-  from: { subcategory: string | null; subcategories: string[] | null }
-  to: LegLockGroup
-}
 
-export function legLockMembership(game: Game): LegLockMove['from'] {
-  return { subcategory: game.subcategory ?? null, subcategories: game.subcategories ?? null }
-}
-
-export function legLockGroupLabel(group: LegLockGroup) {
-  return [group.objective, group.subcategory].join(separator)
-}
-
-export function validLegLockGroupName(value: unknown): value is string {
+function validLegLockGroupName(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 80
     && value.trim() === value && !/[›\r\n]/.test(value) && !/^series\s*:/i.test(value)
     && value.toLowerCase() !== 'all'
@@ -34,7 +21,7 @@ export function savedLegLockGroup(game: Game): LegLockGroup | null {
 
 export const LEG_LOCK_STARTS = [
   'SLX / standard ashi', 'Saddle / cross ashi', 'Outside ashi', '50/50', '80/20 or 90/10',
-  'Inside entanglement', 'Inside position (no entanglement yet)', 'Even / double seated',
+  'Inside entanglement', 'Inside position (no entanglement yet)', 'Both ankles controlled', 'Even / double seated',
   'Grounded vs standing', 'Knee shield / half guard', 'Closed guard', 'Other grounded guard',
   'Leg drag / rear hip connection', 'Woj lock', 'Open or multiple starts', 'Other or unclear start',
 ]
@@ -53,6 +40,7 @@ const startPatterns: Array<[string, RegExp]> = [
   ['Even / double seated', /\b(?:even|equal|symmetric(?:al)?) (?:start|position|entanglement)|each.{0,35}(?:inside|between)|one (?:inside hook|leg (?:on the )?inside) each|double (?:butt scoot|seated)|both (?:players )?(?:start )?seated/i],
   ['Grounded vs standing', /\b(?:standing|on (?:their|the) feet)\b/i],
   ['Inside position (no entanglement yet)', /\binside position\b|(?:both )?feet (?:on the )?inside|feet between|inside hooks/i],
+  ['Both ankles controlled', /\bankles?\b[^.;]{0,25}\barmpit\b[^.;]{0,25}\bother ankle\b/i],
   ['Other grounded guard', /\b(?:guard|double knees|kneeling|double x)\b/i],
 ]
 
@@ -137,22 +125,4 @@ export function suggestLegLockGroup(game: Game): LegLockGroup | null {
   else if (objective === cap.control && /(?:second(?:ary)?|both) leg|foot separation/i.test(title)) subcategory = 'Control the second leg'
   else if (game.type === 'continuous') subcategory = 'Continuous round'
   return { objective, subcategory }
-}
-
-export function parseLegLockMoves(body: unknown): LegLockMove[] | null {
-  if (!Array.isArray(body) || !body.length || body.length > 500) return null
-  const ids = new Set<string>()
-  const moves: LegLockMove[] = []
-  for (const entry of body) {
-    const id: unknown = entry?.id
-    const from = entry?.from
-    const to = entry?.to
-    if (typeof id !== 'string' || !id.trim() || ids.has(id) || !from || !to
-      || !(from.subcategory === null || typeof from.subcategory === 'string')
-      || !(from.subcategories === null || Array.isArray(from.subcategories) && from.subcategories.every((value: unknown) => typeof value === 'string'))
-      || !validLegLockGroupName(to.objective) || !validLegLockGroupName(to.subcategory)) return null
-    ids.add(id)
-    moves.push({ id, from: { subcategory: from.subcategory, subcategories: from.subcategories }, to: { objective: to.objective, subcategory: to.subcategory } })
-  }
-  return moves
 }

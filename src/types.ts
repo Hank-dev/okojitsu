@@ -70,6 +70,8 @@ export interface SessionGame {
   variation?: Game;
   /** Preserves the library instructions used by a saved session. */
   snapshot?: Game;
+  /** Starts alongside the immediately preceding game in the same class block. */
+  parallelWithPrevious?: true;
 }
 
 export interface CategoryMeta {

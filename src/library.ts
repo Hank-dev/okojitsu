@@ -6,7 +6,6 @@ export interface LibraryFilters {
   type: string
   skill: string
   query: string
-  categoryLabels?: Readonly<Record<string, string>>
 }
 
 export type LibrarySort = 'recommended' | 'title' | 'category'
@@ -26,11 +25,12 @@ export function mergeGamesWithOverrides(
   return [...merged, ...customGames.filter(game => !seedIds.has(game.id))]
 }
 
-export function gameMatchesSearch(game: Game, query: string, _categoryLabel = ''): boolean {
+export function gameMatchesSearch(game: Game, query: string): boolean {
   const needle = query.trim().toLowerCase()
   if (!needle) return true
   const values = [
     game.title,
+    game.source,
     game.startingPosition,
     game.designRationale ?? '',
   ]
@@ -43,16 +43,8 @@ export function filterGames(games: Game[], filters: LibraryFilters): Game[] {
     (filters.level === 'all' || game.level === filters.level) &&
     (filters.type === 'all' || game.type === filters.type) &&
     (filters.skill === 'all' || game.skills.includes(filters.skill as Skill)) &&
-    gameMatchesSearch(game, filters.query, filters.categoryLabels?.[game.category])
+    gameMatchesSearch(game, filters.query)
   )
-}
-
-export function countGamesByCategory(games: Game[]): Record<string, number> {
-  return games.reduce<Record<string, number>>((counts, game) => {
-    counts.all = (counts.all ?? 0) + 1
-    counts[game.category] = (counts[game.category] ?? 0) + 1
-    return counts
-  }, {})
 }
 
 export function countGameUsage(sessions: SessionPlan[]): Record<string, number> {
@@ -84,13 +76,4 @@ export function sortGames(
     return aPrimary.localeCompare(bPrimary, undefined, { sensitivity: 'base' })
       || a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
   })
-}
-
-export function getPlayerGoalType(game: Game, playerIndex: number): 'continuous' | 'terminal' {
-  if (game.type === 'continuous') return 'continuous'
-  if (game.type === 'terminal') return 'terminal'
-  const winCondition = game.players[playerIndex]?.winCondition?.trim() ?? ''
-  return !winCondition || /continuous|maintain|maintenance|as long as|no win condition|survival/i.test(winCondition)
-    ? 'continuous'
-    : 'terminal'
 }

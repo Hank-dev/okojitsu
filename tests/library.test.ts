@@ -2,11 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { Game } from '../src/types.ts'
 import {
-  countGamesByCategory,
   countGameUsage,
   filterGames,
   gameMatchesSearch,
-  getPlayerGoalType,
   mergeGamesWithOverrides,
   sortGames,
 } from '../src/library.ts'
@@ -31,8 +29,8 @@ const mixed: Game = {
   progression: null,
 }
 
-test('searches only title, starting position, and rationale', () => {
-  for (const query of ['feet off', 'supine', 'balance']) {
+test('searches only title, source, starting position, and rationale', () => {
+  for (const query of ['feet off', 'test', 'supine', 'balance']) {
     assert.equal(gameMatchesSearch(mixed, query), true)
   }
   for (const query of ['keep the feet', 'touches their butt', 'passer', 'no knees', 'guard-passing', 'warmup', 'after a score']) {
@@ -48,7 +46,6 @@ test('does not search category labels or subcategories', () => {
     type: 'all',
     skill: 'all',
     query: "Wraslin'",
-    categoryLabels: { standing: "Wraslin'" },
   }), [])
   assert.equal(gameMatchesSearch({ ...standingGame, subcategory: 'Turtle' }, 'turtle'), false)
 })
@@ -68,13 +65,6 @@ test('combines category, level, type, skill, and query filters', () => {
     skill: 'connection',
     query: '',
   }), [])
-})
-
-test('counts categories from live games', () => {
-  assert.deepEqual(countGamesByCategory([mixed, { ...mixed, id: 'second' }]), {
-    all: 2,
-    'guard-passing': 2,
-  })
 })
 
 test('uses same-id custom games as overrides instead of showing duplicate seed games', () => {
@@ -140,27 +130,4 @@ test('normalizes the revised library taxonomy without deleting games', () => {
   assert.equal(normalizeGameTaxonomy({ ...mixed, category: 'guard' }).subcategory, 'Supine open guard')
   assert.equal(normalizeGameTaxonomy({ ...mixed, id: 'crab-ride-hips-shoulders', category: 'pinning' }).subcategory, 'Inside position')
   assert.equal(normalizeGameTaxonomy({ ...mixed, id: 'alllevels-allfours-rear', category: 'back-control' }).category, 'turtle')
-})
-
-test('infers each player goal type in mixed games', () => {
-  assert.equal(getPlayerGoalType(mixed, 0), 'continuous')
-  assert.equal(getPlayerGoalType(mixed, 1), 'terminal')
-})
-
-test('infers blank mixed-game win conditions as continuous', () => {
-  const blankMixed: Game = {
-    ...mixed,
-    players: [{ ...mixed.players[0], winCondition: '' }, mixed.players[1]],
-  }
-  assert.equal(getPlayerGoalType(blankMixed, 0), 'continuous')
-})
-
-test('infers no-win and maintenance mixed-game wording as continuous', () => {
-  for (const winCondition of ['No win condition.', 'Maintenance only.', 'No win condition — survival/maintenance only.']) {
-    const continuousMixed: Game = {
-      ...mixed,
-      players: [{ ...mixed.players[0], winCondition }, mixed.players[1]],
-    }
-    assert.equal(getPlayerGoalType(continuousMixed, 0), 'continuous')
-  }
 })

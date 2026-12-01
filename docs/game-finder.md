@@ -56,4 +56,7 @@ On the live catalogue (2026-11-29, 1,057 games before 21 duplicates were retired
   differs slightly between positions.
 - Version order is the source difficulty label, then how typical a version is.
   It is not a measured difficulty.
-- The Class Builder sidebar still uses categories and series.
+- Both the Game Library and the Class Builder's Add Games panel open on
+  Position & problem; in the Class Builder every game also offers a direct
+  `+ Add` action (and `Added` state) plus version-ladder stepping in its detail
+  dialog.

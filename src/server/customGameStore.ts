@@ -4,11 +4,6 @@ import type { CategoryMeta, CategoryMetaMap, Game } from '../types'
 import type { D1Database, D1RunResult } from './sessionStore'
 import { createSessionGameVariation, sameGameContent } from '../sessionGameVariations'
 import { SEED_GAMES } from '../gameCatalogue'
-import { LEG_LOCKS, legLockGroupLabel, type LegLockMove } from '../legLockTaxonomy'
-import initialLegLockMoves from './legLockTaxonomyRollout.json'
-
-export type D1CustomContentDatabase = D1Database
-const LEG_LOCK_TAXONOMY_ROLLOUT = 'leg-lock-taxonomy-v1'
 
 export type PendingCategoryPublication = {
   key: string
@@ -23,33 +18,23 @@ export type PendingCategoryPublicationResult =
 
 export interface CustomGameStore {
   list(): Promise<Game[]>
-  create(game: Game): Promise<Game | null>
-  replace(id: string, game: Game): Promise<Game | null>
   updateFromSession(source: Game, game: Game): Promise<Game | null>
-  publishWithCategory(
+  /** Publishes a claimed draft (and its new category) in one transaction. */
+  publish(
     game: Game,
-    pendingCategory: PendingCategoryPublication,
-    mode: DraftPublishMode,
-    draftId: string,
-    claimedRevision: number,
-  ): Promise<PendingCategoryPublicationResult>
-  publishWithoutCategory(
-    game: Game,
+    pendingCategory: PendingCategoryPublication | null,
     mode: DraftPublishMode,
     draftId: string,
     claimedRevision: number,
   ): Promise<PendingCategoryPublicationResult>
   delete(id: string, options?: { seed: boolean }): Promise<boolean>
-  importMissing(games: Game[]): Promise<number>
   upsertMany(games: Game[]): Promise<number>
-  organizeLegLocks?(moves: LegLockMove[]): Promise<boolean>
-  listDeletionCandidates?(): Promise<string[]>
-  setDeletionCandidate?(id: string, candidate: boolean, seed: boolean): Promise<boolean>
+  listDeletionCandidates(): Promise<string[]>
+  setDeletionCandidate(id: string, candidate: boolean, seed: boolean): Promise<boolean>
 }
 
 export interface CategoryStore {
   snapshot(): Promise<{ categories: CategoryMetaMap; deletedCategoryIds: string[] }>
-  createIfAbsent(key: string, category: CategoryMeta): Promise<CategoryMeta | null>
   upsert(key: string, category: CategoryMeta): Promise<CategoryMeta>
   delete(key: string): Promise<void>
 }
@@ -81,7 +66,7 @@ type PayloadRow = { payload_json: string }
 type CategoryRow = { id: string; payload_json: string }
 
 export class D1CustomGameStore implements CustomGameStore {
-  constructor(private readonly db: D1CustomContentDatabase) {}
+  constructor(private readonly db: D1Database) {}
 
   async list() {
     const result = await this.db
@@ -151,21 +136,7 @@ export class D1CustomGameStore implements CustomGameStore {
     return changes(results[1]) > 0 ? persistedGame : null
   }
 
-  async publishWithCategory(
-    game: Game,
-    pendingCategory: PendingCategoryPublication,
-    mode: DraftPublishMode,
-    draftId: string,
-    claimedRevision: number,
-  ) {
-    return this.publishClaimedGame(game, pendingCategory, mode, draftId, claimedRevision)
-  }
-
-  async publishWithoutCategory(game: Game, mode: DraftPublishMode, draftId: string, claimedRevision: number) {
-    return this.publishClaimedGame(game, null, mode, draftId, claimedRevision)
-  }
-
-  private async publishClaimedGame(
+  async publish(
     game: Game,
     pendingCategory: PendingCategoryPublication | null,
     mode: DraftPublishMode,
@@ -257,17 +228,6 @@ export class D1CustomGameStore implements CustomGameStore {
     return changes(result) > 0
   }
 
-  async importMissing(games: Game[]) {
-    if (games.length === 0) return 0
-
-    const timestamp = now()
-    const results = await this.db.batch(games.map(game => this.db
-      .prepare('INSERT OR IGNORE INTO custom_games (id, payload_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-      .bind(game.id, payload(game), timestamp, timestamp)))
-
-    return results.reduce((total, result) => total + changes(result), 0)
-  }
-
   async upsertMany(games: Game[]) {
     if (games.length === 0) return 0
     const timestamp = now()
@@ -277,80 +237,10 @@ export class D1CustomGameStore implements CustomGameStore {
     return results.reduce((total, result) => total + changes(result), 0)
   }
 
-  async applyInitialLegLockTaxonomy() {
-    if (await this.hasLegLockTaxonomyRollout()) return
-    const applied = await this.organizeLegLocks(initialLegLockMoves, LEG_LOCK_TAXONOMY_ROLLOUT)
-    if (!applied && !await this.hasLegLockTaxonomyRollout()) {
-      throw new Error('The published Leg Locks rollout no longer matches the current catalogue.')
-    }
-  }
-
-  private async hasLegLockTaxonomyRollout() {
-    const marker = await this.db.prepare('SELECT key FROM session_bootstrap WHERE key = ?')
-      .bind(LEG_LOCK_TAXONOMY_ROLLOUT).all<{ key: string }>()
-    return marker.results.length > 0
-  }
-
-  async organizeLegLocks(moves: LegLockMove[], rolloutKey: string | null = null) {
-    const timestamp = now()
-    const seeds = new Map(SEED_GAMES.filter(game => game.category === LEG_LOCKS).map(game => [game.id, game]))
-    const input = moves.map(move => ({
-      id: move.id,
-      from: move.from,
-      label: legLockGroupLabel(move.to),
-      seed: seeds.get(move.id) ?? null,
-    }))
-    // Check the whole preview before writing. Change taxonomy in the current
-    // record so simultaneous edits to instructions and progression survive.
-    const update = this.db.prepare(`
-      WITH requested AS (
-        SELECT json_extract(value, '$.id') AS id,
-               json_extract(value, '$.from.subcategory') AS previous,
-               json_extract(value, '$.from.subcategories') AS previous_extra,
-               json_extract(value, '$.label') AS label,
-               json_extract(value, '$.seed') AS seed
-        FROM json_each(?)
-      ), current_games AS MATERIALIZED (
-        SELECT requested.*, coalesce(custom_games.payload_json, requested.seed) AS game,
-               deleted_seed_games.id AS deleted_id
-        FROM requested
-        LEFT JOIN custom_games USING (id)
-        LEFT JOIN deleted_seed_games USING (id)
-      )
-      INSERT INTO custom_games (id, payload_json, created_at, updated_at)
-      SELECT id, json_remove(json_set(game, '$.subcategory', label), '$.subcategories'), ?, ?
-      FROM current_games
-      WHERE NOT EXISTS (SELECT 1 FROM session_bootstrap WHERE key = ?)
-      AND NOT EXISTS (
-        SELECT 1 FROM current_games
-        WHERE deleted_id IS NOT NULL OR json_extract(game, '$.category') IS NOT ?
-           OR json_extract(game, '$.subcategory') IS NOT previous
-           OR json_extract(game, '$.subcategories') IS NOT previous_extra
-      )
-      ON CONFLICT(id) DO UPDATE SET payload_json = excluded.payload_json, updated_at = excluded.updated_at
-    `).bind(payload(input), timestamp, timestamp, rolloutKey, LEG_LOCKS)
-
-    if (!rolloutKey) return changes(await update.run()) === moves.length
-    // Both statements run in one transaction. Record completion only when
-    // every reviewed assignment exists, even if a prior attempt applied it.
-    const markComplete = this.db.prepare(`
-      INSERT OR IGNORE INTO session_bootstrap (key, completed_at)
-      SELECT ?, ? WHERE NOT EXISTS (
-        SELECT 1 FROM json_each(?) AS expected
-        LEFT JOIN custom_games ON custom_games.id = json_extract(expected.value, '$.id')
-        LEFT JOIN deleted_seed_games ON deleted_seed_games.id = custom_games.id
-        WHERE deleted_seed_games.id IS NOT NULL OR json_extract(payload_json, '$.category') IS NOT ?
-          OR json_extract(payload_json, '$.subcategory') IS NOT json_extract(expected.value, '$.label')
-          OR json_extract(payload_json, '$.subcategories') IS NOT NULL
-      )
-    `).bind(rolloutKey, timestamp, payload(input.map(({ id, label }) => ({ id, label }))), LEG_LOCKS)
-    const [result, marker] = await this.db.batch([update, markComplete])
-    return changes(result) === moves.length || changes(marker) === 1
-  }
 }
 
 export class D1DeletedSeedGameStore implements DeletedSeedGameStore {
-  constructor(private readonly db: D1CustomContentDatabase) {}
+  constructor(private readonly db: D1Database) {}
 
   async list() {
     const result = await this.db.prepare('SELECT id FROM deleted_seed_games').all<{ id: string }>()
@@ -360,7 +250,7 @@ export class D1DeletedSeedGameStore implements DeletedSeedGameStore {
 }
 
 export class D1CustomCategoryStore implements CategoryStore {
-  constructor(private readonly db: D1CustomContentDatabase) {}
+  constructor(private readonly db: D1Database) {}
 
   async snapshot() {
     const result = await this.db
@@ -389,16 +279,6 @@ export class D1CustomCategoryStore implements CategoryStore {
       .run()
     return category
   }
-
-  async createIfAbsent(key: string, category: CategoryMeta) {
-    const timestamp = now()
-    const result = await this.db
-      .prepare('INSERT OR IGNORE INTO custom_categories (id, payload_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-      .bind(key, payload(category), timestamp, timestamp)
-      .run()
-    return changes(result) > 0 ? category : null
-  }
-
 
   async delete(key: string) {
     const timestamp = now()

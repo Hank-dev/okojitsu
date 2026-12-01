@@ -17,7 +17,5 @@ database_name = "okojitsu"
 database_id = "f35a2744-3db0-4a29-93e3-37860e48817d"
 migrations_dir = "drizzle"
 
-# Secrets (set with `wrangler secret put <NAME>`, never committed):
+# Secret (set with `wrangler secret put OWNER_EMAIL`, never committed):
 #   OWNER_EMAIL           owner administrator address
-#   ADMIN_PASSWORD        shared bootstrap password, retired after two admins
-#   ADMIN_SESSION_SECRET  HMAC key for the bootstrap admin cookie
