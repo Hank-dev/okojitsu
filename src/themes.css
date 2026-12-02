@@ -394,7 +394,321 @@
 }
 
 /* =====================================================================
-   COMPACT HEADER THEME DROPDOWN (Dark · Light · Cobalt · Green)
+   ECO-AUTISM — Pitch Black, Gray, Sharp 0px Corners, Green Accent + JetBrains Mono
+   Built from Omarchy's vantablack palette, 0px Hyprland rounding,
+   4%/8% control surface stepping, original #00ec83 green, and JetBrains Mono.
+   ===================================================================== */
+:root[data-theme="eco-autism"] {
+  color-scheme: dark;
+  --bg-primary: #000000;
+  --bg-secondary: #090909;
+  --bg-card: #0e0e0e;
+  --bg-elevated: #171717;
+  --bg-hover: #1e1e1e;
+  --border: rgba(255, 255, 255, 0.14);
+  --border-light: rgba(255, 255, 255, 0.24);
+  --border-strong: rgba(255, 255, 255, 0.48);
+  --text-primary: #f2f2f2;
+  --text-secondary: #a8a8a8;
+  --text-muted: #707070;
+  --accent: #00ec83;
+  --accent-dim: #00c971;
+  --accent-ink: #000000;
+  --accent-glow: rgba(0, 236, 131, 0.08);
+  --accent-glow-strong: rgba(0, 236, 131, 0.16);
+  --accent-border: rgba(0, 236, 131, 0.36);
+  --field-note: #b8b8b8;
+  --orange: #8d8d8d;
+  --danger: #d46a6a;
+  --warning: #c8b272;
+  --info: #a4a4a4;
+
+  --font-display: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+  --font-sans: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-xs: 0px;
+  --shadow-card: none;
+  --shadow-elevated: 0 16px 40px rgba(0, 0, 0, 0.85);
+}
+
+:root[data-theme="eco-autism"] .header,
+:root[data-theme="eco-autism"] .atlas-toolbar,
+:root[data-theme="eco-autism"] .seminar-toolbar {
+  background: #000000;
+  border-bottom: 1px solid var(--border-light);
+  backdrop-filter: none;
+}
+
+:root[data-theme="eco-autism"] .header-logo {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+:root[data-theme="eco-autism"] .header-logo-icon {
+  border-radius: 0;
+  border: 1.5px solid var(--accent);
+  background: rgba(0, 236, 131, 0.06);
+  color: var(--accent);
+  box-shadow: none;
+}
+
+:root[data-theme="eco-autism"] .nav-item {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  border-radius: 0;
+  padding: 7px 11px;
+}
+
+:root[data-theme="eco-autism"] .nav-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme="eco-autism"] .nav-item.active {
+  background: rgba(0, 236, 131, 0.08);
+  color: var(--accent);
+}
+
+:root[data-theme="eco-autism"] .nav-item.active::after {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 0;
+  background: var(--accent);
+}
+
+:root[data-theme="eco-autism"] .hero h1 {
+  font-family: var(--font-mono);
+  font-size: clamp(42px, 4.8vw, 66px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+}
+
+:root[data-theme="eco-autism"] .hero-title-accent {
+  color: var(--accent);
+}
+
+:root[data-theme="eco-autism"] .hero-rule {
+  border-radius: 0;
+  height: 1px;
+  width: 48px;
+  background: var(--accent);
+}
+
+:root[data-theme="eco-autism"] .hero-quote {
+  border-radius: 0;
+  border: 1px solid var(--border-light);
+  border-left: 2px solid var(--accent);
+  background: var(--bg-card);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+:root[data-theme="eco-autism"] .hero-visual {
+  border-radius: 0;
+  padding: 6px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-secondary);
+  box-shadow: none;
+}
+
+:root[data-theme="eco-autism"] .hero-image {
+  border-radius: 0;
+}
+
+:root[data-theme="eco-autism"] .atlas-hero h1,
+:root[data-theme="eco-autism"] .session-title-group h1,
+:root[data-theme="eco-autism"] .seminar-header h1,
+:root[data-theme="eco-autism"] .manual-header h1,
+:root[data-theme="eco-autism"] .finder-results-head h2,
+:root[data-theme="eco-autism"] .session-run-content h2 {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+:root[data-theme="eco-autism"] .btn,
+:root[data-theme="eco-autism"] .admin-control,
+:root[data-theme="eco-autism"] .theme-menu-trigger,
+:root[data-theme="eco-autism"] .theme-menu-item,
+:root[data-theme="eco-autism"] .atlas-browse-by button,
+:root[data-theme="eco-autism"] .atlas-toolbar > button,
+:root[data-theme="eco-autism"] .finder-position-bar button {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  border-radius: 0;
+}
+
+:root[data-theme="eco-autism"] .btn-primary {
+  background: var(--accent);
+  color: #000000;
+  border-color: var(--accent);
+  box-shadow: none;
+  font-weight: 700;
+}
+
+:root[data-theme="eco-autism"] .btn-primary:hover {
+  background: var(--accent-dim);
+  border-color: var(--accent-dim);
+  transform: none;
+}
+
+:root[data-theme="eco-autism"] .btn-secondary {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--border-light);
+  box-shadow: none;
+}
+
+:root[data-theme="eco-autism"] .btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--border-strong);
+}
+
+:root[data-theme="eco-autism"] .atlas-browse-by,
+:root[data-theme="eco-autism"] .builder-browse-by,
+:root[data-theme="eco-autism"] .builder-browse-by button,
+:root[data-theme="eco-autism"] .atlas-detail-shell,
+:root[data-theme="eco-autism"] .modal,
+:root[data-theme="eco-autism"] .session-edit-choice,
+:root[data-theme="eco-autism"] .taxonomy-manager,
+:root[data-theme="eco-autism"] .theme-menu-popover,
+:root[data-theme="eco-autism"] .badge,
+:root[data-theme="eco-autism"] .mini-badge,
+:root[data-theme="eco-autism"] .prog-dot,
+:root[data-theme="eco-autism"] .live-draft-status-dot,
+:root[data-theme="eco-autism"] .field-manual-progress {
+  border-radius: 0;
+}
+
+:root[data-theme="eco-autism"] .finder-position,
+:root[data-theme="eco-autism"] .finder-family,
+:root[data-theme="eco-autism"] .atlas-card,
+:root[data-theme="eco-autism"] .session-timeline-item,
+:root[data-theme="eco-autism"] .session-workspace-header,
+:root[data-theme="eco-autism"] .seminar-block,
+:root[data-theme="eco-autism"] .card {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root[data-theme="eco-autism"] .finder-position:hover:not(:disabled),
+:root[data-theme="eco-autism"] .atlas-card:hover {
+  transform: none;
+  border-color: var(--accent-border);
+  background: var(--bg-elevated);
+}
+
+:root[data-theme="eco-autism"] .finder-position strong,
+:root[data-theme="eco-autism"] .finder-family-head h3,
+:root[data-theme="eco-autism"] .atlas-card-title,
+:root[data-theme="eco-autism"] .detail-title,
+:root[data-theme="eco-autism"] .session-section-heading h2 {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+:root[data-theme="eco-autism"] .atlas-card-kicker,
+:root[data-theme="eco-autism"] .atlas-card-role {
+  color: var(--accent);
+}
+
+:root[data-theme="eco-autism"] .atlas-card-player {
+  border-left: 2px solid var(--accent);
+}
+
+:root[data-theme="eco-autism"] .atlas-card-player:nth-child(even) {
+  border-left-color: #666666;
+}
+
+:root[data-theme="eco-autism"] .atlas-card-player:nth-child(even) .atlas-card-role {
+  color: var(--text-secondary);
+}
+
+:root[data-theme="eco-autism"] .atlas-card-start,
+:root[data-theme="eco-autism"] .detail-starting-position,
+:root[data-theme="eco-autism"] .session-run-start,
+:root[data-theme="eco-autism"] .seminar-game-start {
+  background: var(--bg-secondary);
+  border-color: var(--border-light);
+  border-left: 2px solid var(--accent);
+}
+
+:root[data-theme="eco-autism"] .atlas-card-constraints,
+:root[data-theme="eco-autism"] .atlas-card-shared,
+:root[data-theme="eco-autism"] .detail-player-constraints,
+:root[data-theme="eco-autism"] .session-constraints-block,
+:root[data-theme="eco-autism"] .session-shared-constraints,
+:root[data-theme="eco-autism"] .seminar-game-constraints {
+  background: rgba(0, 236, 131, 0.05);
+  border-color: rgba(0, 236, 131, 0.24);
+}
+
+:root[data-theme="eco-autism"] .atlas-card-constraints i,
+:root[data-theme="eco-autism"] .atlas-card-shared i,
+:root[data-theme="eco-autism"] .detail-player-constraints .detail-field-key,
+:root[data-theme="eco-autism"] .detail-constraints li::before,
+:root[data-theme="eco-autism"] .session-constraints-block .session-detail-label,
+:root[data-theme="eco-autism"] .session-shared-constraints .session-detail-label,
+:root[data-theme="eco-autism"] .seminar-player-constraints .seminar-detail-label,
+:root[data-theme="eco-autism"] .seminar-game-constraints .seminar-detail-label {
+  color: var(--accent);
+}
+
+:root[data-theme="eco-autism"] .badge-level-beginner,
+:root[data-theme="eco-autism"] .badge-level-all-levels,
+:root[data-theme="eco-autism"] .badge-level-intermediate,
+:root[data-theme="eco-autism"] .badge-level-advanced,
+:root[data-theme="eco-autism"] .mini-level-beginner,
+:root[data-theme="eco-autism"] .mini-level-all-levels,
+:root[data-theme="eco-autism"] .mini-level-intermediate,
+:root[data-theme="eco-autism"] .mini-level-advanced {
+  background: rgba(255, 255, 255, 0.06);
+  color: #d4d4d4;
+  border: 1px solid var(--border-light);
+}
+
+:root[data-theme="eco-autism"] .finder-level {
+  color: var(--text-secondary) !important;
+}
+
+:root[data-theme="eco-autism"] .atlas-categories button[aria-pressed="true"],
+:root[data-theme="eco-autism"] .finder-position-bar button[aria-pressed="true"],
+:root[data-theme="eco-autism"] .seminar-filter-tabs button[aria-pressed="true"],
+:root[data-theme="eco-autism"] .seminar-coach-filter button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #000000;
+}
+
+:root[data-theme="eco-autism"] .session-sequence {
+  border-radius: 0;
+  border-color: var(--accent-border);
+  background: #000000;
+  color: var(--accent);
+}
+
+:root[data-theme="eco-autism"] .theme-menu-dot {
+  border-radius: 0;
+}
+
+:root[data-theme="eco-autism"] .atlas-detail-overlay,
+:root[data-theme="eco-autism"] .modal-overlay {
+  background: rgba(0, 0, 0, 0.84);
+  backdrop-filter: none;
+}
+
+/* =====================================================================
+   COMPACT HEADER THEME DROPDOWN (Dark · Light · Cobalt · Eco-Autism)
    ===================================================================== */
 .theme-menu {
   position: relative;
@@ -452,7 +766,7 @@
   right: 0;
   top: calc(100% + 6px);
   z-index: 200;
-  min-width: 132px;
+  min-width: 152px;
   padding: 4px;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-sm);
@@ -501,13 +815,29 @@
   }
   :root[data-theme="vercel-dark"] .header,
   :root[data-theme="vercel-light"] .header,
-  :root[data-theme="nordic-cobalt"] .header {
+  :root[data-theme="nordic-cobalt"] .header,
+  :root[data-theme="eco-autism"] .header {
     background: var(--bg-primary);
   }
   :root[data-theme="vercel-dark"] .nav-item,
-  :root[data-theme="vercel-light"] .nav-item {
+  :root[data-theme="vercel-light"] .nav-item,
+  :root[data-theme="eco-autism"] .nav-item {
     height: auto;
     padding: 14px 16px;
+  }
+  :root[data-theme="eco-autism"] .header {
+    gap: 6px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  :root[data-theme="eco-autism"] .header-logo {
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  :root[data-theme="eco-autism"] .theme-menu-trigger,
+  :root[data-theme="eco-autism"] .admin-control {
+    font-size: 11px;
+    padding: 8px 7px;
   }
   .theme-menu {
     margin-left: auto;
