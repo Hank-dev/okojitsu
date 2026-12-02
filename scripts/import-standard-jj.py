@@ -148,7 +148,7 @@ def main():
     raw_games = next(rows for name, rows in sheets.items() if name.endswith('Games'))
     assert raw_games[0][1]['M'] == 'Source' and raw_games[0][1]['I'] == 'Top Player Task'
     rows = dict(raw_games[1:])
-    base = [g for g in json.loads((ROOT / 'src/data/games.json').read_text()) if not g['id'].startswith(PREFIX)]
+    base = [g for g in json.loads((ROOT / 'src/data/games.json').read_text(encoding='utf-8')) if not g['id'].startswith(PREFIX)]
     base_ids = {g['id'] for g in base}
     ids = {n: f"{PREFIX}{int(r['A']):04d}-{slug(r['B'])}" for n, r in rows.items()}
     for n, target in ALIASES.items():
@@ -244,10 +244,10 @@ def main():
     games = base + imported
     assert len({g['id'] for g in games}) == len(games)
     counts = dict(collections.Counter(g['category'] for g in games))
-    (ROOT / 'src/data/games.json').write_text(json.dumps(games, ensure_ascii=False, indent=2) + '\n')
-    (ROOT / 'src/data/games-meta.json').write_text(json.dumps({'totalGames': len(games), 'categories': counts}, indent=2) + '\n')
+    (ROOT / 'src/data/games.json').write_text(json.dumps(games, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
+    (ROOT / 'src/data/games-meta.json').write_text(json.dumps({'totalGames': len(games), 'categories': counts}, indent=2) + '\n', encoding='utf-8', newline='\n')
     manifest = {'workbook': '@Standard JJ — Greg Souders Knowledge Base.xlsx', 'libraryFileId': 'libfile_639b88caa79881919da7fc9d11ef2c12', 'sheet': '🎮 Games', 'sourceCount': len(rows), 'addedCount': len(imported), 'reusedCount': len(ALIASES), 'difficultyCounts': dict(collections.Counter(g['level'] for g in imported)), 'categoryCounts': dict(collections.Counter(g['category'] for g in imported)), 'rows': manifest_rows, 'ladders': ladders, 'sourceProgressions': source_edges, 'mappingNotes': ['Player labels follow the source column headings; tasks are verbatim even where attacker/bottom roles differ.', 'Game types, skill tags and category mappings are inferred from source tasks and positions.', 'Mixed difficulty ranges use their upper endpoint; original grades are retained here and in progression notes.', 'Only exact same-source progression title matches form automatic ladders; unresolvable/branching links remain coaching notes and audit records.', 'Source links are omitted where the workbook supplies no verifiable URL. Existing games, overrides and sessions are not rewritten.']}
-    (ROOT / 'docs/standard-jj-import.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
+    (ROOT / 'docs/standard-jj-import.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
     print(json.dumps({'sourceRows': len(rows), 'added': len(imported), 'reused': len(ALIASES), 'ladders': len(ladders), 'ladderGames': len(assigned), 'exactSourceLinks': sum('fromId' in e for e in source_edges), 'levels': manifest['difficultyCounts'], 'categories': manifest['categoryCounts']}))
 
 
