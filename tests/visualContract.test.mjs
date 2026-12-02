@@ -14,18 +14,18 @@ const app = ['App', 'LibraryPage', 'BuilderPage', 'GamePicker', 'GameForm', 'Gam
 const types = readFileSync('src/types.ts', 'utf8')
 const games = JSON.parse(readFileSync('src/data/games.json', 'utf8'))
 
-test('locks all large surface tokens to pure black', () => {
-  for (const token of ['bg-primary', 'bg-secondary', 'bg-card', 'bg-elevated']) {
-    assert.match(css, new RegExp(`--${token}:\\s*#000000;`))
-  }
+test('uses layered Graphite Studio surface tokens', () => {
+  assert.match(css, /--bg-primary:\s*#181b21;/i)
+  assert.match(css, /--bg-secondary:\s*#1e222a;/i)
+  assert.match(css, /--bg-card:\s*#242933;/i)
+  assert.match(css, /--bg-elevated:\s*#2c323f;/i)
 })
 
-test('locks the approved Field Manual palette', () => {
-  assert.match(css, /--text-primary:\s*#f0f1ed;/i)
-  assert.match(css, /--text-secondary:\s*#858585;/i)
-  assert.match(css, /--border-light:\s*#252525;/i)
-  assert.match(css, /--accent:\s*#00ec83;/i)
-  assert.match(css, /--field-note:\s*#ceb978;/i)
+test('locks the Graphite Studio palette and ecological emerald accent', () => {
+  assert.match(css, /--text-primary:\s*#f5f7fa;/i)
+  assert.match(css, /--text-secondary:\s*#b4bcc9;/i)
+  assert.match(css, /--accent:\s*#27d990;/i)
+  assert.match(css, /--field-note:\s*#e0c57e;/i)
 })
 
 test('does not add generic field-reference text beneath manual images', () => {
@@ -289,11 +289,9 @@ test('drains the live draft before every normal close surface dismisses the form
   assert.doesNotMatch(gameForm, /<div className="modal-overlay" onClick=\{onClose\}>/)
 })
 
-test('uses line and typography hierarchy instead of shadows and tinted active navigation', () => {
-  assert.match(css, /--shadow-card:\s*none;/)
-  assert.match(css, /--shadow-elevated:\s*none;/)
-  assert.match(css, /\.nav-item\.active\s*{[^}]*border-bottom:\s*1px solid var\(--accent\)/s)
-  assert.match(css, /\.card\s*{[^}]*background:\s*#000000/s)
+test('uses Graphite Studio cards and clean emerald active navigation indicator', () => {
+  assert.match(css, /\.nav-item\.active::after\s*\{[^}]*background:\s*var\(--accent\)/s)
+  assert.match(css, /\.card\s*\{[^}]*background:\s*var\(--bg-card\)/s)
 })
 
 test('renders a selected session as a timeline with highlighted game instructions', () => {
@@ -301,15 +299,15 @@ test('renders a selected session as a timeline with highlighted game instruction
   assert.match(sessionsCss, /\.session-timeline::before\s*\{[^}]*content:\s*['"][^'"]*['"]/s)
   assert.match(sessionsCss, /\.session-timeline-item\s*\{[^}]*border:\s*0;[^}]*border-bottom:\s*1px solid var\(--border\)/s)
   assert.match(sessionsCss, /\.session-timeline-trigger\s*\{[^}]*min-height:\s*78px;/s)
-  assert.match(sessionsCss, /\.technique-timeline\s*\{[^}]*grid-template-columns:\s*48px 82px minmax\(0,1fr\) 44px;[^}]*padding:\s*19px 0/s)
+  assert.match(sessionsCss, /\.technique-timeline\s*\{[^}]*grid-template-columns:\s*48px 82px minmax\(0,1fr\) 44px;[^}]*padding:\s*19px 16px/s)
   assert.match(sessionsCss, /\.session-run-start\s*\{[^}]*border-left:\s*3px solid var\(--accent\)/s)
   assert.match(sessionsCss, /\.session-objective-block\s*\{[^}]*border:\s*1px solid var\(--border-light\)/s)
   assert.match(sessionsCss, /\.session-constraints-block,\.session-shared-constraints\s*\{[^}]*background:\s*rgba\(249,115,22,\.08\)/s)
 })
 
-test('keeps reachable large surfaces flat black and free of gradients', () => {
-  assert.match(css, /\.atlas-detail-shell\s*{[^}]*background:\s*var\(--bg-primary\);/s)
-  assert.match(css, /\.field-manual\s*{[^}]*background:\s*#000000;/s)
+test('keeps reachable large surfaces on semantic tokens and free of gradients', () => {
+  assert.match(css, /\.atlas-detail-shell\s*\{[^}]*background:\s*var\(--bg-secondary\);/s)
+  assert.match(css, /\.field-manual\s*\{[^}]*background:\s*var\(--bg-primary\);/s)
   assert.doesNotMatch(`${css}\n${sessionsCss}`, /(?:linear|radial|conic)-gradient\s*\(/i)
 })
 

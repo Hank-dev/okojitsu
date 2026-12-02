@@ -47,6 +47,9 @@ test('a failed request throws the server message and status', async () => {
   await withFetch(() => new Response('not json', { status: 502 }), async () => {
     await assert.rejects(deleteSharedSession('class'), error => error instanceof ApiError && error.status === 502 && /Unable to reach/.test(error.message))
   })
+  await withFetch(() => new Response('<!doctype html><html></html>', { status: 200, headers: { 'content-type': 'text/html' } }), async () => {
+    await assert.rejects(fetchSharedGames(), error => error instanceof ApiError && error.status === 200 && /Unable to reach/.test(error.message))
+  })
   await withFetch(() => Response.json({ games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [] }), async calls => {
     assert.deepEqual((await fetchSharedGames()).games, [])
     assert.equal(calls[0][0], '/api/games')

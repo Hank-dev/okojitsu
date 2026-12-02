@@ -3,10 +3,12 @@ import type { Game, SessionPlan } from './types'
 import { CATEGORY_META } from './types'
 import theoryFullData from './data/theory-full.json'
 import coachingFullData from './data/coaching-full.json'
+import seminarsData from './data/seminars.json'
 import { SEED_GAMES } from './gameCatalogue'
 import GameDetailDialog from './GameDetailDialog'
 import { GameDetailInline, type SessionGameContext } from './GameDetail'
 import LibraryPage from './LibraryPage'
+import SeminarsPage from './SeminarsPage'
 import BuilderPage from './BuilderPage'
 import SessionsPage from './SessionsPage'
 import SessionDraftList from './SessionDraftList'
@@ -14,6 +16,7 @@ import FieldManualPage from './FieldManualPage'
 import ResourcesPage from './ResourcesPage'
 import AccountPage from './AccountPage'
 import type { ManualArticle } from './fieldManual'
+import type { Seminar } from './seminars'
 import type { AccountSession } from './accounts'
 import {
   api, deleteSharedGame, deleteSharedSession, errorMessage, fetchSharedGames, fetchSharedSessions, sessionDrafts,
@@ -25,11 +28,12 @@ import { mergeGamesWithOverrides } from './library'
 import { sortSessionsByDateDescending } from './sessions'
 import { CONSOLIDATED_CATEGORY_KEYS } from './gameSubcategories'
 import { createBlankSessionDraft, createSessionDraftFromSession, type SessionDraft, type SessionDraftPublishMode, type SessionDraftSummary } from './sharedSessionDrafts'
+import { applyTheme, readInitialTheme, THEME_OPTIONS, type ThemeMode } from './theme'
 
-type Page = 'home' | 'theory' | 'library' | 'builder' | 'sessions' | 'coaching' | 'memes' | 'resources' | 'account'
+type Page = 'home' | 'theory' | 'library' | 'seminars' | 'builder' | 'sessions' | 'coaching' | 'memes' | 'resources' | 'account'
 
 const NAVIGATION: [Page, string][] = [
-  ['home', 'Home'], ['theory', 'Theory'], ['library', 'Game Library'], ['builder', 'Class Builder'],
+  ['home', 'Home'], ['theory', 'Theory'], ['library', 'Game Library'], ['seminars', 'Seminars'], ['builder', 'Class Builder'],
   ['sessions', 'Sessions'], ['coaching', 'Coaching'], ['memes', 'Memes'], ['resources', 'Resources'],
 ]
 
@@ -40,9 +44,25 @@ const NO_SHARED_GAMES: SharedGames = { games: [], categories: {}, deletedSeedGam
 
 const THEORY_FULL = (theoryFullData as ManualArticle[]).filter(article => article.id !== 'hidden-logic')
 const COACHING_FULL = coachingFullData as ManualArticle[]
+const SEMINARS = seminarsData as Seminar[]
 
 export default function App() {
   const [page, setPage] = useState<Page>(() => new URLSearchParams(window.location.search).has('account') ? 'account' : 'home')
+  const [theme, setTheme] = useState<ThemeMode>(readInitialTheme)
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false)
+  const themeMenuRef = useRef<HTMLDivElement>(null)
+  const selectTheme = (next: ThemeMode) => { setTheme(next); applyTheme(next); setThemeMenuOpen(false) }
+  const activeThemeOption = THEME_OPTIONS.find(option => option.id === theme) ?? THEME_OPTIONS[0]
+  useEffect(() => {
+    if (!themeMenuOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (themeMenuRef.current && !themeMenuRef.current.contains(event.target as Node)) setThemeMenuOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setThemeMenuOpen(false) }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => { document.removeEventListener('pointerdown', onPointerDown); document.removeEventListener('keydown', onKeyDown) }
+  }, [themeMenuOpen])
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [coachingArticleId, setCoachingArticleId] = useState<string | undefined>()
   const [selected, setSelected] = useState<{ game: Game; context: SessionGameContext | null } | null>(null)
@@ -212,6 +232,44 @@ export default function App() {
         <nav className={`header-nav ${mobileMenuOpen ? 'open' : ''}`}>
           {NAVIGATION.map(([id, label]) => <button key={id} className={`nav-item ${page === id ? 'active' : ''}`} onClick={() => navTo(id)}>{label}</button>)}
         </nav>
+        <div className="theme-menu" ref={themeMenuRef}>
+          <button
+            type="button"
+            className="theme-menu-trigger"
+            aria-haspopup="menu"
+            aria-expanded={themeMenuOpen}
+            aria-label={`Color theme: ${activeThemeOption.label}`}
+            onClick={() => setThemeMenuOpen(open => !open)}
+          >
+            <span className="theme-menu-dot" style={{ background: activeThemeOption.dot }} aria-hidden="true" />
+            <span className="theme-menu-label">{activeThemeOption.label}</span>
+            <svg className="theme-menu-caret" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          {themeMenuOpen && (
+            <div className="theme-menu-popover" role="menu" aria-label="Choose color theme">
+              {THEME_OPTIONS.map(option => (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={theme === option.id}
+                  className="theme-menu-item"
+                  onClick={() => selectTheme(option.id)}
+                >
+                  <span className="theme-menu-dot" style={{ background: option.dot }} aria-hidden="true" />
+                  <span>{option.label}</span>
+                  {theme === option.id && (
+                    <svg className="theme-menu-check" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                      <path d="M2.5 6.2L4.9 8.6L9.5 3.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <button className={`admin-control ${canPlan ? 'admin-active' : ''}`} onClick={() => navTo('account')}>{isAdmin ? 'Admin account' : account?.user ? 'My account' : 'Sign in'}</button>
         <button className={`hamburger ${mobileMenuOpen ? 'open' : ''}`} onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}>
           <span />
@@ -227,6 +285,7 @@ export default function App() {
         {page === 'home' && <HomePage setPage={setPage} />}
         {page === 'theory' && <FieldManualPage articles={THEORY_FULL} mode="theory" />}
         {page === 'library' && <LibraryPage isAdmin={isAdmin} games={allGames} customGames={shared.games} sessions={sessions} categoryMeta={categoryMeta} refreshSharedGames={refreshSharedGames} onDeleteGame={removeSharedGame} deletionCandidates={deletionCandidates} onSetDeletionCandidate={changeDeletionCandidate} onGamePublished={() => { void navTo('sessions') }} registerExitGuard={navigation.register} />}
+        {page === 'seminars' && <SeminarsPage seminars={SEMINARS} games={allGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} />}
         {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
         {page === 'builder' && canPlan && (activeSessionDraft ? (
           <BuilderPage

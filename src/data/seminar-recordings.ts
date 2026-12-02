@@ -25,6 +25,17 @@ export const SEMINAR_RECORDINGS = new Map<string, SeminarRecording>([
     'standard-jj-0413-cross-leg-entanglement-toes-capture-or-hip-lock-win': 1790,
     'standard-jj-0414-body-lock-transition-rear-hip-lock-to-shoulder-or-entanglement': 2066,
   }),
+  ...recordings('Greg Souders — Querétaro Seminar Day 2 (Foundations)', 'Y6sRkU28PDw', {
+    'sjj-queretaro-day2-single-leg-hold-and-move': 32,
+    'sjj-queretaro-day2-single-leg-ankle-to-hips': 253,
+    'sjj-queretaro-day2-over-under-to-single-leg': 532,
+    'sjj-queretaro-day2-entanglement-outside-and-inside': 832,
+    'sjj-queretaro-day2-inside-entangle-both-legs': 1381,
+    'sjj-queretaro-day2-standing-destabilize-then-entangle': 1886,
+    'sjj-queretaro-day2-front-headlock-strangle-grips': 2426,
+    'sjj-queretaro-day2-front-headlock-grip-and-legs': 2815,
+    'sjj-queretaro-day2-standing-headlock-to-strangle-or-entangle': 3307,
+  }),
   ...recordings('Greg Souders — Laurien & Alex Seminar, Munich', 'i0kxY9DTVFM', {
     'standard-jj-0053-under-elbow-connection-game-closed-guard': 117,
     'standard-jj-0054-guard-attack-with-leg-and-arm-options': 622,

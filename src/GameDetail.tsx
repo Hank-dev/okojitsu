@@ -6,8 +6,8 @@ import { SEMINAR_RECORDINGS } from './data/seminar-recordings'
 import { getBrowseObjectives, wrestlingRuleSummary } from './browseFilters'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
 
-/** The games of the session a game was opened from, for previous/next navigation. */
-export type SessionGameContext = { games: (Game | undefined)[]; index: number }
+/** The games of the session or seminar a game was opened from, for previous/next navigation. */
+export type SessionGameContext = { games: (Game | undefined)[]; index: number; label?: string }
 
 function DeletionCandidateBadge() {
   return <span className="badge game-deletion-candidate-badge">Candidate for deletion</span>
@@ -184,7 +184,7 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
         )}
         {sessionContext ? (
           <div className="detail-section">
-            <div className="detail-label">Session — Game {sessionContext.index + 1} of {sessionContext.games.length}</div>
+            <div className="detail-label">{sessionContext.label ?? 'Session'} — Game {sessionContext.index + 1} of {sessionContext.games.length}</div>
             <div className="prog-nav" aria-label="Session game navigation">
               {([-1, 1] as const).map(direction => {
                 const index = sessionContext.index + direction
