@@ -1,49 +1,97 @@
-// Pure logic for the position-and-problem game finder. No React imports.
+// Pure logic for the ecological game finder. No React imports.
 //
-// A coach looks for a game from where the round starts (position) and what a player
-// cannot solve yet (problem). Games that play the same problem from the same start with
-// small constraint changes are one family: the family is shown once, its versions as a
-// ladder ordered from simple to complex.
+// Two ecological lenses over the same catalogue:
+// 1. By Engagement (Standing · Guarded · Pinning & Finishing · Whole Space) → Key Problem (by side) → Game Families
+// 2. By Common Thread (Greg Souders' invariant cycle across Standing → Guarded → Pinning & Finishing → Whole Space)
+//
+// Every game is also classified by practice-design Round Shape (Cont/Term, Terminal, Cont/Cont) and
+// Constraint Scope (General, Narrow, Expanded, Self-scaled) so coaches can sequence Game 1 → 2 → 3.
 import { FINDER_GROUPS } from './finderGroups'
-import { GUARD_OBJECTIVES, getGuardObjectives, getGuardStarts, getGuardVariations } from './guardObjectives'
+import { getGuardObjectives, getGuardStarts, getGuardVariations } from './guardObjectives'
 import { LEG_LOCKS, getLegLockStart, savedLegLockGroup, suggestLegLockGroup } from './legLockTaxonomy'
-import { PASSING_OBJECTIVES, getPassingObjectives, getPassingStarts, getPassingVariations } from './passingObjectives'
-import { PINNING_OBJECTIVES, getPinningObjective, getPinningStarts, getPinningVariations } from './pinningObjectives'
+import { getPassingObjectives, getPassingStarts, getPassingVariations } from './passingObjectives'
+import { getPinningObjective, getPinningStarts, getPinningVariations } from './pinningObjectives'
 import type { Game } from './types'
 import { reviewedWrestlingGoals, wrestlingFamilies } from './wrestlingBrowse'
 import { handLockFamilies } from './wrestlingHandLocks'
 import { LOCK_HANDS_OBJECTIVE, WRESTLING_START_GROUPS, getWrestlingObjectives, getWrestlingStarts, getWrestlingVariations } from './wrestlingObjectives'
 
-export type FinderPositionId = 'standing' | 'open-guard' | 'closed-guard' | 'half-guard' | 'legs' | 'pins' | 'turtle' | 'back' | 'open'
+export type FinderPositionId = 'standing' | 'guarded' | 'pinning-finishing' | 'whole-space'
 export type FinderSide = 'any' | 'bottom' | 'top' | 'attack' | 'defend'
+export type CommonThreadId =
+  | 'connection'
+  | 'segmentation'
+  | 'destabilization'
+  | 'immobilization'
+  | 'isolation-finishing'
+  | 'regain-states'
+
+export type RoundShape = 'cont-term' | 'terminal' | 'cont-cont'
+export type GameScope = 'general' | 'narrow' | 'expanded' | 'self-scaled'
 
 export interface FinderPosition {
   id: FinderPositionId
   label: string
   hint: string
   sides: readonly { id: FinderSide; label: string }[]
-  /**
-   * A problem for the second side made of the first side's games (optionally only `only`),
-   * listed again with the second side's task first.
-   */
-  mirror?: { problem: string; only?: readonly string[] }
+  alignments?: readonly string[]
 }
 
-const guardSides = [{ id: 'bottom', label: 'Guard player' }, { id: 'top', label: 'Passer' }] as const
-// In these guard games the guard player tries to put the passer down or come up;
-// the passer's side of the same game is staying on top and keeping them down.
-const stayOnTop = { problem: 'Stay on top and keep them down', only: ['Force posts or put the passer down', 'Wrestle up or come on top'] }
+export interface CommonThreadMeta {
+  id: CommonThreadId
+  label: string
+  hint: string
+}
 
 export const FINDER_POSITIONS: readonly FinderPosition[] = [
-  { id: 'standing', label: 'Standing', hint: 'Hand fighting, ties, shots and body locks', sides: [{ id: 'any', label: 'Either player' }] },
-  { id: 'open-guard', label: 'Open guard', hint: 'Supine, seated and hooked guards against a passer', sides: guardSides, mirror: stayOnTop },
-  { id: 'closed-guard', label: 'Closed guard', hint: 'Posture, shoulder connections and opening the guard', sides: guardSides, mirror: stayOnTop },
-  { id: 'half-guard', label: 'Half guard', hint: 'Knee shields, trapped legs and the dogfight', sides: guardSides, mirror: stayOnTop },
-  { id: 'legs', label: 'Leg entanglements', hint: 'Entries, ashi positions, finishing grips and escapes', sides: [{ id: 'attack', label: 'Attacker' }, { id: 'defend', label: 'Defender' }] },
-  { id: 'pins', label: 'Pins', hint: 'Mount, side control and north–south', sides: [{ id: 'top', label: 'Top player' }, { id: 'bottom', label: 'Bottom player' }], mirror: { problem: 'Escape the pin' } },
-  { id: 'turtle', label: 'Turtle & front headlock', hint: 'Rides, breakdowns and front headlock attacks', sides: [{ id: 'top', label: 'Top player' }, { id: 'bottom', label: 'Turtle player' }], mirror: { problem: 'Escape the turtle' } },
-  { id: 'back', label: 'Back', hint: 'Back takes, retention, arm traps and strangles', sides: [{ id: 'attack', label: 'Attacker' }, { id: 'defend', label: 'Defender' }], mirror: { problem: 'Escape the back' } },
-  { id: 'open', label: 'Open rounds', hint: 'Whole-space games and full rounds with a task focus', sides: [{ id: 'any', label: 'Either player' }] },
+  {
+    id: 'standing',
+    label: 'Standing',
+    hint: 'Hand-fighting, inside space, body locks, destabilization & takedowns',
+    sides: [{ id: 'any', label: 'Either player' }],
+  },
+  {
+    id: 'guarded',
+    label: 'Guarded',
+    hint: 'Any in front of the legs — open, seated, supine, half & closed guard',
+    sides: [{ id: 'bottom', label: 'Guard player' }, { id: 'top', label: 'Passer' }],
+    alignments: ['Open / Supine & Seated', 'Half & Knee shield', 'Closed guard'],
+  },
+  {
+    id: 'pinning-finishing',
+    label: 'Pinning & Finishing',
+    hint: 'Past the legs — chest-to-chest, chest-to-back, turtle, upper-body breaks & strangles',
+    sides: [{ id: 'top', label: 'Top / Attacker' }, { id: 'bottom', label: 'Bottom / Escaping' }],
+    alignments: ['Chest-to-chest', 'Chest-to-back & Back', 'Turtle & Front headlock'],
+  },
+  {
+    id: 'whole-space',
+    label: 'Whole Space & Legs',
+    hint: 'Breaking the gentleman’s agreement — height transitions, leg entanglements, breaks & open rounds',
+    sides: [{ id: 'attack', label: 'Whole space & leg attacks' }, { id: 'defend', label: 'Defending legs & top control' }],
+  },
+]
+
+export const COMMON_THREADS: readonly CommonThreadMeta[] = [
+  { id: 'connection', label: 'Connection & Inside Space', hint: 'Make and maintain contact; win inside space before advancing' },
+  { id: 'segmentation', label: 'Segmentation (Past Limbs)', hint: 'Clear lines of demarcation — feet → knees → hips, hands → elbows → shoulders' },
+  { id: 'destabilization', label: 'Destabilization (Break Base)', hint: 'Remove base points; force hands, knees or hips to the mat; build height' },
+  { id: 'immobilization', label: 'Immobilization (Center Mass)', hint: 'Cover hips and shoulders simultaneously; incomplete → complete pin & rides' },
+  { id: 'isolation-finishing', label: 'Isolation, Breaking & Strangling', hint: 'Base joint + separation + straighten/twist, or remove defenders to strangle' },
+  { id: 'regain-states', label: 'Regain Fightable States', hint: 'Frames, rotation, basing & escapes — deny pins, retain guard, stand up' },
+]
+
+export const ROUND_SHAPES: readonly { id: RoundShape; label: string; short: string; hint: string }[] = [
+  { id: 'cont-term', label: 'Cont / Term (Foundations)', short: 'Cont/Term', hint: 'One side maintains continuously, the other plays to a reset — built-in pauses' },
+  { id: 'terminal', label: 'Terminal / Terminal', short: 'Terminal', hint: 'Defined win condition for both sides' },
+  { id: 'cont-cont', label: 'Cont / Cont (Advanced)', short: 'Cont/Cont', hint: 'Both sides maintain continuously — high physical & cognitive load' },
+]
+
+export const GAME_SCOPES: readonly { id: GameScope; label: string; short: string; hint: string }[] = [
+  { id: 'general', label: 'General exposure', short: 'General', hint: 'Broad task, open exploration' },
+  { id: 'narrow', label: 'Narrow / Line of demarcation', short: 'Narrow', hint: 'Focused constraint or line to highlight one affordance' },
+  { id: 'expanded', label: 'Expanded / Multi-condition', short: 'Expanded', hint: 'Multiple conditions or fuller integration' },
+  { id: 'self-scaled', label: 'Self-scaled', short: 'Scaled', hint: 'Choose-your-tier or win-gated difficulty progression' },
 ]
 
 export interface FinderPlacement {
@@ -53,11 +101,21 @@ export interface FinderPlacement {
   /** Reviewed family title; a game without one is a family of its own. */
   family?: string
   starts: readonly string[]
+  /** Ecological alignment cluster within Guarded or Pinning & Finishing. */
+  alignment?: string
+  /** Optional sub-focus pill inside large problems (e.g. Inside ties vs. Touches). */
+  subfocus?: string
+  /** Cross-engagement Common Thread invariant. */
+  thread: CommonThreadId
 }
 
 export interface FinderVersion {
   game: Game
   starts: readonly string[]
+  alignment?: string
+  subfocus?: string
+  roundShape: RoundShape
+  scope: GameScope
 }
 
 export interface FinderFamily {
@@ -66,6 +124,7 @@ export interface FinderFamily {
   position: FinderPositionId
   side: FinderSide
   problem: string
+  thread: CommonThreadId
   /** A mirrored family lists the same games for the other player's problem. */
   mirror: boolean
   versions: FinderVersion[]
@@ -75,27 +134,22 @@ export interface FinderFamily {
   cohesion: number
 }
 
-/**
- * Families at least this alike are variants of one game and get a default; looser ones list every game.
- * Rule-text similarity is rough: reworded copies of one game often score 0.10–0.20, so the cut-off is low
- * and the families below were checked by hand.
- */
 export const DEFAULT_GAME_COHESION = 0.1
 const DIFFERENT_GAMES = new Set([
   'standing|Get behind — from clinch and ties',
   'standing|Attach to one leg',
-  'open-guard|Use arms or legs to attach to a shoulder',
-  'open-guard|Put the hips on the mat',
-  'open-guard|Turn the partner over or get on top',
-  'open-guard|Choose a wrestle-up, leg entry or shoulder grip',
-  'half-guard|Reclose guard or find another guard',
-  'legs|Even / double seated',
-  'legs|Grounded vs standing',
-  'legs|Connect hands — other starts',
-  'legs|Entanglement or upper-body control',
-  'legs|Inside position (no entanglement yet)',
+  'guarded|Use arms or legs to attach to a shoulder',
+  'guarded|Put the hips on the mat',
+  'guarded|Turn the partner over or get on top',
+  'guarded|Choose a wrestle-up, leg entry or shoulder grip',
+  'guarded|Reclose guard or find another guard',
+  'whole-space|Even / double seated',
+  'whole-space|Grounded vs standing',
+  'whole-space|Connect hands — other starts',
+  'whole-space|Entanglement or upper-body control',
+  'whole-space|Inside position (no entanglement yet)',
 ])
-const SAME_GAME = new Set(['legs|Continuous round'])
+const SAME_GAME = new Set(['whole-space|Continuous round'])
 
 export function hasDefaultGame(family: FinderFamily) {
   if (family.versions.length < 2) return false
@@ -112,22 +166,113 @@ export interface FinderProblem {
   families: FinderFamily[]
 }
 
+export interface FinderThreadGroup {
+  engagement: FinderPosition
+  families: FinderFamily[]
+}
+
 export interface FinderIndex {
   /** Every family once (mirrored copies live only in `problems`). */
   families: FinderFamily[]
   problems: Map<FinderPositionId, FinderProblem[]>
+  /** Non-mirrored families grouped by Common Thread, ordered Standing → Guarded → Pinning & Finishing → Whole Space. */
+  threads: Map<CommonThreadId, FinderThreadGroup[]>
 }
 
 const VAGUE_START = /^(?:Other|Mixed|Open or)/
 
-/** The first start label that names a position, or '' when every label is vague. */
 export function mainStart(starts: readonly string[]) {
   return starts.find(label => !VAGUE_START.test(label)) ?? ''
 }
 
-// ---------------------------------------------------------------- placements
+// ---------------------------------------------------------------- practice design classifiers
+
+const NO_WIN_PATTERN = /\b(?:no (?:terminal )?win|continuous|survival|maintenance only)\b/i
+
+export function getRoundShape(game: Game): RoundShape {
+  if (game.type === 'mixed') return 'cont-term'
+  if (game.type === 'continuous') return 'cont-cont'
+  const contCount = game.players.filter(player =>
+    NO_WIN_PATTERN.test(player.winCondition ?? '') || /\bcontinuous\b/i.test(player.objective ?? ''),
+  ).length
+  if (contCount >= 2) return 'cont-cont'
+  if (contCount === 1) return 'cont-term'
+  return 'terminal'
+}
+
+export function getGameScope(game: Game): GameScope {
+  const all = `${game.title} ${game.startingPosition} ${game.designRationale ?? ''} ${game.constraints.join(' ')} ${game.players.map(player => `${player.objective} ${player.winCondition}`).join(' ')}`
+  if (/\b(?:scale|scaling|choose your|tier\s*\d|easy.*(?:medium|hard)|win.*move on|all[- ]levels scaling)\b/i.test(all)) {
+    return 'self-scaled'
+  }
+  const constraintCount = game.constraints.length + game.players.reduce((sum, player) => sum + player.constraints.length, 0)
+  const objectives = game.players.map(player => player.objective).join(' ')
+  const multiCondition = /\band\b.*\b(?:win|cover|connect|control)\b|\bor\b.*\b(?:win|submit|back|mount|sweep)\b/i.test(objectives)
+  if (game.level === 'advanced' || (multiCondition && game.level !== 'beginner')) return 'expanded'
+  if (constraintCount >= 2 || /\b(?:only|cannot|no |must |consecutive|line|between.*knees|under.*elbow|inside)\b/i.test(all)) return 'narrow'
+  return 'general'
+}
+
+const SCOPE_RANK: Record<GameScope, number> = { general: 0, narrow: 1, expanded: 2, 'self-scaled': 3 }
+
+// ---------------------------------------------------------------- key problem lists
 
 const STANDING_PROBLEMS = [
+  'Win grips & inside space',
+  'Lock hands around center mass',
+  'Destabilize to hands, knees or hips',
+  'Attack & finish legs',
+  'Get behind & control from behind',
+] as const
+
+const GUARDED_BOTTOM_PROBLEMS = [
+  'Keep connection & inside space',
+  'Destabilize the passer',
+  'Build height & wrestle up',
+  'Attach to upper body & attack',
+] as const
+
+const GUARDED_TOP_PROBLEMS = [
+  'Stay on top & keep them down',
+  'Clear feet & hold the knee line',
+  'Advance past legs to hips',
+  'Beat frames & complete the pass',
+] as const
+
+const WHOLE_SPACE_ATTACK_PROBLEMS = [
+  'Control across heights',
+  'Constrained sparring',
+  'Enter an entanglement',
+  'Keep & upgrade the entanglement',
+  'Secure a finishing grip',
+  'Finish a leg break',
+  'Come up or take the back',
+] as const
+
+const WHOLE_SPACE_DEFEND_PROBLEMS = [
+  'Escape or defend the leg',
+  'Stay on top & deny entries',
+] as const
+
+const PINNING_TOP_PROBLEMS = [
+  'Break down base & ride',
+  'Complete & hold the pin',
+  'Isolate & trap limbs',
+  'Finish strangles',
+  'Finish joint breaks',
+  'Transition & upgrade control',
+] as const
+
+const PINNING_BOTTOM_PROBLEMS = [
+  'Create space & recover guard',
+  'Turn, rotate & reverse',
+  'Base up & stand up',
+  'Defend & escape submissions',
+] as const
+
+// ---------------------------------------------------------------- legacy placement mapping → ecological engagements
+
+const LEGACY_STANDING_ORDER = [
   'Fight for grips and inside position',
   LOCK_HANDS_OBJECTIVE,
   'Keep or break a connection',
@@ -139,29 +284,27 @@ const STANDING_PROBLEMS = [
   'Get behind or control from behind',
   'Play an open wrestling round',
 ] as const
-const LEG_LOCK_PROBLEMS = [
-  'Enter an entanglement', 'Keep the entanglement', 'Keep them down', 'Switch or upgrade the entanglement',
-  'Secure a finishing grip', 'Finish a submission', 'Come up or take the back', 'Escape or defend the leg',
-]
-const BREAK_DOWN = 'Break down a base'
-const TURTLE_BREAK_DOWN = 'Break down the turtle'
-const OTHER = 'Other games'
 
-type ReviewedGroups = Partial<Record<FinderPositionId, Partial<Record<FinderSide, Record<string, Record<string, readonly string[]>>>>>>
-const reviewedGroups: ReviewedGroups = FINDER_GROUPS
-const reviewedPlacements = new Map<string, FinderPlacement[]>()
-for (const [position, sides] of Object.entries(reviewedGroups) as [FinderPositionId, ReviewedGroups[FinderPositionId]][]) {
-  for (const [side, problems] of Object.entries(sides ?? {}) as [FinderSide, Record<string, Record<string, readonly string[]>>][]) {
+const BREAK_DOWN = 'Break down a base'
+
+type LegacyPos = 'standing' | 'open-guard' | 'closed-guard' | 'half-guard' | 'legs' | 'pins' | 'turtle' | 'back' | 'open'
+type LegacySide = 'any' | 'bottom' | 'top' | 'attack' | 'defend'
+type ReviewedGroups = Partial<Record<LegacyPos, Partial<Record<LegacySide, Record<string, Record<string, readonly string[]>>>>>>
+const reviewedGroups: ReviewedGroups = FINDER_GROUPS as ReviewedGroups
+const reviewedPlacements = new Map<string, { position: LegacyPos; side: LegacySide; problem: string; family: string }[]>()
+for (const [position, sides] of Object.entries(reviewedGroups) as [LegacyPos, ReviewedGroups[LegacyPos]][]) {
+  for (const [side, problems] of Object.entries(sides ?? {}) as [LegacySide, Record<string, Record<string, readonly string[]>>][]) {
     for (const [problem, families] of Object.entries(problems)) {
       for (const [family, ids] of Object.entries(families)) {
-        for (const id of ids) reviewedPlacements.set(id, [...(reviewedPlacements.get(id) ?? []), { position, side, problem, family, starts: [] }])
+        for (const id of ids) {
+          reviewedPlacements.set(id, [...(reviewedPlacements.get(id) ?? []), { position, side, problem, family }])
+        }
       }
     }
   }
 }
 
 const standingFamilyOf = new Map<string, string>()
-// The curated wrestling families list their default game first.
 const curatedOrder = new Map<string, readonly string[]>()
 for (const { title, gameIds } of [...handLockFamilies, ...wrestlingFamilies]) {
   for (const id of gameIds) if (!standingFamilyOf.has(id)) standingFamilyOf.set(id, title)
@@ -169,29 +312,29 @@ for (const { title, gameIds } of [...handLockFamilies, ...wrestlingFamilies]) {
 }
 const handLockIds = new Set(handLockFamilies.flatMap(family => family.gameIds))
 
-const guardPositionByStart: Record<string, FinderPositionId> = {
-  'Closed guard': 'closed-guard',
-  'Knee-shield half guard': 'half-guard',
-  'Half guard without a specified knee shield': 'half-guard',
-  'Grounded clinch, dogfight or crab ride': 'half-guard',
+const guardAlignmentByStart: Record<string, string> = {
+  'Closed guard': 'Closed guard',
+  'Knee-shield half guard': 'Half & Knee shield',
+  'Half guard without a specified knee shield': 'Half & Knee shield',
+  'Grounded clinch, dogfight or crab ride': 'Half & Knee shield',
 }
-const passingPositionByStart: Record<string, FinderPositionId> = {
-  'Closed guard': 'closed-guard',
-  'Knee shield or reverse De La Riva': 'half-guard',
-  'Half guard without a knee shield': 'half-guard',
-  'Dogfight or turtle': 'half-guard',
+const passingAlignmentByStart: Record<string, string> = {
+  'Closed guard': 'Closed guard',
+  'Knee shield or reverse De La Riva': 'Half & Knee shield',
+  'Half guard without a knee shield': 'Half & Knee shield',
+  'Dogfight or turtle': 'Half & Knee shield',
 }
 
-/** Splits a game's start labels by the guard position each label belongs to. */
-function guardPositions(starts: readonly string[], byStart: Record<string, FinderPositionId>) {
-  const result = new Map<FinderPositionId, string[]>()
+function guardAlignments(starts: readonly string[], byStart: Record<string, string>) {
+  const result = new Map<string, string[]>()
   for (const start of starts) {
-    const position = byStart[start] ?? 'open-guard'
-    result.set(position, [...(result.get(position) ?? []), start])
+    const alignment = byStart[start] ?? 'Open / Supine & Seated'
+    result.set(alignment, [...(result.get(alignment) ?? []), start])
   }
-  if (result.size === 0) result.set('open-guard', [])
-  // A specific half or closed guard start outranks a generic open-guard label on the same game.
-  if (result.size > 1 && result.has('open-guard') && !mainStart(result.get('open-guard')!)) result.delete('open-guard')
+  if (result.size === 0) result.set('Open / Supine & Seated', [])
+  if (result.size > 1 && result.has('Open / Supine & Seated') && !mainStart(result.get('Open / Supine & Seated')!)) {
+    result.delete('Open / Supine & Seated')
+  }
   return result
 }
 
@@ -200,20 +343,279 @@ function standingStartGroups(game: Game) {
   return WRESTLING_START_GROUPS.filter(group => group.starts.some(start => starts.includes(start))).map(group => group.label)
 }
 
-function standingProblem(game: Game): string {
+function legacyStandingProblem(game: Game): string {
   if (handLockIds.has(game.id)) return LOCK_HANDS_OBJECTIVE
   const curated = reviewedWrestlingGoals.get(game.id)
   if (curated) return curated
   const objectives = getWrestlingObjectives(game)
   if (objectives.includes('Play an open wrestling round')) return 'Play an open wrestling round'
-  // The furthest goal in the chain is the problem the round is won on.
   let best = -1
-  for (const objective of objectives) best = Math.max(best, STANDING_PROBLEMS.indexOf(objective as typeof STANDING_PROBLEMS[number]))
-  return best >= 0 ? STANDING_PROBLEMS[best] : 'Other standing games'
+  for (const objective of objectives) {
+    best = Math.max(best, LEGACY_STANDING_ORDER.indexOf(objective as typeof LEGACY_STANDING_ORDER[number]))
+  }
+  return best >= 0 ? LEGACY_STANDING_ORDER[best] : 'Other standing games'
 }
 
 function pinStarts(game: Game) {
   return getPinningStarts(game.category === 'pinning' ? game : { ...game, category: 'pinning' })
+}
+
+function isStrangleGame(game: Game): boolean {
+  const text = `${game.title} ${game.subcategory ?? ''} ${(game.subcategories ?? []).join(' ')} ${game.players.map(player => player.objective).join(' ')}`
+  const hasStrangle = /\b(?:strangle|choke|rnc|guillotine|darce|d'arce|anaconda|triangle|head[- ]and[- ]arm|neck)\b/i.test(text)
+  const hasBreak = /\b(?:arm[- ]?lock|armbar|kimura|americana|heel hook|ankle lock|kneebar|toe hold|wrist lock|joint lock|straighten|twist)\b/i.test(text)
+  return hasStrangle && !hasBreak
+}
+
+function classifyStanding(game: Game, legacyProb: string, family: string | undefined, starts: readonly string[]): FinderPlacement {
+  const text = `${game.title} ${game.startingPosition} ${game.players.map(player => player.objective).join(' ')}`
+  switch (legacyProb) {
+    case 'Fight for grips and inside position': {
+      const defensive = /\b(?:defense|deny|hand[- ]denial|reattack|break connection)\b/i.test(game.id + ' ' + game.title)
+      return { position: 'standing', side: 'any', problem: 'Win grips & inside space', family, starts, subfocus: 'Inside ties & elbows', thread: defensive ? 'regain-states' : 'connection' }
+    }
+    case 'Score consecutive touches':
+      return { position: 'standing', side: 'any', problem: 'Win grips & inside space', family, starts, subfocus: 'Consecutive touches', thread: 'connection' }
+    case 'Keep or break a connection': {
+      const defensive = /\b(?:defense|deny|hand[- ]denial|reattack|break connection)\b/i.test(game.id + ' ' + game.title)
+      return { position: 'standing', side: 'any', problem: 'Win grips & inside space', family, starts, subfocus: 'Keep or break connection', thread: defensive ? 'regain-states' : 'connection' }
+    }
+    case LOCK_HANDS_OBJECTIVE: {
+      const subfocus = /touch/i.test(family ?? game.title)
+        ? 'Touches to lock'
+        : starts.includes('Clinch and ties') && !starts.includes('Standing neutral')
+          ? 'From clinch & underhooks'
+          : 'From neutral standing'
+      return { position: 'standing', side: 'any', problem: 'Lock hands around center mass', family, starts, subfocus, thread: 'segmentation' }
+    }
+    case 'Off-balance to hands, knees or hips':
+    case 'Sweep or trip the opponent':
+      return { position: 'standing', side: 'any', problem: 'Destabilize to hands, knees or hips', family, starts, thread: 'destabilization' }
+    case 'Get to a leg':
+    case 'Finish a leg attack':
+      return { position: 'standing', side: 'any', problem: 'Attack & finish legs', family, starts, thread: 'destabilization' }
+    case 'Get behind or control from behind':
+      return { position: 'standing', side: 'any', problem: 'Get behind & control from behind', family, starts, thread: 'immobilization' }
+    case 'Play an open wrestling round':
+      return { position: 'whole-space', side: 'attack', problem: 'Constrained sparring', family: family ?? 'Open standing rounds', starts, thread: 'destabilization' }
+    default: {
+      if (/\badcc\b|simulation|full round|open round/i.test(text)) {
+        return { position: 'whole-space', side: 'attack', problem: 'Constrained sparring', family, starts, thread: 'destabilization' }
+      }
+      if (/\bsingle[- ]?leg\b|\bdouble[- ]?leg\b/i.test(text)) {
+        return { position: 'standing', side: 'any', problem: 'Attack & finish legs', family, starts, thread: 'destabilization' }
+      }
+      if (/\btakedown\b|to ground/i.test(text)) {
+        return { position: 'standing', side: 'any', problem: 'Destabilize to hands, knees or hips', family, starts, thread: 'destabilization' }
+      }
+      if (/\bdefense\b/i.test(game.title)) {
+        return { position: 'standing', side: 'any', problem: 'Win grips & inside space', family, starts, subfocus: 'Keep or break connection', thread: 'regain-states' }
+      }
+      return { position: 'standing', side: 'any', problem: 'Win grips & inside space', family, starts, subfocus: /connect/i.test(game.title) ? 'Keep or break connection' : 'Inside ties & elbows', thread: 'connection' }
+    }
+  }
+}
+
+function classifyGuardBottom(legacyProb: string, family: string | undefined, starts: readonly string[], alignment: string): FinderPlacement {
+  switch (legacyProb) {
+    case 'Keep guard under pressure':
+    case 'Recover or switch guard':
+      return { position: 'guarded', side: 'bottom', problem: 'Keep connection & inside space', family, starts, alignment, thread: 'regain-states' }
+    case 'Build inside position and grips':
+      return { position: 'guarded', side: 'bottom', problem: 'Keep connection & inside space', family, starts, alignment, thread: 'connection' }
+    case 'Force posts or put the passer down':
+    case 'Choose or switch attack targets':
+      return { position: 'guarded', side: 'bottom', problem: 'Destabilize the passer', family, starts, alignment, thread: 'destabilization' }
+    case 'Wrestle up or come on top':
+    case 'Get behind or lock around the hips':
+      return { position: 'guarded', side: 'bottom', problem: 'Build height & wrestle up', family, starts, alignment, thread: 'destabilization' }
+    case 'Connect to the shoulders':
+      return { position: 'guarded', side: 'bottom', problem: 'Attach to upper body & attack', family, starts, alignment, thread: 'segmentation' }
+    case 'Trap an arm or attack a submission':
+      return { position: 'guarded', side: 'bottom', problem: 'Attach to upper body & attack', family, starts, alignment, thread: 'isolation-finishing' }
+    case 'Enter or switch leg entanglements':
+      return { position: 'whole-space', side: 'attack', problem: 'Enter an entanglement', family: legSkillFamily({ title: family ?? '', players: [], constraints: [] } as unknown as Game, 'Enter an entanglement'), starts, thread: 'isolation-finishing' }
+    case 'Play open or transitional rounds':
+      return { position: 'whole-space', side: 'attack', problem: 'Control across heights', family, starts, thread: 'destabilization' }
+    default:
+      return { position: 'guarded', side: 'bottom', problem: 'Keep connection & inside space', family, starts, alignment, thread: 'connection' }
+  }
+}
+
+function classifyGuardTop(legacyProb: string, family: string | undefined, starts: readonly string[], alignment: string): FinderPlacement {
+  switch (legacyProb) {
+    case 'Stay on top and keep them down':
+      return { position: 'guarded', side: 'top', problem: 'Stay on top & keep them down', family, starts, alignment, thread: 'immobilization' }
+    case 'Deny the feet or hold the knee line':
+    case 'Score passing touches':
+    case 'Open guard or free a trapped leg':
+      return { position: 'guarded', side: 'top', problem: 'Clear feet & hold the knee line', family, starts, alignment, thread: 'segmentation' }
+    case 'Connect past the legs':
+    case 'Cover or lock around the hips':
+      return { position: 'guarded', side: 'top', problem: 'Advance past legs to hips', family, starts, alignment, thread: 'segmentation' }
+    case 'Beat the frames and connect to the upper body':
+    case 'Finish and stabilize the pass':
+    case 'Build toward a submission or back take':
+      return { position: 'guarded', side: 'top', problem: 'Beat frames & complete the pass', family, starts, alignment, thread: 'immobilization' }
+    case 'Play a full passing round':
+      return { position: 'whole-space', side: 'attack', problem: 'Constrained sparring', family, starts, thread: 'segmentation' }
+    default:
+      return { position: 'guarded', side: 'top', problem: 'Clear feet & hold the knee line', family, starts, alignment, thread: 'segmentation' }
+  }
+}
+
+/** Bundles every leg-entanglement game by its underlying ecological key skill (never "Open or unspecified rules"). */
+function legSkillFamily(game: Game, objective: string): string {
+  const title = game.title
+  const goals = game.players.map(player => `${player.objective} ${player.winCondition}`).join(' ')
+  const text = `${title} ${goals} ${game.constraints.join(' ')}`
+
+  switch (objective) {
+    case 'Enter an entanglement': {
+      if (/\b(?:cross[- ]?leg|centerline|toggle|both legs|collect)\b/i.test(text)) {
+        return 'Cross the centerline & collect legs'
+      }
+      if (/\b(?:off[- ]?balance|destabili[sz]|lift.*knee|ankle grip|hands? (?:to|on) (?:the )?mat|put.*(?:hip|butt))\b/i.test(text)) {
+        return 'Off-balance & lift knees to entangle'
+      }
+      if (/\b(?:inside position|steal inside|pummel|inside hook|feet (?:to the )?inside|k[- ]?guard|dlr|de la riva|knee[- ]?shield|double butt scoot)\b/i.test(text)) {
+        return 'Win inside position to entangle'
+      }
+      return 'Open entry & re-entangle'
+    }
+    case 'Keep the entanglement':
+    case 'Switch or upgrade the entanglement': {
+      if (/\b(?:50[ /-]?50|80[ /-]?20|90[ /-]?10|saddle|cross ashi|woj|upgrade)\b/i.test(title)) {
+        return 'Upgrade to dominant ashi (50/50, 90/10, saddle)'
+      }
+      if (/\b(?:second(?:ary)? leg|both legs|foot separation|three[- ]condition|space fill)\b/i.test(text)) {
+        return 'Control the secondary leg & stop escapes'
+      }
+      if (/\b(?:switch|toggle|transition|straight to cross|cross[- ]?leg|outside|flow|standard to)\b/i.test(title)) {
+        return 'Switch straight, cross & outside ashi'
+      }
+      return 'Hold hip attachment & keep partner down'
+    }
+    case 'Secure a finishing grip': {
+      if (/\b(?:one[- ](?:hand|arm)|single[- ]hand|no releasing|keep both ankle)\b/i.test(text)) {
+        return 'Constrained grip control (one hand / ankle hold)'
+      }
+      if (/\b(?:connect(?:ed|ing)? (?:the )?(?:hands|palms)|palm[- ]to[- ]palm|hand connection|figure[- ]four|lock(?:ing)? hands)\b/i.test(text)) {
+        return 'Connect hands on the breaking grip'
+      }
+      return 'Capture the toes & build false grip'
+    }
+    case 'Finish a submission': {
+      const hasHeel = /\b(?:heel hook|twist)\b/i.test(text)
+      const hasStraight = /\b(?:ankle lock|knee[- ]?bar|straighten)\b/i.test(text)
+      if (hasHeel && hasStraight || /\bdilemma\b/i.test(title)) return 'Heel hook & ankle lock dilemmas'
+      if (hasStraight) return 'Straight ankle locks & kneebars (straightening)'
+      return 'Heel hooks (twisting breaks)'
+    }
+    case 'Come up or take the back': {
+      if (/\b(?:back|rear hip|chest[- ]to[- ]back|mount)\b/i.test(text)) return 'Cross leg to the back or mount'
+      return 'Wrestle up to top & pass'
+    }
+    case 'Escape or defend the leg': {
+      if (/\b(?:heel|toe|ankle|false grip|hide)\b/i.test(text)) return 'Hide the heel & deny toe capture'
+      return 'Win inside position & clear the knee line'
+    }
+    case 'Keep them down':
+      return 'Keep hips pinned & deny stand-ups'
+    default:
+      return 'Win inside position to entangle'
+  }
+}
+
+function classifyLegLock(game: Game): FinderPlacement {
+  const group = savedLegLockGroup(game) ?? suggestLegLockGroup(game)
+  const objective = group?.objective ?? 'Other leg-lock games'
+  const start = getLegLockStart(game)
+  const starts = [start]
+  const family = legSkillFamily(game, objective)
+
+  switch (objective) {
+    case 'Enter an entanglement':
+      return { position: 'whole-space', side: 'attack', problem: 'Enter an entanglement', family, starts, thread: 'isolation-finishing' }
+    case 'Keep the entanglement':
+    case 'Switch or upgrade the entanglement':
+      return { position: 'whole-space', side: 'attack', problem: 'Keep & upgrade the entanglement', family, starts, thread: 'isolation-finishing' }
+    case 'Keep them down':
+      return { position: 'whole-space', side: 'defend', problem: 'Stay on top & deny entries', family, starts, thread: 'immobilization' }
+    case 'Secure a finishing grip':
+      return { position: 'whole-space', side: 'attack', problem: 'Secure a finishing grip', family, starts, thread: 'isolation-finishing' }
+    case 'Finish a submission':
+      return { position: 'whole-space', side: 'attack', problem: 'Finish a leg break', family, starts, thread: 'isolation-finishing' }
+    case 'Come up or take the back':
+      return { position: 'whole-space', side: 'attack', problem: 'Come up or take the back', family, starts, thread: 'immobilization' }
+    case 'Escape or defend the leg':
+      return { position: 'whole-space', side: 'defend', problem: 'Escape or defend the leg', family, starts, thread: 'regain-states' }
+    default: {
+      if (/whole space/i.test(game.title)) {
+        return { position: 'whole-space', side: 'attack', problem: 'Control across heights', family: 'Play the whole space', starts, thread: 'destabilization' }
+      }
+      if (/regular round/i.test(game.title)) {
+        return { position: 'whole-space', side: 'attack', problem: 'Constrained sparring', family: 'Full rounds with win conditions from class', starts, thread: 'isolation-finishing' }
+      }
+      return { position: 'whole-space', side: 'attack', problem: 'Enter an entanglement', family: legSkillFamily(game, 'Enter an entanglement'), starts, thread: 'isolation-finishing' }
+    }
+  }
+}
+
+function isolateSubfocus(text: string): string {
+  if (/figure[- ]four|kimura/i.test(text)) return 'Figure-four / Kimura'
+  if (/head[- ]and[- ]arm/i.test(text)) return 'Head & arm'
+  if (/trap|rear strangle/i.test(text)) return 'Arm traps & rear setup'
+  return 'Armlock breaking'
+}
+
+function classifyReviewed(game: Game, entry: { position: LegacyPos; side: LegacySide; problem: string; family: string }): FinderPlacement {
+  const { position, side, problem, family } = entry
+  if (position === 'standing') return classifyStanding(game, problem, family, standingStartGroups(game))
+  if (position === 'open-guard' || position === 'closed-guard' || position === 'half-guard') {
+    const alignment = position === 'closed-guard' ? 'Closed guard' : position === 'half-guard' ? 'Half & Knee shield' : 'Open / Supine & Seated'
+    return side === 'top' ? classifyGuardTop(problem, family, [], alignment) : classifyGuardBottom(problem, family, [], alignment)
+  }
+  if (position === 'pins') {
+    const starts = pinStarts(game)
+    if (side === 'bottom') {
+      return { position: 'pinning-finishing', side: 'bottom', problem: 'Base up & stand up', family, starts, alignment: 'Chest-to-chest', thread: 'regain-states' }
+    }
+    if (problem === 'Finish a submission') {
+      const strangle = isStrangleGame(game)
+      return { position: 'pinning-finishing', side: 'top', problem: strangle ? 'Finish strangles' : 'Finish joint breaks', family, starts, alignment: 'Chest-to-chest', thread: 'isolation-finishing' }
+    }
+    return { position: 'pinning-finishing', side: 'top', problem: 'Isolate & trap limbs', family, starts, alignment: 'Chest-to-chest', subfocus: isolateSubfocus(`${family} ${game.title}`), thread: 'isolation-finishing' }
+  }
+  if (position === 'turtle') {
+    if (side === 'bottom') {
+      return { position: 'pinning-finishing', side: 'bottom', problem: 'Base up & stand up', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'regain-states' }
+    }
+    if (problem === 'Take the back from turtle') {
+      return { position: 'pinning-finishing', side: 'top', problem: 'Complete & hold the pin', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'immobilization' }
+    }
+    if (problem === 'Finish from the front headlock') {
+      return { position: 'pinning-finishing', side: 'top', problem: 'Finish strangles', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'isolation-finishing' }
+    }
+    return { position: 'pinning-finishing', side: 'top', problem: 'Break down base & ride', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'destabilization' }
+  }
+  if (position === 'back') {
+    if (problem === 'Trap an arm') {
+      return { position: 'pinning-finishing', side: 'top', problem: 'Isolate & trap limbs', family, starts: [], alignment: 'Chest-to-back & Back', subfocus: 'Arm traps & rear setup', thread: 'isolation-finishing' }
+    }
+    if (problem === 'Finish the rear strangle') {
+      return { position: 'pinning-finishing', side: 'top', problem: 'Finish strangles', family, starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
+    }
+    if (problem === 'Move from the back to a pin or armlock') {
+      return { position: 'pinning-finishing', side: 'top', problem: 'Transition & upgrade control', family, starts: [], alignment: 'Chest-to-back & Back', thread: 'immobilization' }
+    }
+    return { position: 'pinning-finishing', side: 'top', problem: 'Complete & hold the pin', family, starts: [], alignment: 'Chest-to-back & Back', thread: 'immobilization' }
+  }
+  // open / whole-space
+  if (problem === 'Navigate the whole space' || problem === 'Reach mount, back mount or a submission') {
+    return { position: 'whole-space', side: 'attack', problem: 'Control across heights', family, starts: [], thread: problem === 'Navigate the whole space' ? 'destabilization' : 'immobilization' }
+  }
+  return { position: 'whole-space', side: 'attack', problem: 'Constrained sparring', family, starts: [], thread: 'immobilization' }
 }
 
 function fallbackPlacement(game: Game): FinderPlacement {
@@ -221,67 +623,119 @@ function fallbackPlacement(game: Game): FinderPlacement {
   const sub = `${game.subcategory ?? ''} ${(game.subcategories ?? []).join(' ')} ${game.title}`
   switch (game.category) {
     case 'turtle':
-      return /front head ?lock/i.test(text)
-        ? { position: 'turtle', side: 'top', problem: 'Control the head (front headlock)', starts: [] }
-        : { position: 'turtle', side: 'top', problem: TURTLE_BREAK_DOWN, starts: [] }
+      return { position: 'pinning-finishing', side: 'top', problem: 'Break down base & ride', starts: [], alignment: 'Turtle & Front headlock', thread: 'destabilization' }
     case 'back-control':
-      return {
-        position: 'back', side: 'attack', starts: [],
-        problem: /strangle|choke|rnc/i.test(sub) ? 'Finish the rear strangle'
-          : /arm[ -]?trap/i.test(sub) ? 'Trap an arm'
-          : /back[ -]?take|take the back/i.test(sub) ? 'Take the back'
-          : 'Keep the back',
-      }
+      return /strangle|choke|rnc/i.test(sub)
+        ? { position: 'pinning-finishing', side: 'top', problem: 'Finish strangles', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
+        : /arm[ -]?trap/i.test(sub)
+          ? { position: 'pinning-finishing', side: 'top', problem: 'Isolate & trap limbs', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
+          : { position: 'pinning-finishing', side: 'top', problem: 'Complete & hold the pin', starts: [], alignment: 'Chest-to-back & Back', thread: 'immobilization' }
     case 'submissions':
-      if (/front head ?lock/i.test(text)) return { position: 'turtle', side: 'top', problem: 'Finish from the front headlock', starts: [] }
-      if (/\btriangle\b|\bclosed guard\b/i.test(text)) return { position: 'closed-guard', side: 'bottom', problem: 'Trap an arm or attack a submission', starts: [] }
-      if (/\b(?:back control|chest[ -]to[ -]back|rear naked|seatbelt)\b/i.test(text)) return { position: 'back', side: 'attack', problem: 'Finish the rear strangle', starts: [] }
-      return { position: 'pins', side: 'top', problem: 'Finish a submission', starts: pinStarts(game) }
+      if (/front head ?lock/i.test(text)) {
+        return { position: 'pinning-finishing', side: 'top', problem: 'Finish strangles', starts: [], alignment: 'Turtle & Front headlock', thread: 'isolation-finishing' }
+      }
+      if (/\btriangle\b|\bclosed guard\b/i.test(text)) {
+        return { position: 'guarded', side: 'bottom', problem: 'Attach to upper body & attack', starts: [], alignment: 'Closed guard', thread: 'isolation-finishing' }
+      }
+      if (/\b(?:back control|chest[ -]to[ -]back|rear naked|seatbelt)\b/i.test(text)) {
+        return { position: 'pinning-finishing', side: 'top', problem: 'Finish strangles', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
+      }
+      return {
+        position: 'pinning-finishing', side: 'top',
+        problem: isStrangleGame(game) ? 'Finish strangles' : 'Finish joint breaks',
+        starts: pinStarts(game), alignment: 'Chest-to-chest', thread: 'isolation-finishing',
+      }
     case 'whole-space':
-      return { position: 'open', side: 'any', problem: 'Navigate the whole space', starts: [] }
+      return { position: 'whole-space', side: 'attack', problem: 'Control across heights', starts: [], thread: 'destabilization' }
     case 'stand-up':
-      return { position: 'open-guard', side: 'bottom', problem: 'Wrestle up or come on top', starts: [] }
+      return { position: 'guarded', side: 'bottom', problem: 'Build height & wrestle up', starts: [], alignment: 'Open / Supine & Seated', thread: 'destabilization' }
     default:
-      return { position: 'open', side: 'any', problem: OTHER, starts: [] }
+      return { position: 'whole-space', side: 'attack', problem: 'Constrained sparring', starts: [], thread: 'immobilization' }
   }
 }
 
 export function getFinderPlacements(game: Game): FinderPlacement[] {
   switch (game.category) {
     case 'standing': {
-      const problem = standingProblem(game)
-      const variation = getWrestlingVariations(game, problem)[0]
+      const legacy = legacyStandingProblem(game)
+      const variation = getWrestlingVariations(game, legacy)[0]
       const family = standingFamilyOf.get(game.id) ?? (variation && variation !== 'Other variations' ? variation : undefined)
-      return [{ position: 'standing', side: 'any', problem, family, starts: standingStartGroups(game) }]
+      return [classifyStanding(game, legacy, family, standingStartGroups(game))]
     }
     case 'guard':
     case 'guard-passing': {
       const guard = game.category === 'guard'
       const objectives = guard ? getGuardObjectives(game) : getPassingObjectives(game)
       const starts = guard ? getGuardStarts(game) : getPassingStarts(game)
-      const positions = guardPositions(starts, guard ? guardPositionByStart : passingPositionByStart)
-      const side: FinderSide = guard ? 'bottom' : 'top'
-      return [...positions].flatMap(([position, positionStarts]) => (objectives.length ? objectives : [OTHER]).map(problem => ({
-        position, side, problem, starts: positionStarts,
-        family: (guard ? getGuardVariations(game, problem) : getPassingVariations(game, problem))[0],
-      })))
+      const alignments = guardAlignments(starts, guard ? guardAlignmentByStart : passingAlignmentByStart)
+      const list = objectives.length ? objectives : ['Other games']
+      const seen = new Set<string>()
+      const out: FinderPlacement[] = []
+      for (const [alignment, alignStarts] of alignments) {
+        for (const obj of list) {
+          const family = (guard ? getGuardVariations(game, obj) : getPassingVariations(game, obj))[0]
+          const placement = guard
+            ? classifyGuardBottom(obj, family, alignStarts, alignment)
+            : classifyGuardTop(obj, family, alignStarts, alignment)
+          const key = `${placement.position}|${placement.side}|${placement.problem}|${placement.family ?? ''}|${placement.alignment ?? ''}`
+          if (!seen.has(key)) {
+            seen.add(key)
+            out.push(placement)
+          }
+        }
+      }
+      return out
     }
     case 'pinning': {
-      const objective = getPinningObjective(game) ?? OTHER
+      const objective = getPinningObjective(game) ?? 'Build or complete a pin'
       const family = getPinningVariations(game, objective)[0]
-      return objective === BREAK_DOWN
-        ? [{ position: 'turtle', side: 'top', problem: TURTLE_BREAK_DOWN, family, starts: [] }]
-        : [{ position: 'pins', side: 'top', problem: objective, family, starts: getPinningStarts(game) }]
+      const starts = getPinningStarts(game)
+      if (objective === BREAK_DOWN) {
+        return [{ position: 'pinning-finishing', side: 'top', problem: 'Break down base & ride', family, starts, alignment: 'Turtle & Front headlock', thread: 'destabilization' }]
+      }
+      const alignment = starts.includes('Chest-to-back') && !starts.includes('Mount') && !starts.includes('Side control')
+        ? 'Chest-to-back & Back'
+        : starts.includes('Turtle or grounded ride') && !starts.includes('Mount') && !starts.includes('Side control')
+          ? 'Turtle & Front headlock'
+          : 'Chest-to-chest'
+      if (objective === 'Finish a submission') {
+        return [{ position: 'pinning-finishing', side: 'top', problem: isStrangleGame(game) ? 'Finish strangles' : 'Finish joint breaks', family, starts, alignment, thread: 'isolation-finishing' }]
+      }
+      if (objective === 'Build or hold a submission setup') {
+        return [{ position: 'pinning-finishing', side: 'top', problem: 'Isolate & trap limbs', family, starts, alignment, subfocus: isolateSubfocus(`${family ?? ''} ${game.title}`), thread: 'isolation-finishing' }]
+      }
+      return [{ position: 'pinning-finishing', side: 'top', problem: 'Complete & hold the pin', family, starts, alignment, thread: 'immobilization' }]
     }
-    case LEG_LOCKS: {
-      const group = savedLegLockGroup(game) ?? suggestLegLockGroup(game)
-      const problem = group?.objective ?? 'Other leg-lock games'
-      return [{ position: 'legs', side: problem === 'Escape or defend the leg' ? 'defend' : 'attack', problem, family: group?.subcategory, starts: [getLegLockStart(game)] }]
-    }
+    case LEG_LOCKS:
+      return [classifyLegLock(game)]
   }
   const reviewed = reviewedPlacements.get(game.id)
-  if (reviewed) return reviewed.map(placement => placement.position === 'pins' ? { ...placement, starts: pinStarts(game) } : placement)
+  if (reviewed) return reviewed.map(entry => classifyReviewed(game, entry))
   return [fallbackPlacement(game)]
+}
+
+/** Classifies a top/attacker Pinning & Finishing game into the escaping player's specific Greg-native problem. */
+function classifyEscapeProblem(game: Game, topProblem: string): typeof PINNING_BOTTOM_PROBLEMS[number] {
+  const bot = game.players.find(player => /\b(?:bottom|defend|escap|turtle|seated|supine|guard)\b/i.test(player.role)) ?? game.players[1]
+  const text = `${bot?.objective ?? ''} ${bot?.winCondition ?? ''} ${game.roundOutcome ?? ''}`.toLowerCase()
+  const isSubProblem = topProblem === 'Isolate & trap limbs' || topProblem === 'Finish strangles' || topProblem === 'Finish joint breaks'
+  if (
+    isSubProblem
+    && /\b(?:clear|free|defend|protect|escape|pull.*(?:arm|elbow)|separate|hands? (?:on|protect)|chin|untrap|no sub|survive)\b/i.test(text)
+    && !/\b(?:legs? back in front|guard|stand up|get to.*feet|all fours)\b/i.test(text)
+  ) {
+    return 'Defend & escape submissions'
+  }
+  if (/\b(?:stand up|get to (?:your |their )?feet|get up|build height|wrestle up|hands and knees|all fours|knee\w* under)\b/i.test(text)) {
+    return 'Base up & stand up'
+  }
+  if (/\b(?:legs? (?:back )?in front|knees? (?:back )?in front|recover guard|reguard|closed guard|half guard|elbows? (?:back )?to (?:your |their )?(?:body|ribs|side)|frame|create space)\b/i.test(text)) {
+    return 'Create space & recover guard'
+  }
+  if (/\b(?:turn|face|back off|shoulders? off|roll|revers|sweep|top position|come on top|get on top|rotate)\b/i.test(text)) {
+    return 'Turn, rotate & reverse'
+  }
+  return isSubProblem ? 'Defend & escape submissions' : 'Create space & recover guard'
 }
 
 // ---------------------------------------------------------------- rule similarity
@@ -338,11 +792,10 @@ export const levelRank = (level: string) => LEVEL_RANK[level] ?? 2
 function problemOrder(position: FinderPositionId, side: FinderSide): readonly string[] {
   switch (position) {
     case 'standing': return STANDING_PROBLEMS
-    case 'open-guard': case 'closed-guard': case 'half-guard': return side === 'bottom' ? GUARD_OBJECTIVES : PASSING_OBJECTIVES
-    case 'legs': return LEG_LOCK_PROBLEMS
-    case 'pins': if (side === 'top') return PINNING_OBJECTIVES
+    case 'guarded': return side === 'bottom' ? GUARDED_BOTTOM_PROBLEMS : GUARDED_TOP_PROBLEMS
+    case 'pinning-finishing': return side === 'top' ? PINNING_TOP_PROBLEMS : PINNING_BOTTOM_PROBLEMS
+    case 'whole-space': return side === 'attack' ? WHOLE_SPACE_ATTACK_PROBLEMS : WHOLE_SPACE_DEFEND_PROBLEMS
   }
-  return Object.keys(reviewedGroups[position]?.[side] ?? {})
 }
 
 function sortProblems(problems: FinderProblem[], position: FinderPosition) {
@@ -350,21 +803,38 @@ function sortProblems(problems: FinderProblem[], position: FinderPosition) {
   return problems.sort((a, b) => {
     const side = (sideRank.get(a.side) ?? 9) - (sideRank.get(b.side) ?? 9)
     if (side) return side
-    if (a.mirror !== b.mirror) return a.mirror ? -1 : 1
     const order = problemOrder(position.id, a.side)
-    const rank = (label: string) => { const index = order.indexOf(label); return index < 0 ? (/^Other/.test(label) ? 999 : 500) : index }
+    const rank = (label: string) => { const index = order.indexOf(label); return index < 0 ? 999 : index }
     return rank(a.label) - rank(b.label) || a.label.localeCompare(b.label)
   })
 }
 
-/** Beginner versions first; within a level, the version closest to the family's typical rules first. */
-function orderVersions(games: Game[], vectors: Map<string, Vector>, starts: Map<string, readonly string[]>): FinderVersion[] {
+/** Beginner versions first; within a level, General → Narrow → Expanded, then closest to the family's typical rules. */
+function orderVersions(
+  games: Game[],
+  vectors: Map<string, Vector>,
+  starts: Map<string, readonly string[]>,
+  alignments: Map<string, string | undefined>,
+  subfocuses: Map<string, string | undefined>,
+): FinderVersion[] {
   const centroid: Vector = new Map()
   for (const game of games) for (const [word, weight] of vectors.get(game.id) ?? []) centroid.set(word, (centroid.get(word) ?? 0) + weight)
   const typicality = new Map(games.map(game => [game.id, cosine(vectors.get(game.id), centroid)]))
   return [...games]
-    .sort((a, b) => levelRank(a.level) - levelRank(b.level) || (typicality.get(b.id) ?? 0) - (typicality.get(a.id) ?? 0) || a.title.localeCompare(b.title))
-    .map(game => ({ game, starts: starts.get(game.id) ?? [] }))
+    .sort((a, b) =>
+      levelRank(a.level) - levelRank(b.level)
+      || SCOPE_RANK[getGameScope(a)] - SCOPE_RANK[getGameScope(b)]
+      || (typicality.get(b.id) ?? 0) - (typicality.get(a.id) ?? 0)
+      || a.title.localeCompare(b.title),
+    )
+    .map(game => ({
+      game,
+      starts: starts.get(game.id) ?? [],
+      alignment: alignments.get(game.id),
+      subfocus: subfocuses.get(game.id),
+      roundShape: getRoundShape(game),
+      scope: getGameScope(game),
+    }))
 }
 
 function meanSimilarity(list: readonly (Vector | undefined)[]) {
@@ -375,11 +845,6 @@ function meanSimilarity(list: readonly (Vector | undefined)[]) {
   return sum / pairs
 }
 
-/**
- * The curated default when there is one. Otherwise the first version (versions are ordered by level,
- * then typicality) at the family's most common level: text similarity alone favours the hardest
- * variant, which combines every condition.
- */
 export function pickRepresentative(versions: readonly FinderVersion[], preferred: readonly string[] = []): string {
   const curated = preferred.find(id => versions.some(version => version.game.id === id))
   if (curated) return curated
@@ -389,20 +854,39 @@ export function pickRepresentative(versions: readonly FinderVersion[], preferred
   return versions.find(version => version.game.level === level)!.game.id
 }
 
+const STAY_ON_TOP_SOURCES = new Set(['Destabilize the passer', 'Build height & wrestle up'])
+
 export function buildFinderIndex(games: readonly Game[]): FinderIndex {
   const vectors = vectorize(games)
-  type Bucket = { position: FinderPositionId; side: FinderSide; problem: string; groups: Map<string, { games: Game[]; curated?: readonly string[] }>; starts: Map<string, readonly string[]> }
+  type Bucket = {
+    position: FinderPositionId
+    side: FinderSide
+    problem: string
+    groups: Map<string, { games: Map<string, Game>; thread: CommonThreadId; curated?: readonly string[] }>
+    starts: Map<string, readonly string[]>
+    alignments: Map<string, string | undefined>
+    subfocuses: Map<string, string | undefined>
+  }
   const buckets = new Map<string, Bucket>()
   for (const game of games) {
     for (const placement of getFinderPlacements(game)) {
       const key = `${placement.position}|${placement.side}|${placement.problem}`
-      const bucket: Bucket = buckets.get(key) ?? { position: placement.position, side: placement.side, problem: placement.problem, groups: new Map(), starts: new Map() }
+      const bucket: Bucket = buckets.get(key) ?? {
+        position: placement.position, side: placement.side, problem: placement.problem,
+        groups: new Map(), starts: new Map(), alignments: new Map(), subfocuses: new Map(),
+      }
       buckets.set(key, bucket)
-      bucket.starts.set(game.id, placement.starts)
-      // A game without a reviewed family is a family of its own, keyed by its id.
+      const prevStarts = bucket.starts.get(game.id) ?? []
+      bucket.starts.set(game.id, [...new Set([...prevStarts, ...placement.starts])])
+      if (!bucket.alignments.has(game.id) && placement.alignment) bucket.alignments.set(game.id, placement.alignment)
+      if (!bucket.subfocuses.has(game.id) && placement.subfocus) bucket.subfocuses.set(game.id, placement.subfocus)
       const groupKey = placement.family ?? `#${game.id}`
-      const group = bucket.groups.get(groupKey) ?? { games: [], curated: placement.position === 'standing' && placement.family ? curatedOrder.get(placement.family) : undefined }
-      group.games.push(game)
+      const group = bucket.groups.get(groupKey) ?? {
+        games: new Map(),
+        thread: placement.thread,
+        curated: placement.position === 'standing' && placement.family ? curatedOrder.get(placement.family) : undefined,
+      }
+      group.games.set(game.id, game)
       bucket.groups.set(groupKey, group)
     }
   }
@@ -411,13 +895,15 @@ export function buildFinderIndex(games: readonly Game[]): FinderIndex {
   const problems = new Map<FinderPositionId, FinderProblem[]>()
   for (const bucket of buckets.values()) {
     const bucketFamilies = [...bucket.groups].flatMap(([groupKey, group]) => {
-      const title = groupKey.startsWith('#') ? group.games[0].title : groupKey
-      return splitByStart(orderVersions(group.games, vectors, bucket.starts)).map(({ suffix, versions }) => ({
+      const uniqueGames = [...group.games.values()]
+      const title = groupKey.startsWith('#') ? uniqueGames[0].title : groupKey
+      return splitByStart(orderVersions(uniqueGames, vectors, bucket.starts, bucket.alignments, bucket.subfocuses)).map(({ suffix, versions }) => ({
         key: `${bucket.position}|${bucket.side}|${bucket.problem}|${groupKey}${suffix ? ` — ${suffix}` : ''}`,
         title: suffix ? `${title} — ${suffix}` : title,
         position: bucket.position,
         side: bucket.side,
         problem: bucket.problem,
+        thread: group.thread,
         mirror: false,
         versions,
         representative: pickRepresentative(versions, group.curated),
@@ -430,26 +916,112 @@ export function buildFinderIndex(games: readonly Game[]): FinderIndex {
     problems.set(bucket.position, list)
   }
 
-  for (const position of FINDER_POSITIONS) {
-    const list = problems.get(position.id) ?? []
-    if (position.mirror) {
-      const [from, side] = position.sides.map(item => item.id)
-      const { problem, only } = position.mirror
-      const mirrored = list
-        .filter(item => item.side === from && (!only || only.includes(item.label)))
-        .flatMap(item => item.families)
-        .map(family => ({ ...family, key: `${position.id}|${side}|${problem}|${family.problem} › ${family.title}`, side, problem, mirror: true }))
-      // A reviewed problem with the same name keeps its own families first.
-      const existing = list.find(item => item.side === side && item.label === problem)
-      if (existing) existing.families = [...existing.families, ...sortFamilies(mirrored)]
-      else if (mirrored.length) list.push({ key: `${side}|${problem}`, side, label: problem, mirror: true, families: sortFamilies(mirrored) })
-    }
-    problems.set(position.id, sortProblems(list, position))
+  // Guarded mirror: Passer's "Stay on top & keep them down" includes guard player's Destabilize & Wrestle-up families.
+  const guardedList = problems.get('guarded') ?? []
+  const stayMirrors = guardedList
+    .filter(item => item.side === 'bottom' && STAY_ON_TOP_SOURCES.has(item.label))
+    .flatMap(item => item.families)
+    .map(family => ({
+      ...family,
+      key: `guarded|top|Stay on top & keep them down|${family.problem} › ${family.title}`,
+      side: 'top' as const,
+      problem: 'Stay on top & keep them down',
+      mirror: true,
+    }))
+  const stayOwn = guardedList.find(item => item.side === 'top' && item.label === 'Stay on top & keep them down')
+  if (stayOwn) stayOwn.families = [...stayOwn.families, ...sortFamilies(stayMirrors)]
+  else if (stayMirrors.length) {
+    guardedList.push({ key: 'top|Stay on top & keep them down', side: 'top', label: 'Stay on top & keep them down', mirror: true, families: sortFamilies(stayMirrors) })
   }
-  return { families, problems }
+  problems.set('guarded', guardedList)
+
+  // Whole Space & Legs mirror: Defender sees mirrored leg-escape and entry-denial games.
+  const wsList = problems.get('whole-space') ?? []
+  const legEscapeSources = new Set(['Secure a finishing grip', 'Finish a leg break', 'Keep & upgrade the entanglement'])
+  const legEscapeMirrors = wsList
+    .filter(item => item.side === 'attack' && legEscapeSources.has(item.label))
+    .flatMap(item => item.families)
+    .map(family => ({
+      ...family,
+      key: `whole-space|defend|Escape or defend the leg|${family.problem} › ${family.title}`,
+      side: 'defend' as const,
+      problem: 'Escape or defend the leg',
+      thread: 'regain-states' as const,
+      mirror: true,
+    }))
+  const legEscapeOwn = wsList.find(item => item.side === 'defend' && item.label === 'Escape or defend the leg')
+  if (legEscapeOwn) legEscapeOwn.families = [...legEscapeOwn.families, ...sortFamilies(legEscapeMirrors)]
+  else if (legEscapeMirrors.length) {
+    wsList.push({ key: 'defend|Escape or defend the leg', side: 'defend', label: 'Escape or defend the leg', mirror: true, families: sortFamilies(legEscapeMirrors) })
+  }
+  const legDenyMirrors = wsList
+    .filter(item => item.side === 'attack' && item.label === 'Enter an entanglement')
+    .flatMap(item => item.families)
+    .map(family => ({
+      ...family,
+      key: `whole-space|defend|Stay on top & deny entries|${family.problem} › ${family.title}`,
+      side: 'defend' as const,
+      problem: 'Stay on top & deny entries',
+      thread: 'regain-states' as const,
+      mirror: true,
+    }))
+  const legDenyOwn = wsList.find(item => item.side === 'defend' && item.label === 'Stay on top & deny entries')
+  if (legDenyOwn) legDenyOwn.families = [...legDenyOwn.families, ...sortFamilies(legDenyMirrors)]
+  else if (legDenyMirrors.length) {
+    wsList.push({ key: 'defend|Stay on top & deny entries', side: 'defend', label: 'Stay on top & deny entries', mirror: true, families: sortFamilies(legDenyMirrors) })
+  }
+  problems.set('whole-space', wsList)
+
+  // Pinning & Finishing mirror: every Top/Attacker game is classified into the Escaping player's 4 Greg-native problems.
+  const pinningList = problems.get('pinning-finishing') ?? []
+  const escapeBuckets = new Map<typeof PINNING_BOTTOM_PROBLEMS[number], FinderFamily[]>()
+  for (const item of pinningList.filter(entry => entry.side === 'top')) {
+    for (const family of item.families) {
+      const byEscape = new Map<typeof PINNING_BOTTOM_PROBLEMS[number], FinderVersion[]>()
+      for (const version of family.versions) {
+        const escapeLabel = classifyEscapeProblem(version.game, item.label)
+        byEscape.set(escapeLabel, [...(byEscape.get(escapeLabel) ?? []), version])
+      }
+      for (const [escapeLabel, versions] of byEscape) {
+        const mirrored: FinderFamily = {
+          ...family,
+          key: `pinning-finishing|bottom|${escapeLabel}|${family.problem} › ${family.title}`,
+          side: 'bottom',
+          problem: escapeLabel,
+          thread: 'regain-states',
+          mirror: true,
+          versions,
+          representative: versions.some(v => v.game.id === family.representative) ? family.representative : pickRepresentative(versions),
+        }
+        escapeBuckets.set(escapeLabel, [...(escapeBuckets.get(escapeLabel) ?? []), mirrored])
+      }
+    }
+  }
+  for (const [escapeLabel, mirroredFamilies] of escapeBuckets) {
+    const existing = pinningList.find(entry => entry.side === 'bottom' && entry.label === escapeLabel)
+    if (existing) existing.families = [...existing.families, ...sortFamilies(mirroredFamilies)]
+    else pinningList.push({ key: `bottom|${escapeLabel}`, side: 'bottom', label: escapeLabel, mirror: true, families: sortFamilies(mirroredFamilies) })
+  }
+  problems.set('pinning-finishing', pinningList)
+
+  for (const position of FINDER_POSITIONS) {
+    problems.set(position.id, sortProblems(problems.get(position.id) ?? [], position))
+  }
+
+  // Common Thread index: group non-mirrored families across engagements in Standard JJ class order.
+  const threads = new Map<CommonThreadId, FinderThreadGroup[]>()
+  for (const threadMeta of COMMON_THREADS) {
+    const groups: FinderThreadGroup[] = []
+    for (const engagement of FINDER_POSITIONS) {
+      const matching = sortFamilies(families.filter(item => item.thread === threadMeta.id && item.position === engagement.id))
+      if (matching.length) groups.push({ engagement, families: matching })
+    }
+    threads.set(threadMeta.id, groups)
+  }
+
+  return { families, problems, threads }
 }
 
-/** Families longer than this are split by their starting position when the starts allow it. */
 const MAX_FAMILY_VERSIONS = 10
 const MIN_START_GROUP = 3
 
@@ -463,20 +1035,20 @@ function splitByStart(versions: FinderVersion[]): { suffix: string; versions: Fi
   const named = [...byStart].filter(([start, group]) => start && group.length >= MIN_START_GROUP)
   if (named.length < 2) return [{ suffix: '', versions }]
   const rest = versions.filter(version => !named.some(([, group]) => group.includes(version)))
-  const parts = named.map(([start, group]) => ({ suffix: `from ${start.charAt(0).toLowerCase()}${start.slice(1)}`, versions: group }))
+  const formatStart = (start: string) => /^[A-Z]{2,}\b/.test(start) ? start : `${start.charAt(0).toLowerCase()}${start.slice(1)}`
+  const parts = named.map(([start, group]) => ({ suffix: `from ${formatStart(start)}`, versions: group }))
   if (rest.length) parts.push({ suffix: 'other starts', versions: rest })
   return parts
 }
 
 function sortFamilies(families: FinderFamily[]) {
-  return families.sort((a, b) => levelRank(a.versions[0]?.game.level ?? '') - levelRank(b.versions[0]?.game.level ?? '')
+  return [...families].sort((a, b) => levelRank(a.versions[0]?.game.level ?? '') - levelRank(b.versions[0]?.game.level ?? '')
     || b.versions.length - a.versions.length
     || a.title.localeCompare(b.title))
 }
 
-/** Keeps only versions whose game passes the filter; drops families left empty. */
-export function filterFamily(family: FinderFamily, keep: (game: Game, starts: readonly string[]) => boolean): FinderFamily | null {
-  const versions = family.versions.filter(version => keep(version.game, version.starts))
+export function filterFamily(family: FinderFamily, keep: (game: Game, starts: readonly string[], version: FinderVersion) => boolean): FinderFamily | null {
+  const versions = family.versions.filter(version => keep(version.game, version.starts, version))
   if (!versions.length) return null
   const kept = versions.some(version => version.game.id === family.representative)
   return { ...family, versions, representative: kept ? family.representative : pickRepresentative(versions) }
@@ -487,7 +1059,6 @@ export function levelSpan(family: FinderFamily) {
   return [levels[0], levels.at(-1)!] as const
 }
 
-/** The neighbouring versions in a family, for stepping a game up or down. */
 export function familyNeighbours(family: FinderFamily, gameId: string) {
   const index = family.versions.findIndex(version => version.game.id === gameId)
   if (index < 0) return null

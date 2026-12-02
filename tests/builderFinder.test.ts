@@ -66,7 +66,7 @@ const textOf = (node: any): string => Array.isArray(node)
 const pickerCompiled = transpileComponent('GamePicker.tsx', 'GamePicker')
 const finderCompiled = transpileComponent('GameFinder.tsx', 'GameFinder')
 
-test('Class Builder GamePicker opens on Position & problem and switches cleanly to Categories and Series', () => {
+test('Class Builder GamePicker opens on Ecological finder and switches cleanly to Categories and Series', () => {
   const added: Game[] = []
   const opened: Array<{ game: Game; family: unknown }> = []
   const categories = Object.entries(CATEGORY_META)
@@ -90,7 +90,7 @@ test('Class Builder GamePicker opens on Position & problem and switches cleanly 
   })
 
   const finder = ui.all().find(node => node.type === 'GameFinder')
-  assert.ok(finder, 'GamePicker opens on Position & problem')
+  assert.ok(finder, 'GamePicker opens on Ecological finder')
   assert.equal(finder.props.storageKey, 'okojitsu:builder-finder')
   assert.equal(finder.props.resultsId, 'builder-finder-results')
   assert.equal(finder.props.addedIds.has('beginner-feet-off'), true)
@@ -109,7 +109,7 @@ test('Class Builder GamePicker opens on Position & problem and switches cleanly 
   const addedBtn = ui.all().find(node => node.type === 'button' && node.props['aria-label']?.includes('is in this session'))
   assert.ok(addedBtn?.props.disabled)
 
-  const finderBtn = ui.all().find(node => node.type === 'button' && textOf(node) === 'Position & problem')!
+  const finderBtn = ui.all().find(node => node.type === 'button' && textOf(node) === 'Ecological finder')!
   finderBtn.props.onClick()
   assert.ok(ui.all().some(node => node.type === 'GameFinder'))
 })
@@ -134,8 +134,8 @@ test('GameFinder supports direct + Add and Added state in builder mode while lea
     storageKey: null,
   })
 
-  // Pick Open guard: problem overview appears once (no duplicate sidebar rail, no count numbers).
-  builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Open guard'))!.props.onClick()
+  // Pick Guarded: problem overview appears once (no duplicate sidebar rail, no count numbers).
+  builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Guarded'))!.props.onClick()
   assert.ok(builderFinder.all().some(node => node.props.className === 'finder-overview'))
   assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-problems'), 'overview does not duplicate the problem list in a sidebar')
   assert.ok(!builderFinder.all().some(node => node.type === 'small'), 'problem overview rows omit count numbers')
@@ -188,9 +188,16 @@ test('GameFinder supports direct + Add and Added state in builder mode while lea
     onOpen: () => {},
     storageKey: null,
   })
-  libraryFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Open guard'))!.props.onClick()
+  libraryFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Guarded'))!.props.onClick()
   libraryFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-overview-row')!.props.onClick()
   assert.ok(!libraryFinder.all().some(node => String(node.props.className ?? '').includes('finder-add-btn')))
+
+  // Switching to By common thread renders all 6 threads and lets you open one grouped by engagement.
+  libraryFinder.all().find(node => node.type === 'button' && textOf(node) === 'By common thread')!.props.onClick()
+  const threadBtn = libraryFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Segmentation'))!
+  assert.ok(threadBtn, 'Common thread cards render')
+  threadBtn.props.onClick()
+  assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-thread-group'))
 })
 
 test('BuilderPage wires added game state and version-ladder detail dialog for GamePicker', () => {

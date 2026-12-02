@@ -101,7 +101,7 @@ export default function GamePicker({ games, sessions, categoryMeta, categories, 
       {draftError && <p className="builder-draft-error" role="alert">{draftError}</p>}
       <input className="search-input builder-search" aria-label="Search games" placeholder="Title, position, rationale or source" value={search} onChange={event => update({ search: event.target.value })} />
       <div className="builder-browse-by" role="group" aria-label="Browse games by">
-        <button type="button" aria-pressed={view === 'finder'} onClick={() => chooseView('finder')}>Position &amp; problem</button>
+        <button type="button" aria-pressed={view === 'finder'} onClick={() => chooseView('finder')}>Ecological finder</button>
         <button type="button" aria-pressed={view === 'categories'} onClick={() => chooseView('categories')}>Categories</button>
         <button type="button" aria-pressed={view === 'series'} onClick={() => chooseView('series')}>Series</button>
       </div>

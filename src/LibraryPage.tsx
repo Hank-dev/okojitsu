@@ -317,7 +317,7 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
         </section>
       )}
       <div className="atlas-browse-by" role="group" aria-label="Browse library by">
-        <button type="button" aria-pressed={view === 'finder'} onClick={() => chooseView('finder')}>Position &amp; problem</button>
+        <button type="button" aria-pressed={view === 'finder'} onClick={() => chooseView('finder')}>Ecological finder</button>
         <button type="button" aria-pressed={view === 'categories'} onClick={() => chooseView('categories')}>Subcategories</button>
         <button type="button" aria-pressed={view === 'series'} onClick={() => chooseView('series')}>Series</button>
       </div>
