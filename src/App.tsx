@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Game, SessionPlan } from './types'
 import { CATEGORY_META } from './types'
 import theoryFullData from './data/theory-full.json'
 import coachingFullData from './data/coaching-full.json'
 import seminarsData from './data/seminars.json'
-import { SEED_GAMES } from './gameCatalogue'
+import candidateGamesData from './data/candidate-games.json'
+import { normalizeLegacyGame, SEED_GAMES } from './gameCatalogue'
 import GameDetailDialog from './GameDetailDialog'
 import { GameDetailInline, type SessionGameContext } from './GameDetail'
 import LibraryPage from './LibraryPage'
 import SeminarsPage from './SeminarsPage'
+import CandidateGamesPage from './CandidateGamesPage'
 import BuilderPage from './BuilderPage'
 import SessionsPage from './SessionsPage'
 import SessionDraftList from './SessionDraftList'
@@ -30,12 +32,17 @@ import { CONSOLIDATED_CATEGORY_KEYS } from './gameSubcategories'
 import { createBlankSessionDraft, createSessionDraftFromSession, type SessionDraft, type SessionDraftPublishMode, type SessionDraftSummary } from './sharedSessionDrafts'
 import { applyTheme, readInitialTheme, THEME_OPTIONS, type ThemeMode } from './theme'
 
-type Page = 'home' | 'theory' | 'library' | 'seminars' | 'builder' | 'sessions' | 'coaching' | 'memes' | 'resources' | 'account'
+type Page = 'home' | 'theory' | 'library' | 'seminars' | 'standard' | 'candidates' | 'builder' | 'sessions' | 'coaching' | 'memes' | 'resources' | 'account'
 
 const NAVIGATION: [Page, string][] = [
-  ['home', 'Home'], ['theory', 'Theory'], ['library', 'Game Library'], ['seminars', 'Seminars'], ['builder', 'Class Builder'],
-  ['sessions', 'Sessions'], ['coaching', 'Coaching'], ['memes', 'Memes'], ['resources', 'Resources'],
+  ['home', 'Home'], ['theory', 'Theory'], ['library', 'Game Library'], ['seminars', 'Seminars'], ['standard', 'Standard Sessions'],
+  ['candidates', 'Under Review'], ['builder', 'Class Builder'], ['sessions', 'Sessions'], ['coaching', 'Coaching'], ['memes', 'Memes'], ['resources', 'Resources'],
 ]
+/** Pages only admins can see. */
+const ADMIN_PAGES: ReadonlySet<Page> = new Set(['candidates'])
+
+// The Standard class archive holds hundreds of session-only games, so it loads only when opened.
+const StandardSessionsPage = lazy(() => import('./StandardSessionsPage'))
 
 const ACCOUNT_REFRESH_MS = 30_000
 const SHARED_GAMES_REFRESH_MS = 30_000
@@ -45,6 +52,8 @@ const NO_SHARED_GAMES: SharedGames = { games: [], categories: {}, deletedSeedGam
 const THEORY_FULL = (theoryFullData as ManualArticle[]).filter(article => article.id !== 'hidden-logic')
 const COACHING_FULL = coachingFullData as ManualArticle[]
 const SEMINARS = seminarsData as Seminar[]
+/** Games under review stay out of the library, the Class Builder and the generator. */
+const CANDIDATE_GAMES = (candidateGamesData as Game[]).map(normalizeLegacyGame)
 
 export default function App() {
   const [page, setPage] = useState<Page>(() => new URLSearchParams(window.location.search).has('account') ? 'account' : 'home')
@@ -99,6 +108,8 @@ export default function App() {
   }, [])
   usePolling(refreshSharedGames, SHARED_GAMES_REFRESH_MS)
   const allGames = useMemo(() => mergeGamesWithOverrides(SEED_GAMES, shared.games, shared.deletedSeedGameIds), [shared])
+  // Progression links in the game dialog also reach games under review.
+  const dialogGames = useMemo(() => [...allGames, ...CANDIDATE_GAMES], [allGames])
   const deletionCandidates = useMemo(() => new Set(shared.deletionCandidateGameIds), [shared])
   const categoryMeta = useMemo(() => Object.fromEntries(Object.entries({ ...CATEGORY_META, ...shared.categories })
     .filter(([key]) => !shared.deletedCategoryIds.includes(key) && !CONSOLIDATED_CATEGORY_KEYS.has(key))), [shared])
@@ -230,7 +241,7 @@ export default function App() {
           <span>ØkoJitsu</span>
         </div>
         <nav className={`header-nav ${mobileMenuOpen ? 'open' : ''}`}>
-          {NAVIGATION.map(([id, label]) => <button key={id} className={`nav-item ${page === id ? 'active' : ''}`} onClick={() => navTo(id)}>{label}</button>)}
+          {NAVIGATION.filter(([id]) => isAdmin || !ADMIN_PAGES.has(id)).map(([id, label]) => <button key={id} className={`nav-item ${page === id ? 'active' : ''}`} onClick={() => navTo(id)}>{label}</button>)}
         </nav>
         <div className="theme-menu" ref={themeMenuRef}>
           <button
@@ -286,6 +297,11 @@ export default function App() {
         {page === 'theory' && <FieldManualPage articles={THEORY_FULL} mode="theory" />}
         {page === 'library' && <LibraryPage isAdmin={isAdmin} games={allGames} customGames={shared.games} sessions={sessions} categoryMeta={categoryMeta} refreshSharedGames={refreshSharedGames} onDeleteGame={removeSharedGame} deletionCandidates={deletionCandidates} onSetDeletionCandidate={changeDeletionCandidate} onGamePublished={() => { void navTo('sessions') }} registerExitGuard={navigation.register} />}
         {page === 'seminars' && <SeminarsPage seminars={SEMINARS} games={allGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} />}
+        {page === 'standard' && <Suspense fallback={<p className="seminars-empty">Loading Standard sessions…</p>}>
+          <StandardSessionsPage libraryGames={allGames} candidateGames={CANDIDATE_GAMES} showReviewStatus={isAdmin} categoryMeta={categoryMeta} onOpenGame={selectGame} />
+        </Suspense>}
+        {page === 'candidates' && !isAdmin && <div className="admin-required"><h2>Admin access required</h2><p>Games under review are only visible to administrators.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in</button></div>}
+        {page === 'candidates' && isAdmin && <CandidateGamesPage games={CANDIDATE_GAMES} categoryMeta={categoryMeta} onOpenGame={selectGame} />}
         {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
         {page === 'builder' && canPlan && (activeSessionDraft ? (
           <BuilderPage
@@ -332,7 +348,7 @@ export default function App() {
         {page === 'resources' && <ResourcesPage />}
       </main>
       {selectedGame && <GameDetailDialog title={selectedGame.title} onClose={closeSelectedGame}>
-        <GameDetailInline key={selected?.context?.index ?? selectedGame.id} game={selectedGame} games={allGames} categoryMeta={categoryMeta} onClose={closeSelectedGame} onNavigate={selectGame} sessionContext={selected?.context} />
+        <GameDetailInline key={selected?.context?.index ?? selectedGame.id} game={selectedGame} games={dialogGames} categoryMeta={categoryMeta} onClose={closeSelectedGame} onNavigate={selectGame} sessionContext={selected?.context} />
       </GameDetailDialog>}
     </div>
   )

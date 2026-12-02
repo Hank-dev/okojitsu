@@ -40,6 +40,8 @@ The build runs `tsc -b` first — any TypeScript error fails the build. Always v
 | `src/api.ts` | The only client for the Worker API (`api()` plus typed helpers, `gameDrafts`, `sessionDrafts`). |
 | `src/ResourcesPage.tsx`, `src/data/resources.json` | Resources page and its links. |
 | `src/SeminarsPage.tsx`, `src/seminars.ts`, `src/seminars.css`, `src/data/seminars.json` | Seminar view: chronological seminar games, instructor notes, Q&A, timestamps, and Class Builder handoff. |
+| `src/StandardSessionsPage.tsx`, `src/standardSessions.ts`, `src/data/standard-sessions.json` | Standard Sessions: recorded Standard JJ classes (lazy-loaded) with their games; session-only games are not in the library. |
+| `src/CandidateGamesPage.tsx`, `src/data/candidate-games.json` | Under Review: games being considered for the library, kept out of it until checked for redundancy. |
 | `src/GameDetailDialog.tsx` | Shared game-detail dialog with focus, Escape, and scroll-lock handling. |
 | `src/GameFinder.tsx` | Library's default view: position → problem → game families (see `docs/game-finder.md`). |
 | `src/finderIndex.ts`, `src/finderGroups.ts` | **Pure logic** for the finder index (placements, families, version ladder) and reviewed placements for turtle, back, submissions, whole-space and stand-up games. |

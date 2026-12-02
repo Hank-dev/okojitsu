@@ -2781,3 +2781,21 @@ html, body, #root {
   .finder-results-head { align-items: stretch; }
   .finder-start { width: 100%; }
 }
+
+/* Candidate games: kept out of the library until reviewed */
+.candidate-games-intro { max-width: 720px; line-height: 1.6; }
+.candidate-games-group { padding-top: 28px; }
+.candidate-games-group h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.candidate-games-group h2 span {
+  color: var(--text-muted);
+  font: 600 12px var(--font-mono);
+}

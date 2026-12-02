@@ -33,7 +33,9 @@ type Props = {
   onBuildClass: (session: SessionPlan) => void
 }
 
-function TimestampLink({ seminar, seconds }: { seminar: Seminar; seconds?: number }) {
+type VideoSource = Pick<Seminar, 'sourceUrl' | 'videoId'>
+
+function TimestampLink({ seminar, seconds }: { seminar: VideoSource; seconds?: number }) {
   if (typeof seconds !== 'number') return null
   return (
     <a
@@ -77,18 +79,21 @@ function NoteBlockCard({ block, seminar }: { block: SeminarNoteBlock; seminar: S
   )
 }
 
-function GameBlockCard({
+/** One game in a seminar or recorded class; `status` marks where the game lives (library, review list, session). */
+export function GameBlockCard({
   block,
   seminar,
   game,
   categoryMeta,
   onOpen,
+  status,
 }: {
   block: SeminarGameBlock
-  seminar: Seminar
+  seminar: VideoSource
   game?: Game
   categoryMeta: CategoryMetaMap
   onOpen: () => void
+  status?: { label: string; tone: string }
 }) {
   const category = game ? (categoryMeta[game.category] ?? categoryMeta.submissions) : undefined
   const sharedConstraints = game ? getPresentedSharedConstraints(game) : []
@@ -102,6 +107,7 @@ function GameBlockCard({
           {block.label && <span className="seminar-game-sublabel">{block.label}</span>}
           {game && <span className={`badge badge-level-${game.level}`}>{LEVEL_META[game.level]?.label ?? game.level}</span>}
           {category && <span className="seminar-game-category" style={{ color: category.color }}>{category.label}</span>}
+          {status && <span className={`standard-game-status is-${status.tone}`}>{status.label}</span>}
         </div>
         <div className="seminar-game-meta-right">
           <TimestampLink seminar={seminar} seconds={block.timestampSeconds} />

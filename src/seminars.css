@@ -829,3 +829,22 @@
     gap: 6px 0;
   }
 }
+
+/* Standard sessions: where each session game lives */
+.standard-game-status {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font: 600 11px var(--font-mono);
+  color: var(--text-muted);
+}
+
+.standard-game-status.is-library {
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.standard-game-status.is-candidate {
+  border-color: rgba(245, 185, 66, 0.32);
+  color: #f6c45c;
+}
