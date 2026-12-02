@@ -28,6 +28,7 @@ import { mergeGamesWithOverrides } from './library'
 import { sortSessionsByDateDescending } from './sessions'
 import { CONSOLIDATED_CATEGORY_KEYS } from './gameSubcategories'
 import { createBlankSessionDraft, createSessionDraftFromSession, type SessionDraft, type SessionDraftPublishMode, type SessionDraftSummary } from './sharedSessionDrafts'
+import { applyTheme, readInitialTheme, THEME_OPTIONS, type ThemeMode } from './theme'
 
 type Page = 'home' | 'theory' | 'library' | 'seminars' | 'builder' | 'sessions' | 'coaching' | 'memes' | 'resources' | 'account'
 
@@ -47,6 +48,21 @@ const SEMINARS = seminarsData as Seminar[]
 
 export default function App() {
   const [page, setPage] = useState<Page>(() => new URLSearchParams(window.location.search).has('account') ? 'account' : 'home')
+  const [theme, setTheme] = useState<ThemeMode>(readInitialTheme)
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false)
+  const themeMenuRef = useRef<HTMLDivElement>(null)
+  const selectTheme = (next: ThemeMode) => { setTheme(next); applyTheme(next); setThemeMenuOpen(false) }
+  const activeThemeOption = THEME_OPTIONS.find(option => option.id === theme) ?? THEME_OPTIONS[0]
+  useEffect(() => {
+    if (!themeMenuOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (themeMenuRef.current && !themeMenuRef.current.contains(event.target as Node)) setThemeMenuOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setThemeMenuOpen(false) }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => { document.removeEventListener('pointerdown', onPointerDown); document.removeEventListener('keydown', onKeyDown) }
+  }, [themeMenuOpen])
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [coachingArticleId, setCoachingArticleId] = useState<string | undefined>()
   const [selected, setSelected] = useState<{ game: Game; context: SessionGameContext | null } | null>(null)
@@ -216,6 +232,44 @@ export default function App() {
         <nav className={`header-nav ${mobileMenuOpen ? 'open' : ''}`}>
           {NAVIGATION.map(([id, label]) => <button key={id} className={`nav-item ${page === id ? 'active' : ''}`} onClick={() => navTo(id)}>{label}</button>)}
         </nav>
+        <div className="theme-menu" ref={themeMenuRef}>
+          <button
+            type="button"
+            className="theme-menu-trigger"
+            aria-haspopup="menu"
+            aria-expanded={themeMenuOpen}
+            aria-label={`Color theme: ${activeThemeOption.label}`}
+            onClick={() => setThemeMenuOpen(open => !open)}
+          >
+            <span className="theme-menu-dot" style={{ background: activeThemeOption.dot }} aria-hidden="true" />
+            <span className="theme-menu-label">{activeThemeOption.label}</span>
+            <svg className="theme-menu-caret" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          {themeMenuOpen && (
+            <div className="theme-menu-popover" role="menu" aria-label="Choose color theme">
+              {THEME_OPTIONS.map(option => (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={theme === option.id}
+                  className="theme-menu-item"
+                  onClick={() => selectTheme(option.id)}
+                >
+                  <span className="theme-menu-dot" style={{ background: option.dot }} aria-hidden="true" />
+                  <span>{option.label}</span>
+                  {theme === option.id && (
+                    <svg className="theme-menu-check" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                      <path d="M2.5 6.2L4.9 8.6L9.5 3.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <button className={`admin-control ${canPlan ? 'admin-active' : ''}`} onClick={() => navTo('account')}>{isAdmin ? 'Admin account' : account?.user ? 'My account' : 'Sign in'}</button>
         <button className={`hamburger ${mobileMenuOpen ? 'open' : ''}`} onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}>
           <span />

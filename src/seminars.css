@@ -2,7 +2,7 @@
   max-width: 1440px;
   margin: 0 auto;
   padding: clamp(24px, 3vw, 40px) clamp(16px, 3vw, 32px) 72px;
-  background: #000000;
+  background: var(--bg-primary);
   color: var(--text-primary);
 }
 
@@ -68,29 +68,31 @@
   top: 84px;
   max-height: calc(100vh - 104px);
   overflow-y: auto;
-  padding-right: 18px;
-  border-right: 1px solid var(--border-light);
-  background: #000000;
+  padding: 16px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
 }
 
 .seminars-rail-section + .seminars-rail-section {
-  margin-top: 24px;
-  padding-top: 20px;
+  margin-top: 20px;
+  padding-top: 18px;
   border-top: 1px solid var(--border);
 }
 
 .seminar-coach-filter {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 5px;
   margin-bottom: 10px;
 }
 
 .seminar-coach-filter button {
   min-height: 30px;
-  padding: 4px 8px;
+  padding: 4px 9px;
   border: 1px solid var(--border-light);
-  background: #000000;
+  border-radius: var(--radius-xs);
+  background: var(--bg-card);
   color: var(--text-secondary);
   cursor: pointer;
   font: 600 10px var(--font-mono);
@@ -99,12 +101,13 @@
 }
 
 .seminar-coach-filter button:hover {
-  border-color: var(--text-muted);
+  border-color: var(--border-strong);
   color: var(--text-primary);
 }
 
 .seminar-coach-filter button[aria-pressed="true"] {
-  border-color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-glow);
   color: var(--accent);
 }
 
@@ -116,6 +119,7 @@
 .seminars-list {
   display: flex;
   flex-direction: column;
+  gap: 4px;
   max-height: 296px;
   overflow-y: auto;
 }
@@ -127,10 +131,10 @@
   width: 100%;
   min-height: 44px;
   padding: 9px 10px;
-  border: 0;
-  border-left: 2px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  background: #000000;
+  border: 1px solid transparent;
+  border-left: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
   text-align: left;
@@ -143,12 +147,14 @@
 }
 
 .seminar-selector[aria-current="page"] {
-  border-left-color: var(--accent);
+  border-color: var(--border-light);
+  border-left: 3px solid var(--accent);
+  background: var(--bg-card);
   color: var(--text-primary);
 }
 
 .seminar-selector strong {
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 1.3;
 }
 
@@ -171,11 +177,12 @@
   gap: 8px;
   align-items: start;
   width: 100%;
-  min-height: 36px;
-  padding: 7px 6px;
+  min-height: 34px;
+  padding: 7px 8px;
   border: 0;
-  border-left: 1px solid var(--border);
-  background: #000000;
+  border-left: 2px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
   text-align: left;
@@ -223,7 +230,7 @@
 /* ============ MAIN HEADER ============ */
 .seminars-main {
   min-width: 0;
-  background: #000000;
+  background: var(--bg-primary);
 }
 
 .seminar-header {
@@ -231,8 +238,10 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 24px;
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--border-light);
+  padding: 24px 26px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 .seminar-header-copy {
@@ -243,10 +252,10 @@
 .seminar-header h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(32px, 4.5vw, 52px);
-  font-weight: 400;
-  line-height: 1.02;
-  letter-spacing: -0.03em;
+  font-size: clamp(28px, 3.8vw, 42px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
   color: var(--text-primary);
 }
 
@@ -254,7 +263,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px 14px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 .seminar-meta-row span {
@@ -269,7 +278,7 @@
 }
 
 .seminar-summary {
-  margin-top: 16px;
+  margin-top: 14px;
   color: var(--text-secondary);
   font-size: 15px;
   line-height: 1.65;
@@ -283,8 +292,10 @@
 }
 
 .seminar-theme-tag {
-  padding: 3px 8px;
-  border: 1px solid var(--border-light);
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--bg-secondary);
   color: var(--text-secondary);
   font-size: 11px;
 }
@@ -305,7 +316,7 @@
 }
 
 .seminar-header-actions .btn {
-  min-height: 44px;
+  min-height: 42px;
   justify-content: center;
   white-space: nowrap;
 }
@@ -320,9 +331,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 0;
-  background: #000000;
+  margin-top: 16px;
+  padding: 12px 0;
+  background: rgba(24, 27, 33, 0.92);
   border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(10px);
 }
 
 .seminar-filter-tabs {
@@ -332,10 +345,11 @@
 }
 
 .seminar-filter-tabs button {
-  min-height: 40px;
+  min-height: 36px;
   padding: 6px 12px;
-  border: 1px solid var(--border-light);
-  background: #000000;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
   color: var(--text-secondary);
   cursor: pointer;
   font: 600 11px var(--font-mono);
@@ -344,12 +358,14 @@
 }
 
 .seminar-filter-tabs button:hover {
-  border-color: var(--text-muted);
+  border-color: var(--border-light);
+  background: var(--bg-card);
   color: var(--text-primary);
 }
 
 .seminar-filter-tabs button[aria-pressed="true"] {
-  border-color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-glow);
   color: var(--accent);
 }
 
@@ -370,10 +386,11 @@
 
 .seminar-search input {
   width: 100%;
-  min-height: 40px;
+  min-height: 38px;
   padding: 8px 12px;
   border: 1px solid var(--border-light);
-  background: #000000;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
   color: var(--text-primary);
   font: 14px var(--font-sans);
 }
@@ -391,28 +408,30 @@
 .seminar-stream {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  margin-top: 24px;
+  gap: 16px;
+  margin-top: 20px;
 }
 
 .seminar-section-divider {
-  margin: 16px 0 4px;
-  padding-top: 24px;
-  border-top: 1px solid var(--border-light);
+  margin: 14px 0 4px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
 }
 
 .seminar-section-divider h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(24px, 3vw, 34px);
-  font-weight: 400;
+  font-size: clamp(22px, 2.5vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
 .seminar-block {
   scroll-margin-top: 132px;
   padding: 20px 22px;
   border: 1px solid var(--border);
-  background: #000000;
+  border-radius: var(--radius);
+  background: var(--bg-card);
 }
 
 .seminar-block-meta {
@@ -484,12 +503,15 @@
 
 .seminar-quote {
   margin: 14px 0;
-  padding: 10px 14px;
-  border-left: 2px solid var(--border-light);
-  color: #d9d6cd;
-  font-family: var(--font-display);
-  font-size: 17px;
-  line-height: 1.5;
+  padding: 12px 16px;
+  border-left: 2px solid var(--field-note);
+  border-radius: var(--radius-xs);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.55;
 }
 
 .seminar-quote cite {
@@ -548,9 +570,10 @@
 
 .seminar-open-game-btn {
   min-height: 32px;
-  padding: 4px 10px;
-  border: 1px solid var(--border-light);
-  background: #000000;
+  padding: 5px 11px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-xs);
+  background: var(--accent-glow);
   color: var(--accent);
   cursor: pointer;
   font: 600 11px var(--font-mono);
@@ -559,7 +582,7 @@
 
 .seminar-open-game-btn:hover {
   border-color: var(--accent);
-  background: var(--bg-hover);
+  background: var(--accent-glow-strong);
 }
 
 .seminar-game-setup {
@@ -573,16 +596,17 @@
 .seminar-game-start {
   margin-bottom: 14px;
   padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border: 1px solid var(--accent-border);
   border-left: 3px solid var(--accent);
-  background: #000000;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg-secondary));
 }
 
 .seminar-game-start p {
   margin: 0;
   color: var(--text-primary);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.5;
 }
 
@@ -593,10 +617,11 @@
 }
 
 .seminar-player {
-  padding: 14px;
+  padding: 14px 16px;
   border: 1px solid var(--border);
   border-left: 3px solid var(--accent);
-  background: #000000;
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
 }
 
 .seminar-player-2 {
@@ -605,6 +630,7 @@
 
 .seminar-player-role {
   margin-bottom: 10px;
+  font-family: var(--font-display);
   font-size: 14px;
   font-weight: 700;
   color: var(--text-primary);
@@ -626,7 +652,7 @@
 
 .seminar-player-constraints .seminar-detail-label,
 .seminar-game-constraints .seminar-detail-label {
-  color: #fb923c;
+  color: var(--orange);
 }
 
 .seminar-player-focus p {
@@ -639,9 +665,10 @@
 .seminar-game-extra,
 .seminar-game-constraints {
   margin-top: 12px;
-  padding: 10px 14px;
+  padding: 11px 14px;
   border: 1px solid var(--border);
-  background: #000000;
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
 }
 
 .seminar-game-extra p {
@@ -652,15 +679,17 @@
 }
 
 .seminar-game-constraints {
-  border-color: rgba(249, 115, 22, 0.35);
+  border-color: rgba(245, 158, 86, 0.3);
+  background: rgba(245, 158, 86, 0.06);
 }
 
 .seminar-coach-cues {
   margin-top: 14px;
   padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--field-note) 35%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--field-note) 28%, var(--border));
   border-left: 3px solid var(--field-note);
-  background: #000000;
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
 }
 
 .seminar-coach-cues .seminar-detail-label {
@@ -726,7 +755,8 @@
     margin-bottom: 16px;
     padding: 10px 14px;
     border: 1px solid var(--border-light);
-    background: #000000;
+    border-radius: var(--radius);
+    background: var(--bg-card);
     color: var(--text-primary);
     cursor: pointer;
     text-align: left;

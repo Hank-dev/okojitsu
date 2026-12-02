@@ -11,7 +11,7 @@ Accounts use application-owned email/password authentication. Open registration 
 ## Tech stack
 
 - **React 19** + **TypeScript** (strict mode) + **Vite 6**
-- Pure CSS in `src/index.css` and `src/sessions.css` — no Tailwind, no CSS-in-JS, no styled-components
+- Pure CSS in `src/index.css`, `src/themes.css`, `src/sessions.css`, and `src/seminars.css` — no Tailwind, no CSS-in-JS, no styled-components
 - Tests use Node's test runner, with `tsx` where needed; account tests use real SQLite and all Drizzle migrations.
 - Preserve dependencies declared in package.json, including React, dnd-kit and Drizzle.
 
@@ -46,7 +46,8 @@ The build runs `tsc -b` first — any TypeScript error fails the build. Always v
 | `src/SessionsPage.tsx` | Saved-session browser, timeline, and class runner. |
 | `src/FieldManualPage.tsx` | Theory and coaching article reader. |
 | `src/AccountPage.tsx` | Account setup, sign-in, and user administration. |
-| `src/index.css`, `src/sessions.css` | Design tokens, shared/component styles, and responsive rules. No preprocessor. |
+| `src/index.css`, `src/themes.css`, `src/sessions.css` | Design tokens, theme switcher (`vercel-dark`, `vercel-light`, `nordic-cobalt`, `graphite`), shared/component styles, and responsive rules. No preprocessor. |
+| `src/theme.ts` | Persisted 4-theme mode helper (`okojitsu:theme` + `?theme=` override). |
 | `src/gameCatalogue.ts` | Seed game catalog and legacy-game normalization. |
 | `src/draftNavigation.ts` | Saves pending draft changes before leaving the editor. |
 | `src/useLiveDraft.ts` | Live draft editing, autosave and server synchronization for game and session drafts. |
@@ -62,14 +63,15 @@ The build runs `tsc -b` first — any TypeScript error fails the build. Always v
 
 ### Design tokens
 
-CSS custom properties at `:root` in `src/index.css`:
+Base tokens live at `:root` in `src/index.css` (lifted Graphite Green), with Vercel Geist Dark (default), Vercel Geist Light, and Nordic Cobalt overrides in `src/themes.css` toggled via `data-theme` (`src/theme.ts`):
 
 ```css
---bg-primary: #000000;     /* pure black canvas */
---accent: #00ec83;          /* Signal green — primary actions and active states */
---font-sans: 'DM Sans';
---font-display: 'DM Serif Display';
---font-mono: 'JetBrains Mono';
+/* Default active theme: vercel-dark (Geist monochrome) */
+--bg-primary: #000000;      /* #fafafa in light, #191f2c in cobalt, #181b21 in graphite */
+--accent: #ededed;          /* #171717 in light, #5e9eff in cobalt, #27d990 in graphite */
+--font-sans: 'Geist';       /* 'DM Sans' in cobalt/graphite */
+--font-display: 'Geist';    /* 'Outfit' in cobalt, 'Plus Jakarta Sans' in graphite */
+--font-mono: 'Geist Mono';  /* 'JetBrains Mono' in cobalt/graphite */
 ```
 
 ### UI conventions
