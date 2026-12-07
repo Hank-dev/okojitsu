@@ -27,7 +27,7 @@ test('adds all six beginner games from Phase Transitions 2 Week 3 in one progres
     assert.doesNotMatch(JSON.stringify(game), /\b\d{1,2}:\d{2}\b/)
     assert.deepEqual(game.progression, {
       chain: 'sjj-foundations-pt2-w3',
-      chainLabel: 'Foundations — Phase Transitions 2 Week 3',
+      chainLabel: 'Foundations: phase transitions',
       step: i + 1,
       totalSteps: 6,
       prevId: ids[i - 1] ?? null,

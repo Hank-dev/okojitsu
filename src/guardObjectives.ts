@@ -4,6 +4,8 @@ import type { Game } from './types'
 
 export const GUARD = 'guard'
 export const GUARD_OBJECTIVES = Object.keys(GUARD_GROUPS)
+export const K_GUARD_START = 'K-guard, De La Riva or reverse X'
+export const K_GUARD_ALIGNMENT = 'K-guard, De La Riva & Reverse X'
 
 const startLabels = {
   supineFree: 'Supine open guard',
@@ -15,7 +17,7 @@ const startLabels = {
   closed: 'Closed guard',
   kneeShield: 'Knee-shield half guard',
   half: 'Half guard without a specified knee shield',
-  kGuard: 'K-guard, De La Riva or reverse X',
+  kGuard: K_GUARD_START,
   octopus: 'Octopus guard',
   pastLegs: 'Passer at the hips or past the knee line',
   groundClinch: 'Grounded clinch, dogfight or crab ride',
@@ -46,7 +48,7 @@ const startRules = [
   ['closed', /\bclos(?:e|ed) guard\b/i],
   ['kneeShield', /\bknee[ -]shield\b/i],
   ['half', /\bhalf[ -]guard\b(?![^.!?]*\bknee[ -]shield\b)/i],
-  ['kGuard', /\b(?:k[ -]guard|de la riva|reverse x)\b/i],
+  ['kGuard', /\b(?:k[ -]?guard|de la riva|dlr|reverse x)\b/i],
   ['octopus', /\boctopus guard\b/i],
   ['butterfly', /\b(?:butterfly guard|both (?:players )?(?:are )?seated)\b/i],
   ['singleLeg', /\b(?:cross[ -]hook|single[ -]leg hook|reverse half[ -]guard)\b/i],

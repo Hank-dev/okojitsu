@@ -4,6 +4,7 @@ import type { CategoryMeta, CategoryMetaMap, Game } from '../types'
 import type { D1Database, D1RunResult } from './sessionStore'
 import { createSessionGameVariation, sameGameContent } from '../sessionGameVariations'
 import { SEED_GAMES } from '../gameCatalogue'
+import { normalizeGameTitles } from '../gameTitles'
 
 export type PendingCategoryPublication = {
   key: string
@@ -103,7 +104,7 @@ export class D1CustomGameStore implements CustomGameStore {
     const previousPayload = rows.results[0]?.payload_json
     if (previousPayload) {
       const previous = parseGamePayload(previousPayload)
-      if (!previous || !sameGameContent(previous, source)) return null
+      if (!previous || !sameGameContent(normalizeGameTitles(previous), source)) return null
     } else {
       const seed = SEED_GAMES.find(value => value.id === source.id)
       if (!seed || !sameGameContent(seed, source)) return null

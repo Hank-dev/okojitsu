@@ -1,6 +1,7 @@
 // Pure declarative curation tables for the Simplified (default) and Trimmed Advanced finders.
 // No React imports. Every retirement/exclusion/alias is reversible in one line.
 import type { CommonThreadId, FinderPositionId, FinderSide } from './gameFinder'
+import { K_GUARD_ALIGNMENT } from './guardObjectives'
 
 export interface CuratedAdvancedBundle {
   readonly position: FinderPositionId
@@ -152,6 +153,8 @@ export const ADVANCED_EXCLUDED_IDS: ReadonlySet<string> = new Set([
   "standard-jj-0862-front-headlock-open-hand-continuous",
   "standard-jj-0863-front-headlock-connection-points-for-strangles"
 ])
+
+const kGuardEntries = ['kguard-inside-position', 'dlr-vs-standing', 'standard-jj-0486-reverse-x-hip-collection-game']
 
 /** Consolidated Advanced Finder concept bundles across all four ecological engagements. */
 export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
@@ -578,6 +581,16 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
       "standard-jj-0585-guard-recovery-start-with-top-player-past-the-legs"
     ],
     "thread": "regain-states"
+  },
+  {
+    "position": "guarded",
+    "side": "bottom",
+    "problem": "Enter an entanglement",
+    "title": K_GUARD_ALIGNMENT,
+    "representative": "kguard-inside-position",
+    "gameIds": kGuardEntries,
+    "thread": "isolation-finishing",
+    "alignment": K_GUARD_ALIGNMENT
   },
   {
     "position": "guarded",
@@ -1969,7 +1982,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "10p-series",
-        "label": "Overhook / underhook clinch (10P)",
+        "label": "Overhook / underhook clinch",
         "stepIds": [
           "10p-overhook-underhook-sticking",
           "10p-stick-and-pull",
@@ -2004,7 +2017,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "sjj-queretaro-day2-standing",
-        "label": "Single leg foundations (Querétaro Day 2)",
+        "label": "Single leg foundations",
         "stepIds": [
           "sjj-queretaro-day2-single-leg-hold-and-move",
           "sjj-queretaro-day2-single-leg-ankle-to-hips",
@@ -2043,7 +2056,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "club-get-behind",
-        "label": "Get behind & stay behind (Club)",
+        "label": "Get behind & stay behind",
         "stepIds": [
           "custom-019899fa-6a7e-4e12-9cf2-31461733faa9",
           "custom-ff40f44b-b5b3-4569-8e71-db405a0fa8cb",
@@ -2118,12 +2131,12 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "position": "guarded",
     "side": "bottom",
     "label": "Destabilize & wrestle up",
-    "hint": "Seated guard to wrestle-ups (London Seminar), knee-shield off-balances, height cues, and closed-guard posts",
+    "hint": "Seated guard to wrestle-ups, knee-shield off-balances, height cues, and closed-guard posts",
     "items": [
       {
         "kind": "series",
         "id": "corbe-london-guard",
-        "label": "Seated guard to wrestle-up (London Seminar)",
+        "label": "Seated guard to wrestle-up",
         "alignment": "Open / Supine & Seated",
         "stepIds": [
           "corbe-london-stay-seated",
@@ -2207,6 +2220,14 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     ]
   },
   {
+    "id": "guarded-bottom-k-guard-dlr",
+    "position": "guarded",
+    "side": "bottom",
+    "label": K_GUARD_ALIGNMENT,
+    "hint": "Work inside position and enter leg entanglements from open guard",
+    "items": kGuardEntries.map(gameId => ({ kind: 'game', gameId, alignment: K_GUARD_ALIGNMENT }))
+  },
+  {
     "id": "guarded-top-stay",
     "position": "guarded",
     "side": "top",
@@ -2270,7 +2291,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "club-clear-feet-touches",
-        "label": "Clear the feet & outside touches (Club)",
+        "label": "Clear the feet & outside touches",
         "alignment": "Open / Supine & Seated",
         "stepIds": [
           "custom-484f0138-a988-4636-839f-60bf884e4e9a",
@@ -2350,7 +2371,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "club-half-guard-passing",
-        "label": "Half-guard passing (Club)",
+        "label": "Half-guard passing",
         "alignment": "Half & Knee shield",
         "stepIds": [
           "custom-bd8d997b-d1c0-4e6c-a4d8-0c2ee37a457a",
@@ -2381,7 +2402,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "club-turtle-to-back",
-        "label": "Turtle to back take (Club)",
+        "label": "Turtle to back take",
         "alignment": "Turtle & Front headlock",
         "stepIds": [
           "custom-1787602769475",
@@ -2403,7 +2424,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "corbe-cebu-back-control",
-        "label": "Back takes & open scrambles (Cebu Seminar 3→5)",
+        "label": "Back takes & open scrambles",
         "alignment": "Chest-to-back & Back",
         "stepIds": [
           "corbe-cebu-back-figure-four-back-take",
@@ -2423,7 +2444,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "unified-elbow-pinning",
-        "label": "Chest-to-chest elbow pinning (Unified)",
+        "label": "Chest-to-chest elbow pinning",
         "alignment": "Chest-to-chest",
         "stepIds": [
           "beginner-stay-on-top-hold-down",
@@ -2436,7 +2457,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "seminar-pinning-prog",
-        "label": "Complete the pin from side (10P Seminar)",
+        "label": "Complete the pin from side",
         "alignment": "Chest-to-chest",
         "stepIds": [
           "seminar-segmentation-to-pin",
@@ -2477,7 +2498,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "unified-mount-submission",
-        "label": "Mount elbows to head-and-arm & finish (Unified)",
+        "label": "Mount elbows to head-and-arm & finish",
         "alignment": "Chest-to-chest",
         "stepIds": [
           "pinning-holding-elbows-mount",
@@ -2502,7 +2523,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         "kind": "game",
         "gameId": "custom-359df540-2449-4dfa-b691-3e62203a6e8a",
         "alignment": "Chest-to-back & Back",
-        "concept": "Rear triangle arm threat (Club)"
+        "concept": "Rear triangle arm threat"
       }
     ]
   },
@@ -2539,7 +2560,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "unified-armbar-prog",
-        "label": "Mount to armbar finish (Unified)",
+        "label": "Mount to armbar finish",
         "alignment": "Chest-to-chest",
         "stepIds": [
           "armbar-mount-elbow-setup",
@@ -2606,7 +2627,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "just-stand-up-getup",
-        "label": "Grounded get-ups & breakdowns (Just Stand Up)",
+        "label": "Grounded get-ups & breakdowns",
         "alignment": "Chest-to-chest",
         "stepIds": [
           "just-stand-up-one-hand-knee",
@@ -2664,7 +2685,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "whole-space-prog",
-        "label": "Playing the whole space (Querétaro Day 1)",
+        "label": "Playing the whole space",
         "stepIds": [
           "whole-space-main",
           "whole-space-out-to-ankle",
@@ -2718,7 +2739,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "game",
         "gameId": "supine-inside-vs-entanglement",
-        "concept": "Inside position vs. entanglement (Supine 4/4)"
+        "concept": "Supine inside position vs. entanglement"
       }
     ]
   },
@@ -2732,7 +2753,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "club-slx-ankle-lock",
-        "label": "Inside position → SLX → Ankle lock (Club)",
+        "label": "Inside position → SLX → Ankle lock",
         "stepIds": [
           "custom-8979da8d-b9cf-4642-b59b-ee45d50bf450",
           "custom-47391664-31a1-4b13-9b5e-173098fbbdbd",
@@ -2742,7 +2763,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "bteam-day2-progressive",
-        "label": "Leg control to progressive finishing (B-Team)",
+        "label": "Leg control to progressive finishing",
         "stepIds": [
           "bteam-day2-entanglement-flow",
           "bteam-day2-three-condition",
@@ -2754,7 +2775,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "diego-pato-series",
-        "label": "Inside position to cross-leg control (Diego Pato)",
+        "label": "Inside position to cross-leg control",
         "stepIds": [
           "diego-pato-inside-vs-standing",
           "diego-pato-cross-leg-top",

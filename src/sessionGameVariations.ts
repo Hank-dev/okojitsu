@@ -1,5 +1,6 @@
 import type { Game, SessionGame } from './types.ts'
 import { RETIRED_SEED_GAMES } from './retiredGames'
+import { normalizeGameTitles } from './gameTitles'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
 
 /** Apply the replacement in existing session slots without rewriting their stored IDs. */
@@ -10,8 +11,10 @@ export function sessionCatalogueGameId(id: string): string {
 export function resolveSessionGame(slot: SessionGame, games: ReadonlyMap<string, Game>): Game | undefined {
   if (slot.kind === 'technique') return undefined
   const id = sessionCatalogueGameId(slot.gameId)
-  if (id !== slot.gameId) return slot.variation ?? games.get(id) ?? slot.snapshot
-  return slot.variation ?? slot.snapshot ?? games.get(id)
+  if (slot.variation) return normalizeGameTitles(slot.variation)
+  const libraryGame = games.get(id)
+  if (id !== slot.gameId && libraryGame) return libraryGame
+  return slot.snapshot ? normalizeGameTitles(slot.snapshot) : libraryGame
 }
 
 export function cloneSessionGame(slot: SessionGame): SessionGame {

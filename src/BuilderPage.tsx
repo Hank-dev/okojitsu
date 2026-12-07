@@ -283,7 +283,7 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
                 const partner = parallelGame ?? (canPairSessionGames(slot, nextBlock?.game, nextBlock?.parallelGame) ? nextBlock.game : undefined)
                 return <SortableSessionSlot key={slot.gameId} block={block} index={index} gameById={gameById} categoryMeta={categoryMeta}
                   onOpen={(entry, game) => onSelect(game, { games: slots.map(other => resolveSessionGame(other, gameById)), index: slots.indexOf(entry) })}
-                  onAdjust={(entry, game) => setAdjustingGame({ sourceId: entry.gameId, source: gameById.get(sessionCatalogueGameId(entry.gameId)), game: entry.variation ? structuredClone(entry.variation) : createSessionGameVariation(game) })}
+                  onAdjust={(entry, game) => setAdjustingGame({ sourceId: entry.gameId, source: gameById.get(sessionCatalogueGameId(entry.gameId)), game: entry.variation ? structuredClone(game) : createSessionGameVariation(game) })}
                   onDurationChange={(id, duration) => updateSlot(id, 'duration', duration)} onRemove={removeSlot}
                   onPair={partner ? () => togglePair(slot.gameId, partner.gameId, Boolean(parallelGame)) : undefined} />
               })}

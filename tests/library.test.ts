@@ -10,6 +10,7 @@ import {
   sortGames,
 } from '../src/library.ts'
 import { RETIRED_SEED_GAMES } from '../src/retiredGames.ts'
+import { cleanGameTitle } from '../src/gameTitles.ts'
 import { gameHasSubcategory, getGameSubcategories, inferGameSubcategory, normalizeGameTaxonomy } from '../src/gameSubcategories.ts'
 
 const mixed: Game = {
@@ -30,6 +31,27 @@ const mixed: Game = {
   skills: ['connection'],
   progression: null,
 }
+
+test('cleans source and catalogue annotations while keeping game names and rule qualifiers', () => {
+  const examples = [
+    ['Stay Behind (Club)', 'Stay Behind'],
+    ['London Seminar — Hips to Shoulders (No Chest-to-Chest) — Day 2', 'Hips to Shoulders (No Chest-to-Chest)'],
+    ['Inside Guard (vs. Standing) (Beginner)', 'Inside Guard (vs. Standing)'],
+    ['Triangle Setup Game 1 - Lock the Bend (Guard)', 'Triangle Setup - Lock the Bend (Guard)'],
+    ['False Grip Capture — Game 2 (Three Conditions)', 'False Grip Capture (Three Conditions)'],
+    ['Rear Hip Control (All-Fours Game, All-Levels)', 'Rear Hip Control (All-Fours Game)'],
+    ['Keep the Club Grip', 'Keep the Club Grip'],
+    ['Game 2', 'Game 2'],
+  ]
+  for (const [original, expected] of examples) {
+    assert.equal(cleanGameTitle(original), expected)
+    assert.equal(cleanGameTitle(expected), expected)
+  }
+  const override = { ...mixed, title: 'Feet Off (Club)', source: 'London Seminar', sourceUrl: 'https://example.test/seminar' }
+  const [game] = mergeGamesWithOverrides([mixed], [override])
+  assert.deepEqual(game, { ...override, title: 'Feet Off' })
+  assert.ok(gameMatchesSearch(game, 'London Seminar'))
+})
 
 test('searches only title, source, starting position, and rationale', () => {
   for (const query of ['feet off', 'test', 'supine', 'balance']) {

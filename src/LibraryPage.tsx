@@ -13,6 +13,7 @@ import { ApiError, errorMessage, gameDrafts } from './api'
 import { usePolling } from './usePolling'
 import { countGameUsage, countRealSessionUsage, type LibrarySort } from './library'
 import { groupGameSeries } from './gameSeries'
+import GameSeriesBrowser from './GameSeriesBrowser'
 import { createBlankGameDraft, createGameDraftFromGame, type GameDraft, type GameDraftSummary } from './sharedGameDrafts'
 import { getSourceDocumentTaskFocus } from './sourceDocumentPresentation'
 import { MOUNT_START } from './pinningObjectives'
@@ -234,7 +235,7 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
   }
 
   const hasActiveFilters = search.trim() !== '' || category !== 'all' || subcategory !== 'all' || filters.series !== 'all' || filters.level !== 'all' || filters.type !== 'all' || filters.skill !== 'all'
-  const showResultsCount = !wrestlingBrowse && (hasActiveFilters || view === 'series')
+  const showResultsCount = !wrestlingBrowse && hasActiveFilters
   const subcategoryLabel = (value: string) => value === UNCATEGORIZED_SUBCATEGORY ? 'Other games' : value
   const groupedWrestlingStart = wrestlingStartGroup?.starts.length === 1 ? wrestlingStartGroup.starts[0] : wrestlingStartGroup?.label
   const selectedWrestlingStart = filters.start === 'all' ? groupedWrestlingStart ?? 'all' : filters.start
@@ -245,7 +246,6 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
       game={game}
       custom={customIds.has(game.id) && !(savedLegLockGroup(game) && SEED_GAME_IDS.has(game.id))}
       categoryMeta={categoryMeta}
-      browseBy={view === 'series' ? 'series' : 'subcategories'}
       compact={compact}
       deletionCandidate={false}
       onOpen={event => openFocusedGame(game.id, event.currentTarget)}
@@ -312,14 +312,6 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
         <button type="button" aria-pressed={view === 'categories'} onClick={() => chooseView('categories')}>Subcategories</button>
         <button type="button" aria-pressed={view === 'series'} onClick={() => chooseView('series')}>Series</button>
       </div>
-      {view === 'series' && <label className="atlas-series-picker">
-        <span>Choose a series</span>
-        <select value={filters.series} onChange={event => update({ series: event.target.value })}>
-          <option value="all">All series</option>
-          {seriesGroups.map(group => <optgroup key={group.category} label={group.label}>{group.series.map(item => <option key={item.id} value={item.id}>{item.label} ({item.count} games)</option>)}</optgroup>)}
-        </select>
-        <small>Sequences grouped by topic. Games follow their teaching order.</small>
-      </label>}
       {view === 'categories' && <div className="atlas-categories">
         <button type="button" aria-pressed={category === 'all'} onClick={() => chooseCategory('all')}>All</button>
         {categoriesPresent.map(([key, meta]) => (
@@ -350,7 +342,6 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
         </div>
       )}
       <div className="atlas-active-filters">
-        {filters.series !== 'all' && <button type="button" aria-label="Clear selected series" onClick={() => update({ series: 'all' })}>Series: {seriesGroups.flatMap(group => group.series).find(item => item.id === filters.series)?.label} <span aria-hidden="true">×</span></button>}
         {search !== '' && <button type="button" aria-label={`Clear search: ${search}`} onClick={() => update({ search: '' })}>Search: “{search}” <span aria-hidden="true">×</span></button>}
         {category !== 'all' && <button type="button" aria-label={`Clear category: ${categoryMeta[category]?.label}`} onClick={() => chooseCategory('all')}>{categoryMeta[category]?.label} <span aria-hidden="true">×</span></button>}
         {!wrestlingBrowse && subcategory !== 'all' && <button type="button" aria-label={`Clear subcategory: ${subcategoryLabel(subcategory)}`} onClick={() => chooseSubcategory('all')}>{subcategoryLabel(subcategory)} <span aria-hidden="true">×</span></button>}
@@ -411,20 +402,22 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
           onOpen={(game, family, trigger) => openFocusedGame(game.id, trigger, family)}
         />
       )}
-      {view !== 'finder' && !wrestlingEntry && <>
+      {view === 'series' && <GameSeriesBrowser groups={seriesGroups} matchingGames={filtered} selectedId={filters.series} searching={Boolean(search.trim())}
+        onSelectSeries={series => update({ series })} onOpen={(game, trigger) => openFocusedGame(game.id, trigger)} onReset={clearFilters} />}
+      {view === 'categories' && !wrestlingEntry && <>
         <div className="atlas-results-head">
           <div className="atlas-results-copy">
-            <strong>{wrestlingBrowse ? (filters.start === 'all' ? wrestlingStartGroup?.label ?? 'Wrestling games' : filters.start) : view === 'series' ? 'Browse series in teaching order' : 'Browse the library'}</strong>
+            <strong>{wrestlingBrowse ? (filters.start === 'all' ? wrestlingStartGroup?.label ?? 'Wrestling games' : filters.start) : 'Browse the library'}</strong>
             {showResultsCount && <span>{sortedGames.length} matching {sortedGames.length === 1 ? 'game' : 'games'}</span>}
           </div>
-          {view === 'categories' && <label className="atlas-sort">
+          <label className="atlas-sort">
             <span>Sort games</span>
             <select value={sort} onChange={event => setSort(event.target.value as LibrarySort)}>
               <option value="recommended">Most used</option>
               <option value="title">Title A–Z</option>
               <option value="category">Category</option>
             </select>
-          </label>}
+          </label>
         </div>
         <div className={wrestlingBrowse ? 'atlas-grid wrestling-game-grid' : 'atlas-grid'}>
           {sortedGames.slice(0, visibleCount).map(game => renderGameCard(game, wrestlingBrowse))}

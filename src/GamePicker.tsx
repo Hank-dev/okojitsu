@@ -3,6 +3,7 @@ import type { CategoryMetaMap, Game, SessionPlan } from './types'
 import { LEVEL_META } from './types'
 import { countGameUsage, countRealSessionUsage } from './library'
 import { groupGameSeries } from './gameSeries'
+import GameSeriesBrowser from './GameSeriesBrowser'
 import { groupWrestlingGames, hideArchivedWrestlingDuplicates } from './wrestlingBrowse'
 import { MOUNT_START } from './pinningObjectives'
 import { LEG_LOCKS } from './legLockTaxonomy'
@@ -61,9 +62,7 @@ export default function GamePicker({ games, sessions, categoryMeta, categories, 
           <span className="builder-game-meta">
             <span className={`mini-badge mini-level-${game.level}`}>{LEVEL_META[game.level]?.label ?? game.level}</span>
             {game.tags.includes('source-review') && <span className="mini-badge mini-level-intermediate">Source needs review</span>}
-            {!wrestlingBrowse && (view === 'categories'
-              ? getBrowseObjectives(game, game.category === 'pinning' ? 'pinning' : 'all').map(value => <span key={value} className="mini-badge mini-subcategory">{value}</span>)
-              : game.progression && <span className="mini-badge mini-prog">{game.progression.chainLabel} · {game.progression.step}/{game.progression.totalSteps}</span>)}
+            {!wrestlingBrowse && getBrowseObjectives(game, game.category === 'pinning' ? 'pinning' : 'all').map(value => <span key={value} className="mini-badge mini-subcategory">{value}</span>)}
           </span>
           {wrestlingBrowse && <span className="wrestling-builder-rule">{wrestlingRuleSummary(game)}</span>}
         </button>
@@ -133,14 +132,6 @@ export default function GamePicker({ games, sessions, categoryMeta, categories, 
           </details> : <ObjectiveVariation games={matchingGrip} objective={subcategory} start={filters.start} value={filters.variation} onChange={variation => update({ variation })} legLocks={category === LEG_LOCKS} />}
         </>}
       </>}
-      {view === 'series' && <label className="builder-category-filter">
-        <span>Series</span>
-        <select className="builder-category-select" value={filters.series} onChange={event => update({ series: event.target.value })}>
-          <option value="all">All series</option>
-          {seriesGroups.map(group => <optgroup key={group.category} label={group.label}>{group.series.map(item => <option key={item.id} value={item.id}>{item.label} ({item.count} games)</option>)}</optgroup>)}
-        </select>
-      </label>}
-      {view === 'series' && seriesGroups.length === 0 && <p className="gf-help">No series available yet.</p>}
       {!wrestlingBrowse && difficultyFilters}
       {view === 'finder' ? (
         <GameFinder
@@ -155,8 +146,12 @@ export default function GamePicker({ games, sessions, categoryMeta, categories, 
           storageKey="okojitsu:builder-finder"
           resultsId="builder-finder-results"
         />
+      ) : view === 'series' ? (
+        <GameSeriesBrowser groups={seriesGroups} matchingGames={matching} selectedId={filters.series} searching={Boolean(search.trim())}
+          onSelectSeries={series => update({ series })} onOpen={game => onSelect(game)} onAdd={onAdd} addedIds={addedGameIds}
+          onReset={() => setFilters({ ...NO_FILTERS, view: 'series' })} />
       ) : <>
-        <div className="builder-count">{wrestlingBrowse ? `${rows.length} cards · ${sorted.length} games` : `${sorted.length} games · ${view === 'series' && filters.series !== 'all' ? 'series order' : 'most used first'}`}</div>
+        <div className="builder-count">{wrestlingBrowse ? `${rows.length} cards · ${sorted.length} games` : `${sorted.length} games · most used first`}</div>
         {!wrestlingBrowse && view === 'categories' && category !== 'all' && (subcategories.length > 0 || uncategorized > 0) && <div className="builder-subcategory-picker" aria-label="Filter by subcategory">
           <span>{usesObjectiveFilters(category) ? 'Game objectives' : 'Subcategories'}</span>
           <button type="button" aria-pressed={subcategory === 'all'} onClick={() => chooseSubcategory('all')}>All <b>{games.filter(game => game.category === category).length}</b></button>

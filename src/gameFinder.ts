@@ -11,7 +11,7 @@ import {
   ADVANCED_CURATED_BUNDLES, ADVANCED_EXCLUDED_IDS, SIMPLIFIED_EXCLUDED_IDS,
   SIMPLIFIED_GAME_ALIASES, SIMPLIFIED_SECTIONS, type CuratedAdvancedBundle,
 } from './finderCuration'
-import { getGuardObjectives, getGuardStarts, getGuardVariations } from './guardObjectives'
+import { K_GUARD_ALIGNMENT, K_GUARD_START, getGuardObjectives, getGuardStarts, getGuardVariations } from './guardObjectives'
 import { LEG_LOCKS, getLegLockStart, savedLegLockGroup, suggestLegLockGroup } from './legLockTaxonomy'
 import { getPassingObjectives, getPassingStarts, getPassingVariations } from './passingObjectives'
 import { getPinningObjective, getPinningStarts, getPinningVariations } from './pinningObjectives'
@@ -59,7 +59,7 @@ export const FINDER_POSITIONS: readonly FinderPosition[] = [
     label: 'Guarded',
     hint: 'Any in front of the legs — open, seated, supine, half & closed guard',
     sides: [{ id: 'bottom', label: 'Guard player' }, { id: 'top', label: 'Passer' }],
-    alignments: ['Open / Supine & Seated', 'Half & Knee shield', 'Closed guard'],
+    alignments: ['Open / Supine & Seated', K_GUARD_ALIGNMENT, 'Half & Knee shield', 'Closed guard'],
   },
   {
     id: 'pinning-finishing',
@@ -234,6 +234,7 @@ const GUARDED_BOTTOM_PROBLEMS = [
   'Destabilize the passer',
   'Build height & wrestle up',
   'Attach to upper body & attack',
+  'Enter an entanglement',
 ] as const
 
 const GUARDED_TOP_PROBLEMS = [
@@ -318,6 +319,7 @@ const handLockIds = new Set(handLockFamilies.flatMap(family => family.gameIds))
 
 const guardAlignmentByStart: Record<string, string> = {
   'Closed guard': 'Closed guard',
+  [K_GUARD_START]: K_GUARD_ALIGNMENT,
   'Knee-shield half guard': 'Half & Knee shield',
   'Half guard without a specified knee shield': 'Half & Knee shield',
   'Grounded clinch, dogfight or crab ride': 'Half & Knee shield',
@@ -860,11 +862,19 @@ export function pickRepresentative(versions: readonly FinderVersion[], preferred
 
 const STAY_ON_TOP_SOURCES = new Set(['Destabilize the passer', 'Build height & wrestle up'])
 
-const curatedBundleByGameId = new Map<string, CuratedAdvancedBundle>()
+const curatedBundlesByGameId = new Map<string, CuratedAdvancedBundle[]>()
 for (const bundle of ADVANCED_CURATED_BUNDLES) {
   for (const id of bundle.gameIds) {
-    if (!curatedBundleByGameId.has(id)) curatedBundleByGameId.set(id, bundle)
+    const bundles = curatedBundlesByGameId.get(id) ?? []
+    bundles.push(bundle)
+    curatedBundlesByGameId.set(id, bundles)
   }
+}
+
+/** The Finder's curated engagement takes priority over the inferred classification. */
+export function getPrimaryFinderPosition(game: Game): FinderPosition | undefined {
+  const id = curatedBundlesByGameId.get(game.id)?.[0]?.position ?? getFinderPlacements(game)[0]?.position
+  return FINDER_POSITIONS.find(position => position.id === id)
 }
 
 export function buildFinderIndex(games: readonly Game[]): FinderIndex {
@@ -881,10 +891,10 @@ export function buildFinderIndex(games: readonly Game[]): FinderIndex {
   const buckets = new Map<string, Bucket>()
   for (const game of games) {
     if (ADVANCED_EXCLUDED_IDS.has(game.id)) continue
-    const curatedBundle = curatedBundleByGameId.get(game.id)
+    const curatedBundles = curatedBundlesByGameId.get(game.id)
     const fallback = getFinderPlacements(game)
-    const placements: (FinderPlacement & { curatedRep?: string; skipSplit?: boolean })[] = curatedBundle
-      ? [{
+    const placements: (FinderPlacement & { curatedRep?: string; skipSplit?: boolean })[] = curatedBundles
+      ? curatedBundles.map(curatedBundle => ({
           position: curatedBundle.position,
           side: curatedBundle.side,
           problem: curatedBundle.problem,
@@ -895,7 +905,7 @@ export function buildFinderIndex(games: readonly Game[]): FinderIndex {
           thread: curatedBundle.thread,
           curatedRep: curatedBundle.representative,
           skipSplit: true,
-        }]
+        }))
       : fallback
 
     for (const placement of placements) {
@@ -1211,6 +1221,7 @@ function defaultSectionFor(position: FinderPositionId, side: FinderSide, problem
     }
     if (problem === 'Keep connection & inside space') return 'guarded-bottom-connection'
     if (problem === 'Attach to upper body & attack') return 'guarded-bottom-upper'
+    if (problem === 'Enter an entanglement') return 'guarded-bottom-k-guard-dlr'
     return 'guarded-bottom-destabilize'
   }
   if (position === 'pinning-finishing') {
@@ -1243,9 +1254,12 @@ export function buildSimplifiedIndex(
 
   // Map each game ID to its non-mirror Advanced family and version metadata.
   const advFamilyByGameId = new Map<string, FinderFamily>()
+  const advFamilyByPositionAndGameId = new Map<string, FinderFamily>()
   const advVersionByGameId = new Map<string, FinderVersion>()
   for (const family of advancedIndex.families) {
     for (const version of family.versions) {
+      const key = `${family.position}|${version.game.id}`
+      if (!advFamilyByPositionAndGameId.has(key)) advFamilyByPositionAndGameId.set(key, family)
       if (!advFamilyByGameId.has(version.game.id)) {
         advFamilyByGameId.set(version.game.id, family)
         advVersionByGameId.set(version.game.id, version)
@@ -1323,8 +1337,8 @@ export function buildSimplifiedIndex(
         if (!game) continue
         allSimplifiedIds.add(game.id)
         if (!item.mirrored) placedOwnIds.add(game.id)
-        const family = advFamilyByGameId.get(game.id) ?? null
-        const version = advVersionByGameId.get(game.id)
+        const family = advFamilyByPositionAndGameId.get(`${spec.position}|${game.id}`) ?? advFamilyByGameId.get(game.id) ?? null
+        const version = family?.versions.find(candidate => candidate.game.id === game.id)
         const extraVariants = family && !item.mirrored
           ? family.versions.filter(candidate => candidate.game.id !== game.id)
           : []

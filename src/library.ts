@@ -1,6 +1,7 @@
 import type { Game, SessionPlan, Skill } from './types'
 import { RETIRED_SEED_GAMES } from './retiredGames'
 import { sessionCatalogueGameId } from './sessionGameVariations'
+import { normalizeGameTitles } from './gameTitles'
 
 export interface LibraryFilters {
   category: string
@@ -25,7 +26,7 @@ export function mergeGamesWithOverrides(
   const seedIds = new Set(seedGames.map(game => game.id))
 
   // Do not let historical D1 taxonomy overrides resurrect seed games retired via RETIRED_SEED_GAMES.
-  return [...merged, ...customGames.filter(game => !seedIds.has(game.id) && !Object.hasOwn(RETIRED_SEED_GAMES, game.id))]
+  return [...merged, ...customGames.filter(game => !seedIds.has(game.id) && !Object.hasOwn(RETIRED_SEED_GAMES, game.id))].map(normalizeGameTitles)
 }
 
 export function gameMatchesSearch(game: Game, query: string): boolean {

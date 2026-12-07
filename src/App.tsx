@@ -289,7 +289,6 @@ export default function App() {
           userId={activeUser?.id}
           sessions={sessions}
           games={allGames}
-          categoryMeta={categoryMeta}
           syncStatus={sessionSyncStatus}
           syncError={sessionSyncError}
           onRetry={refreshSharedSessions}

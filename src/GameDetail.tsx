@@ -12,12 +12,15 @@ function DeletionCandidateBadge() {
   return <span className="badge game-deletion-candidate-badge">Candidate for deletion</span>
 }
 
-export function AtlasGameCard({ game, custom, categoryMeta, onOpen, browseBy, compact = false, deletionCandidate }: { game: Game; custom: boolean; categoryMeta: CategoryMetaMap; onOpen: (event: React.MouseEvent<HTMLButtonElement>) => void; browseBy: 'subcategories' | 'series'; compact?: boolean; deletionCandidate: boolean }) {
+export function AtlasGameCard({ game, custom, categoryMeta, onOpen, compact = false, deletionCandidate }: { game: Game; custom: boolean; categoryMeta: CategoryMetaMap; onOpen: (event: React.MouseEvent<HTMLButtonElement>) => void; compact?: boolean; deletionCandidate: boolean }) {
   const category = categoryMeta[game.category] ?? categoryMeta.submissions
   if (compact) return (
-    <button type="button" className="wrestling-game" onClick={onOpen} data-game-id={game.id}>
-      <strong>{game.title}</strong>
-      <span className={`badge badge-level-${game.level}`}>{LEVEL_META[game.level]?.label ?? game.level}</span>
+    <button type="button" className="wrestling-game" onClick={onOpen} data-game-id={game.id} aria-label={game.title}>
+      <span className="atlas-card-heading">
+        <strong className="atlas-card-title">{game.title}</strong>
+        <span className="game-card-arrow" aria-hidden="true">→</span>
+      </span>
+      <span className="atlas-card-kicker">{LEVEL_META[game.level]?.label ?? game.level}</span>
       {deletionCandidate && <DeletionCandidateBadge />}
       {game.startingPosition && <small>{game.startingPosition}</small>}
       <small>{wrestlingRuleSummary(game)}</small>
@@ -34,14 +37,18 @@ export function AtlasGameCard({ game, custom, categoryMeta, onOpen, browseBy, co
       style={{ '--atlas-accent': category.color } as React.CSSProperties}
       onClick={onOpen}
       data-game-id={game.id}
+      aria-label={game.title}
     >
-      <span className="atlas-card-kicker">{browseBy === 'series' && game.progression
-        ? `${game.progression.chainLabel} · Step ${game.progression.step} of ${game.progression.totalSteps}`
-        : [category.label, ...subcategories, ...(custom ? ['Custom'] : [])].join(' · ')}</span>
-      <span className={`badge badge-level-${game.level}`}>{LEVEL_META[game.level]?.label ?? game.level}</span>
-      {game.tags.includes('source-review') && <span className="badge badge-level-intermediate">Source needs review</span>}
+      <span className="atlas-card-heading">
+        <strong className="atlas-card-title">{game.title}</strong>
+        <span className="game-card-arrow" aria-hidden="true">→</span>
+      </span>
+      <span className="atlas-card-kicker">{[
+        LEVEL_META[game.level]?.label ?? game.level,
+        category.label, ...subcategories, ...(custom ? ['Custom'] : []),
+      ].join(' · ')}</span>
+      {game.tags.includes('source-review') && <span className="atlas-card-kicker">Source needs review</span>}
       {deletionCandidate && <DeletionCandidateBadge />}
-      <strong className="atlas-card-title">{game.title}</strong>
       <span className="atlas-card-start">
         <small>Starting position</small>
         <b>{game.startingPosition || 'Not provided.'}</b>
@@ -52,7 +59,7 @@ export function AtlasGameCard({ game, custom, categoryMeta, onOpen, browseBy, co
           return (
             <span key={index} className="atlas-card-player">
               <small className="atlas-card-role">{player.role || `Player ${index + 1}`}</small>
-              <span className="atlas-card-objective"><i>Task objective</i><b>{getPresentedTaskObjective(game, index) || 'Not provided.'}</b></span>
+              <span className="atlas-card-objective">{getPresentedTaskObjective(game, index) || 'Not provided.'}</span>
               {player.constraints.length > 0 && (
                 <span className="atlas-card-constraints"><i>Constraints</i><em>{player.constraints.join(' · ')}</em></span>
               )}
@@ -67,7 +74,6 @@ export function AtlasGameCard({ game, custom, categoryMeta, onOpen, browseBy, co
       {game.roundOutcome && <span className="atlas-card-shared"><i>Win &amp; reset</i><em>{game.roundOutcome}</em></span>}
       {gameTaskFocus.length > 0 && <span className="atlas-card-focus atlas-card-game-focus"><i>Task focus</i><em>{gameTaskFocus.join(' · ')}</em></span>}
       {sourceRationale && <span className="atlas-card-rationale"><i>Game rationale</i>{sourceRationale}</span>}
-      <span className="atlas-card-open">Open game <b aria-hidden="true">→</b></span>
     </button>
   )
 }

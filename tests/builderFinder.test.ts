@@ -74,6 +74,7 @@ test('Class Builder GamePicker opens on Ecological finder and switches cleanly t
     ...library, ...series, ...wrestlingBrowse, ...pinning, ...legLocks, ...sourceDoc, ...controls, ...browseFilters,
     LEVEL_META,
     GameFinder: 'GameFinder',
+    GameSeriesBrowser: 'GameSeriesBrowser',
     buildFinderIndex: gameFinder.buildFinderIndex,
     buildSimplifiedIndex: gameFinder.buildSimplifiedIndex,
   }, {
@@ -109,6 +110,12 @@ test('Class Builder GamePicker opens on Ecological finder and switches cleanly t
   assert.ok(ui.all().some(node => node.props.className === 'builder-games-list'))
   const addedBtn = ui.all().find(node => node.type === 'button' && node.props['aria-label']?.includes('is in this session'))
   assert.ok(addedBtn?.props.disabled)
+
+  const seriesBtn = ui.all().find(node => node.type === 'button' && textOf(node) === 'Series')!
+  seriesBtn.props.onClick()
+  const browser = ui.all().find(node => node.type === 'GameSeriesBrowser')!
+  browser.props.onSelectSeries('corbe-singapore-short-offense')
+  assert.ok(ui.all().find(node => node.type === 'GameSeriesBrowser')?.props.matchingGames.every((game: Game) => game.progression?.chain === 'corbe-singapore-short-offense'))
 
   const finderBtn = ui.all().find(node => node.type === 'button' && textOf(node) === 'Ecological finder')!
   finderBtn.props.onClick()
@@ -147,6 +154,7 @@ test('GameFinder defaults to flat Simplified playbook and supports switching to 
   assert.ok(builderFinder.all().some(node => node.props.className === 'finder-simple-results'))
   assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-overview'))
   assert.ok(builderFinder.all().some(node => node.props.className === 'finder-series'), 'Simplified shows intact progressions')
+  assert.ok(builderFinder.all().some(node => node.type === 'h4' && textOf(node) === 'Seated guard to wrestle-up'))
   assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-variants-toggle'), 'Simplified omits + N variants buttons')
 
   assert.ok(!builderFinder.all().some(node => node.type === 'button' && textOf(node) === 'Rules'))
@@ -154,7 +162,7 @@ test('GameFinder defaults to flat Simplified playbook and supports switching to 
 
   // Clicking a series step opens detail with the series family so ← Previous / Next → steps 1 → 2 → 3.
   const staySeated = SEED_GAMES.find(game => game.id === 'corbe-london-stay-seated')!
-  const stepTitle = builderFinder.all().find(node => node.type === 'button' && node.props['aria-label'] === staySeated.title)!
+  const stepTitle = builderFinder.all().find(node => node.props.className === 'finder-step-open' && node.props['aria-label'] === staySeated.title)!
   stepTitle.props.onClick({ currentTarget: null })
   assert.equal(opened.length, 1)
   assert.equal(opened[0].game, staySeated)

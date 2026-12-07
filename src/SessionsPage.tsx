@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { CategoryMetaMap, Game, PlayerRole, SessionGame, SessionPlan } from './types'
+import type { Game, PlayerRole, SessionGame, SessionPlan } from './types'
 import { LEVEL_META } from './types'
+import { getPrimaryFinderPosition } from './gameFinder'
+import { normalizeGameTaxonomy } from './gameSubcategories'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
 import type { SessionDraftSummary } from './sharedSessionDrafts'
 import SessionDraftList from './SessionDraftList'
 import { buildSessionTimeline, filterSessions, groupSessionGames, resolveActiveSession, type SessionTimelineItem } from './sessions'
-import { resolveSessionGame } from './sessionGameVariations'
+import { resolveSessionGame, sessionCatalogueGameId } from './sessionGameVariations'
 import { addMinute, createTimerState, formatRemainingTime, markCompletionSignaled, pauseTimer, resetTimer, sampleTimer, startTimer } from './sessionTimer'
 import './sessions.css'
 import { canManageSession } from './accounts'
@@ -16,7 +18,6 @@ type Props = {
   userId?: string
   sessions: SessionPlan[]
   games: Game[]
-  categoryMeta: CategoryMetaMap
   syncStatus: 'loading' | 'ready' | 'error'
   syncError: string
   onRetry: () => void
@@ -214,7 +215,13 @@ function blockTitle(block: SessionTimelineItem, gameById: ReadonlyMap<string, Ga
     .map(slot => resolveSessionGame(slot, gameById)?.title ?? 'Unavailable game').join(' + ')
 }
 
-export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, categoryMeta, syncStatus, syncError, onRetry, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, onStartLiveSessionDraft, onOpenLiveSessionDraft, onEdit, onCopyEdit, onOpenGame }: Props) {
+function sessionGameCategory(slot: SessionGame, savedGame: Game | undefined, games: ReadonlyMap<string, Game>): string {
+  const id = sessionCatalogueGameId(slot.gameId)
+  const game = games.get(id) ?? (savedGame && normalizeGameTaxonomy({ ...savedGame, id }))
+  return (game && getPrimaryFinderPosition(game)?.label) ?? 'Game'
+}
+
+export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, syncStatus, syncError, onRetry, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, onStartLiveSessionDraft, onOpenLiveSessionDraft, onEdit, onCopyEdit, onOpenGame }: Props) {
   const [scope, setScope] = useState<'all' | 'mine'>('all')
   const [activeId, setActiveId] = useState(sessions[0]?.id ?? '')
   const [query, setQuery] = useState('')
@@ -457,7 +464,6 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
             <div className="session-section-heading"><div><p className="sessions-eyebrow">Class flow</p><h2 id="class-timeline-heading">Session timeline</h2></div><span>{timeline.length ? `0–${timeline.at(-1)?.endMinute} min` : 'No games'}</span></div>
             {timeline.length ? <div className="session-timeline">{timeline.map(item => {
               const game = resolveSessionGame(item, gameById)
-              const category = game ? categoryMeta[game.category] : undefined
               if (item.kind === 'technique') return <article className="session-timeline-item technique-timeline" key={item.gameId}>
                 <span className="session-sequence">{String(item.index + 1).padStart(2, '0')}</span><span className="session-time-range">{item.startMinute}–{item.endMinute} min</span><div className="session-timeline-copy"><span className="session-category">Technique / instruction</span><strong>{item.title || 'Technique'}</strong>{item.text && <p className="technique-text">{item.text}</p>}</div>
               </article>
@@ -471,7 +477,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
                       {[item, item.parallelGame].map((slot, index) => {
                         const parallelGame = resolveSessionGame(slot, gameById)
                         return <button key={slot.gameId} className="parallel-timeline-game" type="button" disabled={!parallelGame} onClick={() => { if (parallelGame) onOpenGame(parallelGame, { games: sessionGames, index: item.gameIndex + index }) }}>
-                          <span className="session-category">{slot.duration} min {slot.variation && <span className="session-variation-badge">Adjusted</span>}</span>
+                          <span className="session-category">{sessionGameCategory(slot, parallelGame, gameById)} · {slot.duration} min {slot.variation && <span className="session-variation-badge">Adjusted</span>}</span>
                           <strong>{parallelGame?.title ?? 'Unavailable game'}</strong>
                           {slot.notes && <small>{slot.notes}</small>}
                         </button>
@@ -485,7 +491,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
                   <button type="button" className="session-timeline-trigger" onClick={() => { if (game) onOpenGame(game, { games: sessionGames, index: item.gameIndex }) }} disabled={!game}>
                     <span className="session-sequence">{String(item.index + 1).padStart(2, '0')}</span>
                     <span className="session-time-range">{item.startMinute}–{item.endMinute} min</span>
-                    <span className="session-timeline-copy"><span className="session-category"><span aria-hidden="true">{category?.emoji ?? '◌'}</span>{category?.label ?? 'Game'}{item.variation && <span className="session-variation-badge">Adjusted</span>}</span><strong>{game?.title ?? item.gameId}</strong>{item.notes && <small>{item.notes}</small>}</span>
+                    <span className="session-timeline-copy"><span className="session-category">{sessionGameCategory(item, game, gameById)}{item.variation && <span className="session-variation-badge">Adjusted</span>}</span><strong>{game?.title ?? item.gameId}</strong>{item.notes && <small>{item.notes}</small>}</span>
                     <span className="session-expand-icon" aria-hidden="true">→</span>
                   </button>
                 </article>

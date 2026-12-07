@@ -4,10 +4,11 @@ import gamesJson from '../src/data/games.json' with { type: 'json' }
 import { SEED_GAMES } from '../src/gameCatalogue.ts'
 import { FINDER_GROUPS } from '../src/finderGroups.ts'
 import { ADVANCED_EXCLUDED_IDS } from '../src/finderCuration.ts'
+import { K_GUARD_ALIGNMENT, K_GUARD_START, getGuardStarts } from '../src/guardObjectives.ts'
 import { gameMatchesSearch } from '../src/library.ts'
 import {
   COMMON_THREADS, DEFAULT_GAME_COHESION, FINDER_POSITIONS, buildFinderIndex, buildSimplifiedIndex, familyNeighbours, filterFamily,
-  getFinderPlacements, getGameScope, getRoundShape, hasDefaultGame, levelRank, pickRepresentative, simplifiedSeriesAsFamily, type FinderVersion,
+  getFinderPlacements, getGameScope, getPrimaryFinderPosition, getRoundShape, hasDefaultGame, levelRank, pickRepresentative, simplifiedSeriesAsFamily, type FinderVersion,
 } from '../src/gameFinder.ts'
 import type { Game } from '../src/types.ts'
 
@@ -89,6 +90,39 @@ test('guarded games preserve alignment tags and side placement', () => {
     getFinderPlacements(passing).map(place => [place.position, place.side, place.problem, place.family, place.alignment]),
     [['guarded', 'top', 'Clear feet & hold the knee line', 'Keep the feet off', 'Open / Supine & Seated']],
   )
+})
+
+test('K-guard and De La Riva entries appear in Guarded and Whole Space & Legs', () => {
+  const simplified = buildSimplifiedIndex(SEED_GAMES, index)
+  const section = simplified.sections.get('guarded')?.find(item => item.label === K_GUARD_ALIGNMENT)
+  assert.ok(section)
+  assert.equal(section.side, 'bottom')
+
+  for (const id of ['kguard-inside-position', 'dlr-vs-standing', 'standard-jj-0486-reverse-x-hip-collection-game']) {
+    const entry = section.items.find(item => item.kind === 'game' && item.game.id === id)
+    assert.ok(entry?.kind === 'game', id)
+    assert.equal(entry.game.category, 'guard')
+    assert.equal(getPrimaryFinderPosition(entry.game)?.label, 'Guarded')
+    assert.deepEqual(getGuardStarts(entry.game), [K_GUARD_START])
+    assert.equal(entry.alignment, K_GUARD_ALIGNMENT)
+    assert.equal(entry.advancedFamily?.position, 'guarded')
+    assert.ok(entry.advancedFamily?.versions.some(version => version.game.id === id && version.alignment === K_GUARD_ALIGNMENT))
+    assert.ok(index.families.some(family => family.position === 'whole-space' && family.versions.some(version => version.game.id === id)))
+  }
+
+  const wholeSpaceEntries = simplified.sections.get('whole-space')?.find(item => item.id === 'ws-enter')?.items
+  for (const id of ['kguard-inside-position', 'dlr-vs-standing']) {
+    const entry = wholeSpaceEntries?.find(item => item.kind === 'game' && item.game.id === id)
+    assert.ok(entry?.kind === 'game')
+    assert.equal(entry.advancedFamily?.position, 'whole-space')
+  }
+})
+
+test('primary Finder positions use curated engagements and classify uncurated games', () => {
+  const example = SEED_GAMES.find(game => game.id === 'sjj-all-levels-0921-legs-to-mount-back-or-submit')!
+  assert.equal(getPrimaryFinderPosition(example)?.label, 'Whole Space & Legs')
+  assert.equal(getPrimaryFinderPosition(game({ category: 'standing' }))?.label, 'Standing')
+  assert.equal(getPrimaryFinderPosition(game({ category: 'turtle' }))?.label, 'Pinning & Finishing')
 })
 
 test('pinning & finishing splits escaping into four ecological defensive problems instead of one dump', () => {

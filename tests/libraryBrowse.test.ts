@@ -55,6 +55,7 @@ function mount(games = SEED_GAMES) {
     AtlasGameCard: 'GameCard',
     // The position-and-problem finder has its own tests; these cover the category and series views.
     GameFinder: 'GameFinder',
+    GameSeriesBrowser: 'GameSeriesBrowser',
     buildFinderIndex: () => ({ families: [], problems: new Map(), threads: new Map() }),
     buildSimplifiedIndex: () => ({ sections: new Map(), threads: new Map(), rolledUsage: {}, gameIds: new Set() }),
     familyNeighbours: () => null,
@@ -73,11 +74,12 @@ function mount(games = SEED_GAMES) {
   const click = (text: string) => find(node => node.type === 'button' && node.children.includes(text)).props.onClick()
   const cards = () => all().filter(node => node.type === 'GameCard').map(node => node.props.game)
   const groupNodes = () => all().filter(node => typeof node.type === 'function' && node.type.name === 'WrestlingGameGroup')
-  const chooseSeries = (chain: string) => find(node => node.type === 'select' && node.children.flat().some((child: any) => child?.type === 'optgroup')).props.onChange({ target: { value: chain } })
+  const seriesBrowser = () => find(node => node.type === 'GameSeriesBrowser')
+  const chooseSeries = (chain: string) => seriesBrowser().props.onSelectSeries(chain)
   const chooseWrestlingObjective = (goal: string) => find(node => typeof node.type === 'function' && node.type.name === 'WrestlingObjectivePicker').props.onChange(goal)
   assert.ok(all().some(node => node.type === 'GameFinder'), 'the library opens on the position-and-problem finder')
   click('Subcategories')
-  return { all, find, click, cards, groupNodes, chooseSeries, chooseWrestlingObjective }
+  return { all, find, click, cards, groupNodes, seriesBrowser, chooseSeries, chooseWrestlingObjective }
 }
 
 test('Leg Locks combines saved objectives, starting position, and subcategory', () => {
@@ -109,13 +111,16 @@ test('switching views clears hidden topic filters and finds a complete cross-cat
   assert.ok(ui.cards().every(game => wrestling.getHandLockGroup(game) === variation))
   ui.click('Series')
   ui.chooseSeries('corbe-singapore-short-offense')
-  assert.deepEqual(ui.cards().map(game => game.progression.step), [1, 2, 3, 4, 5])
-  assert.ok(new Set(ui.cards().map(game => game.category)).size > 1)
-  assert.ok(ui.all().filter(node => node.type === 'GameCard').every(node => node.props.browseBy === 'series'))
+  const { groups, matchingGames, selectedId } = ui.seriesBrowser().props
+  const chain = groups.flatMap((group: series.GameSeriesGroup) => group.series).find((item: series.GameSeries) => item.id === selectedId)
+  assert.deepEqual(chain.games.map((game: Game) => game.progression?.step), [1, 2, 3, 4, 5])
+  assert.equal(matchingGames.length, chain.games.length)
+  assert.ok(new Set(matchingGames.map((game: Game) => game.category)).size > 1)
+  assert.equal(ui.cards().length, 0)
   assert.ok(!ui.all().some(node => node.props.className === 'atlas-categories'))
   ui.click('Subcategories')
   assert.ok(ui.cards().length > 5)
-  assert.ok(!ui.all().some(node => node.props.className === 'atlas-series-picker'))
+  assert.ok(!ui.all().some(node => node.type === 'GameSeriesBrowser'))
 })
 
 test('library result counts appear only after narrowing the catalogue', () => {
@@ -472,8 +477,10 @@ test('search stays active in series view while only manual memberships enter the
   const ui = mount()
   ui.find(node => node.type === 'input' && node.props.placeholder === 'Title, position, rationale or source').props.onChange({ target: { value: 'false grip' } })
   ui.click('Series')
-  assert.ok(ui.cards().length > 0)
-  assert.ok(ui.cards().every(game => game.progression && library.gameMatchesSearch(game, 'false grip')))
+  const { matchingGames, searching } = ui.seriesBrowser().props
+  assert.ok(searching)
+  assert.ok(matchingGames.length > 0)
+  assert.ok(matchingGames.every((game: Game) => game.progression && library.gameMatchesSearch(game, 'false grip')))
   ui.click('Subcategories')
   ui.click('Filters')
   const options = ui.all().filter(node => node.type === 'option').flatMap(node => node.children)

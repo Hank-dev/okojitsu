@@ -99,7 +99,6 @@ function LevelTag({ level }: { level: string }) {
 function PracticeTags({ version }: { version: FinderVersion }) {
   return (
     <span className="finder-practice-tags">
-      {version.game.sourceUrl && <span className="finder-tag finder-tag-video">Video</span>}
       {version.roundShape !== 'terminal' && <span className="finder-tag finder-tag-shape">{SHAPE_SHORT[version.roundShape]}</span>}
       <span className="finder-tag">{SCOPE_SHORT[version.scope]}</span>
     </span>
@@ -385,26 +384,21 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     const openFamily = entry.advancedFamily ?? singleGameFamily(game, positionId, side, sectionLabel, entry.thread)
     const players = playersFor(game, side).slice(0, 2)
 
-    const headButton = (
-      <button type="button" className="finder-card-open" onClick={event => onOpen(game, openFamily, event.currentTarget)}>
-        {(entry.concept || entry.mirrored || entry.autoFromSession) && (
-          <span className="finder-card-kicker">
-            {entry.concept}
-            {entry.mirrored && <span className="finder-card-badge">Mirrored</span>}
-            {entry.autoFromSession && <span className="finder-card-badge">From sessions</span>}
-          </span>
-        )}
-        <span className="finder-card-title">{game.title}</span>
-        <span className="finder-card-meta">
-          <LevelTag level={game.level} />
-          {game.sourceUrl && <span className="finder-tag finder-tag-video">Video</span>}
-        </span>
-      </button>
-    )
-
     return (
       <article className="finder-card" key={entry.key}>
-        {onAdd ? <div className="finder-card-head">{headButton}{renderAddButton(game)}</div> : headButton}
+        <header className="finder-card-head">
+          <button type="button" className="finder-card-open" aria-label={game.title} onClick={event => onOpen(game, openFamily, event.currentTarget)}>
+            <span className="finder-card-title">{game.title}</span>
+            <span className="game-card-arrow" aria-hidden="true">→</span>
+            <span className="finder-card-meta">
+              <LevelTag level={game.level} />
+              {entry.concept && <span>{entry.concept}</span>}
+              {entry.mirrored && <span>Mirrored</span>}
+              {entry.autoFromSession && <span>From sessions</span>}
+            </span>
+          </button>
+          {renderAddButton(game)}
+        </header>
         <dl className="finder-card-rules">
           {game.startingPosition && <div><dt>Start</dt><dd>{game.startingPosition}</dd></div>}
           {players.map((player, playerIndex) => goal(player) && (
@@ -417,27 +411,22 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
 
   const renderSimplifiedSeries = (series: SimplifiedSeriesEntry, positionId: FinderPositionId, side: FinderSide, sectionLabel: string) => {
     const seriesFamily = simplifiedSeriesAsFamily(series, positionId, side, sectionLabel)
-    const hasVideo = series.steps.some(step => Boolean(step.game.sourceUrl))
     return (
       <article className="finder-series" key={series.key}>
         <header className="finder-series-head">
-          <div className="finder-series-eyebrow">
-            <span>{series.steps.length}-step progression</span>
-            {hasVideo && <span className="finder-tag finder-tag-video">Video</span>}
-          </div>
           <h4>{series.label}</h4>
+          <span className="finder-series-label">Progression</span>
         </header>
         <ol className="finder-series-steps">
           {series.steps.map(step => (
             <li key={step.game.id} className="finder-series-step">
-              <span className="finder-step-num" aria-hidden="true">{step.stepNumber}</span>
-              <div className={onAdd ? 'finder-step-body finder-step-row' : 'finder-step-body'}>
-                <button type="button" className="finder-step-open" aria-label={step.game.title} onClick={event => onOpen(step.game, seriesFamily, event.currentTarget)}>
-                  <span className="finder-step-title">{step.game.title}</span>
-                  <LevelTag level={step.game.level} />
-                </button>
-                {renderAddButton(step.game)}
-              </div>
+              <button type="button" className="finder-step-open" aria-label={step.game.title} onClick={event => onOpen(step.game, seriesFamily, event.currentTarget)}>
+                <span className="finder-step-num" aria-hidden="true">{step.stepNumber}</span>
+                <span className="finder-step-title">{step.game.title}</span>
+                <LevelTag level={step.game.level} />
+                <span className="game-card-arrow" aria-hidden="true">→</span>
+              </button>
+              {renderAddButton(step.game)}
             </li>
           ))}
         </ol>
@@ -469,7 +458,6 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
             <span className="finder-ladder-title">{version.game.title}</span>
             <span className="finder-ladder-note">{versionNote(version.game, family.side)}</span>
             <span className="finder-ladder-meta">
-              {version.game.sourceUrl && <span className="finder-tag finder-tag-video">Video</span>}
               {version.roundShape !== 'terminal' && <span className="finder-tag finder-tag-shape">{SHAPE_SHORT[version.roundShape]}</span>}
               <span className="finder-tag">{SCOPE_SHORT[version.scope]}</span>
               {!excludeId && version.game.id === family.representative && hasDefaultGame(family) && <span className="finder-default">default</span>}
@@ -491,11 +479,11 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     const others = family.versions.length - 1
     const pickButton = (
       <button type="button" className="finder-pick" onClick={event => onOpen(pick, family, event.currentTarget)}>
-        {others > 0 && <span className="finder-pick-label">Run this one</span>}
         <span className="finder-pick-title">{pick.title}</span>
+        <span className="game-card-arrow" aria-hidden="true">→</span>
+        {others > 0 && <span className="finder-default">Default game</span>}
         <LevelTag level={pick.level} />
         <PracticeTags version={pickVersion} />
-        <span className="finder-pick-open" aria-hidden="true">Open →</span>
       </button>
     )
     return (
