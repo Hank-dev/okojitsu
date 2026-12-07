@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import type { CategoryMetaMap, Game, SessionPlan } from './types'
 import { LEVEL_META } from './types'
-import { countGameUsage } from './library'
+import { countGameUsage, countRealSessionUsage } from './library'
 import { groupGameSeries } from './gameSeries'
 import { groupWrestlingGames, hideArchivedWrestlingDuplicates } from './wrestlingBrowse'
 import { MOUNT_START } from './pinningObjectives'
@@ -9,7 +9,7 @@ import { LEG_LOCKS } from './legLockTaxonomy'
 import { getPresentedTaskObjective } from './sourceDocumentPresentation'
 import { ObjectiveVariation, PositionFilter, WrestlingGameGroup, WrestlingObjectivePicker } from './BrowseControls'
 import GameFinder from './GameFinder'
-import { buildFinderIndex, type FinderFamily } from './gameFinder'
+import { buildFinderIndex, buildSimplifiedIndex, type FinderFamily } from './gameFinder'
 import {
   browseObjectiveOptions, countBrowseObjectiveGames, getBrowseObjectives, inCategory, matchBrowseFilters, matchesGameStart, matchesMountGrip,
   NO_FILTERS, refineByObjective, sortBrowseGames, UNCATEGORIZED_SUBCATEGORY, usesObjectiveFilters, WRESTLING_PAGE_SIZE, wrestlingRuleSummary, type BrowseFilters, type BrowseView,
@@ -33,7 +33,9 @@ export default function GamePicker({ games, sessions, categoryMeta, categories, 
 
   const categoryLabels = useMemo(() => Object.fromEntries(Object.entries(categoryMeta).map(([key, meta]) => [key, meta.label])), [categoryMeta])
   const usage = useMemo(() => countGameUsage(sessions), [sessions])
+  const realUsage = useMemo(() => countRealSessionUsage(sessions), [sessions])
   const finderIndex = useMemo(() => buildFinderIndex(games), [games])
+  const simplifiedIndex = useMemo(() => buildSimplifiedIndex(games, finderIndex, realUsage), [games, finderIndex, realUsage])
   const seriesGroups = useMemo(() => groupGameSeries(games, categoryLabels), [games, categoryLabels])
   const { labels: subcategories, uncategorized } = useMemo(
     () => browseObjectiveOptions(games, category, categoryMeta[category]?.subcategories),
@@ -143,6 +145,7 @@ export default function GamePicker({ games, sessions, categoryMeta, categories, 
       {view === 'finder' ? (
         <GameFinder
           index={finderIndex}
+          simplifiedIndex={simplifiedIndex}
           matchingIds={finderMatchingIds}
           searching={search.trim() !== ''}
           usageCounts={usage}

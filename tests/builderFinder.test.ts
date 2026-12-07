@@ -75,6 +75,7 @@ test('Class Builder GamePicker opens on Ecological finder and switches cleanly t
     LEVEL_META,
     GameFinder: 'GameFinder',
     buildFinderIndex: gameFinder.buildFinderIndex,
+    buildSimplifiedIndex: gameFinder.buildSimplifiedIndex,
   }, {
     games: SEED_GAMES,
     sessions: [],
@@ -114,67 +115,69 @@ test('Class Builder GamePicker opens on Ecological finder and switches cleanly t
   assert.ok(ui.all().some(node => node.type === 'GameFinder'))
 })
 
-test('GameFinder supports direct + Add and Added state in builder mode while leaving library mode unchanged', () => {
+test('GameFinder defaults to flat Simplified playbook and supports switching to Advanced with + Add / Added state', () => {
   const index = gameFinder.buildFinderIndex(SEED_GAMES)
+  const simplifiedIndex = gameFinder.buildSimplifiedIndex(SEED_GAMES, index, {})
   const allIds = new Set(SEED_GAMES.map(item => item.id))
   const added: Game[] = []
-  const opened: Game[] = []
+  const opened: Array<{ game: Game; family: gameFinder.FinderFamily }> = []
 
   const builderFinder = createHarness(finderCompiled, 'GameFinder', {
     ...gameFinder,
     LEVEL_META,
   }, {
     index,
+    simplifiedIndex,
     matchingIds: allIds,
     searching: false,
     usageCounts: {},
     addedIds: new Set<string>(),
-    onOpen: (game: Game) => opened.push(game),
+    onOpen: (game: Game, family: gameFinder.FinderFamily) => opened.push({ game, family }),
     onAdd: (game: Game) => added.push(game),
     storageKey: null,
   })
 
-  // Pick Guarded: problem overview appears once (no duplicate sidebar rail, no count numbers).
+  // Defaults to Simplified mode.
+  const simpleDepthBtn = builderFinder.all().find(node => node.type === 'button' && textOf(node) === 'Simplified')!
+  assert.equal(simpleDepthBtn.props['aria-pressed'], true)
+
+  // Pick Guarded in Simplified: goes straight to games/series (1 click, no overview or sidebar).
   builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Guarded'))!.props.onClick()
-  assert.ok(builderFinder.all().some(node => node.props.className === 'finder-overview'))
-  assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-problems'), 'overview does not duplicate the problem list in a sidebar')
-  assert.ok(!builderFinder.all().some(node => node.type === 'small'), 'problem overview rows omit count numbers')
-
-  // Pick first problem: sidebar problem switcher appears alongside results without count numbers.
-  builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-overview-row')!.props.onClick()
-  assert.ok(builderFinder.all().some(node => node.props.className === 'finder-problems'))
+  assert.ok(builderFinder.all().some(node => node.props.className === 'finder-simple-results'))
   assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-overview'))
-  assert.ok(!builderFinder.all().some(node => node.type === 'small'), 'sidebar problem list omits count numbers')
+  assert.ok(builderFinder.all().some(node => node.props.className === 'finder-series'), 'Simplified shows intact progressions')
 
-  // Expanding "other versions" lists only the other versions without repeating the featured pick.
-  const firstPickTitle = textOf(builderFinder.all().find(node => node.props.className === 'finder-pick-title'))
-  const moreBtn = builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-more')!
-  moreBtn.props.onClick()
-  const expandedTitles = builderFinder.all()
-    .filter(node => node.type === 'article' && node.props.className === 'finder-family')[0]
-    .children
-  const firstFamilyOpenButtons = builderFinder.all().filter(node => node.props.className === 'finder-ladder-title')
-  assert.ok(expandedTitles)
-  assert.ok(!firstFamilyOpenButtons.some(node => textOf(node) === firstPickTitle), 'expanded other versions do not repeat the default pick')
+  // Clicking a series step opens detail with the series family so ← Previous / Next → steps 1 → 2 → 3.
+  const firstStepBtn = builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-step-open')!
+  firstStepBtn.props.onClick({ currentTarget: null })
+  assert.equal(opened.length, 1)
+  assert.ok(opened[0].family.key.startsWith('simplified-series|'))
 
+  // Direct + Add button works in Simplified builder mode and switches to Added.
   const addBtn = builderFinder.all().find(node => node.type === 'button' && String(node.props.className ?? '').includes('finder-add-btn'))!
-  assert.ok(addBtn, 'builder mode renders + Add buttons')
   assert.equal(textOf(addBtn), '+ Add')
   assert.equal(addBtn.props.disabled, false)
   addBtn.props.onClick()
   assert.equal(added.length, 1)
-
-  // Re-render with that game marked as added.
   builderFinder.setProps({ addedIds: new Set([added[0].id]) })
   const markedBtn = builderFinder.all().find(node => node.type === 'button' && node.props['aria-label'] === `${added[0].title} is in this session`)!
-  assert.ok(markedBtn, 'added game switches to Added state')
   assert.equal(textOf(markedBtn), 'Added')
   assert.equal(markedBtn.props.disabled, true)
 
-  // Clicking the game pick still opens details.
-  const openBtn = builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-pick')!
-  openBtn.props.onClick({ currentTarget: null })
-  assert.equal(opened.length, 1)
+  // Switch to Advanced: shows problem overview, then sidebar problem switcher + family cards.
+  builderFinder.all().find(node => node.type === 'button' && textOf(node) === 'Advanced')!.props.onClick()
+  assert.ok(builderFinder.all().some(node => node.props.className === 'finder-overview'))
+  assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-problems'), 'overview does not duplicate the problem list in a sidebar')
+  builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-overview-row')!.props.onClick()
+  assert.ok(builderFinder.all().some(node => node.props.className === 'finder-problems'))
+  assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-overview'))
+
+  // Expanding "other versions" in Advanced lists only the other versions without repeating the featured pick.
+  const firstPickTitle = textOf(builderFinder.all().find(node => node.props.className === 'finder-pick-title'))
+  const moreBtn = builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-more')!
+  moreBtn.props.onClick()
+  const firstFamilyOpenButtons = builderFinder.all().filter(node => node.props.className === 'finder-ladder-title')
+  assert.ok(!firstFamilyOpenButtons.some(node => textOf(node) === firstPickTitle), 'expanded other versions do not repeat the default pick')
 
   // Library mode (no onAdd) renders no add buttons.
   const libraryFinder = createHarness(finderCompiled, 'GameFinder', {
@@ -182,6 +185,7 @@ test('GameFinder supports direct + Add and Added state in builder mode while lea
     LEVEL_META,
   }, {
     index,
+    simplifiedIndex,
     matchingIds: allIds,
     searching: false,
     usageCounts: {},
@@ -189,10 +193,9 @@ test('GameFinder supports direct + Add and Added state in builder mode while lea
     storageKey: null,
   })
   libraryFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Guarded'))!.props.onClick()
-  libraryFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-overview-row')!.props.onClick()
   assert.ok(!libraryFinder.all().some(node => String(node.props.className ?? '').includes('finder-add-btn')))
 
-  // Switching to By common thread renders all 6 threads and lets you open one grouped by engagement.
+  // Switching to By common thread renders all 6 threads in Simplified and opens grouped by engagement.
   libraryFinder.all().find(node => node.type === 'button' && textOf(node) === 'By common thread')!.props.onClick()
   const threadBtn = libraryFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Segmentation'))!
   assert.ok(threadBtn, 'Common thread cards render')

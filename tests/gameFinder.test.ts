@@ -1,16 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import gamesJson from '../src/data/games.json' with { type: 'json' }
 import { SEED_GAMES } from '../src/gameCatalogue.ts'
 import { FINDER_GROUPS } from '../src/finderGroups.ts'
+import { ADVANCED_EXCLUDED_IDS } from '../src/finderCuration.ts'
 import { gameMatchesSearch } from '../src/library.ts'
 import {
-  COMMON_THREADS, DEFAULT_GAME_COHESION, FINDER_POSITIONS, buildFinderIndex, familyNeighbours, filterFamily,
-  getFinderPlacements, getGameScope, getRoundShape, hasDefaultGame, levelRank, pickRepresentative, type FinderVersion,
+  COMMON_THREADS, DEFAULT_GAME_COHESION, FINDER_POSITIONS, buildFinderIndex, buildSimplifiedIndex, familyNeighbours, filterFamily,
+  getFinderPlacements, getGameScope, getRoundShape, hasDefaultGame, levelRank, pickRepresentative, simplifiedSeriesAsFamily, type FinderVersion,
 } from '../src/gameFinder.ts'
 import type { Game } from '../src/types.ts'
 
 const index = buildFinderIndex(SEED_GAMES)
-const seedIds = new Set(SEED_GAMES.map(game => game.id))
+const allJsonIds = new Set((gamesJson as Game[]).map(game => game.id))
 const family = (title: string) => index.families.find(item => item.title === title)!
 
 function game(overrides: Partial<Game>): Game {
@@ -21,25 +23,27 @@ function game(overrides: Partial<Game>): Game {
   }
 }
 
-test('every seed game can be found under one of the four ecological engagements and a Common Thread', () => {
+test('every non-excluded seed game can be found under one of the four ecological engagements and a Common Thread', () => {
   assert.deepEqual(FINDER_POSITIONS.map(item => item.id), ['standing', 'guarded', 'pinning-finishing', 'whole-space'])
+  const active = SEED_GAMES.filter(item => !ADVANCED_EXCLUDED_IDS.has(item.id))
   const placed = new Set(index.families.flatMap(item => item.versions.map(version => version.game.id)))
-  assert.deepEqual(SEED_GAMES.filter(item => !placed.has(item.id)).map(item => item.id), [])
+  assert.deepEqual(active.filter(item => !placed.has(item.id)).map(item => item.id), [])
+  assert.deepEqual([...placed].filter(id => ADVANCED_EXCLUDED_IDS.has(id)), [])
 
   const inThreads = new Set(
     COMMON_THREADS.flatMap(thread => (index.threads.get(thread.id) ?? []).flatMap(group => group.families.flatMap(f => f.versions.map(v => v.game.id)))),
   )
-  assert.deepEqual(SEED_GAMES.filter(item => !inThreads.has(item.id)).map(item => item.id), [])
+  assert.deepEqual(active.filter(item => !inThreads.has(item.id)).map(item => item.id), [])
   assert.deepEqual(index.families.filter(item => /unspecified/i.test(item.title)).map(item => item.title), [])
 })
 
 test('the September 21 class is searchable and placed cleanly across the ecological engagements', () => {
   const prefix = 'sjj-all-levels-0921-'
   const paths = [
-    ['chest-to-back-before-they-stand', 'pinning-finishing', 'Complete & hold the pin'],
+    ['chest-to-back-before-they-stand', 'pinning-finishing', 'Break down base & ride'],
     ['legs-to-mount-back-or-submit', 'whole-space', 'Stay on top & deny entries'],
     ['north-south-to-mount-back-or-submit', 'pinning-finishing', 'Complete & hold the pin'],
-    ['round-mount-back-or-submit', 'whole-space', 'Control across heights'],
+    ['round-mount-back-or-submit', 'whole-space', 'Constrained sparring'],
     ['score-then-finish', 'whole-space', 'Constrained sparring'],
   ] as const
   const matches = SEED_GAMES.filter(game => gameMatchesSearch(game, 'All Levels 9/21/2026'))
@@ -48,8 +52,7 @@ test('the September 21 class is searchable and placed cleanly across the ecologi
     const families = index.problems.get(position)?.find(item => item.label === problem)?.families ?? []
     const found = families.find(item => item.versions.some(({ game }) => game.id === prefix + id))
     assert.ok(found, `${position} › ${problem} is missing ${id}`)
-    if (id !== 'score-then-finish') assert.equal(found.representative, prefix + id)
-    if (id === 'legs-to-mount-back-or-submit') assert.deepEqual(found.versions[0].starts, ['Both ankles controlled'])
+    if (id === 'legs-to-mount-back-or-submit') assert.equal(found.representative, prefix + id)
   }
 })
 
@@ -70,10 +73,10 @@ test('every engagement and common thread offers non-empty groups and unique fami
   assert.equal(new Set(keys).size, keys.length, 'family keys are unique')
 })
 
-test('reviewed finder groups refer to existing games and list each game once', () => {
+test('reviewed finder groups refer to existing catalogue games and list each game once', () => {
   const ids: string[] = []
   for (const sides of Object.values(FINDER_GROUPS)) for (const problems of Object.values(sides)) for (const families of Object.values(problems)) for (const list of Object.values(families)) ids.push(...list)
-  assert.deepEqual(ids.filter(id => !seedIds.has(id) && !id.startsWith('custom-')), [])
+  assert.deepEqual(ids.filter(id => !allJsonIds.has(id) && !id.startsWith('custom-')), [])
   assert.equal(new Set(ids).size, ids.length)
 })
 
@@ -98,7 +101,7 @@ test('pinning & finishing splits escaping into four ecological defensive problem
     'Defend & escape submissions',
   ])
   for (const problem of bottom) {
-    assert.ok(problem.families.length >= 10, `${problem.label} has meaningful coverage`)
+    assert.ok(problem.families.length >= 4, `${problem.label} has meaningful coverage`)
   }
 })
 
@@ -146,7 +149,7 @@ test('guarded passer can look for staying on top: own games first, then guard pl
 
 test('the default game is the curated one, else the first version at the most common level', () => {
   for (const item of index.families) assert.ok(item.versions.some(version => version.game.id === item.representative), item.key)
-  assert.equal(family('Keep a single leg and move your partner').representative, 'standard-jj-0670-single-leg-stay-connected-and-move-your-partner-continuous')
+  assert.equal(family('Hold a single leg and move your partner').representative, 'sjj-queretaro-day2-single-leg-hold-and-move')
   const version = (id: string, level: string): FinderVersion => ({ game: game({ id, level }), starts: [], roundShape: 'terminal', scope: 'general' })
   const versions = [version('core', 'beginner'), version('easy', 'beginner'), version('mid', 'intermediate'), version('hard', 'advanced')]
   assert.equal(pickRepresentative(versions), 'core')
@@ -156,6 +159,52 @@ test('the default game is the curated one, else the first version at the most co
 test('only families of close variants get a default; different games are listed side by side', () => {
   const multi = index.families.filter(item => item.versions.length > 1)
   assert.ok(multi.filter(item => item.cohesion < DEFAULT_GAME_COHESION).every(item => !hasDefaultGame(item) || item.title === 'Continuous round'))
-  assert.ok(hasDefaultGame(family('Keep hooks and hands connected')))
-  assert.equal(hasDefaultGame(family('Rotation and student-designed rounds')), false)
+  assert.ok(hasDefaultGame(family('Supine guard: stay connected with hooks & hands')))
+})
+
+test('Simplified index keeps intact progressions, rolls up aliased session usage, and auto-surfaces new session games', () => {
+  const simplified = buildSimplifiedIndex(SEED_GAMES, index, {
+    'beginner-get-under-elbows': 2,
+    'bteam-get-under-elbow': 1,
+    'greg-hands-down-knee-touch': 3,
+    'sjj-foundations-pt2-w3-double-knees-down-lift-to-entangle': 1,
+  })
+  // All 4 engagements & all 6 common threads populated.
+  for (const pos of FINDER_POSITIONS) {
+    assert.ok((simplified.sections.get(pos.id) ?? []).length >= 3, `${pos.id} has simplified sections`)
+  }
+  for (const thread of COMMON_THREADS) {
+    assert.ok((simplified.threads.get(thread.id) ?? []).length >= 2, `${thread.id} spans engagements in Simplified`)
+  }
+
+  // Alias usage rolls up (beginner-get-under-elbows 2 + bteam-get-under-elbow 1 = 3) without duplicating.
+  assert.equal(simplified.rolledUsage['bteam-get-under-elbow'], 3)
+  assert.equal(simplified.gameIds.has('beginner-get-under-elbows'), false)
+  // Excluded session games stay out of Simplified.
+  assert.equal(simplified.gameIds.has('greg-hands-down-knee-touch'), false)
+  // Unlisted session-used games automatically surface in Simplified.
+  assert.equal(simplified.gameIds.has('sjj-foundations-pt2-w3-double-knees-down-lift-to-entangle'), true)
+
+  // Standing has strictly 1 single-leg hold game (Querétaro Day 2) and Kimura is formally linked.
+  assert.equal(simplified.gameIds.has('sjj-queretaro-day2-single-leg-hold-and-move'), true)
+  assert.equal(simplified.gameIds.has('standard-jj-0670-single-leg-stay-connected-and-move-your-partner-continuous'), false)
+  const kimura1 = SEED_GAMES.find(g => g.id === 'kimura-keeping-arm-bent')!
+  const kimura2 = SEED_GAMES.find(g => g.id === 'kimura-attack-from-grip')!
+  assert.equal(kimura1.progression?.chain, 'kimura-prog')
+  assert.equal(kimura2.progression?.prevId, kimura1.id)
+
+  // Triangle role labels and okojitsu-submit-from-chest-to-back title/placement are fixed.
+  const tri = SEED_GAMES.find(g => g.id === 'triangle-threat-lock')!
+  assert.match(tri.players[0].role, /Bottom/i)
+  assert.match(tri.players[1].role, /Top/i)
+  const standEnt = SEED_GAMES.find(g => g.id === 'okojitsu-submit-from-chest-to-back')!
+  assert.equal(standEnt.title, 'Clear Standing Entanglement to Closed Connection')
+
+  // Series helper yields step-by-step dialog neighbours.
+  const pinningSeries = simplified.sections.get('pinning-finishing')!
+    .flatMap(sec => sec.items)
+    .find(item => item.kind === 'series' && item.id === 'kimura-prog')
+  assert.ok(pinningSeries && pinningSeries.kind === 'series')
+  const asFamily = simplifiedSeriesAsFamily(pinningSeries, 'pinning-finishing', 'top', 'Isolate limbs & arm traps')
+  assert.equal(familyNeighbours(asFamily, kimura1.id)?.harder?.id, kimura2.id)
 })

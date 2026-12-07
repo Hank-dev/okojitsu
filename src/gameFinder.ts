@@ -7,6 +7,10 @@
 // Every game is also classified by practice-design Round Shape (Cont/Term, Terminal, Cont/Cont) and
 // Constraint Scope (General, Narrow, Expanded, Self-scaled) so coaches can sequence Game 1 → 2 → 3.
 import { FINDER_GROUPS } from './finderGroups'
+import {
+  ADVANCED_CURATED_BUNDLES, ADVANCED_EXCLUDED_IDS, SIMPLIFIED_EXCLUDED_IDS,
+  SIMPLIFIED_GAME_ALIASES, SIMPLIFIED_SECTIONS, type CuratedAdvancedBundle,
+} from './finderCuration'
 import { getGuardObjectives, getGuardStarts, getGuardVariations } from './guardObjectives'
 import { LEG_LOCKS, getLegLockStart, savedLegLockGroup, suggestLegLockGroup } from './legLockTaxonomy'
 import { getPassingObjectives, getPassingStarts, getPassingVariations } from './passingObjectives'
@@ -856,20 +860,45 @@ export function pickRepresentative(versions: readonly FinderVersion[], preferred
 
 const STAY_ON_TOP_SOURCES = new Set(['Destabilize the passer', 'Build height & wrestle up'])
 
+const curatedBundleByGameId = new Map<string, CuratedAdvancedBundle>()
+for (const bundle of ADVANCED_CURATED_BUNDLES) {
+  for (const id of bundle.gameIds) {
+    if (!curatedBundleByGameId.has(id)) curatedBundleByGameId.set(id, bundle)
+  }
+}
+
 export function buildFinderIndex(games: readonly Game[]): FinderIndex {
   const vectors = vectorize(games)
   type Bucket = {
     position: FinderPositionId
     side: FinderSide
     problem: string
-    groups: Map<string, { games: Map<string, Game>; thread: CommonThreadId; curated?: readonly string[] }>
+    groups: Map<string, { games: Map<string, Game>; thread: CommonThreadId; curated?: readonly string[]; skipSplit?: boolean }>
     starts: Map<string, readonly string[]>
     alignments: Map<string, string | undefined>
     subfocuses: Map<string, string | undefined>
   }
   const buckets = new Map<string, Bucket>()
   for (const game of games) {
-    for (const placement of getFinderPlacements(game)) {
+    if (ADVANCED_EXCLUDED_IDS.has(game.id)) continue
+    const curatedBundle = curatedBundleByGameId.get(game.id)
+    const fallback = getFinderPlacements(game)
+    const placements: (FinderPlacement & { curatedRep?: string; skipSplit?: boolean })[] = curatedBundle
+      ? [{
+          position: curatedBundle.position,
+          side: curatedBundle.side,
+          problem: curatedBundle.problem,
+          family: curatedBundle.title,
+          starts: fallback.flatMap(p => p.starts).filter((s, i, arr) => arr.indexOf(s) === i),
+          alignment: fallback.find(p => p.alignment)?.alignment ?? curatedBundle.alignment,
+          subfocus: fallback.find(p => p.subfocus)?.subfocus,
+          thread: curatedBundle.thread,
+          curatedRep: curatedBundle.representative,
+          skipSplit: true,
+        }]
+      : fallback
+
+    for (const placement of placements) {
       const key = `${placement.position}|${placement.side}|${placement.problem}`
       const bucket: Bucket = buckets.get(key) ?? {
         position: placement.position, side: placement.side, problem: placement.problem,
@@ -884,7 +913,10 @@ export function buildFinderIndex(games: readonly Game[]): FinderIndex {
       const group = bucket.groups.get(groupKey) ?? {
         games: new Map(),
         thread: placement.thread,
-        curated: placement.position === 'standing' && placement.family ? curatedOrder.get(placement.family) : undefined,
+        curated: placement.curatedRep
+          ? [placement.curatedRep]
+          : placement.position === 'standing' && placement.family ? curatedOrder.get(placement.family) : undefined,
+        skipSplit: placement.skipSplit,
       }
       group.games.set(game.id, game)
       bucket.groups.set(groupKey, group)
@@ -897,7 +929,9 @@ export function buildFinderIndex(games: readonly Game[]): FinderIndex {
     const bucketFamilies = [...bucket.groups].flatMap(([groupKey, group]) => {
       const uniqueGames = [...group.games.values()]
       const title = groupKey.startsWith('#') ? uniqueGames[0].title : groupKey
-      return splitByStart(orderVersions(uniqueGames, vectors, bucket.starts, bucket.alignments, bucket.subfocuses)).map(({ suffix, versions }) => ({
+      const ordered = orderVersions(uniqueGames, vectors, bucket.starts, bucket.alignments, bucket.subfocuses)
+      const parts = group.skipSplit ? [{ suffix: '', versions: ordered }] : splitByStart(ordered)
+      return parts.map(({ suffix, versions }) => ({
         key: `${bucket.position}|${bucket.side}|${bucket.problem}|${groupKey}${suffix ? ` — ${suffix}` : ''}`,
         title: suffix ? `${title} — ${suffix}` : title,
         position: bucket.position,
@@ -1069,4 +1103,322 @@ export function familyNeighbours(family: FinderFamily, gameId: string) {
     simpler: family.versions[index - 1]?.game ?? null,
     harder: family.versions[index + 1]?.game ?? null,
   }
+}
+
+// ---------------------------------------------------------------- simplified playbook index
+
+export interface SimplifiedGameEntry {
+  readonly kind: 'game'
+  readonly key: string
+  readonly game: Game
+  readonly concept?: string
+  readonly alignment?: string
+  readonly mirrored: boolean
+  readonly usageCount: number
+  readonly roundShape: RoundShape
+  readonly scope: GameScope
+  readonly thread: CommonThreadId
+  readonly advancedFamily: FinderFamily | null
+  readonly extraVariants: readonly FinderVersion[]
+  readonly autoFromSession?: boolean
+}
+
+export interface SimplifiedSeriesStep {
+  readonly stepNumber: number
+  readonly totalSteps: number
+  readonly game: Game
+  readonly usageCount: number
+  readonly roundShape: RoundShape
+  readonly scope: GameScope
+  readonly advancedFamily: FinderFamily | null
+  readonly extraVariants: readonly FinderVersion[]
+}
+
+export interface SimplifiedSeriesEntry {
+  readonly kind: 'series'
+  readonly key: string
+  readonly id: string
+  readonly label: string
+  readonly alignment?: string
+  readonly thread: CommonThreadId
+  readonly steps: readonly SimplifiedSeriesStep[]
+  readonly crossLink?: { readonly position: FinderPositionId; readonly label: string }
+}
+
+export type SimplifiedEntry = SimplifiedGameEntry | SimplifiedSeriesEntry
+
+export interface SimplifiedSection {
+  readonly id: string
+  readonly position: FinderPositionId
+  readonly side: FinderSide
+  readonly label: string
+  readonly hint: string
+  readonly items: readonly SimplifiedEntry[]
+}
+
+export interface SimplifiedThreadGroup {
+  readonly engagement: FinderPosition
+  readonly items: readonly { readonly side: FinderSide; readonly entry: SimplifiedEntry }[]
+}
+
+export interface SimplifiedIndex {
+  readonly sections: ReadonlyMap<FinderPositionId, readonly SimplifiedSection[]>
+  readonly threads: ReadonlyMap<CommonThreadId, readonly SimplifiedThreadGroup[]>
+  readonly rolledUsage: Readonly<Record<string, number>>
+  readonly gameIds: ReadonlySet<string>
+}
+
+/** Converts a Simplified series entry into a FinderFamily so the game-detail dialog steps 1 → 2 → 3 cleanly. */
+export function simplifiedSeriesAsFamily(
+  series: SimplifiedSeriesEntry,
+  position: FinderPositionId,
+  side: FinderSide,
+  sectionLabel: string,
+): FinderFamily {
+  const versions: FinderVersion[] = series.steps.map(step => ({
+    game: step.game,
+    starts: [],
+    alignment: series.alignment,
+    roundShape: step.roundShape,
+    scope: step.scope,
+  }))
+  return {
+    key: `simplified-series|${series.id}`,
+    title: series.label,
+    position,
+    side,
+    problem: sectionLabel,
+    thread: series.thread,
+    mirror: false,
+    versions,
+    representative: versions[0]?.game.id ?? '',
+    cohesion: 1,
+  }
+}
+
+function defaultSectionFor(position: FinderPositionId, side: FinderSide, problem: string): string {
+  if (position === 'standing') {
+    if (problem === 'Lock hands around center mass') return 'standing-clinch'
+    if (problem === 'Attack & finish legs' || problem === 'Destabilize to hands, knees or hips') return 'standing-legs'
+    if (problem === 'Get behind & control from behind') return 'standing-behind'
+    return 'standing-handfight'
+  }
+  if (position === 'guarded') {
+    if (side === 'top') {
+      if (problem === 'Stay on top & keep them down') return 'guarded-top-stay'
+      if (problem === 'Clear feet & hold the knee line') return 'guarded-top-clear'
+      return 'guarded-top-finish'
+    }
+    if (problem === 'Keep connection & inside space') return 'guarded-bottom-connection'
+    if (problem === 'Attach to upper body & attack') return 'guarded-bottom-upper'
+    return 'guarded-bottom-destabilize'
+  }
+  if (position === 'pinning-finishing') {
+    if (side === 'bottom') {
+      if (problem === 'Turn, rotate & reverse') return 'pinning-bottom-turn'
+      if (problem === 'Base up & stand up') return 'pinning-bottom-base'
+      if (problem === 'Defend & escape submissions') return 'pinning-bottom-subs'
+      return 'pinning-bottom-space'
+    }
+    if (problem === 'Break down base & ride') return 'pinning-top-ride'
+    if (problem === 'Complete & hold the pin') return 'pinning-top-hold'
+    if (problem === 'Isolate & trap limbs' || problem === 'Transition & upgrade control') return 'pinning-top-isolate'
+    return 'pinning-top-finish'
+  }
+  if (side === 'defend') {
+    return problem === 'Stay on top & deny entries' ? 'ws-defend-top' : 'ws-defend-escape'
+  }
+  if (problem === 'Control across heights' || problem === 'Constrained sparring') return 'ws-open'
+  if (problem === 'Enter an entanglement') return 'ws-enter'
+  if (problem === 'Secure a finishing grip' || problem === 'Finish a leg break') return 'ws-finish'
+  return 'ws-control'
+}
+
+export function buildSimplifiedIndex(
+  games: readonly Game[],
+  advancedIndex: FinderIndex,
+  usageCounts: Readonly<Record<string, number>> = {},
+): SimplifiedIndex {
+  const byId = new Map(games.map(game => [game.id, game]))
+
+  // Map each game ID to its non-mirror Advanced family and version metadata.
+  const advFamilyByGameId = new Map<string, FinderFamily>()
+  const advVersionByGameId = new Map<string, FinderVersion>()
+  for (const family of advancedIndex.families) {
+    for (const version of family.versions) {
+      if (!advFamilyByGameId.has(version.game.id)) {
+        advFamilyByGameId.set(version.game.id, family)
+        advVersionByGameId.set(version.game.id, version)
+      }
+    }
+  }
+
+  // Compute rolled-up usage counts (alias duplicates add their counts onto their canonical target).
+  const dynamicAliases = new Map<string, string>(Object.entries(SIMPLIFIED_GAME_ALIASES))
+  for (const spec of SIMPLIFIED_SECTIONS) {
+    for (const item of spec.items) {
+      if (item.kind === 'game' && item.preferIds?.length) {
+        const chosen = item.preferIds.find(id => byId.has(id))
+        if (chosen) {
+          for (const candidate of item.preferIds) {
+            if (candidate !== chosen) dynamicAliases.set(candidate, chosen)
+          }
+        }
+      }
+    }
+  }
+  const rolledUsage: Record<string, number> = { ...usageCounts }
+  for (const [alias, target] of dynamicAliases) {
+    const count = usageCounts[alias] ?? 0
+    if (count > 0 && byId.has(target)) {
+      rolledUsage[target] = (rolledUsage[target] ?? 0) + count
+    }
+  }
+
+  const placedOwnIds = new Set<string>()
+  const allSimplifiedIds = new Set<string>()
+  const sectionBuckets = new Map<string, { spec: typeof SIMPLIFIED_SECTIONS[number]; items: SimplifiedEntry[] }>()
+
+  for (const spec of SIMPLIFIED_SECTIONS) {
+    const items: SimplifiedEntry[] = []
+    for (const item of spec.items) {
+      if (item.kind === 'series') {
+        const presentGames = item.stepIds.map(id => byId.get(id)).filter((game): game is Game => Boolean(game))
+        if (!presentGames.length) continue
+        const seriesStepSet = new Set(presentGames.map(game => game.id))
+        const firstFamily = advFamilyByGameId.get(presentGames[0].id)
+        const thread: CommonThreadId = firstFamily?.thread ?? getFinderPlacements(presentGames[0])[0]?.thread ?? 'connection'
+        const alignment = item.alignment ?? advVersionByGameId.get(presentGames[0].id)?.alignment
+        const steps: SimplifiedSeriesStep[] = presentGames.map((game, index) => {
+          placedOwnIds.add(game.id)
+          allSimplifiedIds.add(game.id)
+          const family = advFamilyByGameId.get(game.id) ?? null
+          const extraVariants = family
+            ? family.versions.filter(version => !seriesStepSet.has(version.game.id))
+            : []
+          return {
+            stepNumber: index + 1,
+            totalSteps: presentGames.length,
+            game,
+            usageCount: rolledUsage[game.id] ?? 0,
+            roundShape: getRoundShape(game),
+            scope: getGameScope(game),
+            advancedFamily: family,
+            extraVariants,
+          }
+        })
+        items.push({
+          kind: 'series',
+          key: `${spec.id}|series|${item.id}`,
+          id: item.id,
+          label: item.label,
+          alignment,
+          thread,
+          steps,
+          crossLink: item.crossLink,
+        })
+      } else {
+        const chosenId = item.preferIds?.find(id => byId.has(id)) ?? item.gameId
+        const game = byId.get(chosenId)
+        if (!game) continue
+        allSimplifiedIds.add(game.id)
+        if (!item.mirrored) placedOwnIds.add(game.id)
+        const family = advFamilyByGameId.get(game.id) ?? null
+        const version = advVersionByGameId.get(game.id)
+        const extraVariants = family && !item.mirrored
+          ? family.versions.filter(candidate => candidate.game.id !== game.id)
+          : []
+        const thread: CommonThreadId = item.mirrored
+          ? 'regain-states'
+          : family?.thread ?? getFinderPlacements(game)[0]?.thread ?? 'connection'
+        items.push({
+          kind: 'game',
+          key: `${spec.id}|game|${game.id}${item.mirrored ? '|mirror' : ''}`,
+          game,
+          concept: item.concept,
+          alignment: item.alignment ?? version?.alignment,
+          mirrored: Boolean(item.mirrored),
+          usageCount: rolledUsage[game.id] ?? 0,
+          roundShape: version?.roundShape ?? getRoundShape(game),
+          scope: version?.scope ?? getGameScope(game),
+          thread,
+          advancedFamily: family,
+          extraVariants,
+        })
+      }
+    }
+    sectionBuckets.set(spec.id, { spec, items })
+  }
+
+  // Auto-surface any session-used game not already placed, aliased, or explicitly excluded.
+  const sessionUsed = games
+    .filter(game =>
+      (usageCounts[game.id] ?? 0) > 0
+      && !placedOwnIds.has(game.id)
+      && !SIMPLIFIED_EXCLUDED_IDS.has(game.id)
+      && !dynamicAliases.has(game.id),
+    )
+    .sort((a, b) => (usageCounts[b.id] ?? 0) - (usageCounts[a.id] ?? 0) || a.title.localeCompare(b.title))
+
+  for (const game of sessionUsed) {
+    const family = advFamilyByGameId.get(game.id) ?? null
+    const placement = family
+      ? { position: family.position, side: family.side, problem: family.problem, thread: family.thread, alignment: advVersionByGameId.get(game.id)?.alignment }
+      : getFinderPlacements(game)[0]
+    if (!placement) continue
+    const targetSectionId = defaultSectionFor(placement.position, placement.side, placement.problem)
+    const bucket = sectionBuckets.get(targetSectionId)
+    if (!bucket) continue
+    placedOwnIds.add(game.id)
+    allSimplifiedIds.add(game.id)
+    const extraVariants = family ? family.versions.filter(v => v.game.id !== game.id) : []
+    bucket.items.push({
+      kind: 'game',
+      key: `${targetSectionId}|session|${game.id}`,
+      game,
+      alignment: placement.alignment,
+      mirrored: false,
+      usageCount: rolledUsage[game.id] ?? 0,
+      roundShape: getRoundShape(game),
+      scope: getGameScope(game),
+      thread: placement.thread,
+      advancedFamily: family,
+      extraVariants,
+      autoFromSession: true,
+    })
+  }
+
+  const sections = new Map<FinderPositionId, SimplifiedSection[]>()
+  for (const { spec, items } of sectionBuckets.values()) {
+    if (!items.length) continue
+    const list = sections.get(spec.position) ?? []
+    list.push({
+      id: spec.id,
+      position: spec.position,
+      side: spec.side,
+      label: spec.label,
+      hint: spec.hint,
+      items,
+    })
+    sections.set(spec.position, list)
+  }
+
+  // Simplified Common Threads: group non-mirrored entries in class order across engagements.
+  const threads = new Map<CommonThreadId, SimplifiedThreadGroup[]>()
+  for (const threadMeta of COMMON_THREADS) {
+    const groups: SimplifiedThreadGroup[] = []
+    for (const engagement of FINDER_POSITIONS) {
+      const matching: { side: FinderSide; entry: SimplifiedEntry }[] = []
+      for (const section of sections.get(engagement.id) ?? []) {
+        for (const entry of section.items) {
+          if (entry.kind === 'game' && entry.mirrored) continue
+          if (entry.thread === threadMeta.id) matching.push({ side: section.side, entry })
+        }
+      }
+      if (matching.length) groups.push({ engagement, items: matching })
+    }
+    threads.set(threadMeta.id, groups)
+  }
+
+  return { sections, threads, rolledUsage, gameIds: allSimplifiedIds }
 }

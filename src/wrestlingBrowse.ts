@@ -1,4 +1,5 @@
-import { SEED_GAMES } from './gameCatalogue'
+import gamesData from './data/games.json'
+import { normalizeLegacyGame } from './gameCatalogue'
 import { handLockFamilies } from './wrestlingHandLocks'
 import type { Game } from './types'
 
@@ -143,7 +144,7 @@ function gameplay(game: Game) {
   ])
 }
 
-const seedById = new Map(SEED_GAMES.map(game => [game.id, game]))
+const seedById = new Map((gamesData as Game[]).map(normalizeLegacyGame).map(game => [game.id, game]))
 const singleLegHoldRules = singleLegHoldGameIds.flatMap(id => {
   const game = seedById.get(id)
   return game ? [{ id, rules: gameplay(game) }] : []

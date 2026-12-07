@@ -318,9 +318,15 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
       />}
       {pickerGame && (
         <GameDetailDialog title={pickerGame.title} onClose={() => setPickerDetail(null)}>
-          <nav className="finder-dialog-ladder" aria-label={pickerLadder && pickerLadder.total > 1 ? 'Versions of this game' : 'Add game to session'}>
+          <nav className="finder-dialog-ladder" aria-label={pickerLadder && pickerLadder.total > 1 ? (pickerLadder.family.key.startsWith('simplified-series|') ? 'Steps in this progression' : 'Versions of this game') : 'Add game to session'}>
             {pickerLadder && pickerLadder.total > 1 ? <>
-              <span><strong>{pickerLadder.family.title}</strong> · {hasDefaultGame(pickerLadder.family) ? 'version' : 'game'} {pickerLadder.index + 1} of {pickerLadder.total}, beginner first</span>
+              <span>
+                <strong>{pickerLadder.family.title}</strong>
+                {' · '}
+                {pickerLadder.family.key.startsWith('simplified-series|')
+                  ? `step ${pickerLadder.index + 1} of ${pickerLadder.total}`
+                  : `${hasDefaultGame(pickerLadder.family) ? 'version' : 'game'} ${pickerLadder.index + 1} of ${pickerLadder.total}, beginner first`}
+              </span>
               <button type="button" disabled={!pickerLadder.simpler} onClick={() => pickerLadder.simpler && setPickerDetail(current => current ? { ...current, gameId: pickerLadder.simpler!.id } : null)}>← Previous</button>
               <button type="button" disabled={!pickerLadder.harder} onClick={() => pickerLadder.harder && setPickerDetail(current => current ? { ...current, gameId: pickerLadder.harder!.id } : null)}>Next →</button>
             </> : <span>Add this game to your session plan</span>}

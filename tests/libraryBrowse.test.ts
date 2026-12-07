@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import ts from 'typescript'
-import { SEED_GAMES } from '../src/gameCatalogue.ts'
+import gamesData from '../src/data/games.json' with { type: 'json' }
+import { SEED_GAMES, normalizeLegacyGame } from '../src/gameCatalogue.ts'
+import type { Game } from '../src/types.ts'
 import * as library from '../src/library.ts'
 import * as subcategories from '../src/gameSubcategories.ts'
 import * as series from '../src/gameSeries.ts'
@@ -20,6 +22,8 @@ import { resolveSessionGame } from '../src/sessionGameVariations.ts'
 import { CATEGORY_META, LEVEL_META, TYPE_META, SKILL_ORDER, SKILL_META } from '../src/types.ts'
 import * as browseFilters from '../src/browseFilters.ts'
 import * as controls from '../src/BrowseControls.tsx'
+
+const ALL_SEED_GAMES: Game[] = (gamesData as Game[]).map(normalizeLegacyGame)
 
 // Evaluate the real LibraryPage with its imports replaced by the bindings below.
 const source = readFileSync(new URL('../src/LibraryPage.tsx', import.meta.url), 'utf8')
@@ -51,7 +55,8 @@ function mount(games = SEED_GAMES) {
     AtlasGameCard: 'GameCard',
     // The position-and-problem finder has its own tests; these cover the category and series views.
     GameFinder: 'GameFinder',
-    buildFinderIndex: () => ({ families: [], problems: new Map() }),
+    buildFinderIndex: () => ({ families: [], problems: new Map(), threads: new Map() }),
+    buildSimplifiedIndex: () => ({ sections: new Map(), threads: new Map(), rolledUsage: {}, gameIds: new Set() }),
     familyNeighbours: () => null,
     hasDefaultGame: () => false,
   }
@@ -178,9 +183,9 @@ test('keeping and escaping the same connection share one end goal and variation'
 })
 
 test('the hand-lock filters preserve meaningful variants and saved game IDs', () => {
-  const original = SEED_GAMES.find(game => game.id === 'standard-jj-0654-over-under-hand-fight-to-connection')!
-  const duplicate = SEED_GAMES.find(game => game.id === 'standard-jj-0663-over-under-to-close-hand-connection')!
-  const variant = SEED_GAMES.find(game => game.id === 'standard-jj-0176-standing-hand-connection-game')!
+  const original = ALL_SEED_GAMES.find(game => game.id === 'standard-jj-0654-over-under-hand-fight-to-connection')!
+  const duplicate = ALL_SEED_GAMES.find(game => game.id === 'standard-jj-0663-over-under-to-close-hand-connection')!
+  const variant = ALL_SEED_GAMES.find(game => game.id === 'standard-jj-0176-standing-hand-connection-game')!
   const games = [variant, original, duplicate]
   const catalogue = new Map(games.map(game => [game.id, game]))
   const ui = mount(games)
@@ -251,7 +256,7 @@ test('Wraslin starts with broad position cards and keeps the unfiltered list ava
 })
 
 test('both single-leg finishes are available within the leg-held category', () => {
-  const findGame = (id: string) => SEED_GAMES.find(game => game.id === id)!
+  const findGame = (id: string) => ALL_SEED_GAMES.find(game => game.id === id)!
   const putDown = findGame('standard-jj-0671-single-leg-make-partner-fall-to-hands-or-hips-terminal')
   const coverHips = findGame('standard-jj-0677-single-leg-destabilize-and-cover-the-hips-terminal')
   const rearWaist = findGame('standard-jj-0213-rear-body-lock-continuous-destabilization')
@@ -276,7 +281,7 @@ test('single-leg hold games use one listing while their existing records stay re
     'standard-jj-0150-single-leg-hold-and-movement-game',
     'standard-jj-0692-single-leg-connection-stay-and-move',
     'standard-jj-0796-single-leg-maintain-and-move',
-  ].map(id => SEED_GAMES.find(game => game.id === id)!)
+  ].map(id => ALL_SEED_GAMES.find(game => game.id === id)!)
   const [original, ...variants] = holds
   const ui = mount(holds)
   ui.click("Wraslin'")
@@ -297,7 +302,7 @@ test('single-leg hold games use one listing while their existing records stay re
 })
 
 test('the reviewed objective moves remove games from the hand-lock bucket and preserve their destinations', () => {
-  const seedsById = new Map(SEED_GAMES.map(game => [game.id, game]))
+  const seedsById = new Map(ALL_SEED_GAMES.map(game => [game.id, game]))
   for (const [id, destinations] of handLocks.handLockObjectiveMoves) {
     const objectives = wrestling.getWrestlingObjectives(seedsById.get(id)!)
     assert.ok(!objectives.includes(wrestling.LOCK_HANDS_OBJECTIVE), id)
@@ -317,7 +322,7 @@ test('starting position counts follow the selected wrestling objective', () => {
   ui.click("Wraslin'")
   ui.click('Browse all wrestling games')
   const total = legStartCount()
-  const objective = 'Fight for grips and inside position'
+  const objective = 'Finish a leg attack'
   ui.chooseWrestlingObjective(objective)
   const count = legStartCount()
   assert.ok(count > 0 && count < total)
@@ -361,8 +366,9 @@ test('starting position uses the given setup and supports alternate starts', () 
 
 test('every pinning seed has one objective and one variation', () => {
   const games = SEED_GAMES.filter(game => game.category === 'pinning')
+  const seedIds = new Set(games.map(game => game.id))
   const indexed = Object.values(PINNING_GROUPS).flatMap(group => Object.values(group).flat())
-  assert.deepEqual([...indexed].sort(), games.map(game => game.id).sort())
+  assert.deepEqual(indexed.filter(id => seedIds.has(id)).sort(), [...seedIds].sort())
   assert.ok(games.every(game => pinning.getPinningVariations(game, pinning.getPinningObjective(game)!).length === 1))
   const alternate = games.find(game => game.title.startsWith('Pins — Side Control and North-South:'))!
   assert.ok(pinning.getPinningStarts(alternate).includes('Side control'))
@@ -407,7 +413,7 @@ test('Passing separates scoring touches from earning a body lock and resets filt
   assert.deepEqual(ui.cards().map(game => game.title).sort(), ['Both Knee Pit Touches', 'Knee Pit Touchdown Game'])
   ui.click('Connect past the legs')
   picker('ObjectiveVariation').props.onChange('Earn the lock with passing touches')
-  assert.ok(ui.cards().some(game => game.title === 'Guard Passing Inside Knee Pit Condition Game'))
+  assert.ok(ui.cards().some(game => game.title === 'Open Guard: Pass the Insides'))
   assert.ok(ui.cards().every(game => game.title !== 'Knee Pit Touchdown Game'))
   picker('PositionFilter').props.onChange('Supine open guard')
   ui.click("Wraslin'")
@@ -418,14 +424,15 @@ test('Passing separates scoring touches from earning a body lock and resets filt
 
 test('Guard covers the seed catalogue and retains alternate starts', () => {
   const games = SEED_GAMES.filter(game => game.category === guard.GUARD)
+  const seedIds = new Set(games.map(game => game.id))
   const indexed = Object.values(GUARD_GROUPS).flatMap(group => Object.values(group).flatMap(Object.keys))
-  assert.deepEqual(indexed.sort(), games.map(game => game.id).sort())
+  assert.deepEqual(indexed.filter(id => seedIds.has(id)).sort(), [...seedIds].sort())
   for (const game of games) {
     const [objective] = guard.getGuardObjectives(game)
     assert.equal(guard.getGuardVariations(game, objective).length, 1)
     assert.ok(!guard.getGuardStarts(game).includes('Other or unspecified start'))
   }
-  const alternate = games.find(game => game.title.startsWith('Guarded — Continuity: Switch Between'))!
+  const alternate = ALL_SEED_GAMES.find(game => game.title.startsWith('Guarded — Continuity: Switch Between'))!
   assert.ok(guard.getGuardStarts(alternate).includes('Closed guard'))
   assert.ok(guard.getGuardStarts(alternate).includes('Half guard without a specified knee shield'))
 })
@@ -448,9 +455,9 @@ test('Guard separates scoring a post from using it to connect to the shoulders',
 })
 
 test('counts consecutive touches as a goal when a player scores them, not when they only unlock a later goal', () => {
-  const sequence = SEED_GAMES.find(game => game.id === 'standard-jj-0749-underhook-to-consecutive-touches-to-closed-hand-connection')!
-  const race = SEED_GAMES.find(game => game.id === 'standard-jj-0048-consecutive-touches-with-clinch-counter')!
-  const destabilize = SEED_GAMES.find(game => game.id === 'standard-jj-0540-all-levels-standing-mutual-underhook-connect-then-destabilize')!
+  const sequence = ALL_SEED_GAMES.find(game => game.id === 'standard-jj-0749-underhook-to-consecutive-touches-to-closed-hand-connection')!
+  const race = ALL_SEED_GAMES.find(game => game.id === 'standard-jj-0048-consecutive-touches-with-clinch-counter')!
+  const destabilize = ALL_SEED_GAMES.find(game => game.id === 'standard-jj-0540-all-levels-standing-mutual-underhook-connect-then-destabilize')!
   const touches = 'Score consecutive touches'
   const lock = 'Lock hands around the opponent'
   assert.ok(wrestling.getWrestlingObjectives(sequence).includes(lock))

@@ -1,16 +1,21 @@
-# Ecological game finder: engagement & common thread → key problem → family
+# Ecological game finder: Simplified playbook & Trimmed Advanced
 
-The library opens on **Ecological finder**, offering two lenses over the same catalogue:
+The library and Class Builder open on **Ecological finder** in **Simplified** mode by default, with a one-click **Simplified | Advanced** toggle alongside **By engagement | By common thread**.
 
-1. **By engagement** — four balanced macro engagements (**Standing**, **Guarded**, **Pinning & Finishing**, **Whole Space & Legs**) → the key problems you need to expose students to (split by side) → skill-based game families.
-2. **By common thread** — six cross-engagement invariants from Greg's *Conceptual Framework* (**Connection & Inside Space**, **Segmentation**, **Destabilization**, **Immobilization**, **Isolation, Breaking & Strangling**, **Regain Fightable States**) grouped in class order (`Standing` → `Guarded` → `Pinning & Finishing` → `Whole Space & Legs`).
+## Two depths over the same catalogue
 
-Inside every problem or thread, a visible **practice-design strip** filters by **Alignment** (within Guarded and Pinning & Finishing), **Round shape** (`Cont/Term`, `Terminal`, `Cont/Cont`), **Constraint scope** (`General`, `Narrow`, `Expanded`, `Scaled`), and **Start**. Families collapse close variants under a default pick ("Run this one") with a Simple → Complex ladder ordered by level, then scope (`General → Narrow → Expanded`), then typicality.
+1. **Simplified (default)** — a flat, 1-click-to-games core playbook (~150 games across the 4 engagements) designed for fast class planning:
+   - **One prototype per concept** (e.g. one single-leg hold/move game, two consecutive-touch games) plus **intact & unified progressions** (steps linked `1 → 2 → 3` with video/seminar-backed series preferred and club custom games linked together).
+   - **Session-proven coverage**: real club session games are either curated directly into Simplified or canonicalized via `SIMPLIFIED_GAME_ALIASES` (rolling up `used ×` counts onto the canonical game so zero duplicates appear). Any game added to a future club session automatically surfaces in Simplified at runtime.
+   - **Flat UX adopted to fewer games**: clicking an engagement lands straight on stacked sections with inline Side, Section, and Alignment pills — no intermediate problem-overview screen, no left sidebar, and no Round/Scope/Start filter walls.
+   - **Inline bridge to Advanced**: cards and progression steps with extra variants expose a quiet `+ N variants` toggle right in place; search in Simplified shows a 1-click spillover bar when Advanced has additional matches.
+2. **Advanced** — the full ecological problem switcher (`Engagement → Problem → Family`) with `Focus`, `Alignment`, `Round` (`Cont/Term · Terminal · Cont/Cont`), `Scope` (`General · Narrow · Expanded · Scaled`), and `Start` filters, trimmed of redundant workbook bulk:
+   - Redundant near-duplicate seed imports are retired in `src/retiredGames.ts` (games stay in `src/data/games.json`, so restoring any game is deleting one line; `mergeGamesWithOverrides` ignores retired seed IDs so historical D1 taxonomy overrides do not resurrect them).
+   - Protected verbatim duplicates (inside series/seminars) stay intact in `Series`, `Seminars`, and `Subcategories` while being hidden from Advanced Finder browse lists via `ADVANCED_EXCLUDED_IDS` in `src/finderCuration.ts`.
+   - Over-split families are consolidated into crisp 2–5 variant skill bundles (`ADVANCED_CURATED_BUNDLES`).
 
 ## Grounding in Greg Souders' talks & seminars
 
-- **4 balanced engagements over named positions** (*Ecopalooza Conceptual Framework*, 12:35 & 72:06; *Querétaro Day 1*): *"There is no such thing as side control or mount; there's only chest-to-chest pinning — we teach to condition and effect, not position and aesthetic."* Alignments (`Closed guard`, `Half & Knee shield`, `Chest-to-chest`, `Chest-to-back & Back`, `Turtle & Front headlock`) remain 1-click filters rather than top-level silos, while **Whole Space & Legs** pairs whole-space height transitions with leg-entanglement skill bundles (entry → hip control/switching → toe/heel grips → leg breaks → back/top transitions → escapes) separate from upper-body pinning.
-- **Exposure & opportunity** (*Querétaro Seminar Day 1 & 2*): each engagement is split into the 2–6 central problems a player must repeatedly encounter under resistance, rather than a long laundry list of micro-positions.
-- **4 ecological pin-escape problems** (*Conceptual Framework*, 23:51; *1-800-BJJ-HELP Ep. 91*, 26:02; *Querétaro Day 2*): mirrored Pinning & Finishing escape games are split into *Create space & recover guard*, *Turn, rotate & reverse*, *Base up & stand up*, and *Defend & escape submissions or legs* instead of one unsearchable dump.
-- **Common Thread classes** (*Conceptual Framework*, 72:47): thread one invariant across Standing, Guarded, and Pinning & Finishing in a single session.
-- **Scaling & terminality** (*Ecopalooza Practice Design & Scaling Tasks*, 5:05 & 49:10): beginners pair Continuous vs. Terminal (built-in pauses on reset) and progress General → Narrow ("line of demarcation") → Expanded, or use self-scaled / win-gated tiers.
+- **4 balanced engagements over named positions** (*Ecopalooza Conceptual Framework*, 12:35 & 72:06; *Querétaro Day 1*): **Standing**, **Guarded**, **Pinning & Finishing**, and **Whole Space & Legs**, with alignments (`Open / Supine & Seated`, `Half & Knee shield`, `Closed guard`, `Chest-to-chest`, `Chest-to-back & Back`, `Turtle & Front headlock`) as lightweight 1-click filters.
+- **Common Thread classes** (*Conceptual Framework*, 72:47): thread one invariant across `Standing → Guarded → Pinning & Finishing → Whole Space & Legs` in either Simplified or Advanced mode.
+- **Reversibility**: pre-redesign `main` is preserved on branch `backup/finder-before-simplified`; every retirement, exclusion, alias, and Simplified section lives declaratively in `src/retiredGames.ts` and `src/finderCuration.ts`.

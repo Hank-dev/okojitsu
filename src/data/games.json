@@ -4268,7 +4268,14 @@
       "immobilize",
       "isolate"
     ],
-    "progression": null,
+    "progression": {
+      "chain": "kimura-prog",
+      "chainLabel": "Kimura control & attack",
+      "step": 1,
+      "totalSteps": 2,
+      "prevId": null,
+      "nextId": "kimura-attack-from-grip"
+    },
     "sourceUrl": null
   },
   {
@@ -4308,7 +4315,14 @@
       "immobilize",
       "isolate"
     ],
-    "progression": null,
+    "progression": {
+      "chain": "kimura-prog",
+      "chainLabel": "Kimura control & attack",
+      "step": 2,
+      "totalSteps": 2,
+      "prevId": "kimura-keeping-arm-bent",
+      "nextId": null
+    },
     "sourceUrl": null
   },
   {
@@ -4360,21 +4374,21 @@
     "source": "BJJ CLA Games — Seminar Transcript",
     "level": "beginner",
     "type": "terminal",
-    "startingPosition": "Top player double knees down, legs around partner, one arm in/one arm out.",
+    "startingPosition": "Bottom player has legs around partner with one arm in and one arm out; top player starts double knees down.",
     "players": [
       {
-        "role": "Top player / Attacker",
+        "role": "Bottom player / Attacker",
         "objective": "Lock foot into the bend of either knee pit, as close as possible.",
         "winCondition": "Foot locked into knee pit.",
+        "constraints": []
+      },
+      {
+        "role": "Top player / Defender",
+        "objective": "Pull the trapped arm out OR push the free arm back in.",
+        "winCondition": "Either option.",
         "constraints": [
           "Cannot stand up — must stay double knees down"
         ]
-      },
-      {
-        "role": "Bottom player / Defender",
-        "objective": "Pull the trapped arm out OR push the free arm back in.",
-        "winCondition": "Either option.",
-        "constraints": []
       }
     ],
     "constraints": [],
@@ -4405,16 +4419,16 @@
     "source": "BJJ CLA Games — Seminar Transcript",
     "level": "beginner",
     "type": "terminal",
-    "startingPosition": "Same as Triangle Threat — one arm in, one arm out, top player double knees down.",
+    "startingPosition": "Same as Triangle Threat — bottom player has legs around partner with one arm in and one arm out; top player double knees down.",
     "players": [
       {
-        "role": "Top player / Attacker",
+        "role": "Bottom player / Attacker",
         "objective": "Precursor: keep partner close → lock foot to knee pit → hook under one limb → squeeze to finish.",
         "winCondition": "Partner taps.",
         "constraints": []
       },
       {
-        "role": "Bottom player / Defender",
+        "role": "Top player / Defender",
         "objective": "Pull arm out or put both arms back in.",
         "winCondition": "Either option.",
         "constraints": []
@@ -7324,7 +7338,7 @@
   },
   {
     "id": "okojitsu-submit-from-chest-to-back",
-    "title": "Submit from Chest to Back",
+    "title": "Clear Standing Entanglement to Closed Connection",
     "category": "leg-locks",
     "source": "ADCC Camp @ 10p South Bay with Greg Souders Part 1",
     "level": "all-levels",

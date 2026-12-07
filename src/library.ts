@@ -1,4 +1,5 @@
 import type { Game, SessionPlan, Skill } from './types'
+import { RETIRED_SEED_GAMES } from './retiredGames'
 
 export interface LibraryFilters {
   category: string
@@ -22,7 +23,8 @@ export function mergeGamesWithOverrides(
     .map(game => customById.get(game.id) ?? game)
   const seedIds = new Set(seedGames.map(game => game.id))
 
-  return [...merged, ...customGames.filter(game => !seedIds.has(game.id))]
+  // Do not let historical D1 taxonomy overrides resurrect seed games retired via RETIRED_SEED_GAMES.
+  return [...merged, ...customGames.filter(game => !seedIds.has(game.id) && !Object.hasOwn(RETIRED_SEED_GAMES, game.id))]
 }
 
 export function gameMatchesSearch(game: Game, query: string): boolean {
@@ -54,6 +56,11 @@ export function countGameUsage(sessions: SessionPlan[]): Record<string, number> 
     }
     return counts
   }, {})
+}
+
+/** Counts usage only in real club sessions (excludes pre-loaded `seed-*` template sessions). */
+export function countRealSessionUsage(sessions: SessionPlan[]): Record<string, number> {
+  return countGameUsage(sessions.filter(session => !session.id.startsWith('seed-')))
 }
 
 export function sortGames(

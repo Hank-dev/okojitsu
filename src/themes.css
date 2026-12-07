@@ -312,6 +312,10 @@
 :root[data-theme="vercel-light"] .atlas-categories button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .finder-position-bar button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .finder-position-bar button[aria-pressed="true"],
+:root[data-theme="vercel-dark"] .finder-simple-sides button[aria-pressed="true"],
+:root[data-theme="vercel-light"] .finder-simple-sides button[aria-pressed="true"],
+:root[data-theme="vercel-dark"] .finder-simple-pills button[aria-pressed="true"],
+:root[data-theme="vercel-light"] .finder-simple-pills button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .seminar-coach-filter button[aria-pressed="true"],
@@ -591,6 +595,11 @@
 
 :root[data-theme="eco-autism"] .finder-position,
 :root[data-theme="eco-autism"] .finder-family,
+:root[data-theme="eco-autism"] .finder-card,
+:root[data-theme="eco-autism"] .finder-series,
+:root[data-theme="eco-autism"] .finder-step-num,
+:root[data-theme="eco-autism"] .finder-simple-sides,
+:root[data-theme="eco-autism"] .finder-spillover,
 :root[data-theme="eco-autism"] .atlas-card,
 :root[data-theme="eco-autism"] .session-timeline-item,
 :root[data-theme="eco-autism"] .session-workspace-header,
@@ -609,6 +618,8 @@
 
 :root[data-theme="eco-autism"] .finder-position strong,
 :root[data-theme="eco-autism"] .finder-family-head h3,
+:root[data-theme="eco-autism"] .finder-simple-section-head h3,
+:root[data-theme="eco-autism"] .finder-series-head h4,
 :root[data-theme="eco-autism"] .atlas-card-title,
 :root[data-theme="eco-autism"] .detail-title,
 :root[data-theme="eco-autism"] .session-section-heading h2 {
@@ -683,6 +694,8 @@
 
 :root[data-theme="eco-autism"] .atlas-categories button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .finder-position-bar button[aria-pressed="true"],
+:root[data-theme="eco-autism"] .finder-simple-sides button[aria-pressed="true"],
+:root[data-theme="eco-autism"] .finder-simple-pills button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .seminar-coach-filter button[aria-pressed="true"] {
   background: var(--accent);

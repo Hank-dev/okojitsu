@@ -42,9 +42,9 @@ test('every catalogue series is discoverable exactly once without appearing as a
 test('standing topics distinguish collecting connections, entering shots, finishing and back access', () => {
   const topic = (prefix: string) => SEED_GAMES.find(game => game.id.startsWith(prefix))!.subcategory
   assert.equal(topic('standard-jj-0047-'), 'Hand fighting')
-  assert.equal(topic('standard-jj-0024-'), 'Clinch control')
+  assert.equal(topic('standard-jj-0663-'), 'Clinch control')
   assert.equal(topic('standard-jj-0816-'), 'Takedown entries')
-  assert.equal(topic('standard-jj-0370-'), 'Finishing shots')
+  assert.equal(topic('standard-jj-0369-'), 'Finishing shots')
   assert.equal(topic('standard-jj-0228-'), 'Getting behind')
   assert.ok(SEED_GAMES.every(game => game.subcategory !== 'Clinch & takedowns'))
 })

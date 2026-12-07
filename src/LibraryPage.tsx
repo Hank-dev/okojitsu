@@ -8,10 +8,10 @@ import GameForm from './GameForm'
 import TaxonomyManager from './TaxonomyManager'
 import { AtlasGameCard, GameDetailInline } from './GameDetail'
 import { ObjectiveVariation, PositionFilter, WrestlingObjectivePicker } from './BrowseControls'
-import { buildFinderIndex, familyNeighbours, hasDefaultGame, type FinderFamily } from './gameFinder'
+import { buildFinderIndex, buildSimplifiedIndex, familyNeighbours, hasDefaultGame, type FinderFamily } from './gameFinder'
 import { ApiError, errorMessage, gameDrafts } from './api'
 import { usePolling } from './usePolling'
-import { countGameUsage, type LibrarySort } from './library'
+import { countGameUsage, countRealSessionUsage, type LibrarySort } from './library'
 import { groupGameSeries } from './gameSeries'
 import { createBlankGameDraft, createGameDraftFromGame, type GameDraft, type GameDraftSummary } from './sharedGameDrafts'
 import { getSourceDocumentTaskFocus } from './sourceDocumentPresentation'
@@ -63,6 +63,7 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
   const customIds = new Set(customGames.map(game => game.id))
   const categoryLabels = useMemo(() => Object.fromEntries(Object.entries(categoryMeta).map(([key, meta]) => [key, meta.label])), [categoryMeta])
   const gameUsageCounts = useMemo(() => countGameUsage(sessions), [sessions])
+  const realUsageCounts = useMemo(() => countRealSessionUsage(sessions), [sessions])
   const seriesGroups = useMemo(() => groupGameSeries(allGames, categoryLabels), [allGames, categoryLabels])
   const categoriesPresent = useMemo(() => {
     const present = new Set(allGames.map(game => game.category))
@@ -83,6 +84,7 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
 
   const focusedGame = focused ? allGames.find(game => game.id === focused) ?? null : null
   const finderIndex = useMemo(() => buildFinderIndex(allGames), [allGames])
+  const simplifiedIndex = useMemo(() => buildSimplifiedIndex(allGames, finderIndex, realUsageCounts), [allGames, finderIndex, realUsageCounts])
   const finderMatchingIds = useMemo(() => new Set(matchingGames.map(game => game.id)), [matchingGames])
   const focusedLadder = focused && focusedFamily ? familyNeighbours(focusedFamily, focused) : null
 
@@ -413,6 +415,7 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
       {view === 'finder' && (
         <GameFinder
           index={finderIndex}
+          simplifiedIndex={simplifiedIndex}
           matchingIds={finderMatchingIds}
           searching={search.trim() !== ''}
           usageCounts={gameUsageCounts}
@@ -450,8 +453,14 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
     {focusedGame && (
       <GameDetailDialog title={focusedGame.title} onClose={closeFocusedGame}>
         {focusedLadder && focusedLadder.total > 1 && (
-          <nav className="finder-dialog-ladder" aria-label="Versions of this game">
-            <span><strong>{focusedLadder.family.title}</strong> · {hasDefaultGame(focusedLadder.family) ? 'version' : 'game'} {focusedLadder.index + 1} of {focusedLadder.total}, beginner first</span>
+          <nav className="finder-dialog-ladder" aria-label={focusedLadder.family.key.startsWith('simplified-series|') ? 'Steps in this progression' : 'Versions of this game'}>
+            <span>
+              <strong>{focusedLadder.family.title}</strong>
+              {' · '}
+              {focusedLadder.family.key.startsWith('simplified-series|')
+                ? `step ${focusedLadder.index + 1} of ${focusedLadder.total}`
+                : `${hasDefaultGame(focusedLadder.family) ? 'version' : 'game'} ${focusedLadder.index + 1} of ${focusedLadder.total}, beginner first`}
+            </span>
             <button type="button" disabled={!focusedLadder.simpler} onClick={() => focusedLadder.simpler && setFocused(focusedLadder.simpler.id)}>← Previous</button>
             <button type="button" disabled={!focusedLadder.harder} onClick={() => focusedLadder.harder && setFocused(focusedLadder.harder.id)}>Next →</button>
           </nav>
