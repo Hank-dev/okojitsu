@@ -158,7 +158,6 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
   const [start, setStart] = useState('all')
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const [expandedCompact, setExpandedCompact] = useState<ReadonlySet<string>>(new Set())
-  const [expandedSeriesRules, setExpandedSeriesRules] = useState<ReadonlySet<string>>(new Set())
 
   const fallbackSimplified = useMemo(() => {
     if (providedSimplified) return providedSimplified
@@ -380,7 +379,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     )
   }
 
-  // ---- Simplified entry renderers (no "+ N variants" clutter; compact side-by-side cards & progressions) ----
+  // ---- Simplified entry renderers ----
   const renderSimplifiedGame = (entry: SimplifiedGameEntry, positionId: FinderPositionId, side: FinderSide, sectionLabel: string) => {
     const { game } = entry
     const openFamily = entry.advancedFamily ?? singleGameFamily(game, positionId, side, sectionLabel, entry.thread)
@@ -399,7 +398,6 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
         <span className="finder-card-meta">
           <LevelTag level={game.level} />
           {game.sourceUrl && <span className="finder-tag finder-tag-video">Video</span>}
-          {entry.usageCount > 0 && <span className="finder-used">used {entry.usageCount}×</span>}
         </span>
       </button>
     )
@@ -420,55 +418,28 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
   const renderSimplifiedSeries = (series: SimplifiedSeriesEntry, positionId: FinderPositionId, side: FinderSide, sectionLabel: string) => {
     const seriesFamily = simplifiedSeriesAsFamily(series, positionId, side, sectionLabel)
     const hasVideo = series.steps.some(step => Boolean(step.game.sourceUrl))
-    const showRules = expandedSeriesRules.has(series.key)
     return (
       <article className="finder-series" key={series.key}>
         <header className="finder-series-head">
-          <div className="finder-series-head-top">
-            <div className="finder-series-eyebrow">
-              <span>{series.steps.length}-step progression</span>
-              {hasVideo && <span className="finder-tag finder-tag-video">Video</span>}
-            </div>
-            <button
-              type="button"
-              className="finder-series-rules-toggle"
-              aria-expanded={showRules}
-              onClick={() => toggleInSet(setExpandedSeriesRules, series.key)}
-            >
-              {showRules ? 'Hide rules' : 'Rules'}
-            </button>
+          <div className="finder-series-eyebrow">
+            <span>{series.steps.length}-step progression</span>
+            {hasVideo && <span className="finder-tag finder-tag-video">Video</span>}
           </div>
           <h4>{series.label}</h4>
         </header>
         <ol className="finder-series-steps">
-          {series.steps.map(step => {
-            const primaryGoal = showRules ? versionNote(step.game, side) : ''
-            return (
-              <li key={step.game.id} className="finder-series-step">
-                <span className="finder-step-num" aria-hidden="true">{step.stepNumber}</span>
-                <div className="finder-step-body">
-                  <div className={onAdd ? 'finder-step-row' : undefined}>
-                    <button type="button" className="finder-step-open" onClick={event => onOpen(step.game, seriesFamily, event.currentTarget)}>
-                      <span className="finder-step-head">
-                        <span className="finder-step-title">{step.game.title}</span>
-                        <span className="finder-step-meta">
-                          <LevelTag level={step.game.level} />
-                          {step.usageCount > 0 && <span className="finder-used">{step.usageCount}×</span>}
-                        </span>
-                      </span>
-                      {showRules && (
-                        <span className="finder-step-summary">
-                          {step.game.startingPosition && <span className="finder-step-start">{step.game.startingPosition}</span>}
-                          {primaryGoal && <span className="finder-step-goal">{primaryGoal}</span>}
-                        </span>
-                      )}
-                    </button>
-                    {renderAddButton(step.game)}
-                  </div>
-                </div>
-              </li>
-            )
-          })}
+          {series.steps.map(step => (
+            <li key={step.game.id} className="finder-series-step">
+              <span className="finder-step-num" aria-hidden="true">{step.stepNumber}</span>
+              <div className={onAdd ? 'finder-step-body finder-step-row' : 'finder-step-body'}>
+                <button type="button" className="finder-step-open" aria-label={step.game.title} onClick={event => onOpen(step.game, seriesFamily, event.currentTarget)}>
+                  <span className="finder-step-title">{step.game.title}</span>
+                  <LevelTag level={step.game.level} />
+                </button>
+                {renderAddButton(step.game)}
+              </div>
+            </li>
+          ))}
         </ol>
         {series.crossLink && (
           <footer className="finder-series-foot">
@@ -491,27 +462,23 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     const versions = excludeId ? family.versions.filter(version => version.game.id !== excludeId) : family.versions
     const mixedStarts = new Set(family.versions.map(version => mainStart(version.starts))).size > 1
     return <ol className="finder-ladder">
-      {versions.map(version => {
-        const used = usageCounts[version.game.id] ?? 0
-        return (
-          <li key={version.game.id} className={onAdd ? 'finder-ladder-row' : undefined}>
-            <button type="button" className="finder-ladder-open" onClick={event => onOpen(version.game, family, event.currentTarget)}>
-              <LevelTag level={version.game.level} />
-              <span className="finder-ladder-title">{version.game.title}</span>
-              <span className="finder-ladder-note">{versionNote(version.game, family.side)}</span>
-              <span className="finder-ladder-meta">
-                {version.game.sourceUrl && <span className="finder-tag finder-tag-video">Video</span>}
-                {version.roundShape !== 'terminal' && <span className="finder-tag finder-tag-shape">{SHAPE_SHORT[version.roundShape]}</span>}
-                <span className="finder-tag">{SCOPE_SHORT[version.scope]}</span>
-                {!excludeId && version.game.id === family.representative && hasDefaultGame(family) && <span className="finder-default">default</span>}
-                {mixedStarts && mainStart(version.starts) && <span>{mainStart(version.starts)}</span>}
-                {used > 0 && <span className="finder-used">used {used}×</span>}
-              </span>
-            </button>
-            {renderAddButton(version.game)}
-          </li>
-        )
-      })}
+      {versions.map(version => (
+        <li key={version.game.id} className={onAdd ? 'finder-ladder-row' : undefined}>
+          <button type="button" className="finder-ladder-open" onClick={event => onOpen(version.game, family, event.currentTarget)}>
+            <LevelTag level={version.game.level} />
+            <span className="finder-ladder-title">{version.game.title}</span>
+            <span className="finder-ladder-note">{versionNote(version.game, family.side)}</span>
+            <span className="finder-ladder-meta">
+              {version.game.sourceUrl && <span className="finder-tag finder-tag-video">Video</span>}
+              {version.roundShape !== 'terminal' && <span className="finder-tag finder-tag-shape">{SHAPE_SHORT[version.roundShape]}</span>}
+              <span className="finder-tag">{SCOPE_SHORT[version.scope]}</span>
+              {!excludeId && version.game.id === family.representative && hasDefaultGame(family) && <span className="finder-default">default</span>}
+              {mixedStarts && mainStart(version.starts) && <span>{mainStart(version.starts)}</span>}
+            </span>
+          </button>
+          {renderAddButton(version.game)}
+        </li>
+      ))}
     </ol>
   }
 
@@ -522,14 +489,12 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     const [low, high] = levelSpan(family)
     const open = expanded.has(family.key)
     const others = family.versions.length - 1
-    const used = usageCounts[pick.id] ?? 0
     const pickButton = (
       <button type="button" className="finder-pick" onClick={event => onOpen(pick, family, event.currentTarget)}>
         {others > 0 && <span className="finder-pick-label">Run this one</span>}
         <span className="finder-pick-title">{pick.title}</span>
         <LevelTag level={pick.level} />
         <PracticeTags version={pickVersion} />
-        {used > 0 && <span className="finder-used">used {used}×</span>}
         <span className="finder-pick-open" aria-hidden="true">Open →</span>
       </button>
     )
@@ -538,8 +503,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
         <header className="finder-family-head">
           <h3>{family.title}</h3>
           <span>
-            {family.versions.length} {choice ? 'different games' : family.versions.length === 1 ? 'version' : 'versions'}
-            {' · '}{LEVEL_META[low]?.label ?? low}{high !== low && <> → {LEVEL_META[high]?.label ?? high}</>}
+            {LEVEL_META[low]?.label ?? low}{high !== low && <> → {LEVEL_META[high]?.label ?? high}</>}
           </span>
         </header>
         {choice ? <>
@@ -555,7 +519,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
           </dl>
           {others > 0 && (
             <button type="button" className="finder-more" aria-expanded={open} onClick={() => toggleInSet(setExpanded, family.key)}>
-              {open ? 'Hide the other versions' : `${others} other ${others === 1 ? 'version' : 'versions'}${spread(family, pick)}`}
+              {open ? 'Hide other versions' : `Show other versions${spread(family, pick)}`}
             </button>
           )}
           {open && renderVersions(family, pick.id)}
@@ -568,7 +532,6 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     if (expandedCompact.has(family.key)) return renderFamily(family)
     const pickVersion = family.versions.find(version => version.game.id === family.representative) ?? family.versions[0]
     const pick = pickVersion.game
-    const used = usageCounts[pick.id] ?? 0
     return (
       <div className="finder-compact-row" key={family.key}>
         <button type="button" className="finder-compact-open" onClick={event => onOpen(pick, family, event.currentTarget)}>
@@ -577,8 +540,6 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
           <span className="finder-compact-pick">{pick.title !== family.title ? pick.title : versionNote(pick, family.side)}</span>
           <span className="finder-ladder-meta">
             <PracticeTags version={pickVersion} />
-            <span>{family.versions.length} {family.versions.length === 1 ? 'game' : 'versions'}</span>
-            {used > 0 && <span className="finder-used">used {used}×</span>}
           </span>
         </button>
         <button type="button" className="finder-compact-expand" onClick={() => toggleInSet(setExpandedCompact, family.key)}>Expand</button>

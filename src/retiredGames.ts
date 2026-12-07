@@ -2,6 +2,7 @@
 // They stay in data/games.json, so restoring any game means deleting its line here.
 // Each entry names the active seed game kept in its place.
 export const RETIRED_SEED_GAMES: Readonly<Record<string, string>> = {
+  "seated-handfight": "corbe-london-stay-seated",
   // Previously retired consecutive-touch & standing duplicates (22)
   "standard-jj-0099-hand-fight-with-underhook-touch-game": "standard-jj-0742-consecutive-touches-with-meaningful-hand-position",
   "standard-jj-0106-role-based-consecutive-touch-vs-close-hand-game": "standard-jj-0048-consecutive-touches-with-clinch-counter",

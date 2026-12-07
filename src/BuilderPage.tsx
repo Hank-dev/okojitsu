@@ -8,7 +8,7 @@ import { errorMessage, gameDrafts, sessionDrafts, updateSharedGameFromSession } 
 import { useLiveDraft, type LiveDraftModel } from './useLiveDraft'
 import { applySessionDraftPatches, isSessionDraftDate, mergeRemoteSessionDraft, type SessionDraft, type SessionDraftPatch, type SessionDraftPatchPath } from './sharedSessionDrafts'
 import { createBlankGameDraft, createGameDraftFromGame, type GameDraft } from './sharedGameDrafts'
-import { createLibraryGameFromVariation, createSessionGameVariation, replaceSessionVariationWithGame, resolveSessionGame } from './sessionGameVariations'
+import { createLibraryGameFromVariation, createSessionGameVariation, replaceSessionVariationWithGame, resolveSessionGame, sessionCatalogueGameId } from './sessionGameVariations'
 import { canPairSessionGames, groupSessionGames, removeSessionGame, reorderSessionGames, sessionDuration, unpairSessionGame, type SessionBlock } from './sessions'
 import SessionGameEditor from './SessionGameEditor'
 import GameDetailDialog from './GameDetailDialog'
@@ -102,7 +102,7 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
   const [pickerDetail, setPickerDetail] = useState<{ gameId: string; family: FinderFamily | null } | null>(null)
   const gameDraftSourceRef = useRef<string | null>(null)
   const gameById = useMemo(() => new Map(games.map(game => [game.id, game])), [games])
-  const addedGameIds = useMemo(() => new Set(slots.filter(slot => slot.kind !== 'technique').map(slot => slot.gameId)), [slots])
+  const addedGameIds = useMemo(() => new Set(slots.filter(slot => slot.kind !== 'technique').map(slot => sessionCatalogueGameId(slot.gameId))), [slots])
   const pickerGame = pickerDetail ? gameById.get(pickerDetail.gameId) ?? null : null
   const pickerLadder = pickerGame && pickerDetail?.family ? familyNeighbours(pickerDetail.family, pickerGame.id) : null
   const builderCategories = useMemo(() => {
@@ -130,10 +130,10 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
   const saveVariation = (sourceId: string, variation: Game) => {
     updateSlots(current => current.map(slot => slot.gameId === sourceId ? { ...slot, variation } : slot))
   }
-  const updateVariationGame = async (source: Game | undefined, variation: Game) => {
+  const updateVariationGame = async (sourceId: string, source: Game | undefined, variation: Game) => {
     if (!isAdmin) throw new Error('Only admins can update library games.')
     if (!source) throw new Error('The original library game is no longer available.')
-    saveVariation(source.id, variation)
+    saveVariation(sourceId, variation)
     if (!await liveDraft.close()) throw new Error('The session changes could not be saved. The library has not been updated; try again when sync is restored.')
     await updateSharedGameFromSession(source, variation)
     setGameUpdateMessage('Session draft saved and library game updated. Publish the session when your plan is ready.')
@@ -155,7 +155,7 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
   }
 
   const addGame = (game: Game) => {
-    updateSlots(current => current.some(slot => slot.gameId === game.id) ? current : [...current, { gameId: game.id, duration: 6 }])
+    updateSlots(current => current.some(slot => sessionCatalogueGameId(slot.gameId) === game.id) ? current : [...current, { gameId: game.id, duration: 6 }])
   }
   const addTechnique = () => updateSlots(current => [...current, { gameId: `technique-${crypto.randomUUID()}`, kind: 'technique', title: '', text: '', duration: 5 }])
   const openNewGameDraft = async () => {
@@ -283,7 +283,7 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
                 const partner = parallelGame ?? (canPairSessionGames(slot, nextBlock?.game, nextBlock?.parallelGame) ? nextBlock.game : undefined)
                 return <SortableSessionSlot key={slot.gameId} block={block} index={index} gameById={gameById} categoryMeta={categoryMeta}
                   onOpen={(entry, game) => onSelect(game, { games: slots.map(other => resolveSessionGame(other, gameById)), index: slots.indexOf(entry) })}
-                  onAdjust={(entry, game) => setAdjustingGame({ sourceId: entry.gameId, source: gameById.get(entry.gameId), game: entry.variation ? structuredClone(entry.variation) : createSessionGameVariation(game) })}
+                  onAdjust={(entry, game) => setAdjustingGame({ sourceId: entry.gameId, source: gameById.get(sessionCatalogueGameId(entry.gameId)), game: entry.variation ? structuredClone(entry.variation) : createSessionGameVariation(game) })}
                   onDurationChange={(id, duration) => updateSlot(id, 'duration', duration)} onRemove={removeSlot}
                   onPair={partner ? () => togglePair(slot.gameId, partner.gameId, Boolean(parallelGame)) : undefined} />
               })}
@@ -303,10 +303,10 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
       </div>
       <GamePicker games={games} sessions={sessions} categoryMeta={categoryMeta} categories={builderCategories} addedGameIds={addedGameIds} isAdmin={isAdmin} draftError={draftError} inert={locked}
         onSelect={(game, family = null) => setPickerDetail({ gameId: game.id, family })} onAdd={addGame} onCreateGame={() => void openNewGameDraft()} />
-      {adjustingGame && <SessionGameEditor key={adjustingGame.sourceId} game={adjustingGame.game} libraryTitle={adjustingGame.source?.title ?? adjustingGame.game.title} sourceAvailable={gameById.has(adjustingGame.sourceId)} isAdjusted={Boolean(slots.find(slot => slot.gameId === adjustingGame.sourceId)?.variation)} canCreate={isAdmin} canUpdate={isAdmin}
+      {adjustingGame && <SessionGameEditor key={adjustingGame.sourceId} game={adjustingGame.game} libraryTitle={adjustingGame.source?.title ?? adjustingGame.game.title} sourceAvailable={Boolean(adjustingGame.source)} isAdjusted={Boolean(slots.find(slot => slot.gameId === adjustingGame.sourceId)?.variation)} canCreate={isAdmin} canUpdate={isAdmin}
         onSave={variation => { saveVariation(adjustingGame.sourceId, variation); setAdjustingGame(null) }}
         onRestore={() => { updateSlots(current => current.map(slot => { if (slot.gameId !== adjustingGame.sourceId) return slot; const { variation: _variation, snapshot: _snapshot, ...rest } = slot; return rest })); setAdjustingGame(null) }}
-        onCreate={variation => createVariationGame(adjustingGame.sourceId, variation)} onUpdate={variation => updateVariationGame(adjustingGame.source, variation)} onClose={() => setAdjustingGame(null)} />}
+        onCreate={variation => createVariationGame(adjustingGame.sourceId, variation)} onUpdate={variation => updateVariationGame(adjustingGame.sourceId, adjustingGame.source, variation)} onClose={() => setAdjustingGame(null)} />}
       {activeDraft && <GameForm
         key={activeDraft.id}
         draft={activeDraft}

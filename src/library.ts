@@ -1,5 +1,6 @@
 import type { Game, SessionPlan, Skill } from './types'
 import { RETIRED_SEED_GAMES } from './retiredGames'
+import { sessionCatalogueGameId } from './sessionGameVariations'
 
 export interface LibraryFilters {
   category: string
@@ -52,7 +53,8 @@ export function filterGames(games: Game[], filters: LibraryFilters): Game[] {
 export function countGameUsage(sessions: SessionPlan[]): Record<string, number> {
   return sessions.reduce<Record<string, number>>((counts, session) => {
     for (const game of session.games) {
-      counts[game.gameId] = (counts[game.gameId] ?? 0) + 1
+      const id = sessionCatalogueGameId(game.gameId)
+      counts[id] = (counts[id] ?? 0) + 1
     }
     return counts
   }, {})

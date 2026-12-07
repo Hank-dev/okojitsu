@@ -30,7 +30,7 @@ const GAME_DRAFT_LIST_REFRESH_MS = 5_000
 
 type WrestlingStartGroup = typeof WRESTLING_START_GROUPS[number]
 
-export default function LibraryPage({ isAdmin, games: allGames, customGames, sessions, categoryMeta, refreshSharedGames, onDeleteGame, deletionCandidates: _deletionCandidates, onSetDeletionCandidate: _onSetDeletionCandidate, onGamePublished, registerExitGuard }: { isAdmin: boolean; games: Game[]; customGames: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; refreshSharedGames: () => Promise<void>; onDeleteGame: (id: string) => Promise<void>; deletionCandidates: ReadonlySet<string>; onSetDeletionCandidate: (id: string, candidate: boolean) => Promise<void>; onGamePublished: () => void; registerExitGuard: RegisterDraftExitGuard }) {
+export default function LibraryPage({ isAdmin, games: allGames, customGames, sessions, categoryMeta, refreshSharedGames, onGamePublished, registerExitGuard }: { isAdmin: boolean; games: Game[]; customGames: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; refreshSharedGames: () => Promise<void>; onGamePublished: () => void; registerExitGuard: RegisterDraftExitGuard }) {
   const [filters, setFilters] = useState<BrowseFilters>({ ...NO_FILTERS, view: 'finder' })
   const [sort, setSort] = useState<LibrarySort>('recommended')
   const [showAllWrestling, setShowAllWrestling] = useState(false)
@@ -195,17 +195,6 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
     if (!focusedGame) return
     setFocused(null)
     void openEditDraft(focusedGame)
-  }
-
-  const deleteFocusedGame = async () => {
-    if (!focusedGame || !window.confirm(`Delete “${focusedGame.title}”? This cannot be undone.`)) return
-    setLiveDraftError('')
-    try {
-      await onDeleteGame(focusedGame.id)
-      closeFocusedGame()
-    } catch (cause) {
-      setLiveDraftError(errorMessage(cause, 'Unable to delete this game.'))
-    }
   }
 
   const handleDraftTerminal = async (state: 'published' | 'discarded', game: Game | null) => {
@@ -472,7 +461,6 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
           categoryMeta={categoryMeta}
           onClose={closeFocusedGame}
           onEdit={isAdmin ? editFocusedGame : undefined}
-          onDelete={isAdmin ? () => { void deleteFocusedGame() } : undefined}
           onNavigate={game => { setFocusedFamily(null); setFocused(game.id) }}
         />
       </GameDetailDialog>

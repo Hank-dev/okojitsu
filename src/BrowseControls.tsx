@@ -11,7 +11,7 @@ export function WrestlingGameGroup({ title, variants, children }: { title: strin
       {children}
       {variants.length > 0 && (
         <details>
-          <summary>{variants.length} {variants.length === 1 ? 'variant' : 'variants'}</summary>
+          <summary>Variants</summary>
           <div className="wrestling-variants">{variants}</div>
         </details>
       )}

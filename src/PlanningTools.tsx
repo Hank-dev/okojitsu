@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import type { CategoryMetaMap, Game, SessionGame } from './types'
 import { LEVEL_META } from './types'
 import { generateSession, type GeneratedSession } from './sessionGenerator'
+import { sessionCatalogueGameId } from './sessionGameVariations'
 import { getSuggestions, type SuggestionType } from './suggestionEngine'
 
 const PHASES = [
@@ -125,7 +126,7 @@ export function SessionGenerator({ games, categoryMeta, categories, onUse }: {
 /** Games that complement the ones already in the session. */
 export function GameSuggestions({ slots, games, categoryMeta, onAdd }: { slots: SessionGame[]; games: Game[]; categoryMeta: CategoryMetaMap; onAdd: (game: Game) => void }) {
   const gameById = useMemo(() => new Map(games.map(game => [game.id, game])), [games])
-  const suggestions = useMemo(() => slots.length ? getSuggestions(slots.map(slot => slot.gameId), games) : [], [games, slots])
+  const suggestions = useMemo(() => slots.length ? getSuggestions(slots.map(slot => sessionCatalogueGameId(slot.gameId)), games) : [], [games, slots])
   if (!suggestions.length) return null
   return (
     <div className="suggest-panel" id="builder-game-suggestions">

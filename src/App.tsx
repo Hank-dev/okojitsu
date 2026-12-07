@@ -19,8 +19,7 @@ import type { ManualArticle } from './fieldManual'
 import type { Seminar } from './seminars'
 import type { AccountSession } from './accounts'
 import {
-  api, deleteSharedGame, deleteSharedSession, errorMessage, fetchSharedGames, fetchSharedSessions, sessionDrafts,
-  setSharedGameDeletionCandidate, type SharedGames,
+  api, deleteSharedSession, errorMessage, fetchSharedGames, fetchSharedSessions, sessionDrafts, type SharedGames,
 } from './api'
 import { usePolling } from './usePolling'
 import { createDraftNavigation } from './draftNavigation'
@@ -99,31 +98,8 @@ export default function App() {
   }, [])
   usePolling(refreshSharedGames, SHARED_GAMES_REFRESH_MS)
   const allGames = useMemo(() => mergeGamesWithOverrides(SEED_GAMES, shared.games, shared.deletedSeedGameIds), [shared])
-  const deletionCandidates = useMemo(() => new Set(shared.deletionCandidateGameIds), [shared])
   const categoryMeta = useMemo(() => Object.fromEntries(Object.entries({ ...CATEGORY_META, ...shared.categories })
     .filter(([key]) => !shared.deletedCategoryIds.includes(key) && !CONSOLIDATED_CATEGORY_KEYS.has(key))), [shared])
-
-  // Local changes win over any refresh that was already in flight.
-  const changeSharedGames = (change: (current: SharedGames) => SharedGames) => {
-    gameRequestIdRef.current += 1
-    setShared(change)
-  }
-  const changeDeletionCandidate = async (id: string, candidate: boolean) => {
-    await setSharedGameDeletionCandidate(id, candidate)
-    changeSharedGames(current => ({
-      ...current,
-      deletionCandidateGameIds: [...(current.deletionCandidateGameIds ?? []).filter(other => other !== id), ...(candidate ? [id] : [])],
-    }))
-  }
-  const removeSharedGame = async (id: string) => {
-    await deleteSharedGame(id)
-    changeSharedGames(current => ({
-      ...current,
-      games: current.games.filter(game => game.id !== id),
-      deletedSeedGameIds: [...current.deletedSeedGameIds.filter(other => other !== id), id],
-      deletionCandidateGameIds: current.deletionCandidateGameIds?.filter(other => other !== id),
-    }))
-  }
 
   // ---------- Sessions and session drafts ----------
   const [sessions, setSessions] = useState<SessionPlan[]>([])
@@ -284,7 +260,7 @@ export default function App() {
         {page === 'account' && <AccountPage session={account} error={accountError} onRefresh={refreshAccount} onStartSession={() => navTo('builder')} />}
         {page === 'home' && <HomePage setPage={setPage} />}
         {page === 'theory' && <FieldManualPage articles={THEORY_FULL} mode="theory" />}
-        {page === 'library' && <LibraryPage isAdmin={isAdmin} games={allGames} customGames={shared.games} sessions={sessions} categoryMeta={categoryMeta} refreshSharedGames={refreshSharedGames} onDeleteGame={removeSharedGame} deletionCandidates={deletionCandidates} onSetDeletionCandidate={changeDeletionCandidate} onGamePublished={() => { void navTo('sessions') }} registerExitGuard={navigation.register} />}
+        {page === 'library' && <LibraryPage isAdmin={isAdmin} games={allGames} customGames={shared.games} sessions={sessions} categoryMeta={categoryMeta} refreshSharedGames={refreshSharedGames} onGamePublished={() => { void navTo('sessions') }} registerExitGuard={navigation.register} />}
         {page === 'seminars' && <SeminarsPage seminars={SEMINARS} games={allGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} />}
         {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
         {page === 'builder' && canPlan && (activeSessionDraft ? (

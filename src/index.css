@@ -1311,12 +1311,6 @@ textarea { background-color: var(--bg-secondary); }
   cursor: pointer; font-family: var(--font-sans); white-space: nowrap;
 }
 .detail-edit-btn:hover { background: var(--accent-glow-strong); }
-.detail-delete-btn {
-  background: rgba(240, 101, 101, 0.11); color: var(--danger); border: 1px solid rgba(240, 101, 101, 0.28);
-  border-radius: var(--radius-sm); padding: 6px 12px; font-size: 12px; font-weight: 600;
-  cursor: pointer; font-family: var(--font-sans); white-space: nowrap;
-}
-.detail-delete-btn:hover { background: rgba(240, 101, 101, 0.2); }
 .detail-body { padding: 0; }
 .detail-candidate-btn { min-height: 44px; }
 .detail-candidate-error { margin-top: 8px; color: var(--danger); font-size: 12px; }
@@ -2874,7 +2868,6 @@ html, body, #root {
 .finder-ladder-title { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--text-primary); }
 .finder-ladder-note { overflow: hidden; color: var(--text-secondary); font-size: 13px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .finder-ladder-meta { display: flex; gap: 8px; color: var(--text-muted); font: 10px var(--font-mono); white-space: nowrap; }
-.finder-used { color: var(--accent); }
 .finder-more { margin-top: 10px; padding: 5px 10px; border: 1px solid var(--border); border-radius: var(--radius-xs); background: var(--bg-secondary); color: var(--accent) !important; font: 600 11px var(--font-mono) !important; }
 .finder-more:hover { border-color: var(--accent-border); background: var(--accent-glow); }
 
@@ -3115,12 +3108,6 @@ html, body, #root {
   border-bottom: 1px solid var(--border);
   background: var(--bg-secondary);
 }
-.finder-series-head-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
 .finder-series-eyebrow {
   display: flex;
   flex-wrap: wrap;
@@ -3131,19 +3118,6 @@ html, body, #root {
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
-.finder-series-rules-toggle {
-  flex: 0 0 auto;
-  padding: 2px 6px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--text-muted);
-  font: 600 10.5px var(--font-mono);
-  transition: color 0.12s, background 0.12s;
-}
-.finder-series-rules-toggle:hover { color: var(--text-primary); background: var(--bg-hover); }
-.finder-series-rules-toggle[aria-expanded="true"] { color: var(--accent); background: var(--accent-glow); }
-
 .finder-series-head h4 {
   margin: 5px 0 0;
   font-family: var(--font-display);
@@ -3193,8 +3167,10 @@ html, body, #root {
 .finder-step-body { min-width: 0; }
 .finder-step-row { display: flex; align-items: stretch; }
 .finder-step-open {
-  display: grid;
-  gap: 5px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
   width: 100%;
   padding: 9px 14px 9px 4px;
   border: 0;
@@ -3204,6 +3180,7 @@ html, body, #root {
 }
 .finder-step-row .finder-step-open { flex: 1; min-width: 0; }
 .finder-step-open:hover { background: var(--bg-elevated); }
+.finder-step-open:focus-visible { outline-offset: -2px; }
 .finder-step-open:hover .finder-step-title { color: var(--accent); }
 .finder-step-row .finder-add-btn {
   flex: 0 0 auto;
@@ -3214,12 +3191,7 @@ html, body, #root {
   border-radius: 0;
   font-size: 11.5px;
 }
-.finder-step-head { display: flex; align-items: baseline; gap: 6px 10px; min-width: 0; }
-.finder-step-title { flex: 1 1 auto; min-width: 0; font-size: 13.5px; font-weight: 500; color: var(--text-primary); line-height: 1.35; }
-.finder-step-meta { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; margin-left: auto; font: 10px var(--font-mono); }
-.finder-step-summary { display: grid; gap: 3px; font-size: 12px; line-height: 1.45; }
-.finder-step-start { color: var(--text-muted); }
-.finder-step-goal { color: var(--text-secondary); }
+.finder-step-title { min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; font-weight: 500; color: var(--text-primary); line-height: 1.35; text-decoration: underline; text-underline-offset: 3px; }
 
 .finder-series-foot { padding: 9px 16px; border-top: 1px solid var(--border); background: var(--bg-secondary); }
 .finder-cross-link {

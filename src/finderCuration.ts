@@ -559,11 +559,10 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "side": "bottom",
     "problem": "Keep connection & inside space",
     "title": "Stay seated & deny flattening",
-    "representative": "seated-handfight",
+    "representative": "corbe-london-stay-seated",
     "gameIds": [
-      "seated-handfight",
-      "seated-denying-supine",
       "corbe-london-stay-seated",
+      "seated-denying-supine",
       "standard-jj-0445-butterfly-seated-warm-up-double-inside-hip-control"
     ],
     "thread": "regain-states"
@@ -2102,9 +2101,9 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       },
       {
         "kind": "game",
-        "gameId": "seated-handfight",
+        "gameId": "corbe-london-stay-seated",
         "alignment": "Open / Supine & Seated",
-        "concept": "Seated handfight & retention"
+        "concept": "Seated guard retention"
       },
       {
         "kind": "game",

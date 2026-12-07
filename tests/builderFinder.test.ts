@@ -117,7 +117,8 @@ test('Class Builder GamePicker opens on Ecological finder and switches cleanly t
 
 test('GameFinder defaults to flat Simplified playbook and supports switching to Advanced with + Add / Added state', () => {
   const index = gameFinder.buildFinderIndex(SEED_GAMES)
-  const simplifiedIndex = gameFinder.buildSimplifiedIndex(SEED_GAMES, index, {})
+  const usageCounts = { 'corbe-london-stay-seated': 4 }
+  const simplifiedIndex = gameFinder.buildSimplifiedIndex(SEED_GAMES, index, usageCounts)
   const allIds = new Set(SEED_GAMES.map(item => item.id))
   const added: Game[] = []
   const opened: Array<{ game: Game; family: gameFinder.FinderFamily }> = []
@@ -130,7 +131,7 @@ test('GameFinder defaults to flat Simplified playbook and supports switching to 
     simplifiedIndex,
     matchingIds: allIds,
     searching: false,
-    usageCounts: {},
+    usageCounts,
     addedIds: new Set<string>(),
     onOpen: (game: Game, family: gameFinder.FinderFamily) => opened.push({ game, family }),
     onAdd: (game: Game) => added.push(game),
@@ -148,17 +149,15 @@ test('GameFinder defaults to flat Simplified playbook and supports switching to 
   assert.ok(builderFinder.all().some(node => node.props.className === 'finder-series'), 'Simplified shows intact progressions')
   assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-variants-toggle'), 'Simplified omits + N variants buttons')
 
-  // Progression cards start compact (1 line per step) and expand inline rules on demand.
-  assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-step-summary'), 'progression step rules are hidden by default')
-  const rulesBtn = builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-series-rules-toggle')!
-  assert.equal(textOf(rulesBtn), 'Rules')
-  rulesBtn.props.onClick()
-  assert.ok(builderFinder.all().some(node => node.props.className === 'finder-step-summary'), 'clicking Rules reveals step summaries')
+  assert.ok(!builderFinder.all().some(node => node.type === 'button' && textOf(node) === 'Rules'))
+  assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-used'))
 
   // Clicking a series step opens detail with the series family so ← Previous / Next → steps 1 → 2 → 3.
-  const firstStepBtn = builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-step-open')!
-  firstStepBtn.props.onClick({ currentTarget: null })
+  const staySeated = SEED_GAMES.find(game => game.id === 'corbe-london-stay-seated')!
+  const stepTitle = builderFinder.all().find(node => node.type === 'button' && node.props['aria-label'] === staySeated.title)!
+  stepTitle.props.onClick({ currentTarget: null })
   assert.equal(opened.length, 1)
+  assert.equal(opened[0].game, staySeated)
   assert.ok(opened[0].family.key.startsWith('simplified-series|'))
 
   // Direct + Add button works in Simplified builder mode and switches to Added.
@@ -183,6 +182,7 @@ test('GameFinder defaults to flat Simplified playbook and supports switching to 
   // Expanding "other versions" in Advanced lists only the other versions without repeating the featured pick.
   const firstPickTitle = textOf(builderFinder.all().find(node => node.props.className === 'finder-pick-title'))
   const moreBtn = builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-more')!
+  assert.match(textOf(moreBtn), /^Show other versions/)
   moreBtn.props.onClick()
   const firstFamilyOpenButtons = builderFinder.all().filter(node => node.props.className === 'finder-ladder-title')
   assert.ok(!firstFamilyOpenButtons.some(node => textOf(node) === firstPickTitle), 'expanded other versions do not repeat the default pick')

@@ -51,8 +51,6 @@ export type SharedGames = {
 
 export const fetchSharedGames = () => api<SharedGames>('/api/games')
 export const bulkUpdateSharedGames = (games: Game[]) => api<{ updated: number }>('/api/games/bulk', 'PUT', { games })
-export const deleteSharedGame = (id: string) => api(at('/api/games', id), 'DELETE')
-export const setSharedGameDeletionCandidate = (id: string, deletionCandidate: boolean) => api(at('/api/games', id), 'PATCH', { deletionCandidate })
 export const updateSharedGameFromSession = async (expectedGame: Game, variation: Game) =>
   (await api<{ game: Game }>(at('/api/games', expectedGame.id, '/session-update'), 'POST', { expectedGame, variation })).game
 export const createSharedCategory = async (key: string, category: CategoryMeta) =>

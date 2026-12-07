@@ -72,7 +72,7 @@ export function AtlasGameCard({ game, custom, categoryMeta, onOpen, browseBy, co
   )
 }
 
-export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, onDelete, onNavigate, sessionContext }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; onEdit?: () => void; onDelete?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; sessionContext?: SessionGameContext | null }) {
+export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, onNavigate, sessionContext }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; onEdit?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; sessionContext?: SessionGameContext | null }) {
   const cat = categoryMeta[game.category] || categoryMeta['submissions']
   const subcategories = getBrowseObjectives(game, 'all')
   const sourceRationale = getSourceDocumentRationale(game)
@@ -96,7 +96,6 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
         </div>
         <div className="detail-header-actions">
           {onEdit && <button className="detail-edit-btn" onClick={onEdit}>Edit</button>}
-          {onDelete && <button className="detail-delete-btn" onClick={onDelete}>Delete</button>}
           <button className="detail-close-btn" onClick={onClose} aria-label="Close details">Close</button>
         </div>
       </div>
