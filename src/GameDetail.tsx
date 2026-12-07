@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type React from 'react'
 import type { CategoryMetaMap, Game } from './types'
 import { LEVEL_META } from './types'
@@ -73,21 +72,7 @@ export function AtlasGameCard({ game, custom, categoryMeta, onOpen, browseBy, co
   )
 }
 
-export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, onDelete, onNavigate, sessionContext, deletionCandidate = false, onToggleDeletionCandidate }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; onEdit?: () => void; onDelete?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; sessionContext?: SessionGameContext | null; deletionCandidate?: boolean; onToggleDeletionCandidate?: () => Promise<void> }) {
-  const [savingCandidate, setSavingCandidate] = useState(false)
-  const [candidateError, setCandidateError] = useState('')
-  const toggleDeletionCandidate = async () => {
-    if (!onToggleDeletionCandidate) return
-    setSavingCandidate(true)
-    setCandidateError('')
-    try {
-      await onToggleDeletionCandidate()
-    } catch (error) {
-      setCandidateError(error instanceof Error ? error.message : 'Unable to save the deletion candidate tag.')
-    } finally {
-      setSavingCandidate(false)
-    }
-  }
+export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, onDelete, onNavigate, sessionContext }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; onEdit?: () => void; onDelete?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; sessionContext?: SessionGameContext | null }) {
   const cat = categoryMeta[game.category] || categoryMeta['submissions']
   const subcategories = getBrowseObjectives(game, 'all')
   const sourceRationale = getSourceDocumentRationale(game)
@@ -106,7 +91,6 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
             <span className="detail-cat-label" style={{ color: cat.color }}>{cat.label}</span>
             <span className={`badge badge-level-${game.level}`}>{LEVEL_META[game.level]?.label ?? game.level}</span>
             {game.tags.includes('source-review') && <span className="badge badge-level-intermediate">Source needs review</span>}
-            {deletionCandidate && <DeletionCandidateBadge />}
             {subcategories.map(value => <span key={value} className="detail-subcategory-label">{value}</span>)}
           </div>
         </div>
@@ -117,14 +101,6 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
         </div>
       </div>
       <div className="detail-body">
-        {onToggleDeletionCandidate && (
-          <div className="detail-section">
-            <button type="button" className="btn btn-secondary detail-candidate-btn" disabled={savingCandidate} onClick={() => void toggleDeletionCandidate()}>
-              {deletionCandidate ? 'Remove deletion candidate tag' : 'Mark as deletion candidate'}
-            </button>
-            {candidateError && <p className="detail-candidate-error" role="alert">{candidateError}</p>}
-          </div>
-        )}
         <div className="detail-section detail-starting-position">
           <div className="detail-label">Starting Position</div>
           <div className="detail-text">{game.startingPosition || 'Not provided.'}</div>

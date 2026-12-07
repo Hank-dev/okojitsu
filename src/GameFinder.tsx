@@ -158,7 +158,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
   const [start, setStart] = useState('all')
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const [expandedCompact, setExpandedCompact] = useState<ReadonlySet<string>>(new Set())
-  const [expandedVariants, setExpandedVariants] = useState<ReadonlySet<string>>(new Set())
+  const [expandedSeriesRules, setExpandedSeriesRules] = useState<ReadonlySet<string>>(new Set())
 
   const fallbackSimplified = useMemo(() => {
     if (providedSimplified) return providedSimplified
@@ -380,35 +380,10 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     )
   }
 
-  // ---- Shared inline variants list (used in Simplified "+ N variants" bridge) ----
-  const renderExtraVariants = (variants: readonly FinderVersion[], family: FinderFamily, side: FinderSide) => (
-    <ol className="finder-card-variants">
-      {variants.map(version => {
-        const used = simplified.rolledUsage[version.game.id] ?? usageCounts[version.game.id] ?? 0
-        return (
-          <li key={version.game.id} className={onAdd ? 'finder-variant-row' : undefined}>
-            <button type="button" className="finder-variant-open" onClick={event => onOpen(version.game, family, event.currentTarget)}>
-              <LevelTag level={version.game.level} />
-              <span className="finder-variant-title">{version.game.title}</span>
-              <span className="finder-variant-note">{versionNote(version.game, side)}</span>
-              <span className="finder-variant-meta">
-                {version.game.sourceUrl && <span className="finder-tag finder-tag-video">Video</span>}
-                {used > 0 && <span className="finder-used">used {used}×</span>}
-              </span>
-            </button>
-            {renderAddButton(version.game)}
-          </li>
-        )
-      })}
-    </ol>
-  )
-
-  // ---- Simplified entry renderers ----
+  // ---- Simplified entry renderers (no "+ N variants" clutter; compact side-by-side cards & progressions) ----
   const renderSimplifiedGame = (entry: SimplifiedGameEntry, positionId: FinderPositionId, side: FinderSide, sectionLabel: string) => {
     const { game } = entry
     const openFamily = entry.advancedFamily ?? singleGameFamily(game, positionId, side, sectionLabel, entry.thread)
-    const variantsOpen = expandedVariants.has(entry.key)
-    const visibleVariants = entry.extraVariants.filter(version => matchingIds.has(version.game.id))
     const players = playersFor(game, side).slice(0, 2)
 
     const headButton = (
@@ -425,7 +400,6 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
           <LevelTag level={game.level} />
           {game.sourceUrl && <span className="finder-tag finder-tag-video">Video</span>}
           {entry.usageCount > 0 && <span className="finder-used">used {entry.usageCount}×</span>}
-          <span className="finder-pick-open" aria-hidden="true">Open →</span>
         </span>
       </button>
     )
@@ -439,19 +413,6 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
             <div key={playerIndex}><dt>{roleName(player.role)}</dt><dd>{goal(player)}</dd></div>
           ))}
         </dl>
-        {visibleVariants.length > 0 && entry.advancedFamily && (
-          <div className="finder-card-foot">
-            <button
-              type="button"
-              className="finder-variants-toggle"
-              aria-expanded={variantsOpen}
-              onClick={() => toggleInSet(setExpandedVariants, entry.key)}
-            >
-              {variantsOpen ? 'Hide variants' : `+ ${visibleVariants.length} ${visibleVariants.length === 1 ? 'variant' : 'variants'}`}
-            </button>
-            {variantsOpen && renderExtraVariants(visibleVariants, entry.advancedFamily, side)}
-          </div>
-        )}
       </article>
     )
   }
@@ -459,22 +420,29 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
   const renderSimplifiedSeries = (series: SimplifiedSeriesEntry, positionId: FinderPositionId, side: FinderSide, sectionLabel: string) => {
     const seriesFamily = simplifiedSeriesAsFamily(series, positionId, side, sectionLabel)
     const hasVideo = series.steps.some(step => Boolean(step.game.sourceUrl))
+    const showRules = expandedSeriesRules.has(series.key)
     return (
       <article className="finder-series" key={series.key}>
         <header className="finder-series-head">
-          <div className="finder-series-eyebrow">
-            <span>Progression · {series.steps.length} {series.steps.length === 1 ? 'step' : 'steps'}</span>
-            {hasVideo && <span className="finder-tag finder-tag-video">Video</span>}
-            {series.alignment && activeSimpleAlignment === 'all' && <span className="finder-tag">{series.alignment}</span>}
+          <div className="finder-series-head-top">
+            <div className="finder-series-eyebrow">
+              <span>{series.steps.length}-step progression</span>
+              {hasVideo && <span className="finder-tag finder-tag-video">Video</span>}
+            </div>
+            <button
+              type="button"
+              className="finder-series-rules-toggle"
+              aria-expanded={showRules}
+              onClick={() => toggleInSet(setExpandedSeriesRules, series.key)}
+            >
+              {showRules ? 'Hide rules' : 'Rules'}
+            </button>
           </div>
           <h4>{series.label}</h4>
         </header>
         <ol className="finder-series-steps">
           {series.steps.map(step => {
-            const stepKey = `${series.key}|${step.game.id}`
-            const variantsOpen = expandedVariants.has(stepKey)
-            const visibleVariants = step.extraVariants.filter(version => matchingIds.has(version.game.id))
-            const primaryGoal = versionNote(step.game, side)
+            const primaryGoal = showRules ? versionNote(step.game, side) : ''
             return (
               <li key={step.game.id} className="finder-series-step">
                 <span className="finder-step-num" aria-hidden="true">{step.stepNumber}</span>
@@ -485,30 +453,18 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
                         <span className="finder-step-title">{step.game.title}</span>
                         <span className="finder-step-meta">
                           <LevelTag level={step.game.level} />
-                          {step.game.sourceUrl && <span className="finder-tag finder-tag-video">Video</span>}
-                          {step.usageCount > 0 && <span className="finder-used">used {step.usageCount}×</span>}
+                          {step.usageCount > 0 && <span className="finder-used">{step.usageCount}×</span>}
                         </span>
                       </span>
-                      <span className="finder-step-summary">
-                        {step.game.startingPosition && <span className="finder-step-start">{step.game.startingPosition}</span>}
-                        {primaryGoal && <span className="finder-step-goal">{primaryGoal}</span>}
-                      </span>
+                      {showRules && (
+                        <span className="finder-step-summary">
+                          {step.game.startingPosition && <span className="finder-step-start">{step.game.startingPosition}</span>}
+                          {primaryGoal && <span className="finder-step-goal">{primaryGoal}</span>}
+                        </span>
+                      )}
                     </button>
                     {renderAddButton(step.game)}
                   </div>
-                  {visibleVariants.length > 0 && step.advancedFamily && (
-                    <div className="finder-step-variants">
-                      <button
-                        type="button"
-                        className="finder-variants-toggle"
-                        aria-expanded={variantsOpen}
-                        onClick={() => toggleInSet(setExpandedVariants, stepKey)}
-                      >
-                        {variantsOpen ? 'Hide variants' : `+ ${visibleVariants.length} ${visibleVariants.length === 1 ? 'variant' : 'variants'}`}
-                      </button>
-                      {variantsOpen && renderExtraVariants(visibleVariants, step.advancedFamily, side)}
-                    </div>
-                  )}
                 </div>
               </li>
             )
@@ -746,19 +702,42 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     ? (visibleSimplifiedThreads.get(id) ?? []).length > 0
     : (visibleThreads.get(id) ?? []).length > 0
 
-  const topBar = (
-    <div className="finder-topbar">
-      <div className="finder-lens-bar finder-depth-bar" role="group" aria-label="Finder depth">
+  // Compact mode switch shared across views
+  const modeControls = (
+    <div className="finder-mode-controls">
+      <div className="finder-depth-switch" role="group" aria-label="Finder depth">
         <button type="button" aria-pressed={depth === 'simplified'} onClick={() => chooseDepth('simplified')}>Simplified</button>
         <button type="button" aria-pressed={depth === 'advanced'} onClick={() => chooseDepth('advanced')}>Advanced</button>
       </div>
-      <div className="finder-lens-bar" role="group" aria-label="Finder lens">
-        <button type="button" aria-pressed={mode === 'engagement'} onClick={() => chooseMode('engagement')}>By engagement</button>
-        <button type="button" aria-pressed={mode === 'thread'} onClick={() => chooseMode('thread')}>By common thread</button>
-      </div>
-      <span className="finder-depth-note">
-        {depth === 'simplified' ? 'Core playbook & progressions' : 'All variants & practice filters'}
-      </span>
+      <button
+        type="button"
+        className="finder-thread-link"
+        aria-pressed={mode === 'thread'}
+        onClick={() => chooseMode(mode === 'thread' ? 'engagement' : 'thread')}
+      >
+        {mode === 'thread' ? 'By engagement' : 'By common thread'}
+      </button>
+    </div>
+  )
+
+  // Single unified header bar: underline tabs on the left (when inside an engagement/thread), mode controls on the right.
+  const renderUnifiedHeader = (showEngagementTabs: boolean) => (
+    <div className="finder-header-bar">
+      {showEngagementTabs ? (
+        <nav className="finder-tabs" aria-label="Engagement">
+          <button type="button" className="finder-tab-home" onClick={() => choosePosition(null)}>Overview</button>
+          {FINDER_POSITIONS.map(item => (
+            <button key={item.id} type="button" aria-pressed={item.id === position} disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>
+              {item.label}
+            </button>
+          ))}
+        </nav>
+      ) : (
+        <span className="finder-header-lead">
+          {mode === 'thread' ? 'Pick a common thread across all engagements' : 'Which engagement are you training?'}
+        </span>
+      )}
+      {modeControls}
     </div>
   )
 
@@ -796,7 +775,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
       const total = uniqueHitIds.size
       return (
         <section className="finder" aria-label="Find a game">
-          {topBar}
+          {renderUnifiedHeader(false)}
           <p className="finder-summary">
             {total ? `${total} ${total === 1 ? 'game matches' : 'games match'} in Simplified.` : 'No games match in Simplified.'}
           </p>
@@ -827,7 +806,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     const total = hits.reduce((sum, hit) => sum + hit.families.reduce((count, family) => count + family.versions.length, 0), 0)
     return (
       <section className="finder" aria-label="Find a game">
-        {topBar}
+        {renderUnifiedHeader(false)}
         <p className="finder-summary">{total ? `${total} ${total === 1 ? 'game matches' : 'games match'} the search.` : 'No games match the search.'}</p>
         {hits.map(hit => (
           <section className="finder-hit" key={`${hit.position.id}|${hit.problem.key}`}>
@@ -847,10 +826,9 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     const simpleThreadGroups = threadId ? visibleSimplifiedThreads.get(threadId) ?? [] : []
     return (
       <section className="finder" aria-label="Find a game">
-        {topBar}
         {!threadId ? (
           <>
-            <p className="finder-lead">Pick one invariant thread to run across Standing, Guarded and Pinning</p>
+            {renderUnifiedHeader(false)}
             <div className="finder-positions finder-threads">
               {COMMON_THREADS.map(item => (
                 <button key={item.id} type="button" className="finder-position" disabled={!hasThreadGames(item.id)} onClick={() => chooseThread(item.id)}>
@@ -862,11 +840,14 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
           </>
         ) : (
           <>
-            <div className="finder-position-bar" role="group" aria-label="Common thread">
-              <button type="button" className="finder-all" onClick={() => chooseThread(null)}>All threads</button>
-              {COMMON_THREADS.map(item => (
-                <button key={item.id} type="button" aria-pressed={item.id === threadId} disabled={!hasThreadGames(item.id)} onClick={() => chooseThread(item.id)}>{item.label}</button>
-              ))}
+            <div className="finder-header-bar">
+              <nav className="finder-tabs" aria-label="Common thread">
+                <button type="button" className="finder-tab-home" onClick={() => chooseThread(null)}>All threads</button>
+                {COMMON_THREADS.map(item => (
+                  <button key={item.id} type="button" aria-pressed={item.id === threadId} disabled={!hasThreadGames(item.id)} onClick={() => chooseThread(item.id)}>{item.label}</button>
+                ))}
+              </nav>
+              {modeControls}
             </div>
             <div className="finder-results finder-thread-results" id={resultsId}>
               {depth === 'simplified' ? (() => {
@@ -876,7 +857,6 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
                 return <>
                   <header className="finder-results-head">
                     <div>
-                      <button type="button" className="finder-back" onClick={() => chooseThread(null)}>All common threads</button>
                       <h2>{threadMeta?.label}</h2>
                       <p>{threadMeta?.hint} · {total} {total === 1 ? 'game' : 'games'}</p>
                     </div>
@@ -904,7 +884,6 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
                 return <>
                   <header className="finder-results-head">
                     <div>
-                      <button type="button" className="finder-back" onClick={() => chooseThread(null)}>All common threads</button>
                       <h2>{threadMeta?.label}</h2>
                       <p>{threadMeta?.hint} · {total} {total === 1 ? 'game' : 'games'}</p>
                     </div>
@@ -934,8 +913,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
   if (!position) {
     return (
       <section className="finder" aria-label="Find a game">
-        {topBar}
-        <p className="finder-lead">Which engagement are you training?</p>
+        {renderUnifiedHeader(false)}
         <div className="finder-positions finder-engagements">
           {FINDER_POSITIONS.map(item => {
             const previewLabels = depth === 'simplified'
@@ -956,7 +934,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     )
   }
 
-  // ---- Engagement lens: Simplified flat playbook (1 click to games!) ----
+  // ---- Engagement lens: Simplified flat playbook (2 calm rows total, compact side-by-side cards & series) ----
   if (depth === 'simplified') {
     const displayedSections = sideSimpleSections
       .filter(section => activeSimpleSectionId === 'all' || section.id === activeSimpleSectionId)
@@ -967,59 +945,54 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
       .filter(section => section.items.length > 0)
 
     const hasMirroredInView = displayedSections.some(section => section.items.some(entry => entry.kind === 'game' && entry.mirrored))
+    const showContextBar = availableSimpleSides.length > 1 || sideSimpleSections.length > 1 || simpleAlignmentOptions.length > 1
 
     return (
       <section className="finder" aria-label="Find a game">
-        {topBar}
-        <div className="finder-position-bar" role="group" aria-label="Engagement">
-          <button type="button" className="finder-all" onClick={() => choosePosition(null)}>All engagements</button>
-          {FINDER_POSITIONS.map(item => (
-            <button key={item.id} type="button" aria-pressed={item.id === position} disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>{item.label}</button>
-          ))}
-        </div>
+        {renderUnifiedHeader(true)}
 
-        <div className="finder-simple-bar">
-          {positionMeta && availableSimpleSides.length > 1 && (
-            <div className="finder-simple-sides" role="group" aria-label="Player side">
-              {availableSimpleSides.map(side => (
-                <button
-                  key={side.id}
-                  type="button"
-                  aria-pressed={activeSimpleSide === side.id}
-                  onClick={() => { setSimpleSide(side.id); setSimpleSection('all'); setAlignment('all') }}
-                >
-                  {side.label}
-                </button>
-              ))}
-            </div>
-          )}
-          {sideSimpleSections.length > 1 && (
-            <div className="finder-simple-pills" role="group" aria-label="Focus sections">
-              <button type="button" aria-pressed={activeSimpleSectionId === 'all'} onClick={() => setSimpleSection('all')}>All</button>
-              {sideSimpleSections.map(section => (
-                <button
-                  key={section.id}
-                  type="button"
-                  aria-pressed={activeSimpleSectionId === section.id}
-                  onClick={() => setSimpleSection(activeSimpleSectionId === section.id ? 'all' : section.id)}
-                >
-                  {section.label}
-                </button>
-              ))}
-            </div>
-          )}
-          {simpleAlignmentOptions.length > 1 && (
-            <div className="finder-simple-alignments" role="group" aria-label="Alignment">
-              <span className="finder-control-label">Alignment</span>
-              <div className="finder-pills">
-                <button type="button" aria-pressed={activeSimpleAlignment === 'all'} onClick={() => setAlignment('all')}>All</button>
-                {simpleAlignmentOptions.map(label => (
-                  <button key={label} type="button" aria-pressed={activeSimpleAlignment === label} onClick={() => setAlignment(activeSimpleAlignment === label ? 'all' : label)}>{label}</button>
+        {showContextBar && (
+          <div className="finder-context-bar">
+            {positionMeta && availableSimpleSides.length > 1 && (
+              <div className="finder-simple-sides" role="group" aria-label="Player side">
+                {availableSimpleSides.map(side => (
+                  <button
+                    key={side.id}
+                    type="button"
+                    aria-pressed={activeSimpleSide === side.id}
+                    onClick={() => { setSimpleSide(side.id); setSimpleSection('all'); setAlignment('all') }}
+                  >
+                    {side.label}
+                  </button>
                 ))}
               </div>
-            </div>
-          )}
-        </div>
+            )}
+            {sideSimpleSections.length > 1 && (
+              <nav className="finder-section-links" aria-label="Focus sections">
+                <button type="button" aria-pressed={activeSimpleSectionId === 'all'} onClick={() => setSimpleSection('all')}>All</button>
+                {sideSimpleSections.map(section => (
+                  <button
+                    key={section.id}
+                    type="button"
+                    aria-pressed={activeSimpleSectionId === section.id}
+                    onClick={() => setSimpleSection(activeSimpleSectionId === section.id ? 'all' : section.id)}
+                  >
+                    {section.label}
+                  </button>
+                ))}
+              </nav>
+            )}
+            {simpleAlignmentOptions.length > 1 && (
+              <label className="finder-alignment-select">
+                <span className="sr-only">Alignment</span>
+                <select aria-label="Alignment" value={activeSimpleAlignment} onChange={event => setAlignment(event.target.value)}>
+                  <option value="all">All alignments</option>
+                  {simpleAlignmentOptions.map(label => <option key={label} value={label}>{label}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+        )}
 
         <div className="finder-simple-results" id={resultsId}>
           {hasMirroredInView && activeSimpleSide && (
@@ -1054,13 +1027,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
   // ---- Engagement lens: Advanced (full problem switcher + practice design filters) ----
   return (
     <section className="finder" aria-label="Find a game">
-      {topBar}
-      <div className="finder-position-bar" role="group" aria-label="Engagement">
-        <button type="button" className="finder-all" onClick={() => choosePosition(null)}>All engagements</button>
-        {FINDER_POSITIONS.map(item => (
-          <button key={item.id} type="button" aria-pressed={item.id === position} disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>{item.label}</button>
-        ))}
-      </div>
+      {renderUnifiedHeader(true)}
       {problem ? (
         <div className="finder-body">
           <nav className="finder-problems" aria-label={`${positionMeta?.label} problems`}>

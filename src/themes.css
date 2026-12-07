@@ -310,12 +310,10 @@
 
 :root[data-theme="vercel-dark"] .atlas-categories button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .atlas-categories button[aria-pressed="true"],
-:root[data-theme="vercel-dark"] .finder-position-bar button[aria-pressed="true"],
-:root[data-theme="vercel-light"] .finder-position-bar button[aria-pressed="true"],
+:root[data-theme="vercel-dark"] .finder-depth-switch button[aria-pressed="true"],
+:root[data-theme="vercel-light"] .finder-depth-switch button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .finder-simple-sides button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .finder-simple-sides button[aria-pressed="true"],
-:root[data-theme="vercel-dark"] .finder-simple-pills button[aria-pressed="true"],
-:root[data-theme="vercel-light"] .finder-simple-pills button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .seminar-coach-filter button[aria-pressed="true"],
@@ -323,6 +321,12 @@
   background: var(--text-primary);
   border-color: var(--text-primary);
   color: var(--bg-primary);
+}
+
+:root[data-theme="vercel-dark"] .finder-section-links button[aria-pressed="true"],
+:root[data-theme="vercel-light"] .finder-section-links button[aria-pressed="true"] {
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 :root[data-theme="vercel-light"] ::-webkit-scrollbar-thumb {
@@ -546,7 +550,11 @@
 :root[data-theme="eco-autism"] .theme-menu-item,
 :root[data-theme="eco-autism"] .atlas-browse-by button,
 :root[data-theme="eco-autism"] .atlas-toolbar > button,
-:root[data-theme="eco-autism"] .finder-position-bar button {
+:root[data-theme="eco-autism"] .finder-tabs button,
+:root[data-theme="eco-autism"] .finder-depth-switch button,
+:root[data-theme="eco-autism"] .finder-simple-sides button,
+:root[data-theme="eco-autism"] .finder-section-links button,
+:root[data-theme="eco-autism"] .finder-alignment-select select {
   font-family: var(--font-mono);
   font-size: 12px;
   border-radius: 0;
@@ -597,7 +605,9 @@
 :root[data-theme="eco-autism"] .finder-family,
 :root[data-theme="eco-autism"] .finder-card,
 :root[data-theme="eco-autism"] .finder-series,
+:root[data-theme="eco-autism"] .finder-series-rules-toggle,
 :root[data-theme="eco-autism"] .finder-step-num,
+:root[data-theme="eco-autism"] .finder-depth-switch,
 :root[data-theme="eco-autism"] .finder-simple-sides,
 :root[data-theme="eco-autism"] .finder-spillover,
 :root[data-theme="eco-autism"] .atlas-card,
@@ -693,14 +703,23 @@
 }
 
 :root[data-theme="eco-autism"] .atlas-categories button[aria-pressed="true"],
-:root[data-theme="eco-autism"] .finder-position-bar button[aria-pressed="true"],
+:root[data-theme="eco-autism"] .finder-depth-switch button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .finder-simple-sides button[aria-pressed="true"],
-:root[data-theme="eco-autism"] .finder-simple-pills button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .seminar-coach-filter button[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
   color: #000000;
+}
+
+:root[data-theme="eco-autism"] .finder-tabs button[aria-pressed="true"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+:root[data-theme="eco-autism"] .finder-section-links button[aria-pressed="true"] {
+  background: rgba(0, 236, 131, 0.12);
+  color: var(--accent);
 }
 
 :root[data-theme="eco-autism"] .session-sequence {

@@ -30,7 +30,7 @@ const GAME_DRAFT_LIST_REFRESH_MS = 5_000
 
 type WrestlingStartGroup = typeof WRESTLING_START_GROUPS[number]
 
-export default function LibraryPage({ isAdmin, games: allGames, customGames, sessions, categoryMeta, refreshSharedGames, onDeleteGame, deletionCandidates, onSetDeletionCandidate, onGamePublished, registerExitGuard }: { isAdmin: boolean; games: Game[]; customGames: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; refreshSharedGames: () => Promise<void>; onDeleteGame: (id: string) => Promise<void>; deletionCandidates: ReadonlySet<string>; onSetDeletionCandidate: (id: string, candidate: boolean) => Promise<void>; onGamePublished: () => void; registerExitGuard: RegisterDraftExitGuard }) {
+export default function LibraryPage({ isAdmin, games: allGames, customGames, sessions, categoryMeta, refreshSharedGames, onDeleteGame, deletionCandidates: _deletionCandidates, onSetDeletionCandidate: _onSetDeletionCandidate, onGamePublished, registerExitGuard }: { isAdmin: boolean; games: Game[]; customGames: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; refreshSharedGames: () => Promise<void>; onDeleteGame: (id: string) => Promise<void>; deletionCandidates: ReadonlySet<string>; onSetDeletionCandidate: (id: string, candidate: boolean) => Promise<void>; onGamePublished: () => void; registerExitGuard: RegisterDraftExitGuard }) {
   const [filters, setFilters] = useState<BrowseFilters>({ ...NO_FILTERS, view: 'finder' })
   const [sort, setSort] = useState<LibrarySort>('recommended')
   const [showAllWrestling, setShowAllWrestling] = useState(false)
@@ -258,7 +258,7 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
       categoryMeta={categoryMeta}
       browseBy={view === 'series' ? 'series' : 'subcategories'}
       compact={compact}
-      deletionCandidate={isAdmin && deletionCandidates.has(game.id)}
+      deletionCandidate={false}
       onOpen={event => openFocusedGame(game.id, event.currentTarget)}
     />
   )
@@ -473,8 +473,6 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
           onClose={closeFocusedGame}
           onEdit={isAdmin ? editFocusedGame : undefined}
           onDelete={isAdmin ? () => { void deleteFocusedGame() } : undefined}
-          deletionCandidate={isAdmin && deletionCandidates.has(focusedGame.id)}
-          onToggleDeletionCandidate={isAdmin ? () => onSetDeletionCandidate(focusedGame.id, !deletionCandidates.has(focusedGame.id)) : undefined}
           onNavigate={game => { setFocusedFamily(null); setFocused(game.id) }}
         />
       </GameDetailDialog>

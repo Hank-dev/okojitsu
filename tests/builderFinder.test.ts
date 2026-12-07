@@ -141,11 +141,19 @@ test('GameFinder defaults to flat Simplified playbook and supports switching to 
   const simpleDepthBtn = builderFinder.all().find(node => node.type === 'button' && textOf(node) === 'Simplified')!
   assert.equal(simpleDepthBtn.props['aria-pressed'], true)
 
-  // Pick Guarded in Simplified: goes straight to games/series (1 click, no overview or sidebar).
+  // Pick Guarded in Simplified: goes straight to games/series (1 click, no overview, sidebar, or "+ N variants" buttons).
   builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Guarded'))!.props.onClick()
   assert.ok(builderFinder.all().some(node => node.props.className === 'finder-simple-results'))
   assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-overview'))
   assert.ok(builderFinder.all().some(node => node.props.className === 'finder-series'), 'Simplified shows intact progressions')
+  assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-variants-toggle'), 'Simplified omits + N variants buttons')
+
+  // Progression cards start compact (1 line per step) and expand inline rules on demand.
+  assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-step-summary'), 'progression step rules are hidden by default')
+  const rulesBtn = builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-series-rules-toggle')!
+  assert.equal(textOf(rulesBtn), 'Rules')
+  rulesBtn.props.onClick()
+  assert.ok(builderFinder.all().some(node => node.props.className === 'finder-step-summary'), 'clicking Rules reveals step summaries')
 
   // Clicking a series step opens detail with the series family so ← Previous / Next → steps 1 → 2 → 3.
   const firstStepBtn = builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-step-open')!
@@ -209,4 +217,10 @@ test('BuilderPage wires added game state and version-ladder detail dialog for Ga
   assert.match(builderSource, /familyNeighbours\(pickerDetail\.family, pickerGame\.id\)/)
   assert.match(builderSource, /Added to session/)
   assert.match(builderSource, /\+ Add to session/)
+})
+
+test('GameDetail omits the Mark as deletion candidate UI button', () => {
+  const detailSource = readFileSync(new URL('../src/GameDetail.tsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(detailSource, /Mark as deletion candidate/)
+  assert.doesNotMatch(detailSource, /onToggleDeletionCandidate/)
 })
