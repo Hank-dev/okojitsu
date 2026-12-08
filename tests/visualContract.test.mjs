@@ -176,12 +176,11 @@ test('opens full game details from session games and supports additive subcatego
   assert.match(app, /aria-label=\{`Remove subcategory \$\{value\}`\}[\s\S]*?>Remove<\/button>/)
 })
 
-test('keeps the taxonomy organizer canonical, stable during refreshes, and admin-only', () => {
+test('omits the legacy Organize categories control from the finder-based library toolbar', () => {
   assert.match(app, /CONSOLIDATED_CATEGORY_KEYS/)
   assert.doesNotMatch(app, /normalizeLegacyGame/)
-  assert.match(app, /\}, \[categoryKey\]\)/)
-  assert.match(library, /isAdmin && taxonomyOpen && <TaxonomyManager/)
-  assert.match(library, /isAdmin && <button className="atlas-organize"/)
+  assert.doesNotMatch(library, /TaxonomyManager/)
+  assert.doesNotMatch(library, /atlas-organize|Organize categories/)
 })
 
 test('edits built-in games in place and presents every saved game rationale', () => {
@@ -198,8 +197,8 @@ test('loads custom games and categories from shared storage across pages', () =>
   assert.doesNotMatch(app, /localStorage/)
 })
 
-test('gives admins a private entry point to active shared game drafts', () => {
-  assert.match(library, /isAdmin && <button id="game-drafts-toggle"[^\n]*aria-controls="game-drafts-panel"[^\n]*>Game drafts<\/button>/)
+test('gives admins a private entry point to active shared game drafts only when drafts exist', () => {
+  assert.match(library, /isAdmin && \(hasLiveDrafts \|\| gameDraftsOpen\) && <button id="game-drafts-toggle"[^\n]*aria-controls="game-drafts-panel"[^\n]*>Game drafts/)
   assert.match(library, /id="game-drafts-panel"[^>]*hidden=\{!gameDraftsOpen\}/)
   assert.doesNotMatch(app, /Collaborative workbench/)
   assert.match(library, /gameDrafts\.list\(\)/)
@@ -234,7 +233,7 @@ test('refreshes the open game draft list with latest-request and cleanup guards'
   const refresh = library.slice(refreshStart, library.indexOf('\n  }, [])', refreshStart))
   assert.match(refresh, /const requestId = \+\+draftListRequestIdRef\.current/)
   assert.equal((refresh.match(/requestId [!=]== draftListRequestIdRef\.current/g) || []).length, 2)
-  assert.match(library, /usePolling\(refreshLiveDrafts, GAME_DRAFT_LIST_REFRESH_MS, isAdmin && gameDraftsOpen\)/)
+  assert.match(library, /usePolling\(refreshLiveDrafts, gameDraftsOpen \? GAME_DRAFT_LIST_REFRESH_MS : GAME_DRAFT_IDLE_REFRESH_MS, isAdmin\)/)
   assert.match(library, /if \(isAdmin\) return\s*draftListRequestIdRef\.current \+= 1\s*setLiveDrafts\(null\)/s)
 })
 

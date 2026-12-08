@@ -5,7 +5,6 @@ import { ECO_SAVANT_RETIRED_SEED_GAMES } from './gameCatalogue'
 import GameDetailDialog from './GameDetailDialog'
 import GameFinder from './GameFinder'
 import GameForm from './GameForm'
-import TaxonomyManager from './TaxonomyManager'
 import { GameDetailInline } from './GameDetail'
 import { buildFinderIndex, buildSavantIndex, buildSimplifiedIndex, familyNeighbours, getSavantExtraNote, getSavantReplacedById, hasDefaultGame, isSavantExtra, type FinderFamily } from './gameFinder'
 import { ApiError, errorMessage, gameDrafts } from './api'
@@ -17,13 +16,13 @@ import { matchBrowseFilters, NO_FILTERS, type BrowseFilters } from './browseFilt
 import type { RegisterDraftExitGuard } from './draftNavigation'
 
 const GAME_DRAFT_LIST_REFRESH_MS = 5_000
+const GAME_DRAFT_IDLE_REFRESH_MS = 30_000
 
 export default function LibraryPage({ isAdmin, games: allGames, savantGames: providedSavantGames, customGames, sessions, categoryMeta, refreshSharedGames, onGamePublished, registerExitGuard }: { isAdmin: boolean; games: Game[]; savantGames?: Game[]; customGames: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; refreshSharedGames: () => Promise<void>; onGamePublished: () => void; registerExitGuard: RegisterDraftExitGuard }) {
   const [filters, setFilters] = useState<BrowseFilters>({ ...NO_FILTERS, view: 'finder' })
   const [focused, setFocused] = useState<string | null>(null)
   const [focusedFamily, setFocusedFamily] = useState<FinderFamily | null>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [taxonomyOpen, setTaxonomyOpen] = useState(false)
   const [gameDraftsOpen, setGameDraftsOpen] = useState(false)
   const [liveDrafts, setLiveDrafts] = useState<GameDraftSummary[] | null>(null)
   const [activeDraft, setActiveDraft] = useState<GameDraft | null>(null)
@@ -96,7 +95,7 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
       if (requestId === draftListRequestIdRef.current) setDraftListError(errorMessage(cause, 'Unable to load game drafts.'))
     }
   }, [])
-  usePolling(refreshLiveDrafts, GAME_DRAFT_LIST_REFRESH_MS, isAdmin && gameDraftsOpen)
+  usePolling(refreshLiveDrafts, gameDraftsOpen ? GAME_DRAFT_LIST_REFRESH_MS : GAME_DRAFT_IDLE_REFRESH_MS, isAdmin)
 
   useEffect(() => {
     if (isAdmin) return
@@ -105,6 +104,12 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
     setGameDraftsOpen(false)
     closeActiveDraft()
   }, [isAdmin])
+
+  useEffect(() => {
+    if (gameDraftsOpen && liveDrafts !== null && liveDrafts.length === 0 && !draftListError && !discardDraftError) {
+      setGameDraftsOpen(false)
+    }
+  }, [gameDraftsOpen, liveDrafts, draftListError, discardDraftError])
 
   /** Opens a draft unless a later open request has started meanwhile. */
   const openDraft = async (load: () => Promise<GameDraft>, failure: string) => {
@@ -181,6 +186,7 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
   }
 
   const hasActiveFilters = search.trim() !== '' || filters.level !== 'all' || filters.type !== 'all' || filters.skill !== 'all'
+  const hasLiveDrafts = (liveDrafts?.length ?? 0) > 0
 
   return (<>
     <div className="atlas-page">
@@ -195,8 +201,7 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
         </label>
         <button className="atlas-filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="atlas-filter-panel" onClick={() => setFiltersOpen(open => !open)}>Filters</button>
         {isAdmin && <button className="atlas-create" type="button" onClick={() => void openNewDraft()}>Create game</button>}
-        {isAdmin && <button id="game-drafts-toggle" type="button" aria-expanded={gameDraftsOpen} aria-controls="game-drafts-panel" onClick={() => setGameDraftsOpen(open => !open)}>Game drafts</button>}
-        {isAdmin && <button className="atlas-organize" type="button" onClick={() => setTaxonomyOpen(true)}>Organize categories</button>}
+        {isAdmin && (hasLiveDrafts || gameDraftsOpen) && <button id="game-drafts-toggle" type="button" aria-expanded={gameDraftsOpen} aria-controls="game-drafts-panel" onClick={() => setGameDraftsOpen(open => !open)}>Game drafts{hasLiveDrafts ? ` (${liveDrafts!.length})` : ''}</button>}
       </div>
       {isAdmin && liveDraftError && <p className="live-drafts-error" role="alert">{liveDraftError}</p>}
       {isAdmin && (
@@ -316,6 +321,5 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
       </GameDetailDialog>
     )}
     {activeDraft && <GameForm key={activeDraft.id} draft={activeDraft} games={allGames} categoryMeta={categoryMeta} onTerminal={handleDraftTerminal} onClose={closeActiveDraft} registerExitGuard={registerExitGuard} />}
-    {isAdmin && taxonomyOpen && <TaxonomyManager games={allGames} categoryMeta={categoryMeta} onClose={() => setTaxonomyOpen(false)} onChanged={refreshSharedGames} />}
   </>)
 }
