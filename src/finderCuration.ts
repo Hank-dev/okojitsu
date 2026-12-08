@@ -1990,15 +1990,9 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         ]
       },
       {
-        "kind": "series",
-        "id": "greg-connection-series",
-        "label": "Touches to lock & connected cycling",
-        "stepIds": [
-          "greg-bteam-hand-fight-collect",
-          "greg-bteam-stay-connected",
-          "greg-connection-cycling",
-          "custom-09a11a2d-bacb-45ec-930f-791ce17bbfbe"
-        ]
+        "kind": "game",
+        "gameId": "greg-bteam-hand-fight-collect",
+        "concept": "Collect touches to lock hands"
       }
     ]
   },
@@ -2007,7 +2001,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "position": "standing",
     "side": "any",
     "label": "Single leg & takedowns",
-    "hint": "One hold-and-move single leg, entries from neutral/clinch, finishes, and double leg",
+    "hint": "One hold-and-move single leg, entries from neutral/clinch, finishes, double leg, and connected takedowns",
     "items": [
       {
         "kind": "game",
@@ -2043,6 +2037,16 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         "kind": "game",
         "gameId": "standard-jj-0482-double-leg-development-progression-game",
         "concept": "Single leg to double leg"
+      },
+      {
+        "kind": "series",
+        "id": "greg-connection-series",
+        "label": "Connected takedowns & cycling",
+        "stepIds": [
+          "greg-bteam-stay-connected",
+          "greg-connection-cycling",
+          "custom-09a11a2d-bacb-45ec-930f-791ce17bbfbe"
+        ]
       }
     ]
   },
