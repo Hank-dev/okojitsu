@@ -32,8 +32,8 @@ import { applyTheme, readInitialTheme, THEME_OPTIONS, type ThemeMode } from './t
 type Page = 'home' | 'theory' | 'library' | 'seminars' | 'builder' | 'sessions' | 'coaching' | 'memes' | 'resources' | 'account'
 
 const NAVIGATION: [Page, string][] = [
-  ['home', 'Home'], ['theory', 'Theory'], ['library', 'Game Library'], ['seminars', 'Seminars'], ['builder', 'Class Builder'],
-  ['sessions', 'Sessions'], ['coaching', 'Coaching'], ['memes', 'Memes'], ['resources', 'Resources'],
+  ['home', 'Home'], ['theory', 'Theory'], ['library', 'Game Library'], ['builder', 'Class Builder'],
+  ['sessions', 'Sessions'], ['coaching', 'Coaching'], ['seminars', 'Seminars'], ['memes', 'Memes'], ['resources', 'Resources'],
 ]
 
 const ACCOUNT_REFRESH_MS = 30_000
