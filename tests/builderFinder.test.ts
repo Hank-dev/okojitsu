@@ -209,7 +209,7 @@ test('GameFinder defaults to flat Simplified playbook and supports switching to 
   threadBtn.props.onClick()
   assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-thread-group'))
 
-  // Eco Savant depth switches cleanly, exposes the Distinct extras only filter, and supports + Add.
+  // Eco Savant depth switches cleanly, shows distinct extras directly without a pool toggle, and supports + Add.
   const savantGames = library.mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES)
   const savantIndex = gameFinder.buildSavantIndex(savantGames)
   const savantIds = new Set(savantGames.map(item => item.id))
@@ -232,9 +232,7 @@ test('GameFinder defaults to flat Simplified playbook and supports switching to 
   })
   savantFinder.all().find(node => node.type === 'button' && textOf(node) === 'Eco Savant')!.props.onClick()
   assert.ok(savantFinder.all().some(node => node.props.className === 'finder-savant-bar'))
-  const extrasOnlyBtn = savantFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Distinct extras only'))!
-  assert.ok(extrasOnlyBtn)
-  extrasOnlyBtn.props.onClick()
+  assert.equal(savantFinder.all().some(node => node.type === 'button' && textOf(node).startsWith('Distinct extras only')), false)
   savantFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Standing'))!.props.onClick()
   savantFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-overview-row')!.props.onClick()
   const savantNodes = savantFinder.all()

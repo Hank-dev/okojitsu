@@ -23,11 +23,10 @@ type Saved = {
   problem: string | null
   thread?: CommonThreadId | null
   simpleSide?: FinderSide | null
-  savantExtrasOnly?: boolean
 }
 
 function readSaved(storageKey: string | null): Required<Saved> {
-  const empty: Required<Saved> = { depth: 'simplified', mode: 'engagement', position: null, problem: null, thread: null, simpleSide: null, savantExtrasOnly: false }
+  const empty: Required<Saved> = { depth: 'simplified', mode: 'engagement', position: null, problem: null, thread: null, simpleSide: null }
   if (!storageKey) return empty
   try {
     const saved = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null') as Saved | null
@@ -41,8 +40,7 @@ function readSaved(storageKey: string | null): Required<Saved> {
     const simpleSide = posMeta && saved.simpleSide && posMeta.sides.some(s => s.id === saved.simpleSide)
       ? saved.simpleSide
       : null
-    const savantExtrasOnly = Boolean(saved.savantExtrasOnly)
-    return { depth, mode, position, problem, thread, simpleSide, savantExtrasOnly }
+    return { depth, mode, position, problem, thread, simpleSide }
   } catch { /* storage unavailable */ }
   return empty
 }
@@ -154,7 +152,6 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
   const [problemKey, setProblemKey] = useState<string | null>(saved.problem)
   const [threadId, setThreadId] = useState<CommonThreadId | null>(saved.thread)
   const [simpleSide, setSimpleSide] = useState<FinderSide | null>(saved.simpleSide)
-  const [savantExtrasOnly, setSavantExtrasOnly] = useState<boolean>(saved.savantExtrasOnly)
   const [simpleSection, setSimpleSection] = useState<string>('all')
   const [alignment, setAlignment] = useState('all')
   const [subfocus, setSubfocus] = useState('all')
@@ -185,20 +182,17 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     return map
   }, [index, savantIndex])
 
-  const savantCounts = useMemo(() => {
-    const allIds = new Set<string>()
+  const savantExtrasCount = useMemo(() => {
     const extraIds = new Set<string>()
     for (const family of savantIndex.families) {
       for (const version of family.versions) {
-        if (!savantMatchingIds.has(version.game.id)) continue
-        allIds.add(version.game.id)
-        if (version.savantExtra) extraIds.add(version.game.id)
+        if (savantMatchingIds.has(version.game.id) && version.savantExtra) extraIds.add(version.game.id)
       }
     }
-    return { all: allIds.size, extras: extraIds.size }
+    return extraIds.size
   }, [savantIndex, savantMatchingIds])
 
-  useEffect(() => writeSaved(storageKey, { depth, mode, position, problem: problemKey, thread: threadId, simpleSide, savantExtrasOnly }), [storageKey, depth, mode, position, problemKey, threadId, simpleSide, savantExtrasOnly])
+  useEffect(() => writeSaved(storageKey, { depth, mode, position, problem: problemKey, thread: threadId, simpleSide }), [storageKey, depth, mode, position, problemKey, threadId, simpleSide])
 
   const resetLocalFilters = () => {
     setAlignment('all')
@@ -211,7 +205,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
 
   // ---- Advanced & Eco Savant visibility ----
   const matchesPool = (game: Game, _starts: readonly string[], version: FinderVersion) =>
-    activeMatchingIds.has(game.id) && (depth !== 'savant' || !savantExtrasOnly || Boolean(version.savantExtra))
+    activeMatchingIds.has(game.id) && (depth !== 'savant' || Boolean(version.savantExtra))
 
   const visibleProblems = useMemo(() => {
     const result = new Map<FinderPositionId, FinderProblem[]>()
@@ -222,7 +216,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
       }))
     }
     return result
-  }, [activeIndex, activeMatchingIds, depth, savantExtrasOnly])
+  }, [activeIndex, activeMatchingIds, depth])
 
   const visibleThreads = useMemo(() => {
     const result = new Map<CommonThreadId, { engagement: typeof FINDER_POSITIONS[number]; families: FinderFamily[] }[]>()
@@ -233,7 +227,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
       }))
     }
     return result
-  }, [activeIndex, activeMatchingIds, depth, savantExtrasOnly])
+  }, [activeIndex, activeMatchingIds, depth])
 
   // ---- Simplified visibility ----
   const visibleSimplifiedSections = useMemo(() => {
@@ -733,15 +727,9 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     if (depth !== 'savant') return null
     return (
       <div className="finder-savant-bar">
-        <div className="finder-simple-sides" role="group" aria-label="Eco Savant pool">
-          <button type="button" aria-pressed={!savantExtrasOnly} onClick={() => setSavantExtrasOnly(false)}>
-            All ({savantCounts.all})
-          </button>
-          <button type="button" aria-pressed={savantExtrasOnly} onClick={() => setSavantExtrasOnly(true)}>
-            Distinct extras only ({savantCounts.extras})
-          </button>
-        </div>
-        <span className="finder-savant-hint">Advanced plus hand-picked distinct constraints — repeats and stubs filtered out.</span>
+        <span className="finder-savant-hint">
+          {savantExtrasCount} hand-picked distinct {savantExtrasCount === 1 ? 'constraint' : 'constraints'} beyond Advanced — repeats and stubs filtered out.
+        </span>
       </div>
     )
   }
@@ -798,17 +786,6 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     }
     return seen.size
   }, [searching, depth, index, savantIndex, savantMatchingIds])
-
-  const extraSavantAllMatches = useMemo(() => {
-    if (!searching || depth !== 'savant' || !savantExtrasOnly) return 0
-    const seen = new Set<string>()
-    for (const family of savantIndex.families) {
-      for (const version of family.versions) {
-        if (savantMatchingIds.has(version.game.id) && !version.savantExtra) seen.add(version.game.id)
-      }
-    }
-    return seen.size
-  }, [searching, depth, savantExtrasOnly, savantIndex, savantMatchingIds])
 
   const savantCountForEngagement = (id: FinderPositionId) => {
     const seen = new Set<string>()
@@ -876,7 +853,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
           ) : extraSavantMatches > 0 && (
             <div className="finder-spillover">
               <span>{extraSavantMatches} more matching {extraSavantMatches === 1 ? 'game' : 'games'} in Eco Savant.</span>
-              <button type="button" onClick={() => { chooseDepth('savant'); setSavantExtrasOnly(true) }}>Show in Eco Savant →</button>
+              <button type="button" onClick={() => chooseDepth('savant')}>Show in Eco Savant →</button>
             </div>
           )}
         </section>
@@ -893,8 +870,8 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
         {renderSavantBar()}
         <p className="finder-summary">
           {total
-            ? `${total} ${total === 1 ? 'game matches' : 'games match'}${depth === 'savant' ? (savantExtrasOnly ? ' in Eco Savant distinct extras.' : ' in Eco Savant.') : ' the search.'}`
-            : `No games match${depth === 'savant' && savantExtrasOnly ? ' in Eco Savant distinct extras.' : ' the search.'}`}
+            ? `${total} ${total === 1 ? 'game matches' : 'games match'}${depth === 'savant' ? ' in Eco Savant.' : ' the search.'}`
+            : `No games match${depth === 'savant' ? ' in Eco Savant.' : ' the search.'}`}
         </p>
         {hits.map(hit => (
           <section className="finder-hit" key={`${hit.position.id}|${hit.problem.key}`}>
@@ -908,13 +885,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
         {depth === 'advanced' && extraSavantMatches > 0 && (
           <div className="finder-spillover">
             <span>{extraSavantMatches} more distinct {extraSavantMatches === 1 ? 'game' : 'games'} in Eco Savant.</span>
-            <button type="button" onClick={() => { chooseDepth('savant'); setSavantExtrasOnly(true) }}>Show in Eco Savant →</button>
-          </div>
-        )}
-        {depth === 'savant' && savantExtrasOnly && extraSavantAllMatches > 0 && (
-          <div className="finder-spillover">
-            <span>{extraSavantAllMatches} more matching {extraSavantAllMatches === 1 ? 'game' : 'games'} in the full Eco Savant pool.</span>
-            <button type="button" onClick={() => setSavantExtrasOnly(false)}>Show all in Eco Savant →</button>
+            <button type="button" onClick={() => chooseDepth('savant')}>Show in Eco Savant →</button>
           </div>
         )}
       </section>
@@ -1129,7 +1100,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
           ) : searching && extraSavantMatches > 0 && (
             <div className="finder-spillover">
               <span>{extraSavantMatches} more matching {extraSavantMatches === 1 ? 'game' : 'games'} in Eco Savant.</span>
-              <button type="button" onClick={() => { chooseDepth('savant'); setSavantExtrasOnly(true) }}>Show in Eco Savant →</button>
+              <button type="button" onClick={() => chooseDepth('savant')}>Show in Eco Savant →</button>
             </div>
           )}
         </div>
