@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import ts from 'typescript'
-import { SEED_GAMES } from '../src/gameCatalogue.ts'
+import { ECO_SAVANT_RETIRED_SEED_GAMES, SEED_GAMES } from '../src/gameCatalogue.ts'
 import * as library from '../src/library.ts'
 import * as series from '../src/gameSeries.ts'
 import * as wrestlingBrowse from '../src/wrestlingBrowse.ts'
@@ -66,22 +66,21 @@ const textOf = (node: any): string => Array.isArray(node)
 const pickerCompiled = transpileComponent('GamePicker.tsx', 'GamePicker')
 const finderCompiled = transpileComponent('GameFinder.tsx', 'GameFinder')
 
-test('Class Builder GamePicker opens on Ecological finder and switches cleanly to Categories and Series', () => {
+test('Class Builder GamePicker renders the ecological finder directly without legacy Categories or Series views', () => {
   const added: Game[] = []
   const opened: Array<{ game: Game; family: unknown }> = []
-  const categories = Object.entries(CATEGORY_META)
+  const savantGames = library.mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES)
   const ui = createHarness(pickerCompiled, 'GamePicker', {
-    ...library, ...series, ...wrestlingBrowse, ...pinning, ...legLocks, ...sourceDoc, ...controls, ...browseFilters,
+    ...library, ...browseFilters,
     LEVEL_META,
     GameFinder: 'GameFinder',
-    GameSeriesBrowser: 'GameSeriesBrowser',
     buildFinderIndex: gameFinder.buildFinderIndex,
+    buildSavantIndex: gameFinder.buildSavantIndex,
     buildSimplifiedIndex: gameFinder.buildSimplifiedIndex,
   }, {
     games: SEED_GAMES,
+    savantGames,
     sessions: [],
-    categoryMeta: CATEGORY_META,
-    categories,
     addedGameIds: new Set(['beginner-feet-off']),
     isAdmin: false,
     draftError: '',
@@ -91,11 +90,14 @@ test('Class Builder GamePicker opens on Ecological finder and switches cleanly t
     onCreateGame: () => {},
   })
 
-  const finder = ui.all().find(node => node.type === 'GameFinder')
-  assert.ok(finder, 'GamePicker opens on Ecological finder')
+  const nodes = ui.all()
+  const finder = nodes.find(node => node.type === 'GameFinder')
+  assert.ok(finder, 'GamePicker renders GameFinder directly')
+  assert.ok(!nodes.some(node => node.type === 'button' && (textOf(node) === 'Categories' || textOf(node) === 'Series')))
   assert.equal(finder.props.storageKey, 'okojitsu:builder-finder')
   assert.equal(finder.props.resultsId, 'builder-finder-results')
   assert.equal(finder.props.addedIds.has('beginner-feet-off'), true)
+  assert.ok(finder.props.savantMatchingIds.size > finder.props.matchingIds.size)
   const sample = SEED_GAMES[0]
   finder.props.onAdd(sample)
   assert.deepEqual(added.map(item => item.id), [sample.id])
@@ -103,23 +105,12 @@ test('Class Builder GamePicker opens on Ecological finder and switches cleanly t
   assert.equal(opened[0].game.id, sample.id)
   assert.deepEqual(opened[0].family, { key: 'sample-family' })
 
-  // Switching to Categories shows the category selector and game list, then back to Position & problem.
-  const categoriesBtn = ui.all().find(node => node.type === 'button' && textOf(node) === 'Categories')!
-  categoriesBtn.props.onClick()
-  assert.ok(!ui.all().some(node => node.type === 'GameFinder'))
-  assert.ok(ui.all().some(node => node.props.className === 'builder-games-list'))
-  const addedBtn = ui.all().find(node => node.type === 'button' && node.props['aria-label']?.includes('is in this session'))
-  assert.ok(addedBtn?.props.disabled)
-
-  const seriesBtn = ui.all().find(node => node.type === 'button' && textOf(node) === 'Series')!
-  seriesBtn.props.onClick()
-  const browser = ui.all().find(node => node.type === 'GameSeriesBrowser')!
-  browser.props.onSelectSeries('corbe-singapore-short-offense')
-  assert.ok(ui.all().find(node => node.type === 'GameSeriesBrowser')?.props.matchingGames.every((game: Game) => game.progression?.chain === 'corbe-singapore-short-offense'))
-
-  const finderBtn = ui.all().find(node => node.type === 'button' && textOf(node) === 'Ecological finder')!
-  finderBtn.props.onClick()
-  assert.ok(ui.all().some(node => node.type === 'GameFinder'))
+  // Filtering by difficulty narrows both Advanced and Eco Savant matching IDs.
+  const difficultySelect = nodes.find(node => node.type === 'select' && node.props['aria-label'] === 'Difficulty')!
+  difficultySelect.props.onChange({ target: { value: 'beginner' } })
+  const narrowed = ui.all().find(node => node.type === 'GameFinder')!
+  assert.ok(narrowed.props.matchingIds.size > 0 && narrowed.props.matchingIds.size < SEED_GAMES.length)
+  assert.ok(narrowed.props.savantMatchingIds.size > narrowed.props.matchingIds.size)
 })
 
 test('GameFinder defaults to flat Simplified playbook and supports switching to Advanced with + Add / Added state', () => {
@@ -217,6 +208,44 @@ test('GameFinder defaults to flat Simplified playbook and supports switching to 
   assert.ok(threadBtn, 'Common thread cards render')
   threadBtn.props.onClick()
   assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-thread-group'))
+
+  // Eco Savant depth switches cleanly, exposes the Distinct extras only filter, and supports + Add.
+  const savantGames = library.mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES)
+  const savantIndex = gameFinder.buildSavantIndex(savantGames)
+  const savantIds = new Set(savantGames.map(item => item.id))
+  const savantAdded: Game[] = []
+  const savantFinder = createHarness(finderCompiled, 'GameFinder', {
+    ...gameFinder,
+    LEVEL_META,
+  }, {
+    index,
+    simplifiedIndex,
+    savantIndex,
+    matchingIds: allIds,
+    savantMatchingIds: savantIds,
+    searching: false,
+    usageCounts: {},
+    addedIds: new Set<string>(),
+    onOpen: () => {},
+    onAdd: (game: Game) => savantAdded.push(game),
+    storageKey: null,
+  })
+  savantFinder.all().find(node => node.type === 'button' && textOf(node) === 'Eco Savant')!.props.onClick()
+  assert.ok(savantFinder.all().some(node => node.props.className === 'finder-savant-bar'))
+  const extrasOnlyBtn = savantFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Distinct extras only'))!
+  assert.ok(extrasOnlyBtn)
+  extrasOnlyBtn.props.onClick()
+  savantFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Standing'))!.props.onClick()
+  savantFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-overview-row')!.props.onClick()
+  const savantNodes = savantFinder.all()
+  assert.ok(
+    savantNodes.some(node => node.props.className === 'finder-savant-callout' || String(node.props.className ?? '').includes('finder-tag-savant')),
+    'Eco Savant renders distinct-constraint callouts or Savant badges',
+  )
+  const savantAddBtn = savantNodes.find(node => node.type === 'button' && String(node.props.className ?? '').includes('finder-add-btn'))!
+  savantAddBtn.props.onClick()
+  assert.equal(savantAdded.length, 1)
+  assert.equal(gameFinder.isSavantExtra(savantAdded[0].id), true)
 })
 
 test('BuilderPage wires added game state and version-ladder detail dialog for GamePicker', () => {

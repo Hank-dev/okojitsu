@@ -16,7 +16,9 @@ import { GameDetailInline, type SessionGameContext } from './GameDetail'
 import GameForm from './GameForm'
 import GamePicker from './GamePicker'
 import { GameSuggestions, SessionGenerator } from './PlanningTools'
-import { familyNeighbours, hasDefaultGame, type FinderFamily } from './gameFinder'
+import { ECO_SAVANT_RETIRED_SEED_GAMES } from './gameCatalogue'
+import { familyNeighbours, getSavantExtraNote, getSavantReplacedById, hasDefaultGame, isSavantExtra, type FinderFamily } from './gameFinder'
+import { mergeSavantGames } from './library'
 import type { RegisterDraftExitGuard } from './draftNavigation'
 
 const SESSION_DRAFT_MODEL: LiveDraftModel<SessionDraft, SessionDraftPatchPath, SessionDraftPatch, SessionPlan> = {
@@ -77,7 +79,7 @@ function SortableSessionSlot({ block, index, gameById, categoryMeta, onOpen, onA
   )
 }
 
-export default function BuilderPage({ draft, games, sessions, categoryMeta, isAdmin, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onGamePublished, onOpenClassSetupGuide, registerExitGuard, onDraftSaved }: { draft: SessionDraft; games: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; isAdmin: boolean; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onRefreshSessions: () => Promise<void>; onSelect: (g: Game, context?: SessionGameContext) => void; onGamePublished: () => void; onOpenClassSetupGuide: () => void; registerExitGuard: RegisterDraftExitGuard; onDraftSaved: (draft: SessionDraft) => void }) {
+export default function BuilderPage({ draft, games, savantGames: providedSavantGames, sessions, categoryMeta, isAdmin, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onGamePublished, onOpenClassSetupGuide, registerExitGuard, onDraftSaved }: { draft: SessionDraft; games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; isAdmin: boolean; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onRefreshSessions: () => Promise<void>; onSelect: (g: Game, context?: SessionGameContext) => void; onGamePublished: () => void; onOpenClassSetupGuide: () => void; registerExitGuard: RegisterDraftExitGuard; onDraftSaved: (draft: SessionDraft) => void }) {
   const liveDraft = useLiveDraft(draft, onPublished, SESSION_DRAFT_MODEL)
   const latestLiveDraft = useRef(liveDraft)
   latestLiveDraft.current = liveDraft
@@ -101,9 +103,17 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
   const [adjustingGame, setAdjustingGame] = useState<{ sourceId: string; game: Game; source: Game | undefined } | null>(null)
   const [pickerDetail, setPickerDetail] = useState<{ gameId: string; family: FinderFamily | null } | null>(null)
   const gameDraftSourceRef = useRef<string | null>(null)
-  const gameById = useMemo(() => new Map(games.map(game => [game.id, game])), [games])
+  const allSavantGames = useMemo(
+    () => providedSavantGames ?? mergeSavantGames(games, ECO_SAVANT_RETIRED_SEED_GAMES),
+    [providedSavantGames, games],
+  )
+  const activeGameById = useMemo(() => new Map(games.map(game => [game.id, game])), [games])
+  const gameById = useMemo(() => new Map(allSavantGames.map(game => [game.id, game])), [allSavantGames])
   const addedGameIds = useMemo(() => new Set(slots.filter(slot => slot.kind !== 'technique').map(slot => sessionCatalogueGameId(slot.gameId))), [slots])
   const pickerGame = pickerDetail ? gameById.get(pickerDetail.gameId) ?? null : null
+  const pickerSavantNote = pickerGame && isSavantExtra(pickerGame.id) ? getSavantExtraNote(pickerGame.id) : undefined
+  const pickerReplacedById = pickerGame ? getSavantReplacedById(pickerGame.id) : undefined
+  const pickerReplacement = pickerReplacedById ? activeGameById.get(pickerReplacedById) ?? null : null
   const pickerLadder = pickerGame && pickerDetail?.family ? familyNeighbours(pickerDetail.family, pickerGame.id) : null
   const builderCategories = useMemo(() => {
     const present = new Set(games.map(game => game.category))
@@ -283,7 +293,7 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
                 const partner = parallelGame ?? (canPairSessionGames(slot, nextBlock?.game, nextBlock?.parallelGame) ? nextBlock.game : undefined)
                 return <SortableSessionSlot key={slot.gameId} block={block} index={index} gameById={gameById} categoryMeta={categoryMeta}
                   onOpen={(entry, game) => onSelect(game, { games: slots.map(other => resolveSessionGame(other, gameById)), index: slots.indexOf(entry) })}
-                  onAdjust={(entry, game) => setAdjustingGame({ sourceId: entry.gameId, source: gameById.get(sessionCatalogueGameId(entry.gameId)), game: entry.variation ? structuredClone(game) : createSessionGameVariation(game) })}
+                  onAdjust={(entry, game) => setAdjustingGame({ sourceId: entry.gameId, source: activeGameById.get(sessionCatalogueGameId(entry.gameId)), game: entry.variation ? structuredClone(game) : createSessionGameVariation(game) })}
                   onDurationChange={(id, duration) => updateSlot(id, 'duration', duration)} onRemove={removeSlot}
                   onPair={partner ? () => togglePair(slot.gameId, partner.gameId, Boolean(parallelGame)) : undefined} />
               })}
@@ -301,7 +311,7 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
         {saveSessionError && <p className="builder-session-error" role="alert">{saveSessionError}</p>}
         {gameUpdateMessage && <p className="gf-help" role="status">{gameUpdateMessage}</p>}
       </div>
-      <GamePicker games={games} sessions={sessions} categoryMeta={categoryMeta} categories={builderCategories} addedGameIds={addedGameIds} isAdmin={isAdmin} draftError={draftError} inert={locked}
+      <GamePicker games={games} savantGames={allSavantGames} sessions={sessions} categoryMeta={categoryMeta} categories={builderCategories} addedGameIds={addedGameIds} isAdmin={isAdmin} draftError={draftError} inert={locked}
         onSelect={(game, family = null) => setPickerDetail({ gameId: game.id, family })} onAdd={addGame} onCreateGame={() => void openNewGameDraft()} />
       {adjustingGame && <SessionGameEditor key={adjustingGame.sourceId} game={adjustingGame.game} libraryTitle={adjustingGame.source?.title ?? adjustingGame.game.title} sourceAvailable={Boolean(adjustingGame.source)} isAdjusted={Boolean(slots.find(slot => slot.gameId === adjustingGame.sourceId)?.variation)} canCreate={isAdmin} canUpdate={isAdmin}
         onSave={variation => { saveVariation(adjustingGame.sourceId, variation); setAdjustingGame(null) }}
@@ -339,10 +349,28 @@ export default function BuilderPage({ draft, games, sessions, categoryMeta, isAd
               {addedGameIds.has(pickerGame.id) ? 'Added to session' : '+ Add to session'}
             </button>
           </nav>
+          {pickerSavantNote && (
+            <div className="finder-savant-banner">
+              <span className="finder-tag finder-tag-savant">Eco Savant</span>
+              <span className="finder-savant-banner-copy">
+                {pickerSavantNote}
+                {pickerReplacement ? (
+                  <>
+                    {' · Retired vs. '}
+                    <button type="button" className="finder-savant-compare" onClick={() => setPickerDetail({ gameId: pickerReplacement.id, family: null })}>
+                      {pickerReplacement.title} →
+                    </button>
+                  </>
+                ) : (
+                  ' · Hidden from Advanced browse lists.'
+                )}
+              </span>
+            </div>
+          )}
           <GameDetailInline
             key={pickerGame.id}
             game={pickerGame}
-            games={games}
+            games={allSavantGames}
             categoryMeta={categoryMeta}
             onClose={() => setPickerDetail(null)}
             onNavigate={game => setPickerDetail({ gameId: game.id, family: null })}

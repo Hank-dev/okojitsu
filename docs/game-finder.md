@@ -1,8 +1,8 @@
-# Ecological game finder: Simplified playbook & Trimmed Advanced
+# Ecological game finder: Simplified playbook, Trimmed Advanced & Eco Savant
 
-The library and Class Builder open on **Ecological finder** in **Simplified** mode by default, with a one-click **Simplified | Advanced** toggle alongside **By engagement | By common thread**.
+The library and Class Builder open directly on the ecological finder, with a single top-level **Simplified | Advanced | Eco Savant** switcher (replacing the older Subcategories/Categories and Series views) alongside **By engagement | By common thread**.
 
-## Two depths over the same catalogue
+## Three depths over the same catalogue
 
 1. **Simplified (default)** — a flat, 1-click-to-games core playbook (~150 games across the 4 engagements) designed for fast class planning:
    - **One prototype per concept** (e.g. one single-leg hold/move game, two consecutive-touch games) plus **intact & unified progressions** (steps linked `1 → 2 → 3` with video/seminar-backed series preferred and club custom games linked together).
@@ -10,8 +10,9 @@ The library and Class Builder open on **Ecological finder** in **Simplified** mo
    - **Flat UX adopted to fewer games**: a single underline tab row (`Overview | Standing | Guarded | Pinning & Finishing | Whole Space & Legs` + `Simplified | Advanced` + `By common thread`) and a quiet context row (Side switch, borderless focus section links, and compact Alignment dropdown where relevant). Connected progressions sit side-by-side as compact numbered cards (`1 → 2 → 3`) with an optional per-card `Rules` toggle, keeping Simplified clean with no `+ N variants` clutter; search in Simplified still offers a 1-click spillover bar when Advanced has additional matches.
 2. **Advanced** — the full ecological problem switcher (`Engagement → Problem → Family`) with `Focus`, `Alignment`, `Round` (`Cont/Term · Terminal · Cont/Cont`), `Scope` (`General · Narrow · Expanded · Scaled`), and `Start` filters, trimmed of redundant workbook bulk:
    - Redundant near-duplicate seed imports are retired in `src/retiredGames.ts` (games stay in `src/data/games.json`, so restoring any game is deleting one line; `mergeGamesWithOverrides` ignores retired seed IDs so historical D1 taxonomy overrides do not resurrect them).
-   - Protected verbatim duplicates (inside series/seminars) stay intact in `Series`, `Seminars`, and `Subcategories` while being hidden from Advanced Finder browse lists via `ADVANCED_EXCLUDED_IDS` in `src/finderCuration.ts`.
+   - Protected verbatim duplicates (inside series/seminars) stay intact in `Seminars` while being hidden from Advanced Finder browse lists via `ADVANCED_EXCLUDED_IDS` in `src/finderCuration.ts`.
    - Over-split families are consolidated into crisp 2–5 variant skill bundles (`ADVANCED_CURATED_BUNDLES`).
+3. **Eco Savant** — all Advanced games plus a hand-audited set of genuinely distinct-constraint variants (`ECO_SAVANT_EXTRAS` in `src/finderCuration.ts`, excluding workbook repeats and incomplete stubs), with a one-click **All | Distinct extras only** pool toggle, inline distinct-constraint notes, and direct comparison links to the kept game they were retired in favor of. Simplified and Advanced stay untouched.
 
 ## Grounding in Greg Souders' talks & seminars
 

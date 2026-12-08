@@ -2891,3 +2891,342 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     ]
   }
 ]
+
+export interface EcoSavantExtraSpec {
+  readonly gameId: string
+  /** Concrete constraint, starting position, or win-condition twist separating this game from Advanced. */
+  readonly distinctConstraint: string
+}
+
+/**
+ * Hand-audited distinct-constraint games restored exclusively in the Eco Savant finder depth
+ * (66 from RETIRED_SEED_GAMES + 12 from ADVANCED_EXCLUDED_IDS; zero workbook clones or stubs).
+ * Simplified, Advanced, Subcategories, and Series remain untouched.
+ */
+export const ECO_SAVANT_EXTRAS: readonly EcoSavantExtraSpec[] = [
+  // ---- Standing (19) ----
+  {
+    gameId: 'standard-jj-0225-back-to-back-standing-game',
+    distinctConstraint: 'Blind back-to-back reaction start; action fires the instant hand contact breaks.',
+  },
+  {
+    gameId: 'standard-jj-0790-scrambling-hand-behind-back-shoot-complete-action',
+    distinctConstraint: 'Hand-behind-back shot scramble adding leg-entanglement guard recovery to defender counters.',
+  },
+  {
+    gameId: 'standard-jj-0511-single-leg-sprawl-recovery-get-behind-or-flee',
+    distinctConstraint: 'Grounded sprawl start attached to a leg; chase the second leg to hips vs. free and go behind.',
+  },
+  {
+    gameId: 'standard-jj-0481-body-lock-counter-to-grounded-attachment',
+    distinctConstraint: 'Rear body-lock counter: defender wins by breaking the lock and dropping into inside position or leg entanglement.',
+  },
+  {
+    gameId: 'standard-jj-0774-inside-outside-elbow-hand-fight-to-closed-hand-connection-to-hip-behind',
+    distinctConstraint: 'Strict inside/outside elbow zone lock (no crossing zones) through to behind + double-foot lift or hands to mat.',
+  },
+  {
+    gameId: 'standard-jj-0397-standing-three-consecutive-touch-sets-vs-closed-hand-connection-race',
+    distinctConstraint: 'Asymmetric 3-set touch race vs. lock player banned from counting over-under (must be double-unders, chest-to-back, or leg).',
+  },
+  {
+    gameId: 'standard-jj-0748-underhook-required-consecutive-touches',
+    distinctConstraint: 'Must earn and hold an underhook first, then score two consecutive touches alternating targets with the same hand.',
+  },
+  {
+    gameId: 'standard-jj-0364-equal-battle-head-and-arm-inside-position-standing-clinch',
+    distinctConstraint: 'Asymmetric head/arm inside clinch: disadvantaged player is locked out of leg attacks until regaining head-on-chest + inside arm.',
+  },
+  {
+    gameId: 'standard-jj-0365-disconnected-start-head-and-arm-to-leg-engagement',
+    distinctConstraint: 'Disconnected race requiring head glued under chin + inside arm before any leg attack; losing contact resets the gate.',
+  },
+  {
+    gameId: 'standard-jj-0710-underhook-to-head-waist-or-leg-with-hip-centric-win',
+    distinctConstraint: 'Waist connection auto-wins, while head or leg connections must still convert to the waist before defender frees them.',
+  },
+  {
+    gameId: 'standard-jj-0629-multi-connection-switching-head-to-leg-to-waist-with-hands-down-requirement',
+    distinctConstraint: 'Front-headlock start forcing mandatory grip switches (head → leg/waist) after every hands-to-mat touch.',
+  },
+  {
+    gameId: 'standard-jj-0767-hip-connection-knee-block-and-hand-touch-or-lift',
+    distinctConstraint: 'Rear waist lock requiring continuous alternation between front-side knee-block hands-down and lifting both feet.',
+  },
+  {
+    gameId: 'standard-jj-0480-single-leg-counter-game',
+    distinctConstraint: 'Standing single-leg counter: defender wins by breaking hands and dropping directly to inside position or leg entanglement.',
+  },
+  {
+    gameId: 'standard-jj-0474-overhook-vs-underhook-counterplay-game',
+    distinctConstraint: 'Overhooker counters with foot-to-foot trips or head capture vs. underhooker hunting closed-hand takedowns.',
+  },
+  {
+    gameId: 'standard-jj-0406-standing-open-hand-fight-to-any-grip-position-two-touches-close',
+    distinctConstraint: 'Self-tracked 3-stage sequence: earn elbow/underhook grip → 2 touches from that grip → any closed-hand lock.',
+  },
+  {
+    gameId: 'standard-jj-0517-all-levels-scale-standing-ankle-connection-to-hips',
+    distinctConstraint: 'Ankle-held start: destabilize and cover hips using any secondary-leg interaction (hands, legs, or combo).',
+  },
+  {
+    gameId: 'standard-jj-0234-standing-overhook-underhook-free-path-to-behind',
+    distinctConstraint: 'Overhook/underhook clinch with a live role-reversal trigger whenever the overhooker hunts and steals an underhook.',
+  },
+  {
+    gameId: 'standard-jj-0235-disconnected-start-hand-fight-to-underhook',
+    distinctConstraint: 'Anti-overhook constraint: if opponent gets an underhook first, do not settle for an overhook—keep hunting your own.',
+  },
+  {
+    gameId: 'greg-closed-hands-snapdown',
+    distinctConstraint: 'Dual-choice dilemma: win by either 3 touches OR any closed-hand lock (no prerequisite touches required).',
+  },
+
+  // ---- Guarded (22) ----
+  {
+    gameId: 'standard-jj-0376-guard-overhook-game',
+    distinctConstraint: 'Side-lying overhook guard start; maintain side orientation and overhook against flattening passes.',
+  },
+  {
+    gameId: 'standard-jj-0416-all-levels-scaling-stand-up-and-disconnect-game-beginner-entry',
+    distinctConstraint: 'Pure stand-up and full-disconnect scaling game from grounded vs. standing or kneeling.',
+  },
+  {
+    gameId: 'standard-jj-0381-guard-passing-line-holding-game',
+    distinctConstraint: 'No line-skipping: passer must establish feet → knees sequentially before closing hands around hips.',
+  },
+  {
+    gameId: 'standard-jj-0496-knee-pressure-and-wrist-control-game',
+    distinctConstraint: 'Top must keep one knee inside partner’s knees continuously while driving wrists to hips; bottom wins only by double inside hooks.',
+  },
+  {
+    gameId: 'standard-jj-0497-half-guard-hip-lock-and-elbow-advancement-game',
+    distinctConstraint: 'Half guard with top’s hands already locked on hips and bottom framing hand-to-head; played butterfly-hook in and out.',
+  },
+  {
+    gameId: 'standard-jj-0415-guard-passing-move-in-and-out-of-legs-three-touches',
+    distinctConstraint: 'Passer must alternate stepping inside and outside the legs left-and-right for 3 knee-pit or body touches.',
+  },
+  {
+    gameId: 'standard-jj-0321-george-s-open-guard-assessment-game-phase-1-free-connection',
+    distinctConstraint: 'Diagnostic 3-checkpoint passing assessment (knee pit + both outside shins in any order) vs. free guard connection.',
+  },
+  {
+    gameId: 'standard-jj-0322-george-s-open-guard-assessment-game-phase-2-connected-start',
+    distinctConstraint: 'One-ankle guard restriction (second hand cannot grab the other ankle) against the 3-checkpoint passing test.',
+  },
+  {
+    gameId: 'standard-jj-0324-george-s-open-guard-game-phase-4-single-leg-to-double-leg-transition',
+    distinctConstraint: 'Cross-hook + outside-hook single-leg start upgrading to second inside foot and both ankles against 3-checkpoint passing.',
+  },
+  {
+    gameId: 'standard-jj-0770-guarded-continuity-from-any-half-guard-to-multiple-attachment-switches',
+    distinctConstraint: 'Must chain shoulder→shoulder, entanglement→entanglement, or shoulder→entanglement when passer stands.',
+  },
+  {
+    gameId: 'standard-jj-0852-hip-to-shoulder-connection-to-submission-waist-grip-start',
+    distinctConstraint: 'Alternating front/rear waist lock starts with bottom’s arms fully extended framing; top must release hips to hunt shoulders.',
+  },
+  {
+    gameId: 'standard-jj-0432-leg-entanglement-wrist-control-passing-game',
+    distinctConstraint: 'Both-hands wrist pin pass using legs only (cannot release wrist; free arm allowed for underhook only, no locked hands).',
+  },
+  {
+    gameId: 'standard-jj-0146-half-guard-standing-pass-game',
+    distinctConstraint: 'Reverse De La Riva / standing half-guard start with cross-ankle grip; outside/drop pass vs. double-inside or stand-up.',
+  },
+  {
+    gameId: 'standard-jj-0578-double-knees-down-start-shoulder-connected-switch-connection-with-posting',
+    distinctConstraint: 'Double-knees-down start from single underhook; force posting to cycle single arm → head-and-arm → double unders.',
+  },
+  {
+    gameId: 'standard-jj-0199-half-guard-with-cross-hook',
+    distinctConstraint: 'Cross-hook vs. standing with explicit rear-facing inside-hooks + hands-to-mat alternate win condition.',
+  },
+  {
+    gameId: 'standard-jj-0450-open-guard-sweep-get-up-get-behind-game-single-hook-start',
+    distinctConstraint: 'Single-hook start offering three explicit guard exits: stand & back-to-mat, behind w/ double hooks + ankles, or wrestle-up.',
+  },
+  {
+    gameId: 'standard-jj-0246-seated-shin-to-shin-guard-vs-drop-pass',
+    distinctConstraint: 'Seated shin-to-shin + knee grip vs. drop-to-knees pass (closed guard excluded) or outside shin pass.',
+  },
+  {
+    gameId: 'standard-jj-0247-supine-shin-to-shin-must-sit-up-first',
+    distinctConstraint: 'Supine shin-to-shin start where bottom is gated by sitting up first before any sweep, entry, or shoulder win unlocks.',
+  },
+  {
+    gameId: 'standard-jj-0521-all-levels-scale-guard-seated-and-disconnected-start',
+    distinctConstraint: 'Double-seated disconnected start: make initial grip → drop belly-up to destabilize → wrestle up to hips.',
+  },
+  {
+    gameId: 'standard-jj-0443-standing-behind-ankles-to-hip-shoulder-connection',
+    distinctConstraint: 'Passer starts standing behind supine partner’s ankles and must thread behind knee pits first; bottom cannot stand.',
+  },
+  {
+    gameId: 'standard-jj-0417-wrist-and-elbow-control-to-shoulder-underhook-connection-closed-guard',
+    distinctConstraint: 'Bottom opens closed guard voluntarily while top stays seated upright with hands on body; strip hands to mat to connect.',
+  },
+  {
+    gameId: 'standard-jj-0058-half-guard-frame-control-with-alternation',
+    distinctConstraint: 'Half-guard wrist-pin pass forcing left/right pinned-wrist alternation every turn while hunting under an elbow.',
+  },
+
+  // ---- Pinning & Finishing (22) ----
+  {
+    gameId: 'standard-jj-0853-first-to-chest-to-back-find-maintain-and-submit',
+    distinctConstraint: 'Neutral seated elbow-to-elbow start; first to chest-to-back becomes attacker, and live sub threats override losing contact.',
+  },
+  {
+    gameId: 'standard-jj-0226-front-headlock-hands-to-floor',
+    distinctConstraint: 'Pure posture battle: front headlock drives palms to mat vs. defender keeping elbows inside and hips loaded upright.',
+  },
+  {
+    gameId: 'standard-jj-0573-front-headlock-to-hip-access-cover-head-and-keep-hands-down',
+    distinctConstraint: 'Front headlock keeping hands down → behind elbows to hips → shoulders, vs. 4 explicit bottom guard-recovery wins.',
+  },
+  {
+    gameId: 'standard-jj-0772-pinning-front-headlock-to-hip-connection-on-the-ground',
+    distinctConstraint: 'Front headlock to waist/knee-block breakdown vs. bottom winning by hitting quad-pod and lifting both hands off the mat.',
+  },
+  {
+    gameId: 'standard-jj-0768-front-headlock-to-hip-connection-continuous-chain',
+    distinctConstraint: 'Sequential chain: front headlock → hand to mat → hips → score both a hands-down touch and a double-foot lift.',
+  },
+  {
+    gameId: 'standard-jj-0280-alternating-ankle-front-headlock-to-hips',
+    distinctConstraint: 'Alternates ankle foot-to-foot and front-headlock rounds, leaving the initial grip for hips once partner hits the mat.',
+  },
+  {
+    gameId: 'standard-jj-0215-rear-hip-connection-keep-belly-down-turtle',
+    distinctConstraint: 'Turtle rear-waist ride keeping partner belly-down with knee/foot blocks vs. bottom rising to quad-pod (knees & elbows off mat).',
+  },
+  {
+    gameId: 'standard-jj-0822-hip-facing-elbow-capture-and-finish',
+    distinctConstraint: 'Hip-facing single-arm Kimura capture with legs over head; defender must both free the elbow AND turn to face.',
+  },
+  {
+    gameId: 'standard-jj-0328-armlock-breaking-position-hold-down-and-hand-separation-game',
+    distinctConstraint: 'No submissions allowed: pure armbar-position hold-down keeping hands separated while simultaneously covering hips.',
+  },
+  {
+    gameId: 'standard-jj-0404-back-control-arm-trapping-with-hooks-in-rear-strangle-race',
+    distinctConstraint: 'Cross-grip back race (arm trap vs. RNC setup) where attacker stays live as long as under at least one elbow.',
+  },
+  {
+    gameId: 'standard-jj-0405-back-control-rear-strangle-with-hooks-no-starting-hooks',
+    distinctConstraint: 'Chest-to-back with no starting hooks (knees on either side): race to either lock RNC or insert both hooks.',
+  },
+  {
+    gameId: 'standard-jj-0753-back-control-arm-trap-to-rear-strangle-or-chest-to-chest-precursors',
+    distinctConstraint: 'Back arm-trap to RNC with live pivot to top chest-to-chest armbar, figure-four, or head-and-arm if defender hits their back.',
+  },
+  {
+    gameId: 'standard-jj-0646-chest-to-back-retention-game',
+    distinctConstraint: 'Pure back retention (no chasing submissions); even escaping into a submission threat wins for the defender.',
+  },
+  {
+    gameId: 'standard-jj-0734-figure-four-grip-maintenance-from-north-south',
+    distinctConstraint: 'Pure continuous north-south figure-four maintenance (no attacker win) vs. bottom getting both elbows back to ribs.',
+  },
+  {
+    gameId: 'standard-jj-0553-figure-four-and-precursors-full-search-from-hip-position',
+    distinctConstraint: 'Facing hips under one elbow with defender’s hand hidden on top’s back; hunt any of 4 submission precursors.',
+  },
+  {
+    gameId: 'standard-jj-0741-figure-four-as-hub-transitions-to-precursor-positions',
+    distinctConstraint: 'Explicit 5-way Kimura hub: palm to mat, knuckles behind back, armbar, head-and-arm, or chest-to-back.',
+  },
+  {
+    gameId: 'standard-jj-0726-arm-lock-and-head-and-arm-alternating-choice',
+    distinctConstraint: 'Alternates armbar breaking position and mounted cross-face/underhooks each round; players choose starting order.',
+  },
+  {
+    gameId: 'standard-jj-0530-pins-head-and-arm-strangle-position-finishing-focus',
+    distinctConstraint: 'Side start under one elbow (arm not yet trapped); connect arm to head, trap between head and hands, and finish from anywhere.',
+  },
+  {
+    gameId: 'standard-jj-0515-mount-wrist-pin-to-head-arm-trap',
+    distinctConstraint: 'Mount wrist-pin cue: pin wrist to mat, collect the pinned wrist with your head, then convert to head-and-arm or chest-to-back.',
+  },
+  {
+    gameId: 'standard-jj-0502-pinning-scenario-shoulder-access-and-hip-cover-game',
+    distinctConstraint: 'Double-knees-down with one arm on hips vs. side-lying hand-to-head frames; win only by simultaneous shoulder lock + hip cover.',
+  },
+  {
+    gameId: 'standard-jj-0863-front-headlock-connection-points-for-strangles',
+    distinctConstraint: 'Pre-condition keeps defender on hands and elbows first, then front- or behind-shoulder strangle grip + leg/waist wrap (no finish).',
+  },
+  {
+    gameId: 'standard-jj-0295-double-underhook-elbow-control-hold',
+    distinctConstraint: 'Pure continuous 4-condition pin: hips covered + shoulders covered + chest-to-chest + both arms under elbows simultaneously.',
+  },
+
+  // ---- Whole Space & Legs (15) ----
+  {
+    gameId: 'sjj-queretaro-day2-inside-entangle-both-legs',
+    distinctConstraint: 'Beginner leg-switching game: entangle one leg, stay attached, and switch to entangle the other leg vs. stealing inside position.',
+  },
+  {
+    gameId: 'sjj-queretaro-day2-entanglement-outside-and-inside',
+    distinctConstraint: 'Beginner foot-position toggle: from standard entanglement, hold both outside-hip and cross-leg-inside in either order.',
+  },
+  {
+    gameId: 'standard-jj-0438-entanglement-leg-switch-with-false-grip',
+    distinctConstraint: 'Open-hands-only side-to-side leg switching, recapturing a one-hand false grip each side (no standing, rotating, or locking hands).',
+  },
+  {
+    gameId: 'standard-jj-0588-cross-leg-orientation-with-foot-precursor',
+    distinctConstraint: 'Must move both feet outside or inside as a precursor, cross leg for false grip, then reverse all the way back to start.',
+  },
+  {
+    gameId: 'standard-jj-0535-entanglement-series-mixed-outside-inside-progression',
+    distinctConstraint: 'Strict ordered progression (mixed → outside → inside) crossing leg at each stage; defender wins by retaking inside position, not fleeing.',
+  },
+  {
+    gameId: 'standard-jj-0434-heel-hook-breaking-pressure-game-combined-entanglements',
+    distinctConstraint: 'Alternates standard and inside entanglement rounds; defender starts holding attacker’s far wrist to cap breaking pressure.',
+  },
+  {
+    gameId: 'standard-jj-0387-entanglement-introduction-extract-vs-re-entangle',
+    distinctConstraint: 'Starts entangled: attacker deliberately disentangles → regains double inside feet → re-entangles vs. shin-contact pass.',
+  },
+  {
+    gameId: 'standard-jj-0388-entanglement-with-destabilization-disentangle-put-down-re-entangle',
+    distinctConstraint: 'Adds mandatory put-down between disentangle and re-entangle; if knocked down, defender must pass AND stand back up.',
+  },
+  {
+    gameId: 'standard-jj-0508-back-position-hips-to-shoulders-hold-down-with-entanglement-option',
+    distinctConstraint: 'Rear hip lock on partner’s side: cover hips with legs in any shape OR toggle directly into double-leg inside entanglement.',
+  },
+  {
+    gameId: 'standard-jj-0382-leg-entanglement-positional-navigation-game',
+    distinctConstraint: 'Submission-free leg-entanglement wrestling: win only by coming up on top to hips or getting behind to hips.',
+  },
+  {
+    gameId: 'standard-jj-0589-inside-position-with-both-ankles-steal-inside',
+    distinctConstraint: 'From double inside feet + both ankles, must score false grip on the straight side AND then on the cross side.',
+  },
+  {
+    gameId: 'standard-jj-0606-mock-class-game-5-destabilization-to-entanglement-with-standing',
+    distinctConstraint: 'Standing defender is barred from dropping knees or going chest-to-chest vs. bottom knocking down → entangling → false grip.',
+  },
+  {
+    gameId: 'standard-jj-0206-false-grip-heel-hook-maintenance',
+    distinctConstraint: 'Continuous open-hand false-grip maintenance (cannot lock hands) with defender limited to straight extraction (no standing/rolling).',
+  },
+  {
+    gameId: 'standard-jj-0290-whole-game-round-open-guard-starting-position',
+    distinctConstraint: 'Whole-game open-guard round explicitly following the sequential task chain: feet line → knee line → chest-to-chest → chest-to-back → sub.',
+  },
+  {
+    gameId: 'standard-jj-0207-cross-leg-to-inside-entanglement-battle',
+    distinctConstraint: 'Even 1-hook start where bottom must hit double inside + both ankles + cross-leg + false grip without ever connecting hands.',
+  },
+]
+
+export const ECO_SAVANT_EXTRA_BY_ID: ReadonlyMap<string, EcoSavantExtraSpec> = new Map(
+  ECO_SAVANT_EXTRAS.map(entry => [entry.gameId, entry]),
+)
+
+export const ECO_SAVANT_EXTRA_IDS: ReadonlySet<string> = new Set(ECO_SAVANT_EXTRA_BY_ID.keys())

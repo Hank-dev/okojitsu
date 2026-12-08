@@ -18,6 +18,7 @@ type Props = {
   userId?: string
   sessions: SessionPlan[]
   games: Game[]
+  savantGames?: Game[]
   syncStatus: 'loading' | 'ready' | 'error'
   syncError: string
   onRetry: () => void
@@ -221,7 +222,7 @@ function sessionGameCategory(slot: SessionGame, savedGame: Game | undefined, gam
   return (game && getPrimaryFinderPosition(game)?.label) ?? 'Game'
 }
 
-export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, syncStatus, syncError, onRetry, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, onStartLiveSessionDraft, onOpenLiveSessionDraft, onEdit, onCopyEdit, onOpenGame }: Props) {
+export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, savantGames, syncStatus, syncError, onRetry, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, onStartLiveSessionDraft, onOpenLiveSessionDraft, onEdit, onCopyEdit, onOpenGame }: Props) {
   const [scope, setScope] = useState<'all' | 'mine'>('all')
   const [activeId, setActiveId] = useState(sessions[0]?.id ?? '')
   const [query, setQuery] = useState('')
@@ -255,9 +256,10 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
     void audioContextRef.current?.close().catch(() => {})
   }, [clearAlarm])
 
-  const visibleSessions = useMemo(() => filterSessions(scope === 'mine' && userId ? sessions.filter(session => session.ownerId === userId) : sessions, games, query), [sessions, games, query, scope, userId])
+  const lookupGames = savantGames ?? games
+  const visibleSessions = useMemo(() => filterSessions(scope === 'mine' && userId ? sessions.filter(session => session.ownerId === userId) : sessions, lookupGames, query), [sessions, lookupGames, query, scope, userId])
   const active = resolveActiveSession(sessions, activeId)
-  const gameById = useMemo(() => new Map(games.map(game => [game.id, game])), [games])
+  const gameById = useMemo(() => new Map(lookupGames.map(game => [game.id, game])), [lookupGames])
   const timeline = useMemo(() => active ? buildSessionTimeline(active) : [], [active])
   const runItem = runGameIndex === null ? null : timeline[runGameIndex] ?? null
   const runKey = runItem && JSON.stringify([active?.id, runItem.index, runItem.gameId, runItem.duration, runItem.parallelGame?.gameId, runItem.parallelGame?.duration])

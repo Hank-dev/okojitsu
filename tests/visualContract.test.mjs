@@ -52,19 +52,13 @@ test('does not show the hover-only game preview control on mobile', () => {
   assert.match(css, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.builder-peek-btn\s*\{[^}]*display:\s*none\s*!important;/s)
 })
 
-test('keeps every class-builder category reachable from Add Games', () => {
+test('class-builder Add Games uses the three-depth ecological finder directly', () => {
+  const finderSource = source('GameFinder')
   assert.match(app, /<BuilderPage[\s\S]*?games=\{allGames\}/)
-  assert.match(builder, /<label className="builder-category-filter">[\s\S]*?<select className="builder-category-select" value=\{category\}/)
-  assert.match(builder, /categories\.map\(\(\[key, meta\]\) =>/)
-  assert.match(css, /\.builder-category-filter\s*\{[^}]*display:\s*grid;/s)
-  assert.match(css, /\.builder-category-select\s*\{[^}]*min-height:\s*44px;/s)
-})
-
-test('gives the class-builder game picker a comfortably tall scroll area', () => {
-  assert.match(builder, /<div className="builder-games-list">/)
-  assert.match(css, /\.builder-sidebar\s*\{[^}]*max-height:\s*none;/s)
-  assert.match(css, /\.builder-games-list\s*\{[^}]*flex:\s*0 0 auto;[^}]*height:\s*clamp\(420px,\s*70dvh,\s*960px\);/s)
-  assert.match(css, /\.builder-games-list\s*\{[^}]*height:\s*clamp\(360px,\s*65dvh,\s*720px\);[^}]*overflow-y:\s*auto !important;/s)
+  assert.match(builder, /<GameFinder[\s\S]*?savantIndex=\{savantIndex\}/)
+  assert.match(finderSource, /aria-label="Finder depth"[\s\S]*?Simplified[\s\S]*?Advanced[\s\S]*?Eco Savant/)
+  assert.doesNotMatch(builder, /builder-browse-by/)
+  assert.doesNotMatch(library, /atlas-browse-by/)
 })
 
 test('locks parent builder controls while a nested game form is open or a session is publishing', () => {
@@ -73,13 +67,6 @@ test('locks parent builder controls while a nested game form is open or a sessio
   assert.match(builder, /<GamePicker [^>]*inert=\{locked\}/)
   assert.match(builder, /<aside className="builder-sidebar" id="builder-add-games" inert=\{inert\}>/)
   assert.match(builder, /\{adjustingGame && <SessionGameEditor[\s\S]*?\{activeDraft && <GameForm/)
-})
-
-test('keeps the Other games subcategory available when a category has no named subcategories', () => {
-  assert.match(library, /disabled=\{subcategories\.length === 0 && uncategorizedCount === 0\}/)
-  assert.match(library, /category !== 'all' && \(subcategories\.length > 0 \|\| uncategorizedCount > 0\)/)
-  assert.match(builder, /disabled=\{subcategories\.length === 0 && uncategorized === 0\}/)
-  assert.match(builder, /category !== 'all' && \(subcategories\.length > 0 \|\| uncategorized > 0\)/)
 })
 
 test('lets coaches create and add a published game from the Class Builder', () => {

@@ -576,6 +576,8 @@
 :root[data-theme="eco-autism"] .finder-depth-switch,
 :root[data-theme="eco-autism"] .finder-simple-sides,
 :root[data-theme="eco-autism"] .finder-spillover,
+:root[data-theme="eco-autism"] .finder-savant-callout,
+:root[data-theme="eco-autism"] .finder-savant-banner,
 :root[data-theme="eco-autism"] .atlas-card,
 :root[data-theme="eco-autism"] .session-timeline-item,
 :root[data-theme="eco-autism"] .session-workspace-header,
@@ -660,6 +662,18 @@
 :root[data-theme="eco-autism"] .finder-tabs button[aria-pressed="true"] {
   color: var(--accent);
   border-bottom-color: var(--accent);
+}
+
+:root[data-theme="eco-autism"] .finder-tag-savant {
+  border-color: var(--accent-border);
+  color: var(--accent);
+  background: rgba(0, 236, 131, 0.08);
+  border-radius: 0;
+}
+
+:root[data-theme="eco-autism"] .finder-savant-callout,
+:root[data-theme="eco-autism"] .finder-savant-banner {
+  border-left-color: var(--accent);
 }
 
 :root[data-theme="eco-autism"] .finder-section-links button[aria-pressed="true"] {

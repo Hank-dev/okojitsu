@@ -8,9 +8,10 @@
 // Constraint Scope (General, Narrow, Expanded, Self-scaled) so coaches can sequence Game 1 → 2 → 3.
 import { FINDER_GROUPS } from './finderGroups'
 import {
-  ADVANCED_CURATED_BUNDLES, ADVANCED_EXCLUDED_IDS, SIMPLIFIED_EXCLUDED_IDS,
-  SIMPLIFIED_GAME_ALIASES, SIMPLIFIED_SECTIONS, type CuratedAdvancedBundle,
+  ADVANCED_CURATED_BUNDLES, ADVANCED_EXCLUDED_IDS, ECO_SAVANT_EXTRA_BY_ID, ECO_SAVANT_EXTRA_IDS,
+  SIMPLIFIED_EXCLUDED_IDS, SIMPLIFIED_GAME_ALIASES, SIMPLIFIED_SECTIONS, type CuratedAdvancedBundle,
 } from './finderCuration'
+import { RETIRED_SEED_GAMES } from './retiredGames'
 import { K_GUARD_ALIGNMENT, K_GUARD_START, getGuardObjectives, getGuardStarts, getGuardVariations } from './guardObjectives'
 import { LEG_LOCKS, getLegLockStart, savedLegLockGroup, suggestLegLockGroup } from './legLockTaxonomy'
 import { getPassingObjectives, getPassingStarts, getPassingVariations } from './passingObjectives'
@@ -120,6 +121,21 @@ export interface FinderVersion {
   subfocus?: string
   roundShape: RoundShape
   scope: GameScope
+  savantExtra?: boolean
+  savantNote?: string
+  replacedById?: string
+}
+
+export function isSavantExtra(gameId: string): boolean {
+  return ECO_SAVANT_EXTRA_IDS.has(gameId)
+}
+
+export function getSavantExtraNote(gameId: string): string | undefined {
+  return ECO_SAVANT_EXTRA_BY_ID.get(gameId)?.distinctConstraint
+}
+
+export function getSavantReplacedById(gameId: string): string | undefined {
+  return Object.hasOwn(RETIRED_SEED_GAMES, gameId) ? RETIRED_SEED_GAMES[gameId] : undefined
 }
 
 export interface FinderFamily {
@@ -822,6 +838,7 @@ function orderVersions(
   starts: Map<string, readonly string[]>,
   alignments: Map<string, string | undefined>,
   subfocuses: Map<string, string | undefined>,
+  markSavantExtras: boolean,
 ): FinderVersion[] {
   const centroid: Vector = new Map()
   for (const game of games) for (const [word, weight] of vectors.get(game.id) ?? []) centroid.set(word, (centroid.get(word) ?? 0) + weight)
@@ -833,14 +850,19 @@ function orderVersions(
       || (typicality.get(b.id) ?? 0) - (typicality.get(a.id) ?? 0)
       || a.title.localeCompare(b.title),
     )
-    .map(game => ({
-      game,
-      starts: starts.get(game.id) ?? [],
-      alignment: alignments.get(game.id),
-      subfocus: subfocuses.get(game.id),
-      roundShape: getRoundShape(game),
-      scope: getGameScope(game),
-    }))
+    .map(game => {
+      const savantExtra = markSavantExtras && ECO_SAVANT_EXTRA_IDS.has(game.id)
+      const replacedById = savantExtra ? getSavantReplacedById(game.id) : undefined
+      return {
+        game,
+        starts: starts.get(game.id) ?? [],
+        alignment: alignments.get(game.id),
+        subfocus: subfocuses.get(game.id),
+        roundShape: getRoundShape(game),
+        scope: getGameScope(game),
+        ...(savantExtra ? { savantExtra: true, savantNote: getSavantExtraNote(game.id), replacedById } : {}),
+      }
+    })
 }
 
 function meanSimilarity(list: readonly (Vector | undefined)[]) {
@@ -877,7 +899,7 @@ export function getPrimaryFinderPosition(game: Game): FinderPosition | undefined
   return FINDER_POSITIONS.find(position => position.id === id)
 }
 
-export function buildFinderIndex(games: readonly Game[]): FinderIndex {
+function buildProblemIndex(games: readonly Game[], includeSavantExtras: boolean): FinderIndex {
   const vectors = vectorize(games)
   type Bucket = {
     position: FinderPositionId
@@ -890,7 +912,13 @@ export function buildFinderIndex(games: readonly Game[]): FinderIndex {
   }
   const buckets = new Map<string, Bucket>()
   for (const game of games) {
-    if (ADVANCED_EXCLUDED_IDS.has(game.id)) continue
+    const isSavant = ECO_SAVANT_EXTRA_IDS.has(game.id)
+    if (!includeSavantExtras) {
+      if (ADVANCED_EXCLUDED_IDS.has(game.id) || Object.hasOwn(RETIRED_SEED_GAMES, game.id)) continue
+    } else {
+      if (ADVANCED_EXCLUDED_IDS.has(game.id) && !isSavant) continue
+      if (Object.hasOwn(RETIRED_SEED_GAMES, game.id) && !isSavant) continue
+    }
     const curatedBundles = curatedBundlesByGameId.get(game.id)
     const fallback = getFinderPlacements(game)
     const placements: (FinderPlacement & { curatedRep?: string; skipSplit?: boolean })[] = curatedBundles
@@ -939,7 +967,7 @@ export function buildFinderIndex(games: readonly Game[]): FinderIndex {
     const bucketFamilies = [...bucket.groups].flatMap(([groupKey, group]) => {
       const uniqueGames = [...group.games.values()]
       const title = groupKey.startsWith('#') ? uniqueGames[0].title : groupKey
-      const ordered = orderVersions(uniqueGames, vectors, bucket.starts, bucket.alignments, bucket.subfocuses)
+      const ordered = orderVersions(uniqueGames, vectors, bucket.starts, bucket.alignments, bucket.subfocuses, includeSavantExtras)
       const parts = group.skipSplit ? [{ suffix: '', versions: ordered }] : splitByStart(ordered)
       return parts.map(({ suffix, versions }) => ({
         key: `${bucket.position}|${bucket.side}|${bucket.problem}|${groupKey}${suffix ? ` — ${suffix}` : ''}`,
@@ -1064,6 +1092,15 @@ export function buildFinderIndex(games: readonly Game[]): FinderIndex {
   }
 
   return { families, problems, threads }
+}
+
+export function buildFinderIndex(games: readonly Game[]): FinderIndex {
+  return buildProblemIndex(games, false)
+}
+
+/** Expanded finder index: all Advanced games plus Eco Savant's curated distinct-constraint extras. */
+export function buildSavantIndex(games: readonly Game[]): FinderIndex {
+  return buildProblemIndex(games, true)
 }
 
 const MAX_FAMILY_VERSIONS = 10

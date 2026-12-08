@@ -29,6 +29,20 @@ export function mergeGamesWithOverrides(
   return [...merged, ...customGames.filter(game => !seedIds.has(game.id) && !Object.hasOwn(RETIRED_SEED_GAMES, game.id))].map(normalizeGameTitles)
 }
 
+/** Combine active library games with Eco Savant's distinct retired seed games (respecting deleted seed IDs). */
+export function mergeSavantGames(
+  activeGames: readonly Game[],
+  savantRetiredGames: readonly Game[],
+  deletedSeedGameIds: readonly string[] = [],
+): Game[] {
+  const deletedIds = new Set(deletedSeedGameIds)
+  const existingIds = new Set(activeGames.map(game => game.id))
+  return [
+    ...activeGames,
+    ...savantRetiredGames.filter(game => !existingIds.has(game.id) && !deletedIds.has(game.id)),
+  ]
+}
+
 export function gameMatchesSearch(game: Game, query: string): boolean {
   const needle = query.trim().toLowerCase()
   if (!needle) return true

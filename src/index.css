@@ -2666,29 +2666,37 @@ html, body, #root {
 }
 .finder-tabs .finder-tab-home:hover { color: var(--text-primary); }
 
-.finder-mode-controls {
+.finder-depth-bar {
   display: flex;
   align-items: center;
-  gap: 14px;
+  margin: 14px 0 8px;
+}
+.finder-mode-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
   flex-shrink: 0;
   padding: 4px 0 8px;
 }
 .finder-depth-switch {
   display: inline-flex;
   gap: 2px;
-  padding: 2px;
+  padding: 3px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
   background: var(--bg-secondary);
+  max-width: 100%;
 }
 .finder-depth-switch button {
-  min-height: 26px;
-  padding: 3px 10px;
+  min-height: 32px;
+  padding: 5px 13px;
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--text-muted);
-  font: 500 12px var(--font-sans);
+  color: var(--text-secondary);
+  font: 500 12.5px var(--font-sans);
+  white-space: nowrap;
   transition: background 0.14s, color 0.14s, border-color 0.14s;
 }
 .finder-depth-switch button:hover { color: var(--text-primary); }
@@ -2757,6 +2765,7 @@ html, body, #root {
   transition: border-color 0.15s, background 0.15s;
 }
 .finder-overview-row strong { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.finder-overview-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .finder-overview-preview { color: var(--text-muted); font-size: 13px; line-height: 1.45; }
 .finder-overview-row:hover { border-color: var(--accent-border); background: var(--bg-elevated); }
 .finder-overview-row:hover strong { color: var(--accent); }
@@ -2797,6 +2806,35 @@ html, body, #root {
   letter-spacing: 0.04em; text-transform: uppercase;
 }
 .finder-tag-shape { border-color: var(--accent-border); color: var(--accent); background: var(--accent-glow); }
+.finder-tag-savant { border-color: var(--field-note); color: var(--field-note); background: transparent; }
+.finder-savant-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  padding: 10px 0 6px;
+  border-bottom: 1px solid var(--border);
+}
+.finder-savant-hint { color: var(--text-muted); font: 12px var(--font-sans); line-height: 1.4; }
+.finder-savant-callout {
+  margin: 8px 0 10px; padding: 7px 10px;
+  border-left: 2px solid var(--field-note); border-radius: var(--radius-xs);
+  background: var(--bg-secondary); color: var(--text-secondary);
+  font-size: 12.5px; line-height: 1.45;
+}
+.finder-savant-callout strong { color: var(--text-primary); font-weight: 600; }
+.finder-savant-replaced { color: var(--text-muted); font-size: 12px; }
+.finder-savant-banner {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px;
+  padding: 10px 14px; margin-bottom: 14px;
+  border: 1px solid var(--border); border-left: 3px solid var(--field-note);
+  border-radius: var(--radius-sm); background: var(--bg-secondary);
+  color: var(--text-secondary); font-size: 13px; line-height: 1.45;
+}
+.finder-savant-banner-copy { min-width: 0; flex: 1 1 240px; }
+.finder-savant-compare {
+  padding: 0; border: 0; background: none;
+  color: var(--accent); font: 600 13px var(--font-sans);
+  cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+}
+.finder-savant-compare:hover { opacity: 0.82; }
 .finder-thread-results { padding-top: 16px; }
 .finder-thread-group { margin-top: 22px; }
 .finder-thread-group:first-of-type { margin-top: 4px; }
@@ -3161,6 +3199,9 @@ html, body, #root {
 }
 .finder-spillover button:hover { background: var(--accent-glow-strong); }
 
+.builder-sidebar .finder-depth-bar { margin: 4px 0 10px; }
+.builder-sidebar .finder-depth-switch { display: flex; width: 100%; }
+.builder-sidebar .finder-depth-switch button { flex: 1 1 auto; min-height: 36px; padding: 4px 10px; }
 .builder-sidebar .finder-problems { top: 84px; max-height: calc(100vh - 104px); }
 .builder-sidebar .finder-results, .builder-sidebar .finder-simple-results { scroll-margin-top: 84px; }
 .builder-sidebar .finder-family-head h3 { font-size: 13px; text-transform: none; color: var(--text-secondary); margin-bottom: 0; letter-spacing: normal; }
@@ -3182,6 +3223,10 @@ html, body, #root {
 @media (max-width: 768px) {
   .finder-positions, .finder-positions.finder-engagements, .finder-positions.finder-threads { grid-template-columns: minmax(0, 1fr); }
   .finder-tabs button { padding: 9px 10px 10px; font-size: 13px; }
+  .finder-depth-bar { margin: 10px 0 6px; }
+  .finder-depth-switch { display: flex; width: 100%; }
+  .finder-depth-switch button { flex: 1 1 auto; min-height: 36px; padding: 5px 8px; font-size: 12px; }
+  .finder-savant-bar { gap: 6px; padding: 10px 0 8px; }
   .finder-context-bar { gap: 8px; padding: 12px 0 4px; }
   .finder-simple-sides { display: flex; width: 100%; }
   .finder-simple-sides button { flex: 1; }

@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import gamesJson from '../src/data/games.json' with { type: 'json' }
-import { SEED_GAMES } from '../src/gameCatalogue.ts'
+import { ECO_SAVANT_RETIRED_SEED_GAMES, SEED_GAMES } from '../src/gameCatalogue.ts'
 import { FINDER_GROUPS } from '../src/finderGroups.ts'
-import { ADVANCED_EXCLUDED_IDS } from '../src/finderCuration.ts'
+import { ADVANCED_EXCLUDED_IDS, ECO_SAVANT_EXTRAS, ECO_SAVANT_EXTRA_IDS } from '../src/finderCuration.ts'
 import { K_GUARD_ALIGNMENT, K_GUARD_START, getGuardStarts } from '../src/guardObjectives.ts'
-import { gameMatchesSearch } from '../src/library.ts'
+import { gameMatchesSearch, mergeSavantGames } from '../src/library.ts'
 import {
-  COMMON_THREADS, DEFAULT_GAME_COHESION, FINDER_POSITIONS, buildFinderIndex, buildSimplifiedIndex, familyNeighbours, filterFamily,
+  COMMON_THREADS, DEFAULT_GAME_COHESION, FINDER_POSITIONS, buildFinderIndex, buildSavantIndex, buildSimplifiedIndex, familyNeighbours, filterFamily,
   getFinderPlacements, getGameScope, getPrimaryFinderPosition, getRoundShape, hasDefaultGame, levelRank, pickRepresentative, simplifiedSeriesAsFamily, type FinderVersion,
 } from '../src/gameFinder.ts'
 import type { Game } from '../src/types.ts'
@@ -241,4 +241,47 @@ test('Simplified index keeps intact progressions, rolls up aliased session usage
   assert.ok(pinningSeries && pinningSeries.kind === 'series')
   const asFamily = simplifiedSeriesAsFamily(pinningSeries, 'pinning-finishing', 'top', 'Isolate limbs & arm traps')
   assert.equal(familyNeighbours(asFamily, kimura1.id)?.harder?.id, kimura2.id)
+})
+
+test('Eco Savant index adds curated distinct-constraint games across all engagements without changing Advanced', () => {
+  const savantGames = mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES)
+  const advFromSavant = buildFinderIndex(savantGames)
+  const savant = buildSavantIndex(savantGames)
+
+  // Advanced stays completely clean even when passed the expanded savantGames pool.
+  const advIds = new Set(index.families.flatMap(item => item.versions.map(version => version.game.id)))
+  const advFromSavantIds = new Set(advFromSavant.families.flatMap(item => item.versions.map(version => version.game.id)))
+  assert.deepEqual([...advFromSavantIds].sort(), [...advIds].sort())
+
+  // Every declared Eco Savant extra exists, is outside active Advanced, has a distinct constraint note, and is marked in Savant.
+  assert.equal(ECO_SAVANT_EXTRA_IDS.size, ECO_SAVANT_EXTRAS.length, 'Eco Savant extra IDs are unique')
+  for (const spec of ECO_SAVANT_EXTRAS) {
+    assert.ok(allJsonIds.has(spec.gameId), `${spec.gameId} exists in games.json`)
+    assert.ok(!advIds.has(spec.gameId), `${spec.gameId} is outside active Advanced`)
+    assert.ok(spec.distinctConstraint.trim().length >= 20, `${spec.gameId} has a meaningful distinct constraint note`)
+  }
+
+  const markedExtras = new Set(savant.families.flatMap(item => item.versions.filter(v => v.savantExtra).map(v => v.game.id)))
+  assert.deepEqual([...markedExtras].sort(), [...ECO_SAVANT_EXTRA_IDS].sort())
+  assert.deepEqual(savant.families.filter(item => /unspecified/i.test(item.title)).map(item => item.title), [])
+
+  const keys = savant.families.map(item => item.key)
+  assert.equal(new Set(keys).size, keys.length, 'Eco Savant family keys are unique')
+
+  for (const pos of FINDER_POSITIONS) {
+    const extrasInPos = new Set(
+      (savant.problems.get(pos.id) ?? []).flatMap(problem =>
+        problem.families.filter(f => !f.mirror).flatMap(f => f.versions.filter(v => v.savantExtra).map(v => v.game.id)),
+      ),
+    )
+    assert.ok(extrasInPos.size >= 10, `${pos.id} has substantial Eco Savant extras`)
+  }
+  for (const thread of COMMON_THREADS) {
+    const extrasInThread = new Set(
+      (savant.threads.get(thread.id) ?? []).flatMap(group =>
+        group.families.flatMap(f => f.versions.filter(v => v.savantExtra).map(v => v.game.id)),
+      ),
+    )
+    assert.ok(extrasInThread.size >= 3, `${thread.id} has Eco Savant extras`)
+  }
 })

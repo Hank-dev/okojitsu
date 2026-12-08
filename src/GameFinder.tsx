@@ -14,7 +14,7 @@ const LEVEL_SHORT: Record<string, string> = { beginner: 'Beg', intermediate: 'In
 const SHAPE_SHORT: Record<RoundShape, string> = { 'cont-term': 'Cont/Term', terminal: 'Terminal', 'cont-cont': 'Cont/Cont' }
 const SCOPE_SHORT: Record<GameScope, string> = { general: 'General', narrow: 'Narrow', expanded: 'Expanded', 'self-scaled': 'Scaled' }
 
-type FinderDepth = 'simplified' | 'advanced'
+type FinderDepth = 'simplified' | 'advanced' | 'savant'
 type FinderMode = 'engagement' | 'thread'
 type Saved = {
   depth?: FinderDepth
@@ -23,15 +23,16 @@ type Saved = {
   problem: string | null
   thread?: CommonThreadId | null
   simpleSide?: FinderSide | null
+  savantExtrasOnly?: boolean
 }
 
 function readSaved(storageKey: string | null): Required<Saved> {
-  const empty: Required<Saved> = { depth: 'simplified', mode: 'engagement', position: null, problem: null, thread: null, simpleSide: null }
+  const empty: Required<Saved> = { depth: 'simplified', mode: 'engagement', position: null, problem: null, thread: null, simpleSide: null, savantExtrasOnly: false }
   if (!storageKey) return empty
   try {
     const saved = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null') as Saved | null
     if (!saved) return empty
-    const depth: FinderDepth = saved.depth === 'advanced' ? 'advanced' : 'simplified'
+    const depth: FinderDepth = saved.depth === 'savant' ? 'savant' : saved.depth === 'advanced' ? 'advanced' : 'simplified'
     const mode: FinderMode = saved.mode === 'thread' ? 'thread' : 'engagement'
     const position = saved.position && FINDER_POSITIONS.some(item => item.id === saved.position) ? saved.position : null
     const problem = position ? saved.problem ?? null : null
@@ -40,7 +41,8 @@ function readSaved(storageKey: string | null): Required<Saved> {
     const simpleSide = posMeta && saved.simpleSide && posMeta.sides.some(s => s.id === saved.simpleSide)
       ? saved.simpleSide
       : null
-    return { depth, mode, position, problem, thread, simpleSide }
+    const savantExtrasOnly = Boolean(saved.savantExtrasOnly)
+    return { depth, mode, position, problem, thread, simpleSide, savantExtrasOnly }
   } catch { /* storage unavailable */ }
   return empty
 }
@@ -99,6 +101,7 @@ function LevelTag({ level }: { level: string }) {
 function PracticeTags({ version }: { version: FinderVersion }) {
   return (
     <span className="finder-practice-tags">
+      {version.savantExtra && <span className="finder-tag finder-tag-savant">Savant</span>}
       {version.roundShape !== 'terminal' && <span className="finder-tag finder-tag-shape">{SHAPE_SHORT[version.roundShape]}</span>}
       <span className="finder-tag">{SCOPE_SHORT[version.scope]}</span>
     </span>
@@ -130,10 +133,12 @@ function filterSimplifiedEntry(entry: SimplifiedEntry, matchingIds: ReadonlySet<
   return { ...entry, steps }
 }
 
-export default function GameFinder({ index, simplifiedIndex: providedSimplified, matchingIds, searching, usageCounts, onOpen, onAdd, addedIds, storageKey = STORAGE_KEY, resultsId = 'finder-results' }: {
+export default function GameFinder({ index, simplifiedIndex: providedSimplified, savantIndex: providedSavant, matchingIds, savantMatchingIds: providedSavantMatchingIds, searching, usageCounts, onOpen, onAdd, addedIds, storageKey = STORAGE_KEY, resultsId = 'finder-results' }: {
   index: FinderIndex
   simplifiedIndex?: SimplifiedIndex
+  savantIndex?: FinderIndex
   matchingIds: ReadonlySet<string>
+  savantMatchingIds?: ReadonlySet<string>
   searching: boolean
   usageCounts: Readonly<Record<string, number>>
   onOpen: (game: Game, family: FinderFamily, trigger: HTMLElement) => void
@@ -149,6 +154,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
   const [problemKey, setProblemKey] = useState<string | null>(saved.problem)
   const [threadId, setThreadId] = useState<CommonThreadId | null>(saved.thread)
   const [simpleSide, setSimpleSide] = useState<FinderSide | null>(saved.simpleSide)
+  const [savantExtrasOnly, setSavantExtrasOnly] = useState<boolean>(saved.savantExtrasOnly)
   const [simpleSection, setSimpleSection] = useState<string>('all')
   const [alignment, setAlignment] = useState('all')
   const [subfocus, setSubfocus] = useState('all')
@@ -166,8 +172,33 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
   }, [providedSimplified, index, usageCounts])
 
   const simplified = providedSimplified ?? fallbackSimplified
+  const savantIndex = providedSavant ?? index
+  const savantMatchingIds = providedSavantMatchingIds ?? matchingIds
+  const activeIndex = depth === 'savant' ? savantIndex : index
+  const activeMatchingIds = depth === 'savant' ? savantMatchingIds : matchingIds
+  const isProblemDepth = depth === 'advanced' || depth === 'savant'
 
-  useEffect(() => writeSaved(storageKey, { depth, mode, position, problem: problemKey, thread: threadId, simpleSide }), [storageKey, depth, mode, position, problemKey, threadId, simpleSide])
+  const titleById = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const family of index.families) for (const version of family.versions) map.set(version.game.id, version.game.title)
+    for (const family of savantIndex.families) for (const version of family.versions) map.set(version.game.id, version.game.title)
+    return map
+  }, [index, savantIndex])
+
+  const savantCounts = useMemo(() => {
+    const allIds = new Set<string>()
+    const extraIds = new Set<string>()
+    for (const family of savantIndex.families) {
+      for (const version of family.versions) {
+        if (!savantMatchingIds.has(version.game.id)) continue
+        allIds.add(version.game.id)
+        if (version.savantExtra) extraIds.add(version.game.id)
+      }
+    }
+    return { all: allIds.size, extras: extraIds.size }
+  }, [savantIndex, savantMatchingIds])
+
+  useEffect(() => writeSaved(storageKey, { depth, mode, position, problem: problemKey, thread: threadId, simpleSide, savantExtrasOnly }), [storageKey, depth, mode, position, problemKey, threadId, simpleSide, savantExtrasOnly])
 
   const resetLocalFilters = () => {
     setAlignment('all')
@@ -178,28 +209,31 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     setSimpleSection('all')
   }
 
-  // ---- Advanced visibility ----
+  // ---- Advanced & Eco Savant visibility ----
+  const matchesPool = (game: Game, _starts: readonly string[], version: FinderVersion) =>
+    activeMatchingIds.has(game.id) && (depth !== 'savant' || !savantExtrasOnly || Boolean(version.savantExtra))
+
   const visibleProblems = useMemo(() => {
     const result = new Map<FinderPositionId, FinderProblem[]>()
-    for (const [id, problems] of index.problems) {
+    for (const [id, problems] of activeIndex.problems) {
       result.set(id, problems.flatMap(problem => {
-        const families = problem.families.flatMap(family => filterFamily(family, game => matchingIds.has(game.id)) ?? [])
+        const families = problem.families.flatMap(family => filterFamily(family, matchesPool) ?? [])
         return families.length ? [{ ...problem, families }] : []
       }))
     }
     return result
-  }, [index, matchingIds])
+  }, [activeIndex, activeMatchingIds, depth, savantExtrasOnly])
 
   const visibleThreads = useMemo(() => {
     const result = new Map<CommonThreadId, { engagement: typeof FINDER_POSITIONS[number]; families: FinderFamily[] }[]>()
-    for (const [id, groups] of index.threads) {
+    for (const [id, groups] of activeIndex.threads) {
       result.set(id, groups.flatMap(group => {
-        const families = group.families.flatMap(family => filterFamily(family, game => matchingIds.has(game.id)) ?? [])
+        const families = group.families.flatMap(family => filterFamily(family, matchesPool) ?? [])
         return families.length ? [{ engagement: group.engagement, families }] : []
       }))
     }
     return result
-  }, [index, matchingIds])
+  }, [activeIndex, activeMatchingIds, depth, savantExtrasOnly])
 
   // ---- Simplified visibility ----
   const visibleSimplifiedSections = useMemo(() => {
@@ -263,13 +297,13 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
 
   const activeSimpleAlignment = simpleAlignmentOptions.includes(alignment) ? alignment : 'all'
 
-  // Advanced practice controls
+  // Advanced & Eco Savant practice controls
   const activePool: FinderFamily[] = mode === 'thread'
     ? threadGroups.flatMap(group => group.families)
     : problem?.families ?? []
 
   const alignmentOptions = useMemo(() => {
-    if (depth !== 'advanced' || mode !== 'engagement' || !problem) return []
+    if (!isProblemDepth || mode !== 'engagement' || !problem) return []
     const order = positionMeta?.alignments ?? []
     const counts = new Map<string, number>()
     for (const family of problem.families) for (const version of family.versions) {
@@ -280,16 +314,16 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
       const ib = order.indexOf(b[0])
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || b[1] - a[1]
     })
-  }, [depth, mode, problem, positionMeta])
+  }, [isProblemDepth, mode, problem, positionMeta])
 
   const subfocusOptions = useMemo(() => {
-    if (depth !== 'advanced' || mode !== 'engagement' || !problem) return []
+    if (!isProblemDepth || mode !== 'engagement' || !problem) return []
     const counts = new Map<string, number>()
     for (const family of problem.families) for (const version of family.versions) {
       if (version.subfocus) counts.set(version.subfocus, (counts.get(version.subfocus) ?? 0) + 1)
     }
     return [...counts].sort((a, b) => b[1] - a[1])
-  }, [depth, mode, problem])
+  }, [isProblemDepth, mode, problem])
 
   const shapeOptions = useMemo(() => {
     const present = new Set<RoundShape>()
@@ -304,14 +338,14 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
   }, [activePool])
 
   const startOptions = useMemo(() => {
-    if (depth !== 'advanced' || mode !== 'engagement' || !problem) return []
+    if (!isProblemDepth || mode !== 'engagement' || !problem) return []
     const counts = new Map<string, number>()
     for (const family of problem.families) for (const version of family.versions) {
       if (alignment !== 'all' && version.alignment !== alignment) continue
       for (const label of version.starts) counts.set(label, (counts.get(label) ?? 0) + 1)
     }
     return [...counts].sort((a, b) => b[1] - a[1])
-  }, [depth, mode, problem, alignment])
+  }, [isProblemDepth, mode, problem, alignment])
 
   const activeAlignment = alignmentOptions.some(([label]) => label === alignment) ? alignment : 'all'
   const activeSubfocus = subfocusOptions.some(([label]) => label === subfocus) ? subfocus : 'all'
@@ -446,27 +480,36 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
       ? renderSimplifiedSeries(entry, positionId, side, sectionLabel)
       : renderSimplifiedGame(entry, positionId, side, sectionLabel)
 
-  // ---- Advanced renderers ----
+  // ---- Advanced & Eco Savant renderers ----
+  const replacedTitle = (version: FinderVersion) => version.replacedById ? titleById.get(version.replacedById) : undefined
+
   const renderVersions = (family: FinderFamily, excludeId?: string) => {
     const versions = excludeId ? family.versions.filter(version => version.game.id !== excludeId) : family.versions
     const mixedStarts = new Set(family.versions.map(version => mainStart(version.starts))).size > 1
     return <ol className="finder-ladder">
-      {versions.map(version => (
-        <li key={version.game.id} className={onAdd ? 'finder-ladder-row' : undefined}>
-          <button type="button" className="finder-ladder-open" onClick={event => onOpen(version.game, family, event.currentTarget)}>
-            <LevelTag level={version.game.level} />
-            <span className="finder-ladder-title">{version.game.title}</span>
-            <span className="finder-ladder-note">{versionNote(version.game, family.side)}</span>
-            <span className="finder-ladder-meta">
-              {version.roundShape !== 'terminal' && <span className="finder-tag finder-tag-shape">{SHAPE_SHORT[version.roundShape]}</span>}
-              <span className="finder-tag">{SCOPE_SHORT[version.scope]}</span>
-              {!excludeId && version.game.id === family.representative && hasDefaultGame(family) && <span className="finder-default">default</span>}
-              {mixedStarts && mainStart(version.starts) && <span>{mainStart(version.starts)}</span>}
-            </span>
-          </button>
-          {renderAddButton(version.game)}
-        </li>
-      ))}
+      {versions.map(version => {
+        const replaced = replacedTitle(version)
+        return (
+          <li key={version.game.id} className={onAdd ? 'finder-ladder-row' : undefined}>
+            <button type="button" className="finder-ladder-open" onClick={event => onOpen(version.game, family, event.currentTarget)}>
+              <LevelTag level={version.game.level} />
+              <span className="finder-ladder-title">{version.game.title}</span>
+              <span className="finder-ladder-note">
+                {version.savantNote ? version.savantNote : versionNote(version.game, family.side)}
+                {replaced && <span className="finder-savant-replaced"> · Retired vs. {replaced}</span>}
+              </span>
+              <span className="finder-ladder-meta">
+                {version.savantExtra && <span className="finder-tag finder-tag-savant">Savant</span>}
+                {version.roundShape !== 'terminal' && <span className="finder-tag finder-tag-shape">{SHAPE_SHORT[version.roundShape]}</span>}
+                <span className="finder-tag">{SCOPE_SHORT[version.scope]}</span>
+                {!excludeId && version.game.id === family.representative && hasDefaultGame(family) && <span className="finder-default">default</span>}
+                {mixedStarts && mainStart(version.starts) && <span>{mainStart(version.starts)}</span>}
+              </span>
+            </button>
+            {renderAddButton(version.game)}
+          </li>
+        )
+      })}
     </ol>
   }
 
@@ -476,7 +519,10 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     const pick = pickVersion.game
     const [low, high] = levelSpan(family)
     const open = expanded.has(family.key)
-    const others = family.versions.length - 1
+    const otherVersions = family.versions.filter(version => version.game.id !== pick.id)
+    const others = otherVersions.length
+    const hiddenSavantCount = otherVersions.filter(version => version.savantExtra).length
+    const pickReplaced = replacedTitle(pickVersion)
     const pickButton = (
       <button type="button" className="finder-pick" onClick={event => onOpen(pick, family, event.currentTarget)}>
         <span className="finder-pick-title">{pick.title}</span>
@@ -499,6 +545,12 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
           {renderVersions(family)}
         </> : <>
           {onAdd ? <div className="finder-pick-row">{pickButton}{renderAddButton(pick)}</div> : pickButton}
+          {pickVersion.savantExtra && pickVersion.savantNote && (
+            <p className="finder-savant-callout">
+              <strong>Distinct constraint:</strong> {pickVersion.savantNote}
+              {pickReplaced && <span className="finder-savant-replaced"> · Retired vs. {pickReplaced}</span>}
+            </p>
+          )}
           <dl className="finder-rules">
             <div><dt>Start</dt><dd>{pick.startingPosition}</dd></div>
             {playersFor(pick, family.side).slice(0, 2).map((player, playerIndex) => goal(player) && (
@@ -507,7 +559,9 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
           </dl>
           {others > 0 && (
             <button type="button" className="finder-more" aria-expanded={open} onClick={() => toggleInSet(setExpanded, family.key)}>
-              {open ? 'Hide other versions' : `Show other versions${spread(family, pick)}`}
+              {open
+                ? 'Hide other versions'
+                : `Show other versions${spread(family, pick)}${hiddenSavantCount > 0 ? ` · +${hiddenSavantCount} Savant` : ''}`}
             </button>
           )}
           {open && renderVersions(family, pick.id)}
@@ -651,13 +705,19 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     ? (visibleSimplifiedThreads.get(id) ?? []).length > 0
     : (visibleThreads.get(id) ?? []).length > 0
 
-  // Compact mode switch shared across views
-  const modeControls = (
-    <div className="finder-mode-controls">
+  // Top-level depth switch replacing the old Finder / Categories / Series view tabs.
+  const depthBar = (
+    <div className="finder-depth-bar">
       <div className="finder-depth-switch" role="group" aria-label="Finder depth">
         <button type="button" aria-pressed={depth === 'simplified'} onClick={() => chooseDepth('simplified')}>Simplified</button>
         <button type="button" aria-pressed={depth === 'advanced'} onClick={() => chooseDepth('advanced')}>Advanced</button>
+        <button type="button" aria-pressed={depth === 'savant'} onClick={() => chooseDepth('savant')}>Eco Savant</button>
       </div>
+    </div>
+  )
+
+  const threadToggle = (
+    <div className="finder-mode-controls">
       <button
         type="button"
         className="finder-thread-link"
@@ -669,28 +729,48 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     </div>
   )
 
-  // Single unified header bar: underline tabs on the left (when inside an engagement/thread), mode controls on the right.
+  const renderSavantBar = () => {
+    if (depth !== 'savant') return null
+    return (
+      <div className="finder-savant-bar">
+        <div className="finder-simple-sides" role="group" aria-label="Eco Savant pool">
+          <button type="button" aria-pressed={!savantExtrasOnly} onClick={() => setSavantExtrasOnly(false)}>
+            All ({savantCounts.all})
+          </button>
+          <button type="button" aria-pressed={savantExtrasOnly} onClick={() => setSavantExtrasOnly(true)}>
+            Distinct extras only ({savantCounts.extras})
+          </button>
+        </div>
+        <span className="finder-savant-hint">Advanced plus hand-picked distinct constraints — repeats and stubs filtered out.</span>
+      </div>
+    )
+  }
+
+  // Unified header: primary depth switch on top, engagement tabs + thread toggle below.
   const renderUnifiedHeader = (showEngagementTabs: boolean) => (
-    <div className="finder-header-bar">
-      {showEngagementTabs ? (
-        <nav className="finder-tabs" aria-label="Engagement">
-          <button type="button" className="finder-tab-home" onClick={() => choosePosition(null)}>Overview</button>
-          {FINDER_POSITIONS.map(item => (
-            <button key={item.id} type="button" aria-pressed={item.id === position} disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>
-              {item.label}
-            </button>
-          ))}
-        </nav>
-      ) : (
-        <span className="finder-header-lead">
-          {mode === 'thread' ? 'Pick a common thread across all engagements' : 'Which engagement are you training?'}
-        </span>
-      )}
-      {modeControls}
-    </div>
+    <>
+      {depthBar}
+      <div className="finder-header-bar">
+        {showEngagementTabs ? (
+          <nav className="finder-tabs" aria-label="Engagement">
+            <button type="button" className="finder-tab-home" onClick={() => choosePosition(null)}>Overview</button>
+            {FINDER_POSITIONS.map(item => (
+              <button key={item.id} type="button" aria-pressed={item.id === position} disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>
+                {item.label}
+              </button>
+            ))}
+          </nav>
+        ) : (
+          <span className="finder-header-lead">
+            {mode === 'thread' ? 'Pick a common thread across all engagements' : 'Which engagement are you training?'}
+          </span>
+        )}
+        {threadToggle}
+      </div>
+    </>
   )
 
-  // Count additional matching games in Advanced outside Simplified for the search spillover prompt.
+  // Count additional matching games in deeper levels for the search spillover prompt.
   const extraAdvancedMatches = useMemo(() => {
     if (!searching || depth !== 'simplified') return 0
     const seen = new Set<string>()
@@ -703,6 +783,55 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     }
     return seen.size
   }, [searching, depth, index, matchingIds, simplified])
+
+  const extraSavantMatches = useMemo(() => {
+    if (!searching || depth === 'savant') return 0
+    const advIds = new Set<string>()
+    for (const family of index.families) for (const version of family.versions) advIds.add(version.game.id)
+    const seen = new Set<string>()
+    for (const family of savantIndex.families) {
+      for (const version of family.versions) {
+        if (savantMatchingIds.has(version.game.id) && version.savantExtra && !advIds.has(version.game.id)) {
+          seen.add(version.game.id)
+        }
+      }
+    }
+    return seen.size
+  }, [searching, depth, index, savantIndex, savantMatchingIds])
+
+  const extraSavantAllMatches = useMemo(() => {
+    if (!searching || depth !== 'savant' || !savantExtrasOnly) return 0
+    const seen = new Set<string>()
+    for (const family of savantIndex.families) {
+      for (const version of family.versions) {
+        if (savantMatchingIds.has(version.game.id) && !version.savantExtra) seen.add(version.game.id)
+      }
+    }
+    return seen.size
+  }, [searching, depth, savantExtrasOnly, savantIndex, savantMatchingIds])
+
+  const savantCountForEngagement = (id: FinderPositionId) => {
+    const seen = new Set<string>()
+    for (const entry of savantIndex.problems.get(id) ?? []) {
+      for (const family of entry.families) {
+        if (family.mirror) continue
+        for (const version of family.versions) {
+          if (version.savantExtra && savantMatchingIds.has(version.game.id)) seen.add(version.game.id)
+        }
+      }
+    }
+    return seen.size
+  }
+
+  const savantCountForProblem = (entry: FinderProblem) => {
+    const seen = new Set<string>()
+    for (const family of entry.families) {
+      for (const version of family.versions) {
+        if (version.savantExtra) seen.add(version.game.id)
+      }
+    }
+    return seen.size
+  }
 
   // Search without a selected engagement or thread.
   if (searching && ((mode === 'engagement' && !position) || (mode === 'thread' && !threadId))) {
@@ -739,10 +868,15 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
               </div>
             </section>
           ))}
-          {extraAdvancedMatches > 0 && (
+          {extraAdvancedMatches > 0 ? (
             <div className="finder-spillover">
               <span>{extraAdvancedMatches} more matching {extraAdvancedMatches === 1 ? 'game' : 'games'} in Advanced.</span>
               <button type="button" onClick={() => chooseDepth('advanced')}>Show in Advanced →</button>
+            </div>
+          ) : extraSavantMatches > 0 && (
+            <div className="finder-spillover">
+              <span>{extraSavantMatches} more matching {extraSavantMatches === 1 ? 'game' : 'games'} in Eco Savant.</span>
+              <button type="button" onClick={() => { chooseDepth('savant'); setSavantExtrasOnly(true) }}>Show in Eco Savant →</button>
             </div>
           )}
         </section>
@@ -756,7 +890,12 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     return (
       <section className="finder" aria-label="Find a game">
         {renderUnifiedHeader(false)}
-        <p className="finder-summary">{total ? `${total} ${total === 1 ? 'game matches' : 'games match'} the search.` : 'No games match the search.'}</p>
+        {renderSavantBar()}
+        <p className="finder-summary">
+          {total
+            ? `${total} ${total === 1 ? 'game matches' : 'games match'}${depth === 'savant' ? (savantExtrasOnly ? ' in Eco Savant distinct extras.' : ' in Eco Savant.') : ' the search.'}`
+            : `No games match${depth === 'savant' && savantExtrasOnly ? ' in Eco Savant distinct extras.' : ' the search.'}`}
+        </p>
         {hits.map(hit => (
           <section className="finder-hit" key={`${hit.position.id}|${hit.problem.key}`}>
             <h2 className="finder-hit-head">
@@ -766,11 +905,23 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
             {renderFamilies(hit.families)}
           </section>
         ))}
+        {depth === 'advanced' && extraSavantMatches > 0 && (
+          <div className="finder-spillover">
+            <span>{extraSavantMatches} more distinct {extraSavantMatches === 1 ? 'game' : 'games'} in Eco Savant.</span>
+            <button type="button" onClick={() => { chooseDepth('savant'); setSavantExtrasOnly(true) }}>Show in Eco Savant →</button>
+          </div>
+        )}
+        {depth === 'savant' && savantExtrasOnly && extraSavantAllMatches > 0 && (
+          <div className="finder-spillover">
+            <span>{extraSavantAllMatches} more matching {extraSavantAllMatches === 1 ? 'game' : 'games'} in the full Eco Savant pool.</span>
+            <button type="button" onClick={() => setSavantExtrasOnly(false)}>Show all in Eco Savant →</button>
+          </div>
+        )}
       </section>
     )
   }
 
-  // ---- Common Thread lens (Simplified & Advanced) ----
+  // ---- Common Thread lens (Simplified, Advanced & Eco Savant) ----
   if (mode === 'thread') {
     const simpleThreadGroups = threadId ? visibleSimplifiedThreads.get(threadId) ?? [] : []
     return (
@@ -778,6 +929,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
         {!threadId ? (
           <>
             {renderUnifiedHeader(false)}
+            {renderSavantBar()}
             <div className="finder-positions finder-threads">
               {COMMON_THREADS.map(item => (
                 <button key={item.id} type="button" className="finder-position" disabled={!hasThreadGames(item.id)} onClick={() => chooseThread(item.id)}>
@@ -789,6 +941,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
           </>
         ) : (
           <>
+            {depthBar}
             <div className="finder-header-bar">
               <nav className="finder-tabs" aria-label="Common thread">
                 <button type="button" className="finder-tab-home" onClick={() => chooseThread(null)}>All threads</button>
@@ -796,8 +949,9 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
                   <button key={item.id} type="button" aria-pressed={item.id === threadId} disabled={!hasThreadGames(item.id)} onClick={() => chooseThread(item.id)}>{item.label}</button>
                 ))}
               </nav>
-              {modeControls}
+              {threadToggle}
             </div>
+            {renderSavantBar()}
             <div className="finder-results finder-thread-results" id={resultsId}>
               {depth === 'simplified' ? (() => {
                 const countInGroup = (items: readonly { entry: SimplifiedEntry }[]) =>
@@ -863,17 +1017,22 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     return (
       <section className="finder" aria-label="Find a game">
         {renderUnifiedHeader(false)}
+        {renderSavantBar()}
         <div className="finder-positions finder-engagements">
           {FINDER_POSITIONS.map(item => {
             const previewLabels = depth === 'simplified'
               ? [...new Set((visibleSimplifiedSections.get(item.id) ?? []).map(sec => sec.label))]
               : []
+            const savantExtraCount = depth === 'savant' ? savantCountForEngagement(item.id) : 0
             return (
               <button key={item.id} type="button" className="finder-position" disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>
                 <strong>{item.label}</strong>
                 <span>{item.hint}</span>
                 {previewLabels.length > 0 && (
                   <span className="finder-position-sections">{previewLabels.slice(0, 4).join(' · ')}{previewLabels.length > 4 ? ` · +${previewLabels.length - 4}` : ''}</span>
+                )}
+                {depth === 'savant' && savantExtraCount > 0 && (
+                  <span className="finder-position-sections">+{savantExtraCount} distinct {savantExtraCount === 1 ? 'extra' : 'extras'}</span>
                 )}
               </button>
             )
@@ -962,10 +1121,15 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
           )) : (
             <p className="finder-summary">No simplified {positionMeta?.label.toLowerCase()} games match these filters.</p>
           )}
-          {searching && extraAdvancedMatches > 0 && (
+          {searching && extraAdvancedMatches > 0 ? (
             <div className="finder-spillover">
               <span>{extraAdvancedMatches} more matching {extraAdvancedMatches === 1 ? 'game' : 'games'} in Advanced.</span>
               <button type="button" onClick={() => chooseDepth('advanced')}>Show in Advanced →</button>
+            </div>
+          ) : searching && extraSavantMatches > 0 && (
+            <div className="finder-spillover">
+              <span>{extraSavantMatches} more matching {extraSavantMatches === 1 ? 'game' : 'games'} in Eco Savant.</span>
+              <button type="button" onClick={() => { chooseDepth('savant'); setSavantExtrasOnly(true) }}>Show in Eco Savant →</button>
             </div>
           )}
         </div>
@@ -973,10 +1137,11 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     )
   }
 
-  // ---- Engagement lens: Advanced (full problem switcher + practice design filters) ----
+  // ---- Engagement lens: Advanced & Eco Savant (full problem switcher + practice design filters) ----
   return (
     <section className="finder" aria-label="Find a game">
       {renderUnifiedHeader(true)}
+      {renderSavantBar()}
       {problem ? (
         <div className="finder-body">
           <nav className="finder-problems" aria-label={`${positionMeta?.label} problems`}>
@@ -1025,12 +1190,18 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
                 <section key={side.id}>
                   {positionMeta && positionMeta.sides.length > 1 && <h2>{side.label}</h2>}
                   <div className={problemsBySide.length === 1 ? 'finder-overview-grid' : undefined}>
-                    {items.map(item => (
-                      <button type="button" className="finder-overview-row" key={item.key} onClick={() => chooseProblem(item.key)}>
-                        <strong>{item.label}</strong>
-                        <span className="finder-overview-preview">{item.families.slice(0, 4).map(family => family.title).join(' · ')}{item.families.length > 4 && ` · +${item.families.length - 4} more`}</span>
-                      </button>
-                    ))}
+                    {items.map(item => {
+                      const savantInProblem = depth === 'savant' ? savantCountForProblem(item) : 0
+                      return (
+                        <button type="button" className="finder-overview-row" key={item.key} onClick={() => chooseProblem(item.key)}>
+                          <strong className="finder-overview-title">
+                            {item.label}
+                            {savantInProblem > 0 && <span className="finder-tag finder-tag-savant">+{savantInProblem} Savant</span>}
+                          </strong>
+                          <span className="finder-overview-preview">{item.families.slice(0, 4).map(family => family.title).join(' · ')}{item.families.length > 4 && ` · +${item.families.length - 4} more`}</span>
+                        </button>
+                      )
+                    })}
                   </div>
                 </section>
               ))}
