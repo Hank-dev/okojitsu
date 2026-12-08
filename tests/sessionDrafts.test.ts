@@ -4,6 +4,7 @@ import {
   applySessionDraftPatches,
   createBlankSessionDraft,
   createSessionDraftFromSession,
+  isEmptySessionDraft,
   isSessionDraft,
   isSessionDraftDate,
   mergeRemoteSessionDraft,
@@ -66,4 +67,16 @@ test('allows a blank date while editing and validates actual calendar dates', ()
   const filled = applySessionDraftPatches(empty, [{ path: 'date', value: '2028-02-29' }])
   assert.equal(isSessionDraft(filled), true)
   assert.equal(isSessionDraftDate(filled.session.date), true)
+})
+
+test('identifies untouched new session drafts as empty while keeping edited or sourced drafts', () => {
+  const blank = createBlankSessionDraft('empty-session')
+  assert.equal(isEmptySessionDraft(blank), true)
+  assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'title', value: '' }])), true)
+  assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'title', value: 'Tuesday guard' }])), false)
+  assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'focus', value: 'Passing' }])), false)
+  assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'notes', value: 'Warm up light' }])), false)
+  assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'games', value: [{ gameId: 'guard-game', duration: 6 }] }])), false)
+  const sourced = createSessionDraftFromSession('sourced-empty', blank.session, 'replace')
+  assert.equal(isEmptySessionDraft(sourced), false)
 })

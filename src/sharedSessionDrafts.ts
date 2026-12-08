@@ -158,6 +158,15 @@ function patchAtPath(draft: SessionDraft, path: SessionDraftPatchPath): SessionD
   return { path, value: draft.session[path] }
 }
 
+export function isEmptySessionDraft(draft: SessionDraft): boolean {
+  if (draft.sourceSessionId) return false
+  const title = draft.session.title.trim()
+  return (title === '' || title === 'New Session')
+    && draft.session.games.length === 0
+    && draft.session.focus.trim() === ''
+    && draft.session.notes.trim() === ''
+}
+
 export function mergeRemoteSessionDraft(local: SessionDraft, remote: SessionDraft, activePath: SessionDraftPatchPath | null): SessionDraft {
   if (remote.revision < local.revision) return cloneDraft(local)
   return activePath ? applySessionDraftPatches(remote, [patchAtPath(local, activePath)]) : cloneDraft(remote)

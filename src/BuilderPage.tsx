@@ -6,7 +6,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities'
 import { errorMessage, gameDrafts, sessionDrafts, updateSharedGameFromSession } from './api'
 import { useLiveDraft, type LiveDraftModel } from './useLiveDraft'
-import { applySessionDraftPatches, isSessionDraftDate, mergeRemoteSessionDraft, type SessionDraft, type SessionDraftPatch, type SessionDraftPatchPath } from './sharedSessionDrafts'
+import { applySessionDraftPatches, isEmptySessionDraft, isSessionDraftDate, mergeRemoteSessionDraft, type SessionDraft, type SessionDraftPatch, type SessionDraftPatchPath } from './sharedSessionDrafts'
 import { createBlankGameDraft, createGameDraftFromGame, type GameDraft } from './sharedGameDrafts'
 import { createLibraryGameFromVariation, createSessionGameVariation, replaceSessionVariationWithGame, resolveSessionGame, sessionCatalogueGameId } from './sessionGameVariations'
 import { canPairSessionGames, groupSessionGames, removeSessionGame, reorderSessionGames, sessionDuration, unpairSessionGame, type SessionBlock } from './sessions'
@@ -86,6 +86,10 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
   useEffect(() => registerExitGuard(async () => {
     const current = latestLiveDraft.current
     if (current.terminalState) return true
+    if (isEmptySessionDraft(current.getDraft())) {
+      await current.discard()
+      return true
+    }
     if (!await current.close()) return false
     onDraftSaved(current.getDraft())
     return true
@@ -247,7 +251,13 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
           <div className="builder-header">
             <div><p className="sessions-eyebrow">Live session draft</p><h2>Class Builder</h2><p className="builder-sync">{liveDraft.status === 'saving' ? 'Saving changes…' : liveDraft.status === 'error' ? 'Sync needs attention' : 'All changes saved'}</p></div>
             <div className="builder-header-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => { void liveDraft.close().then(saved => { if (saved) onClose() }) }}>Back to drafts</button>
+              <button type="button" className="btn btn-secondary" onClick={() => {
+                if (isEmptySessionDraft(liveDraft.getDraft())) {
+                  void liveDraft.discard()
+                  return
+                }
+                void liveDraft.close().then(saved => { if (saved) onClose() })
+              }}>Back to drafts</button>
               <button type="button" className="btn btn-secondary" onClick={() => { if (window.confirm('Discard this live session draft?')) void liveDraft.discard().then(discarded => { if (discarded) onDiscarded() }) }}>Discard</button>
             </div>
           </div>

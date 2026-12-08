@@ -63,3 +63,19 @@ test('revision-replaces, summarizes, and deletes a stored session draft', async 
   assert.equal(await store.deleteIfRevision(created.id, created.revision), false)
   assert.equal(await store.deleteIfRevision(created.id, saved!.revision), true)
 })
+
+test('automatically discards stale empty session drafts on list while keeping fresh or non-empty drafts', async () => {
+  const db = new Database()
+  const store = new D1SessionDraftStore(db)
+  const stale = await store.create(createBlankSessionDraft('stale-empty'))
+  const fresh = await store.create(createBlankSessionDraft('fresh-empty'))
+  const edited = await store.create(applySessionDraftPatches(createBlankSessionDraft('stale-edited'), [{ path: 'title', value: 'Real class' }]))
+  assert.ok(stale && fresh && edited)
+  const oldTimestamp = new Date(Date.now() - 20 * 60 * 1000).toISOString()
+  db.drafts.get('stale-empty')!.updatedAt = oldTimestamp
+  db.drafts.get('stale-edited')!.updatedAt = oldTimestamp
+
+  const listed = await store.list()
+  assert.deepEqual(listed.map(item => item.id).sort(), ['fresh-empty', 'stale-edited'])
+  assert.equal(await store.get('stale-empty'), null)
+})

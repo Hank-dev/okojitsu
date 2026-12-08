@@ -30,7 +30,12 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
   latestLiveDraft.current = liveDraft
   useEffect(() => registerExitGuard(async () => {
     const current = latestLiveDraft.current
-    return current.terminalState ? true : current.close()
+    if (current.terminalState) return true
+    if (isEmptyGameDraft(current.getDraft())) {
+      await current.discard()
+      return true
+    }
+    return current.close()
   }), [registerExitGuard])
 
   useEffect(() => {

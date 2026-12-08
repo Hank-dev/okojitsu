@@ -234,3 +234,19 @@ test('deletes an active draft and reports whether it existed', async () => {
   assert.equal(await store.delete('draft-1'), false)
   assert.equal(await store.get('draft-1'), null)
 })
+
+test('automatically discards stale empty game drafts on list while keeping fresh or non-empty drafts', async () => {
+  const db = new MemoryD1()
+  const store = new D1GameDraftStore(db)
+  const stale = await store.create(createBlankGameDraft('stale-empty'))
+  const fresh = await store.create(createBlankGameDraft('fresh-empty'))
+  const edited = await store.create(createGameDraftFromGame('stale-edited', customGame, 'replace'))
+  assert.ok(stale && fresh && edited)
+  const oldTimestamp = new Date(Date.now() - 20 * 60 * 1000).toISOString()
+  db.drafts.get('stale-empty')!.updatedAt = oldTimestamp
+  db.drafts.get('stale-edited')!.updatedAt = oldTimestamp
+
+  const listed = await store.list()
+  assert.deepEqual(listed.map(item => item.id).sort(), ['fresh-empty', 'stale-edited'])
+  assert.equal(await store.get('stale-empty'), null)
+})

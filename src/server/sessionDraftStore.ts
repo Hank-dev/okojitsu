@@ -1,6 +1,8 @@
-import { isSessionDraft } from '../sharedSessionDrafts'
+import { isEmptySessionDraft, isSessionDraft } from '../sharedSessionDrafts'
 import type { SessionDraft, SessionDraftSummary } from '../sharedSessionDrafts'
 import type { D1Database, D1RunResult } from './sessionStore'
+
+const EMPTY_DRAFT_TTL_MS = 15 * 60 * 1000
 
 export interface SessionDraftStore {
   list(): Promise<SessionDraftSummary[]>
@@ -29,12 +31,25 @@ export class D1SessionDraftStore implements SessionDraftStore {
 
   async list() {
     const result = await this.db.prepare('SELECT id, payload_json, updated_at FROM session_drafts ORDER BY updated_at DESC').all<SummaryRow>()
-    return result.results.flatMap(row => {
+    const cutoff = Date.now() - EMPTY_DRAFT_TTL_MS
+    const staleEmptyIds: string[] = []
+    const summaries: SessionDraftSummary[] = []
+    for (const row of result.results) {
       try {
         const raw = JSON.parse(row.payload_json) as unknown
-        return isSessionDraft(raw) ? [{ id: row.id, title: raw.session.title, updatedAt: row.updated_at, ...(raw.ownerId ? { ownerId: raw.ownerId } : {}) }] : []
-      } catch { return [] }
-    })
+        if (!isSessionDraft(raw)) continue
+        const updatedAtMs = Date.parse(row.updated_at)
+        if (isEmptySessionDraft(raw) && Number.isFinite(updatedAtMs) && updatedAtMs <= cutoff) {
+          staleEmptyIds.push(row.id)
+          continue
+        }
+        summaries.push({ id: row.id, title: raw.session.title, updatedAt: row.updated_at, ...(raw.ownerId ? { ownerId: raw.ownerId } : {}) })
+      } catch { /* ignore malformed row */ }
+    }
+    if (staleEmptyIds.length > 0) {
+      await Promise.all(staleEmptyIds.map(id => this.delete(id)))
+    }
+    return summaries
   }
 
   async get(id: string) {

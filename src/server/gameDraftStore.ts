@@ -2,6 +2,8 @@ import { isEmptyGameDraft, isGameDraft } from '../sharedGameDrafts'
 import type { GameDraft, GameDraftSummary } from '../sharedGameDrafts'
 import type { D1Database, D1RunResult } from './sessionStore'
 
+const EMPTY_DRAFT_TTL_MS = 15 * 60 * 1000
+
 export interface GameDraftStore {
   list(): Promise<GameDraftSummary[]>
   get(id: string): Promise<GameDraft | null>
@@ -74,16 +76,30 @@ export class D1GameDraftStore implements GameDraftStore {
       .prepare('SELECT id, source_game_id, payload_json, updated_at FROM game_drafts ORDER BY updated_at DESC')
       .all<SummaryRow>()
 
-    return result.results.flatMap((row) => {
+    const cutoff = Date.now() - EMPTY_DRAFT_TTL_MS
+    const staleEmptyIds: string[] = []
+    const summaries: GameDraftSummary[] = []
+    for (const row of result.results) {
       const draft = parsePayload(row.payload_json)
-      return draft ? [{
+      if (!draft) continue
+      const empty = isEmptyGameDraft(draft)
+      const updatedAtMs = Date.parse(row.updated_at)
+      if (empty && Number.isFinite(updatedAtMs) && updatedAtMs <= cutoff) {
+        staleEmptyIds.push(row.id)
+        continue
+      }
+      summaries.push({
         id: row.id,
         sourceGameId: row.source_game_id,
         title: draft.game.title,
-        isEmpty: isEmptyGameDraft(draft),
+        isEmpty: empty,
         updatedAt: row.updated_at,
-      }] : []
-    })
+      })
+    }
+    if (staleEmptyIds.length > 0) {
+      await Promise.all(staleEmptyIds.map(id => this.delete(id)))
+    }
+    return summaries
   }
 
   async get(id: string) {
