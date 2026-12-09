@@ -87,8 +87,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
     const current = latestLiveDraft.current
     if (current.terminalState) return true
     if (isEmptySessionDraft(current.getDraft())) {
-      await current.discard()
-      return true
+      return current.discard({ onlyIfEmpty: true })
     }
     if (!await current.close()) return false
     onDraftSaved(current.getDraft())
@@ -253,12 +252,12 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
             <div className="builder-header-actions">
               <button type="button" className="btn btn-secondary" onClick={() => {
                 if (isEmptySessionDraft(liveDraft.getDraft())) {
-                  void liveDraft.discard()
+                  void liveDraft.discard({ onlyIfEmpty: true })
                   return
                 }
                 void liveDraft.close().then(saved => { if (saved) onClose() })
               }}>Back to drafts</button>
-              <button type="button" className="btn btn-secondary" onClick={() => { if (window.confirm('Discard this live session draft?')) void liveDraft.discard().then(discarded => { if (discarded) onDiscarded() }) }}>Discard</button>
+              <button type="button" className="btn btn-secondary" onClick={() => { if (window.confirm('Discard this live session draft?')) void liveDraft.discard() }}>Discard</button>
             </div>
           </div>
           {liveDraft.error && <p className="builder-session-error" role="alert">{liveDraft.error.message}</p>}
@@ -321,7 +320,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
         {saveSessionError && <p className="builder-session-error" role="alert">{saveSessionError}</p>}
         {gameUpdateMessage && <p className="gf-help" role="status">{gameUpdateMessage}</p>}
       </div>
-      <GamePicker games={games} savantGames={allSavantGames} sessions={sessions} categoryMeta={categoryMeta} categories={builderCategories} addedGameIds={addedGameIds} isAdmin={isAdmin} draftError={draftError} inert={locked}
+      <GamePicker games={games} savantGames={allSavantGames} sessions={sessions} addedGameIds={addedGameIds} isAdmin={isAdmin} draftError={draftError} inert={locked}
         onSelect={(game, family = null) => setPickerDetail({ gameId: game.id, family })} onAdd={addGame} onCreateGame={() => void openNewGameDraft()} />
       {adjustingGame && <SessionGameEditor key={adjustingGame.sourceId} game={adjustingGame.game} libraryTitle={adjustingGame.source?.title ?? adjustingGame.game.title} sourceAvailable={Boolean(adjustingGame.source)} isAdjusted={Boolean(slots.find(slot => slot.gameId === adjustingGame.sourceId)?.variation)} canCreate={isAdmin} canUpdate={isAdmin}
         onSave={variation => { saveVariation(adjustingGame.sourceId, variation); setAdjustingGame(null) }}

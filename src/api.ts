@@ -1,5 +1,5 @@
 // Same-origin JSON client for the Worker API (src/server/worker.ts).
-import type { CategoryMeta, CategoryMetaMap, Game, SessionPlan } from './types'
+import type { CategoryMetaMap, Game, SessionPlan } from './types'
 import type { GameDraft, GameDraftPatch, GameDraftSummary } from './sharedGameDrafts'
 import type { SessionDraft, SessionDraftPatch, SessionDraftSummary } from './sharedSessionDrafts'
 
@@ -50,12 +50,8 @@ export type SharedGames = {
 }
 
 export const fetchSharedGames = () => api<SharedGames>('/api/games')
-export const bulkUpdateSharedGames = (games: Game[]) => api<{ updated: number }>('/api/games/bulk', 'PUT', { games })
 export const updateSharedGameFromSession = async (expectedGame: Game, variation: Game) =>
   (await api<{ game: Game }>(at('/api/games', expectedGame.id, '/session-update'), 'POST', { expectedGame, variation })).game
-export const createSharedCategory = async (key: string, category: CategoryMeta) =>
-  (await api<{ category: CategoryMeta }>('/api/categories', 'POST', { key, category })).category
-export const deleteSharedCategory = (key: string) => api(at('/api/categories', key), 'DELETE')
 
 export const fetchSharedSessions = async () => (await api<{ sessions: SessionPlan[] }>('/api/sessions')).sessions
 export const deleteSharedSession = (id: string) => api(at('/api/sessions', id), 'DELETE')
@@ -67,7 +63,7 @@ export type DraftApi<Draft, Patch, Summary, Published> = {
   get(id: string): Promise<Draft>
   patch(id: string, patches: Patch[]): Promise<Draft>
   publish(id: string): Promise<Published>
-  remove(id: string): Promise<void>
+  remove(id: string, options?: { onlyIfEmpty: boolean }): Promise<void>
 }
 
 function draftApi<Draft, Patch, Summary, Published>(base: string, publishedKey: string): DraftApi<Draft, Patch, Summary, Published> {
@@ -77,7 +73,7 @@ function draftApi<Draft, Patch, Summary, Published>(base: string, publishedKey: 
     get: async id => (await api<{ draft: Draft }>(at(base, id))).draft,
     patch: async (id, patches) => (await api<{ draft: Draft }>(at(base, id), 'PATCH', { patches })).draft,
     publish: async id => (await api<Record<string, Published>>(at(base, id, '/publish'), 'POST'))[publishedKey],
-    remove: id => api(at(base, id), 'DELETE'),
+    remove: (id, options) => api(at(base, id, options?.onlyIfEmpty ? '?onlyIfEmpty=1' : ''), 'DELETE'),
   }
 }
 

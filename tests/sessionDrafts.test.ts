@@ -77,6 +77,13 @@ test('identifies untouched new session drafts as empty while keeping edited or s
   assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'focus', value: 'Passing' }])), false)
   assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'notes', value: 'Warm up light' }])), false)
   assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'games', value: [{ gameId: 'guard-game', duration: 6 }] }])), false)
+  for (const patch of [{ path: 'date', value: '2099-12-31' }, { path: 'date', value: '' }, { path: 'level', value: 'advanced' }] as const) {
+    assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [patch])), false)
+  }
+  assert.equal(isEmptySessionDraft({ ...blank, createdAt: '2000-01-01T23:59:59Z' }), true)
+  const { initialDate: _, ...legacy } = blank
+  assert.equal(isSessionDraft(legacy), true)
+  assert.equal(isEmptySessionDraft(legacy), false)
   const sourced = createSessionDraftFromSession('sourced-empty', blank.session, 'replace')
   assert.equal(isEmptySessionDraft(sourced), false)
 })

@@ -2,7 +2,7 @@ import { isEmptyGameDraft, isGameDraft } from '../sharedGameDrafts'
 import type { GameDraft, GameDraftSummary } from '../sharedGameDrafts'
 import type { D1Database, D1RunResult } from './sessionStore'
 
-const EMPTY_DRAFT_TTL_MS = 15 * 60 * 1000
+import { activeDrafts } from './activeDrafts'
 
 export interface GameDraftStore {
   list(): Promise<GameDraftSummary[]>
@@ -20,13 +20,6 @@ type DraftRow = {
   payload_json: string
   revision: number
   created_at: string
-  updated_at: string
-}
-
-type SummaryRow = {
-  id: string
-  source_game_id: string | null
-  payload_json: string
   updated_at: string
 }
 
@@ -73,33 +66,13 @@ export class D1GameDraftStore implements GameDraftStore {
 
   async list() {
     const result = await this.db
-      .prepare('SELECT id, source_game_id, payload_json, updated_at FROM game_drafts ORDER BY updated_at DESC')
-      .all<SummaryRow>()
-
-    const cutoff = Date.now() - EMPTY_DRAFT_TTL_MS
-    const staleEmptyIds: string[] = []
-    const summaries: GameDraftSummary[] = []
-    for (const row of result.results) {
-      const draft = parsePayload(row.payload_json)
-      if (!draft) continue
-      const empty = isEmptyGameDraft(draft)
-      const updatedAtMs = Date.parse(row.updated_at)
-      if (empty && Number.isFinite(updatedAtMs) && updatedAtMs <= cutoff) {
-        staleEmptyIds.push(row.id)
-        continue
-      }
-      summaries.push({
-        id: row.id,
-        sourceGameId: row.source_game_id,
-        title: draft.game.title,
-        isEmpty: empty,
-        updatedAt: row.updated_at,
-      })
-    }
-    if (staleEmptyIds.length > 0) {
-      await Promise.all(staleEmptyIds.map(id => this.delete(id)))
-    }
-    return summaries
+      .prepare('SELECT id, source_game_id, payload_json, revision, created_at, updated_at FROM game_drafts ORDER BY updated_at DESC')
+      .all<DraftRow>()
+    const drafts = await activeDrafts(result.results.map(parseDraft), isEmptyGameDraft, this)
+    return drafts.map(draft => ({
+      id: draft.id, sourceGameId: draft.sourceGameId, title: draft.game.title,
+      isEmpty: isEmptyGameDraft(draft), updatedAt: draft.updatedAt,
+    }))
   }
 
   async get(id: string) {

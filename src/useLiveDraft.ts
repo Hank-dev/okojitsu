@@ -15,7 +15,7 @@ export type LiveDraftModel<Draft extends Revisioned, Path, Patch extends { path:
   get(id: string): Promise<Draft>
   patch(id: string, patches: Patch[]): Promise<Draft>
   publish(id: string): Promise<Published>
-  remove(id: string): Promise<void>
+  remove(id: string, options?: { onlyIfEmpty: boolean }): Promise<void>
   apply(draft: Draft, patches: Patch[]): Draft
   mergeRemote(local: Draft, remote: Draft, activePath: Path | null): Draft
 }
@@ -284,10 +284,10 @@ export function useLiveDraft<Draft extends Revisioned, Path, Patch extends { pat
     }
   }), [fail, flushPending, markTerminal, model])
 
-  const discard = useCallback(async () => {
+  const discard = useCallback(async (options?: { onlyIfEmpty: boolean }) => {
     if (terminalRef.current !== null) return false
     try {
-      await model.remove(draftRef.current.id)
+      await model.remove(draftRef.current.id, options)
       return markTerminal('discarded')
     } catch (discardError) {
       fail(discardError)

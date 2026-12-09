@@ -6,6 +6,8 @@ import { sessionDuration } from './sessions'
 export type SessionDraftPublishMode = 'create' | 'replace'
 
 export interface SessionDraft {
+  /** Creation-day default in the coach's time zone. Older drafts lack this baseline. */
+  initialDate?: string
   ownerId?: string | null
   id: string
   sourceSessionId?: string | null
@@ -30,7 +32,7 @@ export type SessionDraftPatch =
   | { path: Exclude<SessionDraftPatchPath, 'games'>; value: string }
   | { path: 'games'; value: SessionGame[] }
 
-const DRAFT_KEYS = new Set(['id', 'ownerId', 'sourceSessionId', 'publishMode', 'session', 'revision', 'isPublishing', 'createdAt', 'updatedAt'])
+const DRAFT_KEYS = new Set(['id', 'ownerId', 'sourceSessionId', 'publishMode', 'initialDate', 'session', 'revision', 'isPublishing', 'createdAt', 'updatedAt'])
 const SESSION_KEYS = new Set(['id', 'ownerId', 'ownerName', 'title', 'date', 'duration', 'level', 'focus', 'games', 'notes'])
 const GAME_KEYS = new Set(['gameId', 'duration', 'notes', 'variation', 'snapshot', 'kind', 'title', 'text', 'parallelWithPrevious'])
 
@@ -95,11 +97,13 @@ function validGames(games: SessionGame[]) {
 export function createBlankSessionDraft(id: string): SessionDraft {
   if (!id.trim()) throw new Error('Invalid draft id.')
   const timestamp = new Date().toISOString()
+  const initialDate = currentLocalDate()
   return {
     id,
     sourceSessionId: null,
     publishMode: 'create',
-    session: { id: `session-${crypto.randomUUID()}`, title: 'New Session', date: currentLocalDate(), duration: 0, level: 'beginner', focus: '', notes: '', games: [] },
+    initialDate,
+    session: { id: `session-${crypto.randomUUID()}`, title: 'New Session', date: initialDate, duration: 0, level: 'beginner', focus: '', notes: '', games: [] },
     revision: 0,
     isPublishing: false,
     createdAt: timestamp,
@@ -141,6 +145,7 @@ export function applySessionDraftPatches(draft: SessionDraft, patches: SessionDr
 export function isSessionDraft(value: unknown): value is SessionDraft {
   return isRecord(value)
     && hasOnlyKeys(value, DRAFT_KEYS)
+    && (value.initialDate === undefined || isSessionDraftDate(value.initialDate))
     && typeof value.id === 'string' && value.id.trim().length > 0
     && (value.sourceSessionId === undefined || value.sourceSessionId === null || (typeof value.sourceSessionId === 'string' && value.sourceSessionId.trim().length > 0))
     && (value.publishMode === undefined || value.publishMode === 'create' || value.publishMode === 'replace')
@@ -162,6 +167,8 @@ export function isEmptySessionDraft(draft: SessionDraft): boolean {
   if (draft.sourceSessionId) return false
   const title = draft.session.title.trim()
   return (title === '' || title === 'New Session')
+    && draft.session.date === draft.initialDate
+    && draft.session.level === 'beginner'
     && draft.session.games.length === 0
     && draft.session.focus.trim() === ''
     && draft.session.notes.trim() === ''

@@ -863,7 +863,11 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     const hits = FINDER_POSITIONS.flatMap(item => (visibleProblems.get(item.id) ?? [])
       .map(entry => ({ position: item, problem: entry, families: entry.families.filter(family => !family.mirror) }))
       .filter(entry => entry.families.length))
-    const total = hits.reduce((sum, hit) => sum + hit.families.reduce((count, family) => count + family.versions.length, 0), 0)
+    const hitIds = new Set<string>()
+    for (const { families } of hits) {
+      for (const family of families) for (const { game } of family.versions) hitIds.add(game.id)
+    }
+    const total = hitIds.size
     return (
       <section className="finder" aria-label="Find a game">
         {renderUnifiedHeader(false)}

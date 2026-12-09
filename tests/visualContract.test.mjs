@@ -10,7 +10,7 @@ const source = name => readFileSync(`src/${name}.tsx`, 'utf8')
 const builder = source('BuilderPage') + source('GamePicker')
 const library = source('LibraryPage')
 const gameForm = source('GameForm')
-const app = ['App', 'LibraryPage', 'BuilderPage', 'GamePicker', 'GameForm', 'GameDetail', 'TaxonomyManager', 'BrowseControls'].map(source).join('\n')
+const app = ['App', 'LibraryPage', 'BuilderPage', 'GamePicker', 'GameForm', 'GameDetail'].map(source).join('\n')
 const types = readFileSync('src/types.ts', 'utf8')
 const games = JSON.parse(readFileSync('src/data/games.json', 'utf8'))
 
@@ -119,9 +119,7 @@ test('presents restored game difficulties consistently across the library and bu
   assert.match(types, /['"]intermediate['"]\s*:/)
   assert.match(types, /['"]advanced['"]\s*:/)
   assert.match(app, /Object\.entries\(LEVEL_META\)\.map/)
-  const presentation = app.slice(app.indexOf('function AtlasGameCard'), app.indexOf('// ============ LIBRARY ============'))
-  assert.match(presentation, /LEVEL_META\[game\.level\]/)
-  assert.doesNotMatch(presentation, /TYPE_META\[game\.type\]|game\.skills\.map/)
+  assert.match(source('GameDetail'), /LEVEL_META\[game\.level\]/)
 })
 
 test('shows all training-library categories on desktop without horizontal scrolling', () => {
@@ -169,8 +167,7 @@ test('opens full game details from session games and supports additive subcatego
   assert.match(sessionsPage, /Game \{game\.progression\.step\} of \{game\.progression\.totalSteps\}/)
   assert.match(sessionsPage, /if \(game\) onOpenGame\(game, \{ games: sessionGames, index: item\.gameIndex \}\)/)
   assert.doesNotMatch(sessionsPage, /aria-controls=\{detailId\}/)
-  assert.match(app, /flatMap\(getGameSubcategories\)/)
-  assert.match(app, /gameHasSubcategory/)
+  assert.match(gameForm, /flatMap\(getManualGameSubcategories\)/)
   assert.match(app, /Subcategories \(optional\)/)
   assert.match(app, /Choose an existing subcategory/)
   assert.match(app, /aria-label=\{`Remove subcategory \$\{value\}`\}[\s\S]*?>Remove<\/button>/)
@@ -213,7 +210,7 @@ test('labels the collaborative form and exposes publish and discard controls', (
 
 test('discards an untouched game draft instead of leaving it in the live-draft list', () => {
 
-  assert.match(gameForm, /if \(isEmptyGameDraft\(liveDraft\.draft\)\) \{\s*await liveDraft\.discard\(\)\s*return\s*\}/s)
+  assert.match(gameForm, /if \(isEmptyGameDraft\(liveDraft\.getDraft\(\)\)\) \{\s*await liveDraft\.discard\(\{ onlyIfEmpty: true \}\)\s*return\s*\}/s)
   assert.match(library, /Discard empty drafts/)
 })
 

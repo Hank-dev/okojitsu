@@ -2,7 +2,7 @@ import { isEmptySessionDraft, isSessionDraft } from '../sharedSessionDrafts'
 import type { SessionDraft, SessionDraftSummary } from '../sharedSessionDrafts'
 import type { D1Database, D1RunResult } from './sessionStore'
 
-const EMPTY_DRAFT_TTL_MS = 15 * 60 * 1000
+import { activeDrafts } from './activeDrafts'
 
 export interface SessionDraftStore {
   list(): Promise<SessionDraftSummary[]>
@@ -14,7 +14,6 @@ export interface SessionDraftStore {
 }
 
 type Row = { id: string, payload_json: string, revision: number, created_at: string, updated_at: string }
-type SummaryRow = Pick<Row, 'id' | 'payload_json' | 'updated_at'>
 const changes = (result: D1RunResult) => Number(result.meta?.changes ?? 0)
 const now = () => new Date().toISOString()
 
@@ -30,26 +29,9 @@ export class D1SessionDraftStore implements SessionDraftStore {
   constructor(private readonly db: D1Database) {}
 
   async list() {
-    const result = await this.db.prepare('SELECT id, payload_json, updated_at FROM session_drafts ORDER BY updated_at DESC').all<SummaryRow>()
-    const cutoff = Date.now() - EMPTY_DRAFT_TTL_MS
-    const staleEmptyIds: string[] = []
-    const summaries: SessionDraftSummary[] = []
-    for (const row of result.results) {
-      try {
-        const raw = JSON.parse(row.payload_json) as unknown
-        if (!isSessionDraft(raw)) continue
-        const updatedAtMs = Date.parse(row.updated_at)
-        if (isEmptySessionDraft(raw) && Number.isFinite(updatedAtMs) && updatedAtMs <= cutoff) {
-          staleEmptyIds.push(row.id)
-          continue
-        }
-        summaries.push({ id: row.id, title: raw.session.title, updatedAt: row.updated_at, ...(raw.ownerId ? { ownerId: raw.ownerId } : {}) })
-      } catch { /* ignore malformed row */ }
-    }
-    if (staleEmptyIds.length > 0) {
-      await Promise.all(staleEmptyIds.map(id => this.delete(id)))
-    }
-    return summaries
+    const result = await this.db.prepare('SELECT id, payload_json, revision, created_at, updated_at FROM session_drafts ORDER BY updated_at DESC').all<Row>()
+    const drafts = await activeDrafts(result.results.map(parse), isEmptySessionDraft, this)
+    return drafts.map(({ id, session, updatedAt, ownerId }) => ({ id, title: session.title, updatedAt, ...(ownerId ? { ownerId } : {}) }))
   }
 
   async get(id: string) {

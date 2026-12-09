@@ -516,7 +516,6 @@
 :root[data-theme="eco-autism"] .admin-control,
 :root[data-theme="eco-autism"] .theme-menu-trigger,
 :root[data-theme="eco-autism"] .theme-menu-item,
-:root[data-theme="eco-autism"] .atlas-browse-by button,
 :root[data-theme="eco-autism"] .atlas-toolbar > button,
 :root[data-theme="eco-autism"] .finder-tabs button,
 :root[data-theme="eco-autism"] .finder-depth-switch button,
@@ -553,13 +552,11 @@
   border-color: var(--border-strong);
 }
 
-:root[data-theme="eco-autism"] .atlas-browse-by,
 :root[data-theme="eco-autism"] .builder-browse-by,
 :root[data-theme="eco-autism"] .builder-browse-by button,
 :root[data-theme="eco-autism"] .atlas-detail-shell,
 :root[data-theme="eco-autism"] .modal,
 :root[data-theme="eco-autism"] .session-edit-choice,
-:root[data-theme="eco-autism"] .taxonomy-manager,
 :root[data-theme="eco-autism"] .theme-menu-popover,
 :root[data-theme="eco-autism"] .badge,
 :root[data-theme="eco-autism"] .mini-badge,

@@ -7,7 +7,7 @@ Ecological jiu-jitsu coaching app — browse a library of [CLA (Constraints-Led 
 
 ## Features
 
-- **Game Library** — separate subcategory and ordered-series views, with series grouped by topic; games show player roles, task objectives, task focus, and constraints. See [library organization](docs/library-organization.md).
+- **Game Library** — browse by engagement or common thread in Simplified, Advanced, or Eco Savant. Search and filter by level, game type, or skill.
 - **Class Builder** — manually compose sessions game-by-game, or use the built-in **Smart Session Generator** that assembles a progression-balanced class automatically
 - **Adjust a session game** — choose Adjust game in the builder to change its title, level, type, starting position, player tasks, constraints, focus or rationale. Save to this session keeps the library original unchanged. Admins can also choose Save to session and update library, then confirm, to permanently update the original shared game from the same editor. This saves the session draft first and preserves the instructions in previously saved sessions, including their timings and notes. A changed library game or an open library editing draft prevents an overwrite; resolve the draft and reopen the adjustment editor to retry. Use library version restores the current library instructions. Create as new game still opens a separate draft for review and publishing. Publish the session to make the plan available in Sessions and Run class.
 - **Sessions** — save, copy, and edit training plans across devices; private drafts and published sessions are stored in the server's D1 database
@@ -91,11 +91,11 @@ npm run preview  # preview production build
 ```
 src/
 ├── App.tsx              # Navigation, account, shared games/sessions state, small pages
-├── LibraryPage.tsx      # Game library: finder, subcategory and series views, admin drafts
+├── LibraryPage.tsx      # Game finder, details and admin drafts
 ├── BuilderPage.tsx      # Class Builder session form (GamePicker.tsx sidebar, PlanningTools.tsx)
 ├── GameForm.tsx         # Live game-draft editor
 ├── GameDetail.tsx       # Game card and full game details
-├── browseFilters.ts     # Category/objective/series filters shared by Library and Builder
+├── library.ts           # Catalogue merging, finder filters and session usage
 ├── api.ts               # Same-origin client for the Worker API
 ├── useLiveDraft.ts      # Live draft editing and synchronization (games and sessions)
 ├── usePolling.ts        # Refresh on an interval, on focus and when back online

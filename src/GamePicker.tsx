@@ -1,20 +1,19 @@
 import { useMemo, useState } from 'react'
-import type { CategoryMetaMap, Game, SessionPlan } from './types'
+import type { Game, SessionPlan } from './types'
 import { LEVEL_META } from './types'
-import { countGameUsage, countRealSessionUsage } from './library'
+import { countGameUsage, countRealSessionUsage, DEFAULT_LIBRARY_FILTERS, filterGames, type LibraryFilters } from './library'
 import GameFinder from './GameFinder'
 import { buildFinderIndex, buildSavantIndex, buildSimplifiedIndex, type FinderFamily } from './gameFinder'
-import { matchBrowseFilters, NO_FILTERS, type BrowseFilters } from './browseFilters'
 
 /** The Class Builder's "Add Games" panel. */
 export default function GamePicker({ games, savantGames, sessions, addedGameIds, isAdmin, draftError, inert, onSelect, onAdd, onCreateGame }: {
-  games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; categoryMeta?: CategoryMetaMap; categories?: [string, CategoryMetaMap[string]][]
+  games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]
   addedGameIds?: ReadonlySet<string>; isAdmin: boolean; draftError: string; inert: boolean
   onSelect: (game: Game, family?: FinderFamily | null) => void; onAdd: (game: Game) => void; onCreateGame: () => void
 }) {
-  const [filters, setFilters] = useState<BrowseFilters>({ ...NO_FILTERS, view: 'finder' })
-  const { search } = filters
-  const update = (patch: Partial<BrowseFilters>) => setFilters(current => ({ ...current, ...patch }))
+  const [filters, setFilters] = useState(DEFAULT_LIBRARY_FILTERS)
+  const { query: search } = filters
+  const update = (patch: Partial<LibraryFilters>) => setFilters(current => ({ ...current, ...patch }))
 
   const usage = useMemo(() => countGameUsage(sessions), [sessions])
   const realUsage = useMemo(() => countRealSessionUsage(sessions), [sessions])
@@ -22,9 +21,8 @@ export default function GamePicker({ games, savantGames, sessions, addedGameIds,
   const finderIndex = useMemo(() => buildFinderIndex(games), [games])
   const simplifiedIndex = useMemo(() => buildSimplifiedIndex(games, finderIndex, realUsage), [games, finderIndex, realUsage])
   const savantIndex = useMemo(() => buildSavantIndex(allSavantGames), [allSavantGames])
-  const matching = useMemo(() => matchBrowseFilters(games, filters), [games, filters])
-  const finderMatchingIds = useMemo(() => new Set(matching.map(game => game.id)), [matching])
-  const savantMatchingIds = useMemo(() => new Set(matchBrowseFilters(allSavantGames, filters).map(game => game.id)), [allSavantGames, filters])
+  const finderMatchingIds = useMemo(() => new Set(filterGames(games, filters).map(game => game.id)), [games, filters])
+  const savantMatchingIds = useMemo(() => new Set(filterGames(allSavantGames, filters).map(game => game.id)), [allSavantGames, filters])
 
   return (
     <aside className="builder-sidebar" id="builder-add-games" inert={inert}>
@@ -33,7 +31,7 @@ export default function GamePicker({ games, savantGames, sessions, addedGameIds,
         {isAdmin && <button type="button" className="btn btn-secondary builder-create-game" onClick={onCreateGame}>Create game</button>}
       </div>
       {draftError && <p className="builder-draft-error" role="alert">{draftError}</p>}
-      <input className="search-input builder-search" aria-label="Search games" placeholder="Title, position, rationale or source" value={search} onChange={event => update({ search: event.target.value })} />
+      <input className="search-input builder-search" aria-label="Search games" placeholder="Title, position, rationale or source" value={search} onChange={event => update({ query: event.target.value })} />
       <div className="builder-filters">
         <select aria-label="Difficulty" className="builder-select" value={filters.level} onChange={event => update({ level: event.target.value })}>
           <option value="all">Any difficulty</option>

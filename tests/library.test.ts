@@ -7,7 +7,6 @@ import {
   filterGames,
   gameMatchesSearch,
   mergeGamesWithOverrides,
-  sortGames,
 } from '../src/library.ts'
 import { RETIRED_SEED_GAMES } from '../src/retiredGames.ts'
 import { cleanGameTitle } from '../src/gameTitles.ts'
@@ -109,19 +108,6 @@ test('counts only real club sessions separately from seed template sessions', ()
     { id: 'session-1', title: 'Monday', date: '2026-12-07', duration: 12, level: 'beginner', focus: '', notes: '', games: [{ gameId: 'mixed', duration: 6 }] },
     { id: 'seed-fundamentals', title: 'Template', date: '2026-07-06', duration: 12, level: 'beginner', focus: '', notes: '', games: [{ gameId: 'mixed', duration: 6 }, { gameId: 'template-only', duration: 6 }] },
   ]), { mixed: 1 })
-})
-
-test('sorts recommended games by session-plan use, then by title', () => {
-  const passing = { ...mixed, id: 'passing', title: 'Beta', category: 'guard-passing' }
-  const back = { ...mixed, id: 'back', title: 'Zulu', category: 'back-control' }
-  const guard = { ...mixed, id: 'guard', title: 'Alpha', category: 'guard' }
-  const games = [passing, back, guard]
-  const labels = { 'guard-passing': 'Passing', 'back-control': 'Back Control', guard: 'Guard' }
-
-  assert.deepEqual(sortGames(games, 'recommended', labels, { back: 3, guard: 3, passing: 1 }).map(game => game.id), ['guard', 'back', 'passing'])
-  assert.deepEqual(sortGames(games, 'title', labels).map(game => game.id), ['guard', 'passing', 'back'])
-  assert.deepEqual(sortGames(games, 'category', labels).map(game => game.id), ['back', 'guard', 'passing'])
-  assert.deepEqual(games.map(game => game.id), ['passing', 'back', 'guard'])
 })
 
 test('counts every game use across published session plans', () => {

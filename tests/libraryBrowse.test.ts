@@ -17,7 +17,6 @@ import * as handLocks from '../src/wrestlingHandLocks.ts'
 import * as wrestlingBrowse from '../src/wrestlingBrowse.ts'
 import * as gameFinder from '../src/gameFinder.ts'
 import { CATEGORY_META, LEVEL_META, TYPE_META, SKILL_ORDER, SKILL_META } from '../src/types.ts'
-import * as browseFilters from '../src/browseFilters.ts'
 
 const ALL_SEED_GAMES: Game[] = (gamesData as Game[]).map(normalizeLegacyGame)
 
@@ -55,14 +54,13 @@ function mount(games = SEED_GAMES) {
     useMemo: (fn: () => unknown) => fn(), useCallback: (fn: unknown) => fn,
     useRef: (current: unknown) => ({ current }), useEffect: () => {},
     window: { requestAnimationFrame: () => {} },
-    ...library, ...browseFilters,
+    ...library,
     LEVEL_META, TYPE_META, SKILL_ORDER, SKILL_META, ECO_SAVANT_RETIRED_SEED_GAMES,
     usePolling: () => {},
     GameFinder: 'GameFinder',
     GameDetailDialog: 'GameDetailDialog',
     GameDetailInline: 'GameDetailInline',
     GameForm: 'GameForm',
-    TaxonomyManager: 'TaxonomyManager',
     buildFinderIndex: () => ({ families: [], problems: new Map(), threads: new Map() }),
     buildSavantIndex: () => ({ families: [], problems: new Map(), threads: new Map() }),
     buildSimplifiedIndex: () => ({ sections: new Map(), threads: new Map(), rolledUsage: {}, gameIds: new Set() }),

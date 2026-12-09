@@ -4,15 +4,8 @@ import test from 'node:test'
 import ts from 'typescript'
 import { ECO_SAVANT_RETIRED_SEED_GAMES, SEED_GAMES } from '../src/gameCatalogue.ts'
 import * as library from '../src/library.ts'
-import * as series from '../src/gameSeries.ts'
-import * as wrestlingBrowse from '../src/wrestlingBrowse.ts'
-import * as pinning from '../src/pinningObjectives.ts'
-import * as legLocks from '../src/legLockTaxonomy.ts'
-import * as sourceDoc from '../src/sourceDocumentPresentation.ts'
-import * as controls from '../src/BrowseControls.tsx'
-import * as browseFilters from '../src/browseFilters.ts'
 import * as gameFinder from '../src/gameFinder.ts'
-import { CATEGORY_META, LEVEL_META, type Game } from '../src/types.ts'
+import { LEVEL_META, type Game } from '../src/types.ts'
 
 type Element = { type: unknown; props: Record<string, any>; children: any[] }
 
@@ -71,7 +64,7 @@ test('Class Builder GamePicker renders the ecological finder directly without le
   const opened: Array<{ game: Game; family: unknown }> = []
   const savantGames = library.mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES)
   const ui = createHarness(pickerCompiled, 'GamePicker', {
-    ...library, ...browseFilters,
+    ...library,
     LEVEL_META,
     GameFinder: 'GameFinder',
     buildFinderIndex: gameFinder.buildFinderIndex,
@@ -244,6 +237,18 @@ test('GameFinder defaults to flat Simplified playbook and supports switching to 
   savantAddBtn.props.onClick()
   assert.equal(savantAdded.length, 1)
   assert.equal(gameFinder.isSavantExtra(savantAdded[0].id), true)
+})
+
+test('Advanced search counts a game once across its distinct placements', () => {
+  const gameId = 'standard-jj-0486-reverse-x-hip-collection-game'
+  const index = gameFinder.buildFinderIndex(SEED_GAMES)
+  const ui = createHarness(finderCompiled, 'GameFinder', { ...gameFinder, LEVEL_META }, {
+    index, matchingIds: new Set([gameId]), searching: true, usageCounts: {}, onOpen: () => {}, storageKey: null,
+  })
+  ui.all().find(node => node.type === 'button' && textOf(node) === 'Advanced')!.props.onClick()
+  const results = ui.all()
+  assert.equal(textOf(results.find(node => node.props.className === 'finder-summary')), '1 game matches the search.')
+  assert.ok(results.filter(node => node.props.className === 'finder-hit').length > 1)
 })
 
 test('BuilderPage wires added game state and version-ladder detail dialog for GamePicker', () => {

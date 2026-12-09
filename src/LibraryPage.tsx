@@ -9,17 +9,16 @@ import { GameDetailInline } from './GameDetail'
 import { buildFinderIndex, buildSavantIndex, buildSimplifiedIndex, familyNeighbours, getSavantExtraNote, getSavantReplacedById, hasDefaultGame, isSavantExtra, type FinderFamily } from './gameFinder'
 import { ApiError, errorMessage, gameDrafts } from './api'
 import { usePolling } from './usePolling'
-import { countGameUsage, countRealSessionUsage, mergeSavantGames } from './library'
+import { countGameUsage, countRealSessionUsage, DEFAULT_LIBRARY_FILTERS, filterGames, mergeSavantGames, type LibraryFilters } from './library'
 import { createBlankGameDraft, createGameDraftFromGame, type GameDraft, type GameDraftSummary } from './sharedGameDrafts'
 import { getSourceDocumentTaskFocus } from './sourceDocumentPresentation'
-import { matchBrowseFilters, NO_FILTERS, type BrowseFilters } from './browseFilters'
 import type { RegisterDraftExitGuard } from './draftNavigation'
 
 const GAME_DRAFT_LIST_REFRESH_MS = 5_000
 const GAME_DRAFT_IDLE_REFRESH_MS = 30_000
 
 export default function LibraryPage({ isAdmin, games: allGames, savantGames: providedSavantGames, customGames, sessions, categoryMeta, refreshSharedGames, onGamePublished, registerExitGuard }: { isAdmin: boolean; games: Game[]; savantGames?: Game[]; customGames: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; refreshSharedGames: () => Promise<void>; onGamePublished: () => void; registerExitGuard: RegisterDraftExitGuard }) {
-  const [filters, setFilters] = useState<BrowseFilters>({ ...NO_FILTERS, view: 'finder' })
+  const [filters, setFilters] = useState(DEFAULT_LIBRARY_FILTERS)
   const [focused, setFocused] = useState<string | null>(null)
   const [focusedFamily, setFocusedFamily] = useState<FinderFamily | null>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -34,9 +33,9 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
   const draftListRequestIdRef = useRef(0)
   const lastFocusedTrigger = useRef<HTMLElement | null>(null)
 
-  const { search } = filters
-  const update = (patch: Partial<BrowseFilters>) => setFilters(current => ({ ...current, ...patch }))
-  const clearFilters = () => setFilters({ ...NO_FILTERS, view: 'finder' })
+  const { query: search } = filters
+  const update = (patch: Partial<LibraryFilters>) => setFilters(current => ({ ...current, ...patch }))
+  const clearFilters = () => setFilters(DEFAULT_LIBRARY_FILTERS)
 
   const customIds = useMemo(() => new Set(customGames.map(game => game.id)), [customGames])
   const gameUsageCounts = useMemo(() => countGameUsage(sessions), [sessions])
@@ -55,9 +54,8 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
   const finderIndex = useMemo(() => buildFinderIndex(allGames), [allGames])
   const simplifiedIndex = useMemo(() => buildSimplifiedIndex(allGames, finderIndex, realUsageCounts), [allGames, finderIndex, realUsageCounts])
   const savantIndex = useMemo(() => buildSavantIndex(allSavantGames), [allSavantGames])
-  const matchingGames = useMemo(() => matchBrowseFilters(allGames, filters), [allGames, filters])
-  const finderMatchingIds = useMemo(() => new Set(matchingGames.map(game => game.id)), [matchingGames])
-  const savantMatchingIds = useMemo(() => new Set(matchBrowseFilters(allSavantGames, filters).map(game => game.id)), [allSavantGames, filters])
+  const finderMatchingIds = useMemo(() => new Set(filterGames(allGames, filters).map(game => game.id)), [allGames, filters])
+  const savantMatchingIds = useMemo(() => new Set(filterGames(allSavantGames, filters).map(game => game.id)), [allSavantGames, filters])
   const focusedLadder = focused && focusedFamily ? familyNeighbours(focusedFamily, focused) : null
 
   const openFocusedGame = (gameId: string, trigger: HTMLElement, family: FinderFamily | null = null) => {
@@ -141,11 +139,11 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
     )), 'Unable to open this live draft.')
   }
 
-  const discardLiveDrafts = async (ids: string[]) => {
+  const discardLiveDrafts = async (ids: string[], onlyIfEmpty = false) => {
     setDiscardingDraftIds(ids)
     setDiscardDraftError('')
     liveDraftRequestIdRef.current += 1
-    const results = await Promise.allSettled(ids.map(id => gameDrafts.remove(id)))
+    const results = await Promise.allSettled(ids.map(id => gameDrafts.remove(id, { onlyIfEmpty })))
     const removedIds = new Set(ids.filter((_, index) => {
       const result = results[index]
       return result.status === 'fulfilled' || (result.reason instanceof ApiError && result.reason.status === 404)
@@ -166,7 +164,7 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
   const discardEmptyLiveDrafts = async () => {
     const emptyDrafts = liveDrafts?.filter(draft => draft.isEmpty) ?? []
     if (!emptyDrafts.length || !window.confirm(`Discard ${emptyDrafts.length} empty ${emptyDrafts.length === 1 ? 'draft' : 'drafts'}?`)) return
-    await discardLiveDrafts(emptyDrafts.map(draft => draft.id))
+    await discardLiveDrafts(emptyDrafts.map(draft => draft.id), true)
   }
 
   const editFocusedGame = () => {
@@ -197,7 +195,7 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
       <div className="atlas-toolbar">
         <label className="atlas-search">
           <span>Search games</span>
-          <input value={search} onChange={event => update({ search: event.target.value })} placeholder="Title, position, rationale or source" />
+          <input value={search} onChange={event => update({ query: event.target.value })} placeholder="Title, position, rationale or source" />
         </label>
         <button className="atlas-filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="atlas-filter-panel" onClick={() => setFiltersOpen(open => !open)}>Filters</button>
         {isAdmin && <button className="atlas-create" type="button" onClick={() => void openNewDraft()}>Create game</button>}
@@ -259,7 +257,7 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
         </div>
       )}
       <div className="atlas-active-filters">
-        {search !== '' && <button type="button" aria-label={`Clear search: ${search}`} onClick={() => update({ search: '' })}>Search: “{search}” <span aria-hidden="true">×</span></button>}
+        {search !== '' && <button type="button" aria-label={`Clear search: ${search}`} onClick={() => update({ query: '' })}>Search: “{search}” <span aria-hidden="true">×</span></button>}
         {filters.level !== 'all' && <button type="button" aria-label={`Clear level: ${LEVEL_META[filters.level]?.label}`} onClick={() => update({ level: 'all' })}>{LEVEL_META[filters.level]?.label} <span aria-hidden="true">×</span></button>}
         {filters.type !== 'all' && <button type="button" aria-label={`Clear game type: ${TYPE_META[filters.type]?.label}`} onClick={() => update({ type: 'all' })}>{TYPE_META[filters.type]?.label} <span aria-hidden="true">×</span></button>}
         {filters.skill !== 'all' && <button type="button" aria-label={`Clear skill: ${SKILL_META[filters.skill as Skill]?.label}`} onClick={() => update({ skill: 'all' })}>{SKILL_META[filters.skill as Skill]?.label} <span aria-hidden="true">×</span></button>}

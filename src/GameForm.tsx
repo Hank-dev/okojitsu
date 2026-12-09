@@ -7,7 +7,7 @@ import { useLiveDraft, type LiveDraftModel } from './useLiveDraft'
 import { applyGameDraftPatches, isEmptyGameDraft, mergeRemoteDraft, type GameDraft, type GameDraftPatch, type GameDraftPatchPath } from './sharedGameDrafts'
 import { getManualGameSubcategories, isTaxonomySubcategory } from './gameSubcategories'
 import { getIncompleteGameFields } from './sharedGames'
-import { reviewedObjectiveFilters } from './browseFilters'
+import { objectiveOptionsByCategory } from './gameObjectives'
 import type { RegisterDraftExitGuard } from './draftNavigation'
 
 const CATEGORY_CREATE_VALUE = '__create-category__'
@@ -32,8 +32,7 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
     const current = latestLiveDraft.current
     if (current.terminalState) return true
     if (isEmptyGameDraft(current.getDraft())) {
-      await current.discard()
-      return true
+      return current.discard({ onlyIfEmpty: true })
     }
     return current.close()
   }), [registerExitGuard])
@@ -60,7 +59,7 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
     const selected = new Set(manualSubcategories)
     return Array.from(new Set([
       ...(categoryMeta[liveDraft.draft.game.category]?.subcategories ?? []),
-      ...(reviewedObjectiveFilters.get(liveDraft.draft.game.category)?.objectives ?? []),
+      ...(objectiveOptionsByCategory.get(liveDraft.draft.game.category) ?? []),
       ...games
       .filter(game => game.category === liveDraft.draft.game.category)
       .flatMap(getManualGameSubcategories),
@@ -110,8 +109,8 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
     if (closeInFlightRef.current) return
     closeInFlightRef.current = true
     try {
-      if (isEmptyGameDraft(liveDraft.draft)) {
-        await liveDraft.discard()
+      if (isEmptyGameDraft(liveDraft.getDraft())) {
+        await liveDraft.discard({ onlyIfEmpty: true })
         return
       }
       const drained = await liveDraft.close()

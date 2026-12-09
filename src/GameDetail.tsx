@@ -1,86 +1,15 @@
-import type React from 'react'
 import type { CategoryMetaMap, Game } from './types'
 import { LEVEL_META } from './types'
 import { SEMINAR_RECORDINGS } from './data/seminar-recordings'
-import { getBrowseObjectives, wrestlingRuleSummary } from './browseFilters'
+import { gameDetailSubcategories } from './gameObjectives'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
 
 /** The games of the session or seminar a game was opened from, for previous/next navigation. */
 export type SessionGameContext = { games: (Game | undefined)[]; index: number; label?: string }
 
-function DeletionCandidateBadge() {
-  return <span className="badge game-deletion-candidate-badge">Candidate for deletion</span>
-}
-
-export function AtlasGameCard({ game, custom, categoryMeta, onOpen, compact = false, deletionCandidate }: { game: Game; custom: boolean; categoryMeta: CategoryMetaMap; onOpen: (event: React.MouseEvent<HTMLButtonElement>) => void; compact?: boolean; deletionCandidate: boolean }) {
-  const category = categoryMeta[game.category] ?? categoryMeta.submissions
-  if (compact) return (
-    <button type="button" className="wrestling-game" onClick={onOpen} data-game-id={game.id} aria-label={game.title}>
-      <span className="atlas-card-heading">
-        <strong className="atlas-card-title">{game.title}</strong>
-        <span className="game-card-arrow" aria-hidden="true">→</span>
-      </span>
-      <span className="atlas-card-kicker">{LEVEL_META[game.level]?.label ?? game.level}</span>
-      {deletionCandidate && <DeletionCandidateBadge />}
-      {game.startingPosition && <small>{game.startingPosition}</small>}
-      <small>{wrestlingRuleSummary(game)}</small>
-    </button>
-  )
-  const subcategories = getBrowseObjectives(game, game.category === 'pinning' ? 'pinning' : 'all')
-  const sourceRationale = getSourceDocumentRationale(game)
-  const sharedConstraints = getPresentedSharedConstraints(game)
-  const gameTaskFocus = getPresentedGameTaskFocus(game)
-  return (
-    <button
-      type="button"
-      className="atlas-card"
-      style={{ '--atlas-accent': category.color } as React.CSSProperties}
-      onClick={onOpen}
-      data-game-id={game.id}
-      aria-label={game.title}
-    >
-      <span className="atlas-card-heading">
-        <strong className="atlas-card-title">{game.title}</strong>
-        <span className="game-card-arrow" aria-hidden="true">→</span>
-      </span>
-      <span className="atlas-card-kicker">{[
-        LEVEL_META[game.level]?.label ?? game.level,
-        category.label, ...subcategories, ...(custom ? ['Custom'] : []),
-      ].join(' · ')}</span>
-      {game.tags.includes('source-review') && <span className="atlas-card-kicker">Source needs review</span>}
-      {deletionCandidate && <DeletionCandidateBadge />}
-      <span className="atlas-card-start">
-        <small>Starting position</small>
-        <b>{game.startingPosition || 'Not provided.'}</b>
-      </span>
-      <span className="atlas-card-duel">
-        {game.players.map((player, index) => {
-          const taskFocus = getPresentedTaskFocus(game, index)
-          return (
-            <span key={index} className="atlas-card-player">
-              <small className="atlas-card-role">{player.role || `Player ${index + 1}`}</small>
-              <span className="atlas-card-objective">{getPresentedTaskObjective(game, index) || 'Not provided.'}</span>
-              {player.constraints.length > 0 && (
-                <span className="atlas-card-constraints"><i>Constraints</i><em>{player.constraints.join(' · ')}</em></span>
-              )}
-              {taskFocus.length > 0 && (
-                <span className="atlas-card-focus"><i>Task focus</i><em>{taskFocus.join(' · ')}</em></span>
-              )}
-            </span>
-          )
-        })}
-      </span>
-      {sharedConstraints.length > 0 && <span className="atlas-card-shared"><i>Shared constraints</i><em>{sharedConstraints.join(' · ')}</em></span>}
-      {game.roundOutcome && <span className="atlas-card-shared"><i>Win &amp; reset</i><em>{game.roundOutcome}</em></span>}
-      {gameTaskFocus.length > 0 && <span className="atlas-card-focus atlas-card-game-focus"><i>Task focus</i><em>{gameTaskFocus.join(' · ')}</em></span>}
-      {sourceRationale && <span className="atlas-card-rationale"><i>Game rationale</i>{sourceRationale}</span>}
-    </button>
-  )
-}
-
 export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, onNavigate, sessionContext }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; onEdit?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; sessionContext?: SessionGameContext | null }) {
   const cat = categoryMeta[game.category] || categoryMeta['submissions']
-  const subcategories = getBrowseObjectives(game, 'all')
+  const subcategories = gameDetailSubcategories(game)
   const sourceRationale = getSourceDocumentRationale(game)
   const sharedConstraints = getPresentedSharedConstraints(game)
   const gameTaskFocus = getPresentedGameTaskFocus(game)

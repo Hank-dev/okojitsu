@@ -33,10 +33,10 @@ The build runs `tsc -b` first — any TypeScript error fails the build. Always v
 | File | Responsibility |
 |---|---|
 | `src/App.tsx` | Navigation, account, shared games/sessions state and polling; Home, Memes and the draft start panel. |
-| `src/LibraryPage.tsx` | Game Library: finder, subcategory and series views, game dialog, admin game drafts. |
+| `src/LibraryPage.tsx` | Game Library: finder, game dialog and admin game drafts. |
 | `src/BuilderPage.tsx`, `src/GamePicker.tsx`, `src/PlanningTools.tsx` | Class Builder: session form and slots; "Add Games" sidebar; session generator and suggestions. |
-| `src/GameForm.tsx`, `src/GameDetail.tsx`, `src/TaxonomyManager.tsx` | Live game-draft editor; game card and details; admin category organizer. |
-| `src/browseFilters.ts`, `src/BrowseControls.tsx` | Category, objective, start and series filters shared by the Library and the Builder sidebar. |
+| `src/GameForm.tsx`, `src/GameDetail.tsx` | Live game-draft editor and game details. |
+| `src/library.ts`, `src/gameObjectives.ts` | Catalogue filters, session usage and objective labels used by game details and the editor. |
 | `src/api.ts` | The only client for the Worker API (`api()` plus typed helpers, `gameDrafts`, `sessionDrafts`). |
 | `src/ResourcesPage.tsx`, `src/data/resources.json` | Resources page and its links. |
 | `src/SeminarsPage.tsx`, `src/seminars.ts`, `src/seminars.css`, `src/data/seminars.json` | Seminar view: chronological seminar games, instructor notes, Q&A, timestamps, and Class Builder handoff. |

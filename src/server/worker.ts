@@ -1,9 +1,9 @@
 import { SEED_GAMES } from '../gameCatalogue'
 import { mergeGamesWithOverrides } from '../library'
-import { applyGameDraftPatches, categoryKey, isGameDraft, isGameDraftPatch, type GameDraft } from '../sharedGameDrafts'
+import { applyGameDraftPatches, categoryKey, isEmptyGameDraft, isGameDraft, isGameDraftPatch, type GameDraft } from '../sharedGameDrafts'
 import { getIncompleteGameFields, isCategoryKey, isCategoryMeta, isGame } from '../sharedGames'
 import { isSessionGame, isSessionPlan } from '../sharedSessions'
-import { applySessionDraftPatches, isSessionDraft, isSessionDraftDate, isSessionDraftPatch, type SessionDraft } from '../sharedSessionDrafts'
+import { applySessionDraftPatches, isEmptySessionDraft, isSessionDraft, isSessionDraftDate, isSessionDraftPatch, type SessionDraft } from '../sharedSessionDrafts'
 import { CATEGORY_META, type CategoryMeta, type Game, type SessionPlan } from '../types'
 import type { Account } from '../accounts'
 import { D1CustomCategoryStore, D1CustomGameStore, D1DeletedSeedGameStore, type CategoryStore, type CustomGameStore, type DeletedSeedGameStore } from './customGameStore'
@@ -129,11 +129,12 @@ async function patchDraft<Draft extends Revisioned>(store: RevisionStore<Draft>,
   throw new DraftConflictError()
 }
 
-async function deleteDraft<Draft extends Revisioned>(store: RevisionStore<Draft>, id: string) {
+async function deleteDraft<Draft extends Revisioned>(store: RevisionStore<Draft>, id: string, onlyIfEmpty?: (draft: Draft) => boolean) {
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
     const current = await editableDraft(store, id)
-    if (!current) return false
-    if (await store.deleteIfRevision(id, current.revision)) return true
+    if (!current) return error('Draft not found.', 404)
+    if (onlyIfEmpty && !onlyIfEmpty(current)) return error('The draft contains edits and was kept.', 409)
+    if (await store.deleteIfRevision(id, current.revision)) return noContent()
   }
   throw new DraftConflictError()
 }
@@ -166,6 +167,7 @@ async function draftItem<Draft extends Revisioned, Patch>(
   id: string,
   isPatch: (value: unknown) => value is Patch,
   apply: (draft: Draft, patches: Patch[]) => Draft,
+  isEmpty: (draft: Draft) => boolean,
 ) {
   if (request.method === 'GET') {
     const draft = await store.get(id)
@@ -178,7 +180,10 @@ async function draftItem<Draft extends Revisioned, Patch>(
       const draft = await patchDraft(store, id, current => apply(current, patches))
       return draft ? json({ draft }) : error('Draft not found.', 404)
     }
-    if (request.method === 'DELETE') return await deleteDraft(store, id) ? noContent() : error('Draft not found.', 404)
+    if (request.method === 'DELETE') {
+      const onlyIfEmpty = new URL(request.url).searchParams.get('onlyIfEmpty') === '1'
+      return await deleteDraft(store, id, onlyIfEmpty ? isEmpty : undefined)
+    }
   } catch (cause) {
     return draftWriteError(cause)
   }
@@ -275,7 +280,7 @@ async function gameDraftRoutes({ request, url, deps, admin }: Context) {
     return json({ game: published.game }, 201)
   }
   const id = pathId(url.pathname, '/api/game-drafts/')
-  return id ? draftItem(request, drafts, id, isGameDraftPatch, applyGameDraftPatches) : error('Not found.', 404)
+  return id ? draftItem(request, drafts, id, isGameDraftPatch, applyGameDraftPatches, isEmptyGameDraft) : error('Not found.', 404)
 }
 
 async function sessionDraftRoutes(context: Context) {
@@ -308,7 +313,7 @@ async function sessionDraftRoutes(context: Context) {
   if (!id) return error('Not found.', 404)
   const current = await drafts.get(id)
   if (!current || !owns(context, current.ownerId)) return error('Draft not found.', 404)
-  if (!publishId) return draftItem(request, drafts, id, isSessionDraftPatch, applySessionDraftPatches)
+  if (!publishId) return draftItem(request, drafts, id, isSessionDraftPatch, applySessionDraftPatches, isEmptySessionDraft)
   if (request.method !== 'POST') return error('Method not allowed.', 405)
   if (current.publishMode === 'replace' && current.sourceSessionId && !await ownsSource(current.sourceSessionId)) {
     return error('You can only edit your own sessions.', 403)

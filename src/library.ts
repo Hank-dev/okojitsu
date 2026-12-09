@@ -4,14 +4,14 @@ import { sessionCatalogueGameId } from './sessionGameVariations'
 import { normalizeGameTitles } from './gameTitles'
 
 export interface LibraryFilters {
-  category: string
+  category?: string
   level: string
   type: string
   skill: string
   query: string
 }
 
-export type LibrarySort = 'recommended' | 'title' | 'category'
+export const DEFAULT_LIBRARY_FILTERS: LibraryFilters = { level: 'all', type: 'all', skill: 'all', query: '' }
 
 export function mergeGamesWithOverrides(
   seedGames: Game[],
@@ -57,7 +57,7 @@ export function gameMatchesSearch(game: Game, query: string): boolean {
 
 export function filterGames(games: Game[], filters: LibraryFilters): Game[] {
   return games.filter(game =>
-    (filters.category === 'all' || game.category === filters.category) &&
+    (filters.category === undefined || filters.category === 'all' || game.category === filters.category) &&
     (filters.level === 'all' || game.level === filters.level) &&
     (filters.type === 'all' || game.type === filters.type) &&
     (filters.skill === 'all' || game.skills.includes(filters.skill as Skill)) &&
@@ -78,26 +78,4 @@ export function countGameUsage(sessions: SessionPlan[]): Record<string, number> 
 /** Counts usage only in real club sessions (excludes pre-loaded `seed-*` template sessions). */
 export function countRealSessionUsage(sessions: SessionPlan[]): Record<string, number> {
   return countGameUsage(sessions.filter(session => !session.id.startsWith('seed-')))
-}
-
-export function sortGames(
-  games: Game[],
-  sort: LibrarySort,
-  categoryLabels: Readonly<Record<string, string>> = {},
-  usageCounts: Readonly<Record<string, number>> = {},
-): Game[] {
-  const sorted = [...games]
-  if (sort === 'recommended') {
-    return sorted.sort((a, b) =>
-      (usageCounts[b.id] ?? 0) - (usageCounts[a.id] ?? 0)
-      || a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
-    )
-  }
-
-  return sorted.sort((a, b) => {
-    const aPrimary = sort === 'title' ? a.title : (categoryLabels[a.category] ?? a.category.replaceAll('-', ' '))
-    const bPrimary = sort === 'title' ? b.title : (categoryLabels[b.category] ?? b.category.replaceAll('-', ' '))
-    return aPrimary.localeCompare(bPrimary, undefined, { sensitivity: 'base' })
-      || a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
-  })
 }
