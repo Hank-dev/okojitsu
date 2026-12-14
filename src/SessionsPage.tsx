@@ -31,6 +31,8 @@ type Props = {
   onEdit: (session: SessionPlan) => void
   onCopyEdit: (session: SessionPlan) => void
   onOpenGame: (game: Game, context: { games: (Game | undefined)[]; index: number }) => void
+  initialSessionId?: string
+  onSessionRouteChange?: (sessionId: string) => void
 }
 
 const ALARM_PEAK_GAIN = 0.42
@@ -222,9 +224,12 @@ function sessionGameCategory(slot: SessionGame, savedGame: Game | undefined, gam
   return (game && getPrimaryFinderPosition(game)?.label) ?? 'Game'
 }
 
-export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, savantGames, syncStatus, syncError, onRetry, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, onStartLiveSessionDraft, onOpenLiveSessionDraft, onEdit, onCopyEdit, onOpenGame }: Props) {
+export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, savantGames, syncStatus, syncError, onRetry, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, onStartLiveSessionDraft, onOpenLiveSessionDraft, onEdit, onCopyEdit, onOpenGame, initialSessionId, onSessionRouteChange }: Props) {
   const [scope, setScope] = useState<'all' | 'mine'>('all')
-  const [activeId, setActiveId] = useState(sessions[0]?.id ?? '')
+  const [activeId, setActiveId] = useState(initialSessionId || (sessions[0]?.id ?? ''))
+  useEffect(() => {
+    if (initialSessionId) setActiveId(current => current === initialSessionId ? current : initialSessionId)
+  }, [initialSessionId])
   const [query, setQuery] = useState('')
   const [browserOpen, setBrowserOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -395,6 +400,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
   const selectSession = (session: SessionPlan) => {
     setActiveId(session.id)
     setBrowserOpen(false)
+    onSessionRouteChange?.(session.id)
   }
 
   if (!active) return (

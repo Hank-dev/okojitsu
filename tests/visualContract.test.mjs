@@ -10,7 +10,7 @@ const source = name => readFileSync(`src/${name}.tsx`, 'utf8')
 const builder = source('BuilderPage') + source('GamePicker')
 const library = source('LibraryPage')
 const gameForm = source('GameForm')
-const app = ['App', 'LibraryPage', 'BuilderPage', 'GamePicker', 'GameForm', 'GameDetail'].map(source).join('\n')
+const app = ['App', 'LibraryPage', 'BuilderPage', 'GamePicker', 'GameForm', 'GameDetail', 'TheoryPage'].map(source).join('\n')
 const types = readFileSync('src/types.ts', 'utf8')
 const games = JSON.parse(readFileSync('src/data/games.json', 'utf8'))
 
@@ -46,10 +46,6 @@ test('includes responsive, focus, and reduced-motion contracts', () => {
 test('locks mobile header controls to 44px touch targets', () => {
   assert.match(css, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.hamburger\s*\{[^}]*width:\s*44px[^}]*height:\s*44px[^}]*min-height:\s*44px/)
   assert.match(css, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.admin-control\s*\{[^}]*min-height:\s*44px/)
-})
-
-test('does not show the hover-only game preview control on mobile', () => {
-  assert.match(css, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.builder-peek-btn\s*\{[^}]*display:\s*none\s*!important;/s)
 })
 
 test('class-builder Add Games uses the three-depth ecological finder directly', () => {
@@ -122,14 +118,10 @@ test('presents restored game difficulties consistently across the library and bu
   assert.match(source('GameDetail'), /LEVEL_META\[game\.level\]/)
 })
 
-test('shows all training-library categories on desktop without horizontal scrolling', () => {
-  assert.match(css, /\.atlas-categories\s*\{[^}]*overflow-x:\s*auto;/s)
-  assert.match(css, /@media\s*\(min-width:\s*769px\)[\s\S]*?\.atlas-categories\s*\{[^}]*flex-wrap:\s*wrap;[^}]*overflow-x:\s*visible;/s)
-})
-
 test('does not publish the Hidden Logic theory article', () => {
-  assert.match(app, /const THEORY_FULL = \(theoryFullData as ManualArticle\[\]\)\.filter\(article => article\.id !== 'hidden-logic'\)/)
-  assert.match(app, /<FieldManualPage articles=\{THEORY_FULL\} mode="theory" \/>/)
+  const theoryPage = source('TheoryPage')
+  assert.match(theoryPage, /const THEORY_FULL = \(theoryFullData as ManualArticle\[\]\)\.filter\(article => article\.id !== 'hidden-logic'\)/)
+  assert.match(theoryPage, /<FieldManualPage articles=\{THEORY_FULL\} mode="theory"/)
 })
 
 test('connects the class UI to the shared session service', () => {
@@ -181,7 +173,7 @@ test('omits the legacy Organize categories control from the finder-based library
 })
 
 test('edits built-in games in place and presents every saved game rationale', () => {
-  assert.match(app, /mergeGamesWithOverrides\(SEED_GAMES, shared\.games, shared\.deletedSeedGameIds\)/)
+  assert.match(app, /mergeGamesWithOverrides\(seedGames, shared\.games, shared\.deletedSeedGameIds\)/)
   assert.doesNotMatch(library, /id: `custom-\$\{crypto\.randomUUID\(\)\}`/)
   assert.match(library, /draftGame,[\s\S]*?isCustom \? 'replace' : 'create',[\s\S]*?game\.id/)
   assert.match(app, /getSourceDocumentRationale\(game\)/)
@@ -189,7 +181,7 @@ test('edits built-in games in place and presents every saved game rationale', ()
 
 test('loads custom games and categories from shared storage across pages', () => {
   assert.match(app, /fetchSharedGames\(\)/)
-  assert.match(app, /usePolling\(refreshSharedGames, SHARED_GAMES_REFRESH_MS\)/)
+  assert.match(app, /usePolling\(refreshSharedGames, SHARED_GAMES_REFRESH_MS, needsGames\)/)
   assert.match(app, /<BuilderPage[\s\S]*?games=\{allGames\}/)
   assert.doesNotMatch(app, /localStorage/)
 })

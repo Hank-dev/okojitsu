@@ -10,6 +10,7 @@ sketches/
 .hermes-*.cjs
 ~*
 **/~*
+source-doc.docx
 
 # Local tooling
 .gstack/

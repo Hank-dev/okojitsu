@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import seminarsData from './data/seminars.json'
 import type { CategoryMetaMap, Game, SessionPlan } from './types'
 import { LEVEL_META } from './types'
 import type { SessionGameContext } from './GameDetail'
@@ -25,12 +26,14 @@ import {
 import './seminars.css'
 
 type Props = {
-  seminars: Seminar[]
+  seminars?: Seminar[]
   games: Game[]
   categoryMeta: CategoryMetaMap
   canPlan: boolean
   onOpenGame: (game: Game, context?: SessionGameContext) => void
   onBuildClass: (session: SessionPlan) => void
+  initialSeminarId?: string
+  onSeminarRouteChange?: (seminarId: string) => void
 }
 
 function TimestampLink({ seminar, seconds }: { seminar: Seminar; seconds?: number }) {
@@ -219,16 +222,31 @@ function outlineLabel(block: SeminarBlock, gameById: ReadonlyMap<string, Game>):
   return block.question
 }
 
+const DEFAULT_SEMINARS = seminarsData as Seminar[]
+
 export default function SeminarsPage({
-  seminars,
+  seminars = DEFAULT_SEMINARS,
   games,
   categoryMeta,
   canPlan,
   onOpenGame,
   onBuildClass,
+  initialSeminarId,
+  onSeminarRouteChange,
 }: Props) {
   const [coachFilter, setCoachFilter] = useState<string>('all')
-  const [activeId, setActiveId] = useState(seminars[0]?.id ?? '')
+  const [activeId, setActiveId] = useState(() =>
+    initialSeminarId && seminars.some(seminar => seminar.id === initialSeminarId)
+      ? initialSeminarId
+      : (seminars[0]?.id ?? ''),
+  )
+  useEffect(() => {
+    if (!initialSeminarId) return
+    const target = seminars.find(seminar => seminar.id === initialSeminarId)
+    if (!target) return
+    setActiveId(current => current === target.id ? current : target.id)
+    setCoachFilter(current => current !== 'all' && current !== target.coach ? 'all' : current)
+  }, [initialSeminarId, seminars])
   const [filter, setFilter] = useState<SeminarBlockFilter>('all')
   const [query, setQuery] = useState('')
   const [railOpen, setRailOpen] = useState(false)
@@ -284,6 +302,7 @@ export default function SeminarsPage({
     setFilter('all')
     setQuery('')
     setRailOpen(false)
+    onSeminarRouteChange?.(id)
     window.scrollTo({ top: 0 })
   }
 
@@ -347,6 +366,7 @@ export default function SeminarsPage({
                         setActiveId(firstMatch.id)
                         setFilter('all')
                         setQuery('')
+                        onSeminarRouteChange?.(firstMatch.id)
                       }
                     }}
                   >

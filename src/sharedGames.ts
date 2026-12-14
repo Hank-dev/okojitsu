@@ -1,24 +1,58 @@
 import type { CategoryMeta, Game, PlayerRole, Progression } from './types'
 
 const SKILLS: ReadonlySet<string> = new Set(['connection', 'distance', 'destabilize', 'segment', 'isolate', 'immobilize'])
+const GAME_KEYS: ReadonlySet<string> = new Set([
+  'id', 'title', 'category', 'subcategory', 'subcategories', 'source', 'level', 'type',
+  'startingPosition', 'players', 'constraints', 'taskFocus', 'designRationale',
+  'roundOutcome', 'progressionNotes', 'instructionsEdited', 'tags', 'skills', 'progression', 'sourceUrl',
+])
+const PLAYER_KEYS: ReadonlySet<string> = new Set(['role', 'objective', 'winCondition', 'constraints', 'taskFocus'])
+const PROGRESSION_KEYS: ReadonlySet<string> = new Set(['chain', 'chainLabel', 'step', 'totalSteps', 'prevId', 'nextId'])
+const CATEGORY_KEYS: ReadonlySet<string> = new Set(['label', 'emoji', 'color', 'description', 'image', 'subcategories'])
+
+const MAX_SHORT_TEXT = 300
+const MAX_LONG_TEXT = 10_000
+const MAX_LIST_ITEMS = 64
+const MAX_PLAYERS = 8
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0
+function hasOnlyKeys(value: Record<string, unknown>, allowed: ReadonlySet<string>): boolean {
+  return Object.keys(value).every(key => allowed.has(key))
 }
 
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every(item => typeof item === 'string')
+function isNonEmptyString(value: unknown, maxLength = MAX_SHORT_TEXT): value is string {
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= maxLength
+}
+
+function isBoundedString(value: unknown, maxLength = MAX_LONG_TEXT): value is string {
+  return typeof value === 'string' && value.length <= maxLength
+}
+
+function isStringArray(value: unknown, maxItems = MAX_LIST_ITEMS, maxItemLength = MAX_LONG_TEXT): value is string[] {
+  return Array.isArray(value) && value.length <= maxItems && value.every(item => typeof item === 'string' && item.length <= maxItemLength)
+}
+
+export function isSafeHttpUrl(value: string): boolean {
+  const trimmed = value.trim()
+  if (!trimmed) return true
+  if (trimmed.length > 2048) return false
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+  } catch {
+    return false
+  }
 }
 
 function isPlayerRole(value: unknown): value is PlayerRole {
   return isRecord(value)
+    && hasOnlyKeys(value, PLAYER_KEYS)
     && isNonEmptyString(value.role)
-    && typeof value.objective === 'string'
-    && typeof value.winCondition === 'string'
+    && isBoundedString(value.objective)
+    && isBoundedString(value.winCondition)
     && isStringArray(value.constraints)
     && (value.taskFocus === undefined || isStringArray(value.taskFocus))
 }
@@ -26,42 +60,45 @@ function isPlayerRole(value: unknown): value is PlayerRole {
 function isProgression(value: unknown): value is Progression | null {
   if (value === null) return true
   return isRecord(value)
+    && hasOnlyKeys(value, PROGRESSION_KEYS)
     && isNonEmptyString(value.chain)
     && isNonEmptyString(value.chainLabel)
     && typeof value.step === 'number'
     && Number.isFinite(value.step)
     && typeof value.totalSteps === 'number'
     && Number.isFinite(value.totalSteps)
-    && (value.prevId === null || typeof value.prevId === 'string')
-    && (value.nextId === null || typeof value.nextId === 'string')
+    && (value.prevId === null || isBoundedString(value.prevId, MAX_SHORT_TEXT))
+    && (value.nextId === null || isBoundedString(value.nextId, MAX_SHORT_TEXT))
 }
 
 export function isGame(value: unknown): value is Game {
-  if (!isRecord(value)) return false
+  if (!isRecord(value) || !hasOnlyKeys(value, GAME_KEYS)) return false
 
   return isNonEmptyString(value.id)
     && isNonEmptyString(value.title)
     && isNonEmptyString(value.category)
-    && (value.subcategory === undefined || typeof value.subcategory === 'string')
-    && (value.subcategories === undefined || isStringArray(value.subcategories))
-    && typeof value.source === 'string'
+    && (value.subcategory === undefined || isBoundedString(value.subcategory, MAX_SHORT_TEXT))
+    && (value.subcategories === undefined || isStringArray(value.subcategories, MAX_LIST_ITEMS, MAX_SHORT_TEXT))
+    && isBoundedString(value.source, MAX_SHORT_TEXT)
     && isNonEmptyString(value.level)
     && isNonEmptyString(value.type)
-    && typeof value.startingPosition === 'string'
+    && isBoundedString(value.startingPosition)
     && Array.isArray(value.players)
     && value.players.length > 0
+    && value.players.length <= MAX_PLAYERS
     && value.players.every(isPlayerRole)
     && isStringArray(value.constraints)
     && (value.taskFocus === undefined || isStringArray(value.taskFocus))
-    && (value.designRationale === undefined || typeof value.designRationale === 'string')
-    && (value.roundOutcome === undefined || typeof value.roundOutcome === 'string')
-    && (value.progressionNotes === undefined || typeof value.progressionNotes === 'string')
+    && (value.designRationale === undefined || isBoundedString(value.designRationale))
+    && (value.roundOutcome === undefined || isBoundedString(value.roundOutcome))
+    && (value.progressionNotes === undefined || isBoundedString(value.progressionNotes))
     && (value.instructionsEdited === undefined || typeof value.instructionsEdited === 'boolean')
-    && isStringArray(value.tags)
+    && isStringArray(value.tags, MAX_LIST_ITEMS, MAX_SHORT_TEXT)
     && Array.isArray(value.skills)
+    && value.skills.length <= SKILLS.size
     && value.skills.every(skill => typeof skill === 'string' && SKILLS.has(skill))
     && isProgression(value.progression)
-    && (value.sourceUrl === undefined || value.sourceUrl === null || typeof value.sourceUrl === 'string')
+    && (value.sourceUrl === undefined || value.sourceUrl === null || (typeof value.sourceUrl === 'string' && isSafeHttpUrl(value.sourceUrl)))
 }
 
 export function getIncompleteGameFields(game: Game): string[] {
@@ -79,16 +116,17 @@ export function getIncompleteGameFields(game: Game): string[] {
 
 export function isCategoryMeta(value: unknown): value is CategoryMeta {
   return isRecord(value)
+    && hasOnlyKeys(value, CATEGORY_KEYS)
     && isNonEmptyString(value.label)
-    && isNonEmptyString(value.emoji)
-    && isNonEmptyString(value.color)
-    && typeof value.description === 'string'
-    && (value.image === undefined || typeof value.image === 'string')
-    && (value.subcategories === undefined || isStringArray(value.subcategories))
+    && isNonEmptyString(value.emoji, 32)
+    && isNonEmptyString(value.color, 64)
+    && isBoundedString(value.description, 1000)
+    && (value.image === undefined || isBoundedString(value.image, 512))
+    && (value.subcategories === undefined || isStringArray(value.subcategories, MAX_LIST_ITEMS, MAX_SHORT_TEXT))
 }
 
 export function isCategoryKey(value: unknown): value is string {
-  return isNonEmptyString(value) && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)
+  return isNonEmptyString(value, 100) && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)
 }
 
 export function parseGamePayload(value: string): Game | null {

@@ -11,7 +11,7 @@ test('links prominent class-builder guidance to the existing Session Plan articl
   assert.ok(coaching.some(article => article.id === 'session-structure' && article.title === 'Session Plan'))
   assert.match(builder, /Set up a class around a clear problem\./)
   assert.match(builder, /href="#coaching\/session-structure"/)
-  assert.match(app, /setCoachingArticleId\('session-structure'\)/)
+  assert.match(app, /navTo\('coaching', 'session-structure'\)/)
 })
 
 test('keeps automatic planning tools available in a closed-by-default disclosure', () => {

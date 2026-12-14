@@ -30,9 +30,27 @@ export function readInitialTheme(): ThemeMode {
   return 'vercel-dark'
 }
 
+const THEME_FONT_URLS: Partial<Record<ThemeMode, string>> = {
+  'nordic-cobalt': 'https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap',
+  'eco-autism': 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap',
+}
+
+function ensureThemeFonts(mode: ThemeMode): void {
+  const href = THEME_FONT_URLS[mode]
+  if (!href || typeof document === 'undefined') return
+  const id = `okojitsu-theme-fonts-${mode}`
+  if (document.getElementById(id)) return
+  const link = document.createElement('link')
+  link.id = id
+  link.rel = 'stylesheet'
+  link.href = href
+  document.head.appendChild(link)
+}
+
 export function applyTheme(mode: ThemeMode): void {
   if (typeof document === 'undefined') return
   document.documentElement.setAttribute('data-theme', mode)
+  ensureThemeFonts(mode)
   try {
     window.localStorage.setItem(STORAGE_KEY, mode)
   } catch {

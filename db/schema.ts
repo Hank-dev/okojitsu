@@ -8,7 +8,9 @@ export const accounts = sqliteTable('accounts', {
   role: text('role').notNull().default('coach'),
   status: text('status').notNull().default('pending'),
   createdAt: text('created_at').notNull(),
-})
+}, table => [
+  uniqueIndex('uq_accounts_email_norm').on(sql`lower(trim(${table.email}))`),
+])
 
 export const accountSettings = sqliteTable('account_settings', {
   key: text('key').primaryKey(),
@@ -24,7 +26,10 @@ export const accountSessions = sqliteTable('account_sessions', {
   tokenHash: text('token_hash').primaryKey(),
   accountId: text('account_id').notNull().references(() => accounts.id),
   expiresAt: integer('expires_at').notNull(),
-}, table => [index('idx_account_sessions_account').on(table.accountId)])
+}, table => [
+  index('idx_account_sessions_account').on(table.accountId),
+  index('idx_account_sessions_expires_at').on(table.expiresAt),
+])
 
 export const accountInvites = sqliteTable('account_invites', {
   tokenHash: text('token_hash').primaryKey(),
@@ -36,16 +41,20 @@ export const authAttempts = sqliteTable('auth_attempts', {
   key: text('key').primaryKey(),
   attempts: integer('attempts').notNull(),
   expiresAt: integer('expires_at').notNull(),
-})
+}, table => [
+  index('idx_auth_attempts_expires_at').on(table.expiresAt),
+])
 
 export const sessions = sqliteTable('sessions', {
   id: text('id').primaryKey(),
+  ownerId: text('owner_id'),
   payloadJson: text('payload_json').notNull(),
   isSeed: integer('is_seed').notNull().default(0),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 }, (table) => [
   index('idx_sessions_updated_at').on(table.updatedAt),
+  index('idx_sessions_owner_updated').on(table.ownerId, table.updatedAt),
 ])
 
 export const sessionBootstrap = sqliteTable('session_bootstrap', {
@@ -94,10 +103,12 @@ export const gameDrafts = sqliteTable('game_drafts', {
 
 export const sessionDrafts = sqliteTable('session_drafts', {
   id: text('id').primaryKey(),
+  ownerId: text('owner_id'),
   payloadJson: text('payload_json').notNull(),
   revision: integer('revision').notNull().default(0),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 }, (table) => [
   index('idx_session_drafts_updated_at').on(table.updatedAt),
+  index('idx_session_drafts_owner_updated').on(table.ownerId, table.updatedAt),
 ])

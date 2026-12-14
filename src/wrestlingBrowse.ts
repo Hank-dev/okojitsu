@@ -144,21 +144,35 @@ function gameplay(game: Game) {
   ])
 }
 
-const seedById = new Map((gamesData as Game[]).map(normalizeLegacyGame).map(game => [game.id, game]))
-const singleLegHoldRules = singleLegHoldGameIds.flatMap(id => {
-  const game = seedById.get(id)
-  return game ? [{ id, rules: gameplay(game) }] : []
-})
-const reviewedListings = archivedListings.flatMap(([originalId, duplicateId]) => {
-  const original = seedById.get(originalId)
-  const duplicate = seedById.get(duplicateId)
-  return original && duplicate ? [{
-    originalId, duplicateId, originalRules: gameplay(original), duplicateRules: gameplay(duplicate),
-  }] : []
-})
+type ArchiveRules = {
+  singleLegHoldRules: { id: string; rules: string }[]
+  reviewedListings: { originalId: string; duplicateId: string; originalRules: string; duplicateRules: string }[]
+}
+
+let cachedArchiveRules: ArchiveRules | null = null
+
+function getArchiveRules(): ArchiveRules {
+  if (cachedArchiveRules) return cachedArchiveRules
+  const seedById = new Map((gamesData as Game[]).map(normalizeLegacyGame).map(game => [game.id, game]))
+  cachedArchiveRules = {
+    singleLegHoldRules: singleLegHoldGameIds.flatMap(id => {
+      const game = seedById.get(id)
+      return game ? [{ id, rules: gameplay(game) }] : []
+    }),
+    reviewedListings: archivedListings.flatMap(([originalId, duplicateId]) => {
+      const original = seedById.get(originalId)
+      const duplicate = seedById.get(duplicateId)
+      return original && duplicate ? [{
+        originalId, duplicateId, originalRules: gameplay(original), duplicateRules: gameplay(duplicate),
+      }] : []
+    }),
+  }
+  return cachedArchiveRules
+}
 
 // Restore a listing when its preferred game falls outside the filters or either ruleset is edited.
 export function hideArchivedWrestlingDuplicates(games: Game[], search: string): Game[] {
+  const { singleLegHoldRules, reviewedListings } = getArchiveRules()
   const query = search.trim().toLowerCase()
   const matching = new Map(games.map(game => [game.id, game]))
   const matchingHolds = singleLegHoldRules.flatMap(({ id, rules }) => {

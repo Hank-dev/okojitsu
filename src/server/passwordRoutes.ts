@@ -3,8 +3,15 @@ import { canManageAdministrators, ownerEmail } from './owner'
 import { D1AccountStore } from './accountStore'
 import { normalizedEmail, PasswordAuth, sessionCookie, validEmail, validPassword, type PasswordCredential } from './passwordAuth'
 
+const SECURITY_HEADERS: Record<string, string> = {
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+}
+
 const reply = (data: unknown, status = 200, cookie?: string) => new Response(JSON.stringify(data), { status, headers: {
-  'content-type': 'application/json', 'cache-control': 'no-store', ...(cookie ? { 'set-cookie': cookie } : {}),
+  'content-type': 'application/json', 'cache-control': 'no-store', ...SECURITY_HEADERS, ...(cookie ? { 'set-cookie': cookie } : {}),
 } })
 const fail = (error: string, status = 400) => reply({ error }, status)
 
@@ -45,17 +52,20 @@ export async function passwordRoutes(request: Request, auth: PasswordAuth, accou
     if (!validEmail(email) || !name || name.length > 100) return fail('Enter your name and a valid email.')
     if (!validPassword(body.password)) return fail('Use a password of at least 15 characters (maximum 256).')
     if (!await auth.throttle(`register-ip:${ip}`, 5)) return fail('Too many attempts. Try again in 15 minutes.', 429)
-    if (email === ownerEmail) return fail('This address is reserved for the owner. Use your existing account or administrator setup link.', 409)
+    if (email === ownerEmail) return fail('Unable to create an account with this email. Sign in or ask an administrator for help.', 409)
     const credential = await auth.register(name, email, body.password)
-    return credential ? startSession(credential) : fail('This email already has an account. Sign in or ask an administrator for a password reset link.', 409)
+    return credential ? startSession(credential) : fail('Unable to create an account with this email. Sign in or ask an administrator for help.', 409)
   }
 
   if (path === '/api/auth/login') {
     const email = normalizedEmail(body.email)
     if (!validEmail(email) || typeof body.password !== 'string' || !body.password.length || body.password.length > 256) return fail('Email or password is incorrect.', 401)
-    if (!await auth.throttle(`login-ip:${ip}`, 50) || !await auth.throttle(`login-email:${email}`, 10)) return fail('Too many attempts. Try again in 15 minutes.', 429)
+    const emailIpKey = `login-email-ip:${email}:${ip}`
+    if (!await auth.throttle(`login-ip:${ip}`, 50) || !await auth.throttle(emailIpKey, 10)) return fail('Too many attempts. Try again in 15 minutes.', 429)
     const credential = await auth.loginCredential(email, body.password)
-    return credential ? startSession(credential) : fail('Email or password is incorrect.', 401)
+    if (!credential) return fail('Email or password is incorrect.', 401)
+    await auth.clearThrottle(emailIpKey)
+    return startSession(credential)
   }
   if (path === '/api/auth/invitation') {
     if (!await auth.throttle(`invite-read:${ip}`, 100)) return fail('Too many attempts. Try again later.', 429)

@@ -110,7 +110,7 @@ export function useLiveDraft<Draft extends Revisioned, Path, Patch extends { pat
   const errorRef = useRef<Error | null>(null)
   const terminalRef = useRef<LiveDraftTerminalState | null>(null)
   const activePathRef = useRef<Path | null>(null)
-  const timersRef = useRef(new Map<Path, number>())
+  const saveTimerRef = useRef<number | null>(null)
   const pollingRef = useRef<number | null>(null)
   const pollingInFlightRef = useRef(false)
   const publishIntentRef = useRef(false)
@@ -129,8 +129,8 @@ export function useLiveDraft<Draft extends Revisioned, Path, Patch extends { pat
   const getDraft = useCallback(() => draftRef.current, [])
   const setLiveError = useCallback((next: Error | null) => { errorRef.current = next; setError(next) }, [])
   const clearSaveTimers = useCallback(() => {
-    for (const timer of timersRef.current.values()) window.clearTimeout(timer)
-    timersRef.current.clear()
+    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current)
+    saveTimerRef.current = null
   }, [])
   const stopPolling = useCallback(() => {
     if (pollingRef.current !== null) window.clearInterval(pollingRef.current)
@@ -205,6 +205,7 @@ export function useLiveDraft<Draft extends Revisioned, Path, Patch extends { pat
 
   const poll = useCallback(async () => {
     if (!active() || pollingInFlightRef.current || publishInFlightRef.current) return
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
     pollingInFlightRef.current = true
     try {
       const remote = await model.get(draftRef.current.id)
@@ -236,12 +237,12 @@ export function useLiveDraft<Draft extends Revisioned, Path, Patch extends { pat
     replaceDraft(next)
     setLiveError(null)
     setStatus('saving')
-    const previous = timersRef.current.get(patch.path)
-    if (previous !== undefined) window.clearTimeout(previous)
-    timersRef.current.set(patch.path, window.setTimeout(() => {
-      timersRef.current.delete(patch.path)
-      void save([patch])
-    }, LIVE_DRAFT_TIMING.saveDelayMs))
+    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current)
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null
+      const batch = [...pendingRef.current.values()].filter(entry => !failedRef.current.has(entry.path))
+      if (batch.length) void save(batch)
+    }, LIVE_DRAFT_TIMING.saveDelayMs)
   }, [model, replaceDraft, save, setLiveError])
 
   const retry = useCallback(async () => {
@@ -297,11 +298,18 @@ export function useLiveDraft<Draft extends Revisioned, Path, Patch extends { pat
 
   useEffect(() => {
     mountedRef.current = true
-    pollingRef.current = window.setInterval(() => void poll(), LIVE_DRAFT_TIMING.pollIntervalMs)
+    const runVisiblePoll = () => {
+      if (typeof document === 'undefined' || document.visibilityState !== 'hidden') void poll()
+    }
+    pollingRef.current = window.setInterval(runVisiblePoll, LIVE_DRAFT_TIMING.pollIntervalMs)
+    window.addEventListener('online', runVisiblePoll)
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', runVisiblePoll)
     return () => {
       mountedRef.current = false
       clearSaveTimers()
       stopPolling()
+      window.removeEventListener('online', runVisiblePoll)
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', runVisiblePoll)
     }
   }, [clearSaveTimers, poll, stopPolling])
 

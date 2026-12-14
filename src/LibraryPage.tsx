@@ -17,10 +17,18 @@ import type { RegisterDraftExitGuard } from './draftNavigation'
 const GAME_DRAFT_LIST_REFRESH_MS = 5_000
 const GAME_DRAFT_IDLE_REFRESH_MS = 30_000
 
-export default function LibraryPage({ isAdmin, games: allGames, savantGames: providedSavantGames, customGames, sessions, categoryMeta, refreshSharedGames, onGamePublished, registerExitGuard }: { isAdmin: boolean; games: Game[]; savantGames?: Game[]; customGames: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; refreshSharedGames: () => Promise<void>; onGamePublished: () => void; registerExitGuard: RegisterDraftExitGuard }) {
+export default function LibraryPage({ isAdmin, games: allGames, savantGames: providedSavantGames, customGames, sessions, categoryMeta, refreshSharedGames, onGamePublished, registerExitGuard, initialGameId, onGameRouteChange }: { isAdmin: boolean; games: Game[]; savantGames?: Game[]; customGames: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; refreshSharedGames: () => Promise<void>; onGamePublished: () => void; registerExitGuard: RegisterDraftExitGuard; initialGameId?: string; onGameRouteChange?: (gameId: string | null) => void }) {
   const [filters, setFilters] = useState(DEFAULT_LIBRARY_FILTERS)
-  const [focused, setFocused] = useState<string | null>(null)
+  const [focused, setFocused] = useState<string | null>(initialGameId ?? null)
   const [focusedFamily, setFocusedFamily] = useState<FinderFamily | null>(null)
+  useEffect(() => {
+    const next = initialGameId ?? null
+    setFocused(current => {
+      if (current === next) return current
+      if (next === null) setFocusedFamily(null)
+      return next
+    })
+  }, [initialGameId])
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [gameDraftsOpen, setGameDraftsOpen] = useState(false)
   const [liveDrafts, setLiveDrafts] = useState<GameDraftSummary[] | null>(null)
@@ -62,6 +70,13 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
     lastFocusedTrigger.current = trigger
     setFocusedFamily(family)
     setFocused(gameId)
+    onGameRouteChange?.(gameId)
+  }
+
+  const navigateFocusedGame = (gameId: string, keepFamily = false) => {
+    if (!keepFamily) setFocusedFamily(null)
+    setFocused(gameId)
+    onGameRouteChange?.(gameId)
   }
 
   const closeFocusedGame = () => {
@@ -69,6 +84,7 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
     lastFocusedTrigger.current = null
     setFocused(null)
     setFocusedFamily(null)
+    onGameRouteChange?.(null)
     window.requestAnimationFrame(() => {
       if (trigger?.isConnected) trigger.focus()
       else document.querySelector<HTMLElement>('.atlas-search input')?.focus()
@@ -285,8 +301,8 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
                 ? `step ${focusedLadder.index + 1} of ${focusedLadder.total}`
                 : `${hasDefaultGame(focusedLadder.family) ? 'version' : 'game'} ${focusedLadder.index + 1} of ${focusedLadder.total}, beginner first`}
             </span>
-            <button type="button" disabled={!focusedLadder.simpler} onClick={() => focusedLadder.simpler && setFocused(focusedLadder.simpler.id)}>← Previous</button>
-            <button type="button" disabled={!focusedLadder.harder} onClick={() => focusedLadder.harder && setFocused(focusedLadder.harder.id)}>Next →</button>
+            <button type="button" disabled={!focusedLadder.simpler} onClick={() => focusedLadder.simpler && navigateFocusedGame(focusedLadder.simpler.id, true)}>← Previous</button>
+            <button type="button" disabled={!focusedLadder.harder} onClick={() => focusedLadder.harder && navigateFocusedGame(focusedLadder.harder.id, true)}>Next →</button>
           </nav>
         )}
         {focusedSavantNote && (
@@ -297,7 +313,7 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
               {focusedReplacement ? (
                 <>
                   {' · Retired vs. '}
-                  <button type="button" className="finder-savant-compare" onClick={() => { setFocusedFamily(null); setFocused(focusedReplacement.id) }}>
+                  <button type="button" className="finder-savant-compare" onClick={() => navigateFocusedGame(focusedReplacement.id)}>
                     {focusedReplacement.title} →
                   </button>
                 </>
@@ -314,7 +330,7 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
           categoryMeta={categoryMeta}
           onClose={closeFocusedGame}
           onEdit={isAdmin && !focusedIsRetired ? editFocusedGame : undefined}
-          onNavigate={game => { setFocusedFamily(null); setFocused(game.id) }}
+          onNavigate={game => navigateFocusedGame(game.id)}
         />
       </GameDetailDialog>
     )}

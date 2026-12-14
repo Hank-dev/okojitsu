@@ -26,9 +26,6 @@ const TASK_FOCUS_BY_PLAYER: Readonly<Record<string, Readonly<Record<number, read
       '2nd priority: Make leg-to-leg connections (combination of legs and hands)',
     ],
   },
-  'seated-handfight': {
-    1: ['Inside position, more connections on him than he has on you.'],
-  },
   'halfguard-segmenting-to-pin': {
     0: ["Segment the periphery sequentially. Don't think side control or mount — think about what's directly in front of you and remove it."],
   },
@@ -113,7 +110,7 @@ const TASK_OBJECTIVE_BY_PLAYER: Readonly<Record<string, Readonly<Record<number, 
     0: 'Takedown (hip or knee touching the mat for 3 seconds)',
   },
   'outside-camping-outside-knee': {
-    0: "Same as above but must specifically maintain position outside partner's legs",
+    0: "Advance past the feet to the knee line and hold partner down while staying outside partner's legs",
   },
   'seminar-segmentation-to-pin': {
     0: 'Chest-to-chest or chest-to-back contact · Get under both elbows with connected hands · Cover the hips',

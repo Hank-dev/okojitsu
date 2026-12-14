@@ -17,18 +17,27 @@ export const validEmail = (value: string) => value.length <= 254 && /^[^\s@]+@[^
 export const validPassword = (value: unknown): value is string => typeof value === 'string' && [...value].length >= 15 && value.length <= 256
 export type PasswordCredential = { account_id: string; password_hash: string }
 
-// OWASP scrypt profile: N=2^15, r=8, p=3 (32 MiB). Native Workers crypto; no JS crypto implementation.
-function derive(password: string, salt: Uint8Array): Promise<Uint8Array> {
-  return new Promise((resolve, reject) => scrypt(password, salt, 32, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 }, (error, key) => error ? reject(error) : resolve(key)))
+type ScryptProfile = { N: number; r: number; p: number; maxmem: number }
+const SCRYPT_PROFILES: Readonly<Record<string, ScryptProfile>> = {
+  // Workers-safe default: 16 MiB RAM, ~43 ms CPU (supports concurrent logins inside 128 MiB isolates).
+  'scrypt-16384-8-1': { N: 16384, r: 8, p: 1, maxmem: 32 * 1024 * 1024 },
+  // Legacy profile retained for seamless verification of existing D1 hashes.
+  'scrypt-32768-8-3': { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 },
+}
+const ACTIVE_SCRYPT_TAG = 'scrypt-16384-8-1'
+
+function derive(password: string, salt: Uint8Array, profile: ScryptProfile): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => scrypt(password, salt, 32, profile, (error, key) => error ? reject(error) : resolve(key)))
 }
 export async function hashPassword(password: string) {
   const salt = crypto.getRandomValues(new Uint8Array(16))
-  return `scrypt-32768-8-3$${hex(salt)}$${hex(await derive(password, salt))}`
+  return `${ACTIVE_SCRYPT_TAG}$${hex(salt)}$${hex(await derive(password, salt, SCRYPT_PROFILES[ACTIVE_SCRYPT_TAG]))}`
 }
 export async function verifyPassword(password: string, encoded?: string) {
   const parts = encoded?.split('$')
-  const valid = parts?.length === 3 && parts[0] === 'scrypt-32768-8-3' && /^[a-f0-9]{32}$/.test(parts[1]) && /^[a-f0-9]{64}$/.test(parts[2])
-  const actual = await derive(password, valid ? unhex(parts![1]) : new Uint8Array(16))
+  const profile = parts?.length === 3 ? SCRYPT_PROFILES[parts[0]] : undefined
+  const valid = Boolean(profile) && /^[a-f0-9]{32}$/.test(parts![1]) && /^[a-f0-9]{64}$/.test(parts![2])
+  const actual = await derive(password, valid ? unhex(parts![1]) : new Uint8Array(16), profile ?? SCRYPT_PROFILES[ACTIVE_SCRYPT_TAG])
   const equal = timingSafeEqual(actual, valid ? unhex(parts![2]) : new Uint8Array(32))
   return Boolean(valid && equal)
 }
@@ -76,7 +85,12 @@ export class PasswordAuth {
     return Number(results[1].meta?.changes ?? 0) ? token : null
   }
   async signOut(request: Request) {
-    await this.db.prepare('DELETE FROM account_sessions WHERE token_hash = ?').bind(await digest(cookieToken(request))).run()
+    const token = cookieToken(request)
+    if (!/^[a-f0-9]{64}$/.test(token)) return
+    await this.db.prepare('DELETE FROM account_sessions WHERE token_hash = ?').bind(await digest(token)).run()
+  }
+  async clearThrottle(key: string) {
+    await this.db.prepare('DELETE FROM auth_attempts WHERE key = ?').bind(await digest(key)).run()
   }
   async throttle(key: string, limit: number) {
     const now = Date.now()

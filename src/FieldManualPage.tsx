@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   getArticleNavigation,
@@ -16,12 +16,17 @@ type Props = {
   articles: ManualArticle[]
   mode: ManualMode
   initialArticleId?: string
+  onSelectArticle?: (articleId: string) => void
 }
 
-export default function FieldManualPage({ articles, mode, initialArticleId }: Props) {
+export default function FieldManualPage({ articles, mode, initialArticleId, onSelectArticle }: Props) {
   const [activeId, setActiveId] = useState(
     articles.some(article => article.id === initialArticleId) ? initialArticleId! : (articles[0]?.id ?? ''),
   )
+  useEffect(() => {
+    const target = articles.some(article => article.id === initialArticleId) ? initialArticleId! : (articles[0]?.id ?? '')
+    setActiveId(current => current === target ? current : target)
+  }, [articles, initialArticleId])
   const active = articles.find(article => article.id === activeId) ?? articles[0]
   const navigation = getArticleNavigation(articles, activeId)
   const blocks = useMemo(
@@ -29,10 +34,21 @@ export default function FieldManualPage({ articles, mode, initialArticleId }: Pr
     [active, mode],
   )
 
+  useEffect(() => {
+    if (!active || typeof window === 'undefined' || !window.location.hash) return
+    const sectionId = decodeURIComponent(window.location.hash.slice(1))
+    if (!sectionId) return
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(sectionId)?.scrollIntoView({ block: 'start' })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [active])
+
   if (!active) return <div className="field-manual-empty"><h1>No articles available</h1></div>
 
   const selectArticle = (id: string) => {
     setActiveId(id)
+    onSelectArticle?.(id)
     window.scrollTo({ top: 0 })
   }
 
