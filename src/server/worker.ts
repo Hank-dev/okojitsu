@@ -15,7 +15,7 @@ import { PasswordAuth, sessionCookie } from './passwordAuth'
 import { passwordRoutes } from './passwordRoutes'
 import { sameGameContent, updateLibraryGameFromVariation } from '../sessionGameVariations'
 import { normalizeGameTitles } from '../gameTitles'
-import { getSeedGameById, getSeedGames, isSeedGameId } from './seedCatalogue'
+import { getSeedGameById, getSeedGames, isAnySeedGameId, isSeedGameId } from './seedCatalogue'
 
 export type { SessionStore } from './sessionStore'
 export type { CategoryStore, CustomGameStore, DeletedSeedGameStore } from './customGameStore'
@@ -497,13 +497,20 @@ async function gameRoutes({ request, url, deps, admin }: Context) {
   const { method } = request
   const games = deps.gameStore
   if (pathname === '/api/games' && method === 'GET') {
-    const [custom, categories, deletedSeedGameIds, deletionCandidateGameIds] = await Promise.all([
+    const [custom, categories, deletedSeedGameIds, simplifiedGameIds, deletionCandidateGameIds] = await Promise.all([
       games.list(),
       deps.categoryStore.snapshot(),
       deps.deletedSeedGameStore.list(),
+      games.listSimplifiedGames ? games.listSimplifiedGames() : Promise.resolve([]),
       admin ? games.listDeletionCandidates() : undefined,
     ])
-    return jsonWithEtag(request, { games: custom, ...categories, deletedSeedGameIds, ...(deletionCandidateGameIds ? { deletionCandidateGameIds } : {}) })
+    return jsonWithEtag(request, {
+      games: custom,
+      ...categories,
+      deletedSeedGameIds,
+      simplifiedGameIds,
+      ...(deletionCandidateGameIds ? { deletionCandidateGameIds } : {}),
+    })
   }
   if (!admin) return error('Admin sign-in required.', 401)
 
@@ -553,8 +560,20 @@ async function gameRoutes({ request, url, deps, admin }: Context) {
     const parsed = await readJson(request)
     if (parsed.kind === 'response') return parsed.response
     const candidate = field(parsed.value, 'deletionCandidate')
-    if (typeof candidate !== 'boolean') return error('A deletion candidate status is required.', 400)
-    return await games.setDeletionCandidate(gameId, candidate, await isSeedGameId(gameId)) ? noContent() : error('Game not found.', 404)
+    const simplified = field(parsed.value, 'simplified')
+    if (candidate === undefined && simplified === undefined) {
+      return error('A deletion candidate or simplified status is required.', 400)
+    }
+    if (candidate !== undefined && typeof candidate !== 'boolean') return error('A deletion candidate status is required.', 400)
+    if (simplified !== undefined && typeof simplified !== 'boolean') return error('A simplified status is required.', 400)
+    if (typeof candidate === 'boolean') {
+      if (!await games.setDeletionCandidate(gameId, candidate, await isSeedGameId(gameId))) return error('Game not found.', 404)
+    }
+    if (typeof simplified === 'boolean') {
+      if (!games.setSimplifiedGame) return error('Simplified curation is not available.', 501)
+      if (!await games.setSimplifiedGame(gameId, simplified, await isAnySeedGameId(gameId))) return error('Game not found.', 404)
+    }
+    return noContent()
   }
   if (gameId && method === 'DELETE') {
     return await games.delete(gameId, { seed: await isSeedGameId(gameId) }) ? noContent() : error('Game not found.', 404)

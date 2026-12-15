@@ -33,6 +33,8 @@ export interface CustomGameStore {
   upsertMany(games: Game[]): Promise<number>
   listDeletionCandidates(): Promise<string[]>
   setDeletionCandidate(id: string, candidate: boolean, seed: boolean): Promise<boolean>
+  listSimplifiedGames?(): Promise<string[]>
+  setSimplifiedGame?(id: string, included: boolean, seed: boolean): Promise<boolean>
 }
 
 export interface CategoryStore {
@@ -231,18 +233,40 @@ export class D1CustomGameStore implements CustomGameStore {
     return changes(result) > 0
   }
 
+  async listSimplifiedGames() {
+    const rows = await this.db.prepare('SELECT game_id FROM simplified_games ORDER BY created_at ASC, game_id ASC').all<{ game_id: string }>()
+    return rows.results.map(row => row.game_id)
+  }
+
+  async setSimplifiedGame(id: string, included: boolean, seed: boolean) {
+    if (!included) {
+      await this.db.prepare('DELETE FROM simplified_games WHERE game_id = ?').bind(id).run()
+      return true
+    }
+    const timestamp = now()
+    const result = await this.db.prepare(`
+      INSERT INTO simplified_games (game_id, created_at)
+      SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM deleted_seed_games WHERE id = ?)
+        AND (? OR EXISTS (SELECT 1 FROM custom_games WHERE id = ?))
+      ON CONFLICT(game_id) DO UPDATE SET game_id = excluded.game_id
+    `).bind(id, timestamp, id, Number(seed), id).run()
+    return changes(result) > 0
+  }
+
   async delete(id: string, options?: { seed: boolean }) {
     const removal = this.db.prepare('DELETE FROM custom_games WHERE id = ?').bind(id)
     const clearCandidate = this.db.prepare('DELETE FROM game_deletion_candidates WHERE game_id = ?').bind(id)
+    const clearSimplified = this.db.prepare('DELETE FROM simplified_games WHERE game_id = ?').bind(id)
     if (options?.seed) {
       await this.db.batch([
         this.db.prepare('INSERT OR IGNORE INTO deleted_seed_games (id, deleted_at) VALUES (?, ?)').bind(id, now()),
         removal,
         clearCandidate,
+        clearSimplified,
       ])
       return true
     }
-    const [result] = await this.db.batch([removal, clearCandidate])
+    const [result] = await this.db.batch([removal, clearCandidate, clearSimplified])
     return changes(result) > 0
   }
 

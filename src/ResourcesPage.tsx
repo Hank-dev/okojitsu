@@ -8,15 +8,33 @@ const SOURCE_DOCUMENT = 'https://docs.google.com/document/d/10x8E97LfgZ7MycaNCqr
 
 const external = { target: '_blank', rel: 'noopener noreferrer' }
 
-export default function ResourcesPage() {
+export const MEME_IMAGES = [
+  { src: '/img/meme-1.jpg', title: 'CLA Flowchart' },
+  { src: '/img/meme-2.jpg', title: 'No Drilling' },
+  { src: '/img/meme-3.jpg', title: 'Invariants' },
+  { src: '/img/meme-4.jpg', title: 'Live Work Only' },
+  { src: '/img/meme-5.jpg', title: 'Greg Energy' },
+  { src: '/img/meme-6.jpg', title: 'Ecological BJJ' },
+]
+
+export default function ResourcesPage({ onOpenSeminars }: { onOpenSeminars?: () => void }) {
   return (
     <div className="resources-page">
       <h1>Resources</h1>
-      <p className="resources-intro">Books, podcasts, videos, articles, and people behind this project.</p>
-      <div className="card resources-source">
-        <h3>📄 Original Source Document</h3>
-        <p>The full Google Doc that started it all — every game, theory section, and coaching principle referenced here.</p>
-        <a href={SOURCE_DOCUMENT} {...external} className="btn btn-primary">Open Original Document ↗</a>
+      <p className="resources-intro">Seminar breakdowns, books, podcasts, videos, articles, memes, and people behind this project.</p>
+      <div className="resources-featured">
+        {onOpenSeminars && (
+          <div className="card resources-source">
+            <h3>Seminar Breakdowns</h3>
+            <p>Full chronological seminar breakdowns from Greg Souders and Deandre Corbe — games, coach cues, Q&amp;A, timestamps, cross-seminar search, and Class Builder handoff.</p>
+            <button type="button" className="btn btn-primary" onClick={onOpenSeminars}>Open Seminar Breakdowns →</button>
+          </div>
+        )}
+        <div className="card resources-source">
+          <h3>📄 Original Source Document</h3>
+          <p>The full Google Doc that started it all — every game, theory section, and coaching principle referenced here.</p>
+          <a href={SOURCE_DOCUMENT} {...external} className="btn btn-secondary">Open Original Document ↗</a>
+        </div>
       </div>
       {SECTIONS.map(section => (
         <section key={section.title}>
@@ -41,6 +59,13 @@ export default function ResourcesPage() {
           </div>
         </section>
       ))}
+      <section className="resources-memes" aria-labelledby="resources-memes-heading">
+        <h2 id="resources-memes-heading">Memes</h2>
+        <p className="resources-intro">From the doc.</p>
+        <div className="meme-grid">
+          {MEME_IMAGES.map(meme => <img key={meme.src} src={meme.src} alt={meme.title} className="meme-img" loading="lazy" />)}
+        </div>
+      </section>
       <p className="resources-disclaimer">This document was generated using AI to summarise transcripts from Greg Souders, Rob Gray, and other sources. Always verify with the original source material.</p>
     </div>
   )

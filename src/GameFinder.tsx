@@ -131,7 +131,7 @@ function filterSimplifiedEntry(entry: SimplifiedEntry, matchingIds: ReadonlySet<
   return { ...entry, steps }
 }
 
-export default function GameFinder({ index, simplifiedIndex: providedSimplified, savantIndex: providedSavant, matchingIds, savantMatchingIds: providedSavantMatchingIds, searching, usageCounts, onOpen, onAdd, addedIds, storageKey = STORAGE_KEY, resultsId = 'finder-results' }: {
+export default function GameFinder({ index, simplifiedIndex: providedSimplified, savantIndex: providedSavant, matchingIds, savantMatchingIds: providedSavantMatchingIds, searching, usageCounts, onOpen, onAdd, addedIds, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, storageKey = STORAGE_KEY, resultsId = 'finder-results' }: {
   index: FinderIndex
   simplifiedIndex?: SimplifiedIndex
   savantIndex?: FinderIndex
@@ -142,6 +142,9 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
   onOpen: (game: Game, family: FinderFamily, trigger: HTMLElement) => void
   onAdd?: (game: Game) => void
   addedIds?: ReadonlySet<string>
+  promotedSimplifiedIds?: ReadonlySet<string>
+  pendingSimplifiedIds?: ReadonlySet<string>
+  onToggleSimplified?: (game: Game, included: boolean) => void
   storageKey?: string | null
   resultsId?: string
 }) {
@@ -160,6 +163,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
   const [start, setStart] = useState('all')
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const [expandedCompact, setExpandedCompact] = useState<ReadonlySet<string>>(new Set())
+  const [depthGuideOpen, setDepthGuideOpen] = useState(false)
 
   const fallbackSimplified = useMemo(() => {
     if (providedSimplified) return providedSimplified
@@ -174,6 +178,25 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
   const activeIndex = depth === 'savant' ? savantIndex : index
   const activeMatchingIds = depth === 'savant' ? savantMatchingIds : matchingIds
   const isProblemDepth = depth === 'advanced' || depth === 'savant'
+  const effectivePromotedIds = simplified.promotedIds ?? promotedSimplifiedIds
+
+  // Include promoted retired Eco Savant games when they match active Simplified filters/search.
+  const simplifiedMatchingIds = useMemo(() => {
+    if (savantMatchingIds === matchingIds) return matchingIds
+    let hasPromotedRetired = false
+    for (const id of simplified.gameIds) {
+      if (!matchingIds.has(id) && savantMatchingIds.has(id)) {
+        hasPromotedRetired = true
+        break
+      }
+    }
+    if (!hasPromotedRetired) return matchingIds
+    const combined = new Set(matchingIds)
+    for (const id of simplified.gameIds) {
+      if (savantMatchingIds.has(id)) combined.add(id)
+    }
+    return combined
+  }, [matchingIds, savantMatchingIds, simplified])
 
   const titleById = useMemo(() => {
     const map = new Map<string, string>()
@@ -191,6 +214,32 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     }
     return extraIds.size
   }, [savantIndex, savantMatchingIds])
+
+  const depthCounts = useMemo(() => {
+    const simpleIds = new Set<string>()
+    for (const sections of simplified.sections.values()) {
+      for (const section of sections) {
+        for (const item of section.items) {
+          if (item.kind === 'series') {
+            for (const step of item.steps) simpleIds.add(step.game.id)
+          } else {
+            simpleIds.add(item.game.id)
+          }
+        }
+      }
+    }
+    const advancedIds = new Set<string>()
+    for (const family of index.families) {
+      for (const version of family.versions) advancedIds.add(version.game.id)
+    }
+    const savantIds = new Set<string>()
+    for (const family of savantIndex.families) {
+      for (const version of family.versions) {
+        if (version.savantExtra) savantIds.add(version.game.id)
+      }
+    }
+    return { simplified: simpleIds.size, advanced: advancedIds.size, savant: savantIds.size }
+  }, [simplified, index, savantIndex])
 
   useEffect(() => writeSaved(storageKey, { depth, mode, position, problem: problemKey, thread: threadId, simpleSide }), [storageKey, depth, mode, position, problemKey, threadId, simpleSide])
 
@@ -234,26 +283,26 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     const result = new Map<FinderPositionId, SimplifiedSection[]>()
     for (const [id, sections] of simplified.sections) {
       result.set(id, sections.flatMap(section => {
-        const items = section.items.flatMap(entry => filterSimplifiedEntry(entry, matchingIds, 'all') ?? [])
+        const items = section.items.flatMap(entry => filterSimplifiedEntry(entry, simplifiedMatchingIds, 'all') ?? [])
         return items.length ? [{ ...section, items }] : []
       }))
     }
     return result
-  }, [simplified, matchingIds])
+  }, [simplified, simplifiedMatchingIds])
 
   const visibleSimplifiedThreads = useMemo(() => {
     const result = new Map<CommonThreadId, { engagement: typeof FINDER_POSITIONS[number]; items: { side: FinderSide; entry: SimplifiedEntry }[] }[]>()
     for (const [id, groups] of simplified.threads) {
       result.set(id, groups.flatMap(group => {
         const items = group.items.flatMap(item => {
-          const kept = filterSimplifiedEntry(item.entry, matchingIds, 'all')
+          const kept = filterSimplifiedEntry(item.entry, simplifiedMatchingIds, 'all')
           return kept ? [{ side: item.side, entry: kept }] : []
         })
         return items.length ? [{ engagement: group.engagement, items }] : []
       }))
     }
     return result
-  }, [simplified, matchingIds])
+  }, [simplified, simplifiedMatchingIds])
 
   const positionMeta = FINDER_POSITIONS.find(item => item.id === position) ?? null
   const problems = position ? visibleProblems.get(position) ?? [] : []
@@ -406,11 +455,84 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     )
   }
 
+  const renderSimplifiedButton = (game: Game, variant: 'promote' | 'remove' = 'promote') => {
+    if (!onToggleSimplified) return null
+    const pending = pendingSimplifiedIds?.has(game.id) ?? false
+    const promoted = Boolean(effectivePromotedIds?.has(game.id))
+    const inSimplified = simplified.gameIds.has(game.id)
+    if (variant === 'remove') {
+      if (!promoted) return null
+      return (
+        <button
+          type="button"
+          className="finder-simplify-btn is-remove"
+          disabled={pending}
+          aria-label={`Remove ${game.title} from Simplified`}
+          title="Remove from Simplified"
+          onClick={() => onToggleSimplified(game, false)}
+        >
+          {pending ? 'Saving…' : 'Remove'}
+        </button>
+      )
+    }
+    if (promoted) {
+      return (
+        <button
+          type="button"
+          className="finder-simplify-btn is-promoted"
+          disabled={pending}
+          aria-label={`Remove ${game.title} from Simplified`}
+          title="Click to remove from Simplified"
+          onClick={() => onToggleSimplified(game, false)}
+        >
+          {pending ? 'Saving…' : <>In Simplified <span aria-hidden="true">×</span></>}
+        </button>
+      )
+    }
+    if (inSimplified) {
+      return (
+        <button
+          type="button"
+          className="finder-simplify-btn is-in-simplified"
+          disabled
+          aria-label={`${game.title} is already in Simplified`}
+        >
+          In Simplified
+        </button>
+      )
+    }
+    return (
+      <button
+        type="button"
+        className="finder-simplify-btn"
+        disabled={pending}
+        aria-label={`Add ${game.title} to Simplified`}
+        onClick={() => onToggleSimplified(game, true)}
+      >
+        {pending ? 'Saving…' : '+ Simplified'}
+      </button>
+    )
+  }
+
+  const hasProblemRowActions = Boolean(onAdd || onToggleSimplified)
+
+  const renderProblemRowActions = (game: Game) => {
+    const simplifyBtn = renderSimplifiedButton(game, 'promote')
+    const addBtn = renderAddButton(game)
+    if (!simplifyBtn && !addBtn) return null
+    if (simplifyBtn && addBtn) {
+      return <div className="finder-row-actions">{simplifyBtn}{addBtn}</div>
+    }
+    return simplifyBtn ?? addBtn
+  }
+
   // ---- Simplified entry renderers ----
   const renderSimplifiedGame = (entry: SimplifiedGameEntry, positionId: FinderPositionId, side: FinderSide, sectionLabel: string) => {
     const { game } = entry
     const openFamily = entry.advancedFamily ?? singleGameFamily(game, positionId, side, sectionLabel, entry.thread)
     const players = playersFor(game, side).slice(0, 2)
+    const removeBtn = entry.promotedToSimplified ? renderSimplifiedButton(game, 'remove') : null
+    const addBtn = renderAddButton(game)
 
     return (
       <article className="finder-card" key={entry.key}>
@@ -422,10 +544,11 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
               <LevelTag level={game.level} />
               {entry.concept && <span>{entry.concept}</span>}
               {entry.mirrored && <span>Mirrored</span>}
+              {entry.promotedToSimplified && <span>{entry.fromSavant ? 'From Eco Savant' : 'From Advanced'}</span>}
               {entry.autoFromSession && <span>From sessions</span>}
             </span>
           </button>
-          {renderAddButton(game)}
+          {removeBtn && addBtn ? <div className="finder-row-actions">{removeBtn}{addBtn}</div> : (removeBtn ?? addBtn)}
         </header>
         <dl className="finder-card-rules">
           {game.startingPosition && <div><dt>Start</dt><dd>{game.startingPosition}</dd></div>}
@@ -484,7 +607,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
       {versions.map(version => {
         const replaced = replacedTitle(version)
         return (
-          <li key={version.game.id} className={onAdd ? 'finder-ladder-row' : undefined}>
+          <li key={version.game.id} className={hasProblemRowActions ? 'finder-ladder-row' : undefined}>
             <button type="button" className="finder-ladder-open" onClick={event => onOpen(version.game, family, event.currentTarget)}>
               <LevelTag level={version.game.level} />
               <span className="finder-ladder-title">{version.game.title}</span>
@@ -500,7 +623,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
                 {mixedStarts && mainStart(version.starts) && <span>{mainStart(version.starts)}</span>}
               </span>
             </button>
-            {renderAddButton(version.game)}
+            {renderProblemRowActions(version.game)}
           </li>
         )
       })}
@@ -538,7 +661,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
           <p className="finder-choice-note">Pick one: these games share a goal but play differently.</p>
           {renderVersions(family)}
         </> : <>
-          {onAdd ? <div className="finder-pick-row">{pickButton}{renderAddButton(pick)}</div> : pickButton}
+          {hasProblemRowActions ? <div className="finder-pick-row">{pickButton}{renderProblemRowActions(pick)}</div> : pickButton}
           {pickVersion.savantExtra && pickVersion.savantNote && (
             <p className="finder-savant-callout">
               <strong>Distinct constraint:</strong> {pickVersion.savantNote}
@@ -579,7 +702,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
           </span>
         </button>
         <button type="button" className="finder-compact-expand" onClick={() => toggleInSet(setExpandedCompact, family.key)}>Expand</button>
-        {renderAddButton(pick)}
+        {renderProblemRowActions(pick)}
       </div>
     )
   }
@@ -699,14 +822,72 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     ? (visibleSimplifiedThreads.get(id) ?? []).length > 0
     : (visibleThreads.get(id) ?? []).length > 0
 
+  const depthDescriptions: Record<FinderDepth, string> = {
+    simplified: 'Curated core playbook & progressions — start here for class planning.',
+    advanced: 'Full library by problem & version ladders, with practice filters.',
+    savant: `${savantExtrasCount} hand-picked niche ${savantExtrasCount === 1 ? 'constraint' : 'constraints'} beyond Advanced — unusual setups & edge cases.`,
+  }
+
   // Top-level depth switch replacing the old Finder / Categories / Series view tabs.
   const depthBar = (
-    <div className="finder-depth-bar">
-      <div className="finder-depth-switch" role="group" aria-label="Finder depth">
-        <button type="button" aria-pressed={depth === 'simplified'} onClick={() => chooseDepth('simplified')}>Simplified</button>
-        <button type="button" aria-pressed={depth === 'advanced'} onClick={() => chooseDepth('advanced')}>Advanced</button>
-        <button type="button" aria-pressed={depth === 'savant'} onClick={() => chooseDepth('savant')}>Eco Savant</button>
+    <div className="finder-depth-wrap">
+      <div className="finder-depth-bar">
+        <div className="finder-depth-switch" role="group" aria-label="Finder depth">
+          <button type="button" aria-pressed={depth === 'simplified'} onClick={() => chooseDepth('simplified')}>Simplified</button>
+          <button type="button" aria-pressed={depth === 'advanced'} onClick={() => chooseDepth('advanced')}>Advanced</button>
+          <button type="button" aria-pressed={depth === 'savant'} onClick={() => chooseDepth('savant')}>Eco Savant</button>
+        </div>
+        <span className="finder-depth-hint">{depthDescriptions[depth]}</span>
+        <button
+          type="button"
+          className="finder-depth-help-toggle"
+          aria-expanded={depthGuideOpen}
+          aria-controls="finder-depth-guide"
+          onClick={() => setDepthGuideOpen(open => !open)}
+        >
+          {depthGuideOpen ? 'Hide guide' : 'Compare modes'}
+        </button>
       </div>
+      {depthGuideOpen && (
+        <div className="finder-depth-guide" id="finder-depth-guide" role="region" aria-label="Finder depth comparison">
+          <button
+            type="button"
+            className="finder-depth-guide-item"
+            aria-current={depth === 'simplified' ? 'true' : undefined}
+            onClick={() => chooseDepth('simplified')}
+          >
+            <span className="finder-depth-guide-head">
+              <strong>Simplified</strong>
+              <small>{depthCounts.simplified} games</small>
+            </span>
+            <span>Curated core playbook in flat 1-click sections with linked 1 → 2 → 3 progressions. Best starting point for everyday class planning.</span>
+          </button>
+          <button
+            type="button"
+            className="finder-depth-guide-item"
+            aria-current={depth === 'advanced' ? 'true' : undefined}
+            onClick={() => chooseDepth('advanced')}
+          >
+            <span className="finder-depth-guide-head">
+              <strong>Advanced</strong>
+              <small>{depthCounts.advanced} games</small>
+            </span>
+            <span>Full active library grouped by problem and version ladders, with Focus, Alignment, Round shape, and Scope filters.</span>
+          </button>
+          <button
+            type="button"
+            className="finder-depth-guide-item"
+            aria-current={depth === 'savant' ? 'true' : undefined}
+            onClick={() => chooseDepth('savant')}
+          >
+            <span className="finder-depth-guide-head">
+              <strong>Eco Savant</strong>
+              <small>{depthCounts.savant} distinct extras</small>
+            </span>
+            <span>Hand-picked niche constraints beyond Advanced — unusual setups and edge-case rules, each annotated with how it differs.</span>
+          </button>
+        </div>
+      )}
     </div>
   )
 
@@ -779,13 +960,18 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     const seen = new Set<string>()
     for (const family of savantIndex.families) {
       for (const version of family.versions) {
-        if (savantMatchingIds.has(version.game.id) && version.savantExtra && !advIds.has(version.game.id)) {
+        if (
+          savantMatchingIds.has(version.game.id)
+          && version.savantExtra
+          && !advIds.has(version.game.id)
+          && !(depth === 'simplified' && simplified.gameIds.has(version.game.id))
+        ) {
           seen.add(version.game.id)
         }
       }
     }
     return seen.size
-  }, [searching, depth, index, savantIndex, savantMatchingIds])
+  }, [searching, depth, index, savantIndex, savantMatchingIds, simplified])
 
   const savantCountForEngagement = (id: FinderPositionId) => {
     const seen = new Set<string>()
@@ -1023,7 +1209,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
       .filter(section => activeSimpleSectionId === 'all' || section.id === activeSimpleSectionId)
       .map(section => ({
         ...section,
-        items: section.items.flatMap(entry => filterSimplifiedEntry(entry, matchingIds, activeSimpleAlignment) ?? []),
+        items: section.items.flatMap(entry => filterSimplifiedEntry(entry, simplifiedMatchingIds, activeSimpleAlignment) ?? []),
       }))
       .filter(section => section.items.length > 0)
 

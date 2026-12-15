@@ -93,7 +93,7 @@ test('LibraryPage renders GameFinder directly without legacy Subcategories or Se
   assert.equal(finder.props.savantMatchingIds.size, SEED_GAMES.length + ECO_SAVANT_RETIRED_SEED_GAMES.length)
 
   // Search narrows both matchingIds and savantMatchingIds, and finds retired Eco Savant games.
-  const searchInput = ui.find(node => node.type === 'input' && node.props.placeholder === 'Title, position, rationale or source')
+  const searchInput = ui.find(node => node.type === 'input' && node.props.placeholder === 'Search titles, positions, tasks, constraints, cues…')
   searchInput.props.onChange({ target: { value: 'Back-to-Back Standing' } })
   const searchedFinder = ui.find(node => node.type === 'GameFinder')
   assert.equal(searchedFinder.props.searching, true)

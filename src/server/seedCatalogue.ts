@@ -6,6 +6,7 @@ import type { Game } from '../types'
 type SeedIndex = {
   games: Game[]
   byId: Map<string, Game>
+  allSeedIds: Set<string>
 }
 
 let cachedIndexPromise: Promise<SeedIndex> | null = null
@@ -27,7 +28,9 @@ async function loadSeedIndex(): Promise<SeedIndex> {
 
       const games: Game[] = []
       const byId = new Map<string, Game>()
+      const allSeedIds = new Set<string>()
       for (const raw of gamesData as Game[]) {
+        allSeedIds.add(raw.id)
         if (Object.hasOwn(RETIRED_SEED_GAMES, raw.id)) continue
         const taxonomy = normalizeGameTaxonomy(raw)
         const normalized = normalizeGameTitles({
@@ -39,7 +42,7 @@ async function loadSeedIndex(): Promise<SeedIndex> {
         games.push(normalized)
         byId.set(normalized.id, normalized)
       }
-      return { games, byId }
+      return { games, byId, allSeedIds }
     })()
   }
   return cachedIndexPromise
@@ -55,4 +58,8 @@ export async function getSeedGameById(id: string): Promise<Game | undefined> {
 
 export async function isSeedGameId(id: string): Promise<boolean> {
   return (await loadSeedIndex()).byId.has(id)
+}
+
+export async function isAnySeedGameId(id: string): Promise<boolean> {
+  return (await loadSeedIndex()).allSeedIds.has(id)
 }

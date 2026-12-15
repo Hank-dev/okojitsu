@@ -47,6 +47,9 @@ export default defineConfig({
           if (id.includes('/src/data/games.json')) {
             return 'games-data'
           }
+          if (id.includes('/src/data/seminars.json')) {
+            return 'seminars-data'
+          }
           if (id.includes('/src/finderCuration.ts') || id.includes('/src/retiredGames.ts')) {
             return 'finder-curation'
           }

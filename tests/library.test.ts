@@ -52,12 +52,24 @@ test('cleans source and catalogue annotations while keeping game names and rule 
   assert.ok(gameMatchesSearch(game, 'London Seminar'))
 })
 
-test('searches only title, source, starting position, and rationale', () => {
-  for (const query of ['feet off', 'test', 'supine', 'balance']) {
-    assert.equal(gameMatchesSearch(mixed, query), true)
+test('searches title, source, starting position, tasks, constraints, rationale, and optional cues with multi-token matching', () => {
+  for (const query of [
+    'feet off',
+    'test',
+    'supine',
+    'balance',
+    'keep the feet',
+    'passer',
+    'no knees',
+    'after a score',
+    'feet knees balance',
+    'supine knees reset',
+  ]) {
+    assert.equal(gameMatchesSearch(mixed, query), true, `expected match for "${query}"`)
   }
-  for (const query of ['keep the feet', 'touches their butt', 'passer', 'no knees', 'guard-passing', 'warmup', 'after a score']) {
-    assert.equal(gameMatchesSearch(mixed, query), false)
+  assert.equal(gameMatchesSearch(mixed, 'mat-side cue', 'Mat-side cue: stay heavy'), true)
+  for (const query of ['touches their butt', 'guard-passing', 'warmup', 'feet nonexistent']) {
+    assert.equal(gameMatchesSearch(mixed, query), false, `expected no match for "${query}"`)
   }
 })
 

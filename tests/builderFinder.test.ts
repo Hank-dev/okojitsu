@@ -264,3 +264,61 @@ test('GameDetail omits the Mark as deletion candidate UI button', () => {
   assert.doesNotMatch(detailSource, /Mark as deletion candidate/)
   assert.doesNotMatch(detailSource, /onToggleDeletionCandidate/)
 })
+
+test('admins can promote Advanced and retired Eco Savant games into Simplified and remove them back out', () => {
+  const savantGames = library.mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES)
+  const index = gameFinder.buildFinderIndex(SEED_GAMES)
+  const savantIndex = gameFinder.buildSavantIndex(savantGames)
+  const baseSimplified = gameFinder.buildSimplifiedIndex(SEED_GAMES, index, {}, undefined, savantGames, savantIndex)
+
+  const advPick = SEED_GAMES.find(game => !baseSimplified.gameIds.has(game.id) && index.families.some(f => f.versions.some(v => v.game.id === game.id)))!
+  const retiredSavantPick = ECO_SAVANT_RETIRED_SEED_GAMES.find(game => game.id === 'standard-jj-0225-back-to-back-standing-game')!
+  assert.ok(advPick, 'found an Advanced-only game')
+  assert.ok(retiredSavantPick, 'found a retired Eco Savant game')
+
+  const promoted = new Set([advPick.id, retiredSavantPick.id])
+  const promotedSimplified = gameFinder.buildSimplifiedIndex(SEED_GAMES, index, {}, promoted, savantGames, savantIndex)
+  assert.equal(promotedSimplified.gameIds.has(advPick.id), true)
+  assert.equal(promotedSimplified.gameIds.has(retiredSavantPick.id), true)
+  assert.equal(promotedSimplified.promotedIds?.has(advPick.id), true)
+  assert.equal(promotedSimplified.promotedIds?.has(retiredSavantPick.id), true)
+
+  // Both promoted games appear in Simplified search results (including the retired Savant game) and expose Remove for admins.
+  const toggled: Array<{ id: string; included: boolean }> = []
+  const ui = createHarness(finderCompiled, 'GameFinder', { ...gameFinder, LEVEL_META }, {
+    index,
+    simplifiedIndex: promotedSimplified,
+    savantIndex,
+    matchingIds: new Set([advPick.id]),
+    savantMatchingIds: new Set([advPick.id, retiredSavantPick.id]),
+    searching: true,
+    usageCounts: {},
+    promotedSimplifiedIds: promoted,
+    onToggleSimplified: (game: Game, included: boolean) => toggled.push({ id: game.id, included }),
+    onOpen: () => {},
+    storageKey: null,
+  })
+  const searchNodes = ui.all()
+  assert.equal(textOf(searchNodes.find(node => node.props.className === 'finder-summary')), '2 games match in Simplified.')
+  assert.ok(searchNodes.some(node => node.type === 'span' && textOf(node) === 'From Eco Savant'))
+  assert.ok(searchNodes.some(node => node.type === 'span' && textOf(node) === 'From Advanced'))
+  const removeBtn = searchNodes.find(node => node.type === 'button' && node.props['aria-label'] === `Remove ${retiredSavantPick.title} from Simplified`)!
+  assert.ok(removeBtn)
+  removeBtn.props.onClick()
+  assert.deepEqual(toggled, [{ id: retiredSavantPick.id, included: false }])
+
+  // In Eco Savant depth, unpromoted Savant games expose + Simplified and promoted ones expose In Simplified ×.
+  ui.setProps({
+    matchingIds: new Set(SEED_GAMES.map(game => game.id)),
+    savantMatchingIds: new Set(savantGames.map(game => game.id)),
+    searching: false,
+  })
+  ui.all().find(node => node.type === 'button' && textOf(node) === 'Eco Savant')!.props.onClick()
+  ui.all().find(node => node.type === 'button' && textOf(node).startsWith('Standing'))!.props.onClick()
+  ui.all().find(node => node.type === 'button' && node.props.className === 'finder-overview-row')!.props.onClick()
+  const savantNodes = ui.all()
+  const promoteBtn = savantNodes.find(node => node.type === 'button' && String(node.props.className ?? '').includes('finder-simplify-btn') && textOf(node) === '+ Simplified')!
+  assert.ok(promoteBtn, 'Eco Savant exposes + Simplified toggle for admins')
+  promoteBtn.props.onClick()
+  assert.equal(toggled.at(-1)?.included, true)
+})

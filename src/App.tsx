@@ -1,21 +1,22 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Game, SessionPlan } from './types'
-import { CATEGORY_META } from './types'
+import { CATEGORY_META, LEVEL_META } from './types'
 import GameDetailDialog from './GameDetailDialog'
 import { GameDetailInline, type SessionGameContext } from './GameDetail'
 import SessionDraftList from './SessionDraftList'
 import type { AccountSession } from './accounts'
 import {
-  api, deleteSharedSession, errorMessage, fetchSharedGames, fetchSharedSessions, sessionDrafts, type SharedGames,
+  api, deleteSharedSession, errorMessage, fetchSharedGames, fetchSharedSessions, sessionDrafts, setSharedGameSimplified, type SharedGames,
 } from './api'
 import { usePolling } from './usePolling'
 import { createDraftNavigation } from './draftNavigation'
 import { mergeGamesWithOverrides, mergeSavantGames } from './library'
-import { sortSessionsByDateDescending } from './sessions'
+import { groupSessionGames, selectLaunchpadSession, sortSessionsByDateDescending } from './sessions'
 import { CONSOLIDATED_CATEGORY_KEYS } from './gameSubcategories'
 import { createBlankSessionDraft, createSessionDraftFromSession, type SessionDraft, type SessionDraftPublishMode, type SessionDraftSummary } from './sharedSessionDrafts'
 import { applyTheme, readInitialTheme, THEME_OPTIONS, type ThemeMode } from './theme'
 import { formatRouteUrl, pageDocumentTitle, parseRoute, sameRoute, type AppRoute, type Page } from './router'
+import { getCachedSeminarSearchText, loadSeminarIndex } from './seminarAppearances'
 
 const LibraryPage = lazy(() => import('./LibraryPage'))
 const SeminarsPage = lazy(() => import('./SeminarsPage'))
@@ -27,16 +28,17 @@ const ResourcesPage = lazy(() => import('./ResourcesPage'))
 const AccountPage = lazy(() => import('./AccountPage'))
 
 const NAVIGATION: [Page, string][] = [
-  ['home', 'Home'], ['theory', 'Theory'], ['library', 'Game Library'], ['builder', 'Class Builder'],
-  ['sessions', 'Sessions'], ['coaching', 'Coaching'], ['seminars', 'Seminars'], ['memes', 'Memes'], ['resources', 'Resources'],
+  ['theory', 'Theory'], ['library', 'Game Library'], ['builder', 'Class Builder'],
+  ['sessions', 'Sessions'], ['coaching', 'Coaching'], ['resources', 'Resources'],
 ]
 
 const ACCOUNT_REFRESH_MS = 30_000
 const SHARED_GAMES_REFRESH_MS = 30_000
 const SHARED_SESSIONS_REFRESH_MS = 60_000
 const SESSION_DRAFT_LIST_REFRESH_MS = 5_000
-const NO_SHARED_GAMES: SharedGames = { games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [] }
+const NO_SHARED_GAMES: SharedGames = { games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [], simplifiedGameIds: [] }
 const EMPTY_GAMES: Game[] = []
+const EMPTY_IDS: string[] = []
 
 type CatalogueBundle = { seedGames: Game[]; ecoSavantRetired: Game[] }
 
@@ -76,6 +78,9 @@ export default function App() {
   }, [themeMenuOpen])
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [selected, setSelected] = useState<{ game: Game; context: SessionGameContext | null } | null>(null)
+  const [pendingRunSessionId, setPendingRunSessionId] = useState<string | null>(null)
+  const [pendingSeminarBlockId, setPendingSeminarBlockId] = useState<string | null>(null)
+  const [seminarSearchText, setSeminarSearchText] = useState<ReadonlyMap<string, string> | null>(() => getCachedSeminarSearchText())
   const navigation = useMemo(createDraftNavigation, [])
   const [navigationPending, setNavigationPending] = useState(false)
   const [navigationError, setNavigationError] = useState('')
@@ -92,6 +97,14 @@ export default function App() {
     })
     return () => { cancelled = true }
   }, [needsGames, catalogue])
+  useEffect(() => {
+    if (!needsGames || seminarSearchText) return
+    let cancelled = false
+    void loadSeminarIndex().then(({ searchTextByGameId }) => {
+      if (!cancelled) setSeminarSearchText(searchTextByGameId)
+    }).catch(() => {})
+    return () => { cancelled = true }
+  }, [needsGames, seminarSearchText])
 
   // ---------- Account ----------
   const [account, setAccount] = useState<AccountSession | null>(null)
@@ -116,6 +129,7 @@ export default function App() {
   // ---------- Shared games ----------
   const [shared, setShared] = useState<SharedGames>(NO_SHARED_GAMES)
   const [gameSyncError, setGameSyncError] = useState('')
+  const [pendingSimplifiedIds, setPendingSimplifiedIds] = useState<ReadonlySet<string>>(() => new Set())
   const gameRequestIdRef = useRef(0)
   const refreshSharedGames = useCallback(async () => {
     const requestId = ++gameRequestIdRef.current
@@ -129,8 +143,38 @@ export default function App() {
     }
   }, [])
   usePolling(refreshSharedGames, SHARED_GAMES_REFRESH_MS, needsGames)
+  const toggleSimplifiedGame = useCallback(async (game: Game, included: boolean) => {
+    setPendingSimplifiedIds(current => {
+      if (current.has(game.id)) return current
+      const next = new Set(current)
+      next.add(game.id)
+      return next
+    })
+    try {
+      await setSharedGameSimplified(game.id, included)
+      setShared(current => {
+        const list = current.simplifiedGameIds ?? []
+        const nextIds = included
+          ? (list.includes(game.id) ? list : [...list, game.id])
+          : list.filter(id => id !== game.id)
+        return { ...current, simplifiedGameIds: nextIds }
+      })
+      setGameSyncError('')
+      await refreshSharedGames()
+    } catch (cause) {
+      setGameSyncError(errorMessage(cause, included ? 'Unable to add this game to Simplified.' : 'Unable to remove this game from Simplified.'))
+    } finally {
+      setPendingSimplifiedIds(current => {
+        if (!current.has(game.id)) return current
+        const next = new Set(current)
+        next.delete(game.id)
+        return next
+      })
+    }
+  }, [refreshSharedGames])
   const seedGames = catalogue?.seedGames ?? EMPTY_GAMES
   const ecoSavantRetired = catalogue?.ecoSavantRetired ?? EMPTY_GAMES
+  const promotedSimplifiedIds = shared.simplifiedGameIds ?? EMPTY_IDS
   const allGames = useMemo(() => mergeGamesWithOverrides(seedGames, shared.games, shared.deletedSeedGameIds), [seedGames, shared])
   const savantGames = useMemo(() => mergeSavantGames(allGames, ecoSavantRetired, shared.deletedSeedGameIds), [allGames, ecoSavantRetired, shared.deletedSeedGameIds])
   const categoryMeta = useMemo(() => Object.fromEntries(Object.entries({ ...CATEGORY_META, ...shared.categories })
@@ -162,7 +206,7 @@ export default function App() {
       if (requestId === sessionRequestIdRef.current) sessionFailed(cause)
     }
   }, [])
-  const needsSessions = page === 'sessions' || page === 'builder' || page === 'library'
+  const needsSessions = page === 'home' || page === 'sessions' || page === 'builder' || page === 'library'
   usePolling(refreshSharedSessions, SHARED_SESSIONS_REFRESH_MS, needsSessions)
   const removeSharedSession = async (id: string) => {
     try {
@@ -198,7 +242,7 @@ export default function App() {
       if (requestId === draftListRequestIdRef.current) setSessionDraftsLoaded(true)
     }
   }, [])
-  const needsSessionDrafts = canPlan && (page === 'builder' || page === 'sessions')
+  const needsSessionDrafts = canPlan && (page === 'home' || page === 'builder' || page === 'sessions')
   usePolling(refreshLiveSessionDrafts, SESSION_DRAFT_LIST_REFRESH_MS, needsSessionDrafts)
   useEffect(() => {
     if (canPlan) return
@@ -267,6 +311,19 @@ export default function App() {
     setPage(target.page, target.itemId)
   }
 
+  const openSeminarBlock = useCallback((seminarId: string, blockId?: string) => {
+    setPendingSeminarBlockId(blockId ?? null)
+    void navTo('seminars', seminarId)
+  }, [])
+
+  const runSessionFromHome = useCallback((session: SessionPlan) => {
+    setPendingRunSessionId(session.id)
+    void navTo('sessions', session.id)
+  }, [])
+
+  const consumePendingRun = useCallback(() => setPendingRunSessionId(null), [])
+  const consumePendingSeminarBlock = useCallback(() => setPendingSeminarBlockId(null), [])
+
   useEffect(() => {
     const onPopState = () => {
       const target = parseRoute(window.location)
@@ -310,12 +367,22 @@ export default function App() {
   return (
     <div className="app">
       <header className="header">
-        <div className="header-logo" onClick={() => navTo('home')}>
+        <a
+          href="/"
+          className="header-logo"
+          aria-label="ØkoJitsu — Home"
+          aria-current={page === 'home' ? 'page' : undefined}
+          onClick={event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+            event.preventDefault()
+            void navTo('home')
+          }}
+        >
           <span className="header-logo-icon">Ø</span>
           <span>ØkoJitsu</span>
-        </div>
+        </a>
         <nav className={`header-nav ${mobileMenuOpen ? 'open' : ''}`}>
-          {NAVIGATION.map(([id, label]) => <button key={id} className={`nav-item ${page === id ? 'active' : ''}`} onClick={() => navTo(id)}>{label}</button>)}
+          {NAVIGATION.map(([id, label]) => <button key={id} className={`nav-item ${page === id || (id === 'resources' && (page === 'memes' || page === 'seminars')) ? 'active' : ''}`} onClick={() => navTo(id)}>{label}</button>)}
         </nav>
         <div className="theme-menu" ref={themeMenuRef}>
           <button
@@ -373,10 +440,18 @@ export default function App() {
         {gameSyncError && <p className="builder-session-error" role="status">{gameSyncError} <button type="button" className="btn btn-secondary" onClick={() => void refreshSharedGames()}>Retry library refresh</button></p>}
         <Suspense fallback={pageFallback}>
           {page === 'account' && <AccountPage session={account} error={accountError} onRefresh={refreshAccount} onStartSession={() => navTo('builder')} />}
-          {page === 'home' && <HomePage setPage={next => { void navTo(next) }} />}
+          {page === 'home' && <HomePage
+            sessions={sessions}
+            sessionsLoading={sessionSyncStatus === 'loading'}
+            drafts={canPlan ? liveSessionDrafts : []}
+            canPlan={canPlan}
+            setPage={(next, nextItemId) => { void navTo(next, nextItemId) }}
+            onRunSession={runSessionFromHome}
+            onOpenDraft={openLiveSessionDraft}
+          />}
           {page === 'theory' && <TheoryPage initialArticleId={itemId} onSelectArticle={id => syncSubRoute('theory', id)} />}
-          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} categoryMeta={categoryMeta} refreshSharedGames={refreshSharedGames} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
-          {page === 'seminars' && (catalogue ? <SeminarsPage games={allGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} initialSeminarId={itemId} onSeminarRouteChange={id => syncSubRoute('seminars', id)} /> : pageFallback)}
+          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} categoryMeta={categoryMeta} promotedSimplifiedIds={promotedSimplifiedIds} pendingSimplifiedIds={pendingSimplifiedIds} onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
+          {page === 'seminars' && (catalogue ? <SeminarsPage games={allGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} initialSeminarId={itemId} initialBlockId={pendingSeminarBlockId ?? undefined} onBlockConsumed={consumePendingSeminarBlock} onSeminarRouteChange={id => syncSubRoute('seminars', id)} /> : pageFallback)}
           {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
           {page === 'builder' && canPlan && (activeSessionDraft ? (
             catalogue ? <BuilderPage
@@ -385,8 +460,12 @@ export default function App() {
               games={allGames}
               savantGames={savantGames}
               sessions={sessions}
+              seminarSearchText={seminarSearchText}
               categoryMeta={categoryMeta}
               isAdmin={isAdmin}
+              promotedSimplifiedIds={promotedSimplifiedIds}
+              pendingSimplifiedIds={pendingSimplifiedIds}
+              onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined}
               onPublished={session => { void finishLiveSessionDraft(session) }}
               onDiscarded={() => { void finishLiveSessionDraft() }}
               onClose={() => setActiveSessionDraft(null)}
@@ -394,6 +473,7 @@ export default function App() {
               onRefreshSessions={refreshSharedSessions}
               onSelect={selectGame}
               onOpenClassSetupGuide={() => { void navTo('coaching', 'session-structure') }}
+              onOpenSeminar={openSeminarBlock}
               registerExitGuard={navigation.register}
               onDraftSaved={setActiveSessionDraft}
             /> : pageFallback
@@ -418,15 +498,17 @@ export default function App() {
             onCopyEdit={session => startLiveSessionDraft(session, 'create')}
             onOpenGame={selectGame}
             initialSessionId={itemId}
+            autoRunSessionId={pendingRunSessionId}
+            onAutoRunConsumed={consumePendingRun}
             onSessionRouteChange={id => syncSubRoute('sessions', id)}
           /> : pageFallback)}
           {page === 'coaching' && <CoachingPage initialArticleId={itemId} onSelectArticle={id => syncSubRoute('coaching', id)} />}
           {page === 'memes' && <MemesPage />}
-          {page === 'resources' && <ResourcesPage />}
+          {page === 'resources' && <ResourcesPage onOpenSeminars={() => { void navTo('seminars') }} />}
         </Suspense>
       </main>
       {selectedGame && <GameDetailDialog title={selectedGame.title} onClose={closeSelectedGame}>
-        <GameDetailInline key={selected?.context?.index ?? selectedGame.id} game={selectedGame} games={allGames} categoryMeta={categoryMeta} onClose={closeSelectedGame} onNavigate={selectGame} sessionContext={selected?.context} />
+        <GameDetailInline key={selected?.context?.index ?? selectedGame.id} game={selectedGame} games={allGames} categoryMeta={categoryMeta} onClose={closeSelectedGame} onNavigate={selectGame} onOpenSeminar={openSeminarBlock} sessionContext={selected?.context} />
       </GameDetailDialog>}
     </div>
   )
@@ -454,7 +536,39 @@ function SessionDraftStartPanel({ drafts, error, loading, onStart, onOpen }: { d
   )
 }
 
-function HomePage({ setPage }: { setPage: (page: Page) => void }) {
+function formatLaunchpadDate(value: string): string {
+  const dateOnly = value.slice(0, 10)
+  const parsed = new Date(`${dateOnly}T00:00:00Z`)
+  if (!Number.isFinite(parsed.getTime())) return value
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(parsed)
+}
+
+function HomePage({
+  sessions,
+  sessionsLoading,
+  drafts,
+  canPlan,
+  setPage,
+  onRunSession,
+  onOpenDraft,
+}: {
+  sessions: SessionPlan[]
+  sessionsLoading: boolean
+  drafts: SessionDraftSummary[]
+  canPlan: boolean
+  setPage: (page: Page, itemId?: string) => void
+  onRunSession: (session: SessionPlan) => void
+  onOpenDraft: (id: string) => void
+}) {
+  const launchpad = useMemo(() => selectLaunchpadSession(sessions), [sessions])
+  const launchpadBlocks = launchpad ? groupSessionGames(launchpad.session.games).length : 0
+  const launchpadEyebrow = launchpad?.kind === 'today'
+    ? "Today's class"
+    : launchpad?.kind === 'upcoming'
+      ? 'Next class'
+      : 'Latest class'
+  const visibleDrafts = drafts.slice(0, 2)
+
   return (
     <div className="hero">
       <section className="hero-content">
@@ -463,16 +577,76 @@ function HomePage({ setPage }: { setPage: (page: Page) => void }) {
           Ecological jiu-jitsu: train through live games, not dead repetition.
           Browse CLA games and build classes.
         </p>
+
+        <div className="home-launchpad" aria-label="Coach launchpad">
+          {launchpad ? (
+            <div className="home-launchpad-session">
+              <div className="home-launchpad-meta">
+                <span className="home-launchpad-eyebrow">{launchpadEyebrow}</span>
+                <span>
+                  {formatLaunchpadDate(launchpad.session.date)} · {LEVEL_META[launchpad.session.level]?.label ?? launchpad.session.level} · {launchpad.session.duration} min · {launchpadBlocks} {launchpadBlocks === 1 ? 'block' : 'blocks'}
+                </span>
+              </div>
+              <strong className="home-launchpad-title">{launchpad.session.title}</strong>
+              {launchpad.session.focus && <p className="home-launchpad-focus">{launchpad.session.focus}</p>}
+              <div className="home-launchpad-actions">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={launchpadBlocks === 0}
+                  onClick={() => onRunSession(launchpad.session)}
+                >
+                  Run class
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setPage('sessions', launchpad.session.id)}
+                >
+                  Open plan
+                </button>
+                <button
+                  type="button"
+                  className="home-launchpad-link"
+                  onClick={() => setPage('sessions')}
+                >
+                  All sessions →
+                </button>
+              </div>
+            </div>
+          ) : sessionsLoading ? (
+            <p className="home-launchpad-status" role="status">Loading latest class…</p>
+          ) : null}
+
+          {canPlan && visibleDrafts.length > 0 && (
+            <div className="home-launchpad-drafts">
+              <span className="home-launchpad-eyebrow">Active {visibleDrafts.length === 1 ? 'draft' : 'drafts'}</span>
+              {visibleDrafts.map(draft => (
+                <div key={draft.id} className="home-launchpad-draft-row">
+                  <div className="home-launchpad-draft-copy">
+                    <strong>{draft.title.trim() || 'Untitled session'}</strong>
+                    <span>Updated {formatLaunchpadDate(draft.updatedAt)}</span>
+                  </div>
+                  <button type="button" className="btn btn-secondary" onClick={() => onOpenDraft(draft.id)}>
+                    Resume draft
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="hero-actions">
+          <button className="btn btn-primary" onClick={() => setPage('builder')}>Build today&apos;s class</button>
+          <button className="btn btn-secondary" onClick={() => setPage('library')}>Browse the library</button>
+        </div>
+
         <div className="hero-rule" />
         <blockquote className="hero-quote">
           “Exposure and opportunity. You want to expose yourself to the problem.
           And whatever game you create needs to give you an opportunity to solve it.”
           <cite>Greg Souders</cite>
         </blockquote>
-        <div className="hero-actions">
-          <button className="btn btn-primary" onClick={() => setPage('builder')}>Build today&apos;s class</button>
-          <button className="btn btn-secondary" onClick={() => setPage('library')}>Browse the library</button>
-        </div>
       </section>
       <div className="hero-visual">
         <img src="/img/frontpage.jpg" alt="ØkoJitsu ecological grappling" className="hero-image" />

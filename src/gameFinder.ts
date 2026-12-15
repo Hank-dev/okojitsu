@@ -1168,6 +1168,8 @@ export interface SimplifiedGameEntry {
   readonly advancedFamily: FinderFamily | null
   readonly extraVariants: readonly FinderVersion[]
   readonly autoFromSession?: boolean
+  readonly promotedToSimplified?: boolean
+  readonly fromSavant?: boolean
 }
 
 export interface SimplifiedSeriesStep {
@@ -1213,6 +1215,7 @@ export interface SimplifiedIndex {
   readonly threads: ReadonlyMap<CommonThreadId, readonly SimplifiedThreadGroup[]>
   readonly rolledUsage: Readonly<Record<string, number>>
   readonly gameIds: ReadonlySet<string>
+  readonly promotedIds?: ReadonlySet<string>
 }
 
 /** Converts a Simplified series entry into a FinderFamily so the game-detail dialog steps 1 → 2 → 3 cleanly. */
@@ -1286,10 +1289,14 @@ export function buildSimplifiedIndex(
   games: readonly Game[],
   advancedIndex: FinderIndex,
   usageCounts: Readonly<Record<string, number>> = {},
+  promotedIds?: ReadonlySet<string>,
+  savantGames?: readonly Game[],
+  savantIndex?: FinderIndex,
 ): SimplifiedIndex {
   const byId = new Map(games.map(game => [game.id, game]))
+  const savantById = new Map((savantGames ?? []).map(game => [game.id, game]))
 
-  // Map each game ID to its non-mirror Advanced family and version metadata.
+  // Map each game ID to its non-mirror Advanced (and optionally Savant) family and version metadata.
   const advFamilyByGameId = new Map<string, FinderFamily>()
   const advFamilyByPositionAndGameId = new Map<string, FinderFamily>()
   const advVersionByGameId = new Map<string, FinderVersion>()
@@ -1300,6 +1307,18 @@ export function buildSimplifiedIndex(
       if (!advFamilyByGameId.has(version.game.id)) {
         advFamilyByGameId.set(version.game.id, family)
         advVersionByGameId.set(version.game.id, version)
+      }
+    }
+  }
+  const savantFamilyByGameId = new Map<string, FinderFamily>()
+  const savantVersionByGameId = new Map<string, FinderVersion>()
+  if (savantIndex) {
+    for (const family of savantIndex.families) {
+      for (const version of family.versions) {
+        if (!savantFamilyByGameId.has(version.game.id)) {
+          savantFamilyByGameId.set(version.game.id, family)
+          savantVersionByGameId.set(version.game.id, version)
+        }
       }
     }
   }
@@ -1401,6 +1420,44 @@ export function buildSimplifiedIndex(
     sectionBuckets.set(spec.id, { spec, items })
   }
 
+  // Admin-promoted games from Advanced or Eco Savant bypass heuristic exclusions/aliases.
+  const placedPromotedIds = new Set<string>()
+  if (promotedIds && promotedIds.size > 0) {
+    for (const id of promotedIds) {
+      if (placedOwnIds.has(id)) continue
+      const game = byId.get(id) ?? savantById.get(id)
+      if (!game) continue
+      const family = advFamilyByGameId.get(game.id) ?? savantFamilyByGameId.get(game.id) ?? null
+      const version = advVersionByGameId.get(game.id) ?? savantVersionByGameId.get(game.id)
+      const placement = family
+        ? { position: family.position, side: family.side, problem: family.problem, thread: family.thread, alignment: version?.alignment }
+        : getFinderPlacements(game)[0]
+      if (!placement) continue
+      const targetSectionId = defaultSectionFor(placement.position, placement.side, placement.problem)
+      const bucket = sectionBuckets.get(targetSectionId)
+      if (!bucket) continue
+      placedOwnIds.add(game.id)
+      allSimplifiedIds.add(game.id)
+      placedPromotedIds.add(game.id)
+      const extraVariants = family ? family.versions.filter(v => v.game.id !== game.id) : []
+      bucket.items.push({
+        kind: 'game',
+        key: `${targetSectionId}|promoted|${game.id}`,
+        game,
+        alignment: placement.alignment,
+        mirrored: false,
+        usageCount: rolledUsage[game.id] ?? 0,
+        roundShape: version?.roundShape ?? getRoundShape(game),
+        scope: version?.scope ?? getGameScope(game),
+        thread: placement.thread,
+        advancedFamily: family,
+        extraVariants,
+        promotedToSimplified: true,
+        fromSavant: isSavantExtra(game.id) || !byId.has(game.id),
+      })
+    }
+  }
+
   // Auto-surface any session-used game not already placed, aliased, or explicitly excluded.
   const sessionUsed = games
     .filter(game =>
@@ -1471,5 +1528,5 @@ export function buildSimplifiedIndex(
     threads.set(threadMeta.id, groups)
   }
 
-  return { sections, threads, rolledUsage, gameIds: allSimplifiedIds }
+  return { sections, threads, rolledUsage, gameIds: allSimplifiedIds, promotedIds: placedPromotedIds }
 }

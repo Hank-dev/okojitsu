@@ -13,7 +13,9 @@
  * pair always yields the same `Suggestion[]`.
  */
 
-import type { Game } from './types';
+import { ADVANCED_EXCLUDED_IDS } from './finderCuration'
+import { getPrimaryFinderPosition, type FinderPositionId } from './gameFinder'
+import type { Game } from './types'
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -42,7 +44,11 @@ const MAX_SUGGESTIONS = 6;
  * mirroring sessionGenerator.ts: "standing, guarded, and pinning work in every
  * all-levels class."
  */
-const CORE_BLOCKS = ['standing', 'guard-passing', 'pinning'] as const;
+const CORE_ENGAGEMENTS: readonly { id: FinderPositionId; label: string }[] = [
+  { id: 'standing', label: 'Standing' },
+  { id: 'guarded', label: 'Guarded' },
+  { id: 'pinning-finishing', label: 'Pinning & Finishing' },
+];
 
 /**
  * Complementary category pairs used by the ROLE-FLIP rule. A game that has a
@@ -155,14 +161,19 @@ function balanceSuggestions(
 ): Suggestion[] {
   if (slotGames.length === 0) return [];
 
-  // Count how many session games fall into each core block.
-  const counts: Record<string, number> = {};
-  for (const block of CORE_BLOCKS) counts[block] = 0;
+  // Count how many session games fall into each ecological engagement.
+  const counts: Record<FinderPositionId, number> = {
+    standing: 0,
+    guarded: 0,
+    'pinning-finishing': 0,
+    'whole-space': 0,
+  };
   for (const g of slotGames) {
-    if (counts[g.category] !== undefined) counts[g.category]++;
+    const pos = getPrimaryFinderPosition(g)?.id;
+    if (pos) counts[pos]++;
   }
 
-  const minCount = Math.min(...CORE_BLOCKS.map((b) => counts[b]));
+  const minCount = Math.min(...CORE_ENGAGEMENTS.map((b) => counts[b.id]));
   const out: Suggestion[] = [];
 
   // Most common level in the session, for level-matching candidates.
@@ -174,21 +185,24 @@ function balanceSuggestions(
       ? sessionLevels.sort((a, b) => levelCounts[b] - levelCounts[a])[0]
       : 'all-levels';
 
-  for (const block of CORE_BLOCKS) {
-    const n = counts[block];
+  for (const block of CORE_ENGAGEMENTS) {
+    const n = counts[block.id];
     // Only address blocks that are empty or tied for the minimum.
     if (n !== 0 && n !== minCount) continue;
 
     const candidates = games.filter(
-      (g) => g.category === block && !inSession.has(g.id),
+      (g) =>
+        !inSession.has(g.id) &&
+        !ADVANCED_EXCLUDED_IDS.has(g.id) &&
+        getPrimaryFinderPosition(g)?.id === block.id,
     );
     if (candidates.length === 0) continue;
 
     const picked = pickBalanceGames(candidates, preferredLevel, n === 0 ? 2 : 1);
     const reason =
       n === 0
-        ? `Balance: no ${categoryLabel(block)} games yet`
-        : `Balance: only ${n} ${categoryLabel(block)} game(s), add more`;
+        ? `Balance: no ${block.label} games yet`
+        : `Balance: only ${n} ${block.label} game(s), add more`;
 
     for (const g of picked) {
       out.push({ gameId: g.id, reason, type: 'balance', priority: 80 });
@@ -391,5 +405,11 @@ export function getSuggestions(
     ...roleFlipSuggestions(slotGames, games, inSession),
   ];
 
-  return dedupeAndRank(raw.filter(suggestion => !gamesById.get(suggestion.gameId)?.tags.includes('source-review')));
+  return dedupeAndRank(
+    raw.filter(suggestion => {
+      const g = gamesById.get(suggestion.gameId)
+      if (!g || g.tags.includes('source-review')) return false
+      return suggestion.type === 'progression' || !ADVANCED_EXCLUDED_IDS.has(g.id)
+    }),
+  );
 }

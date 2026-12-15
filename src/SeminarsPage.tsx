@@ -15,6 +15,7 @@ import {
   formatTimestamp,
   getSeminarGameBlocks,
   resolveSeminarGames,
+  searchAllSeminars,
   seminarVideoUrl,
   type Seminar,
   type SeminarBlock,
@@ -33,6 +34,8 @@ type Props = {
   onOpenGame: (game: Game, context?: SessionGameContext) => void
   onBuildClass: (session: SessionPlan) => void
   initialSeminarId?: string
+  initialBlockId?: string
+  onBlockConsumed?: () => void
   onSeminarRouteChange?: (seminarId: string) => void
 }
 
@@ -232,6 +235,8 @@ export default function SeminarsPage({
   onOpenGame,
   onBuildClass,
   initialSeminarId,
+  initialBlockId,
+  onBlockConsumed,
   onSeminarRouteChange,
 }: Props) {
   const [coachFilter, setCoachFilter] = useState<string>('all')
@@ -249,7 +254,9 @@ export default function SeminarsPage({
   }, [initialSeminarId, seminars])
   const [filter, setFilter] = useState<SeminarBlockFilter>('all')
   const [query, setQuery] = useState('')
+  const [searchScope, setSearchScope] = useState<'all' | 'current'>('all')
   const [railOpen, setRailOpen] = useState(false)
+  const [pendingBlockId, setPendingBlockId] = useState<string | null>(null)
 
   const coaches = useMemo(() => {
     const countsByCoach = new Map<string, number>()
@@ -282,10 +289,46 @@ export default function SeminarsPage({
     }
     return map
   }, [active])
+  const hasQuery = query.trim().length > 0
+  const isCrossSeminarSearch = hasQuery && searchScope === 'all'
   const visibleBlocks = useMemo(
     () => active ? filterSeminarBlocks(active.blocks, filter, query, gameById) : [],
     [active, filter, query, gameById],
   )
+  const crossSeminarGroups = useMemo(() => {
+    if (!hasQuery) return []
+    const groups = searchAllSeminars(filteredSeminars, filter, query, gameById)
+    if (!active) return groups
+    return [...groups].sort((left, right) => {
+      if (left.seminar.id === active.id) return -1
+      if (right.seminar.id === active.id) return 1
+      return 0
+    })
+  }, [hasQuery, filteredSeminars, filter, query, gameById, active])
+  const crossSeminarMatchCounts = useMemo(
+    () => new Map(crossSeminarGroups.map(group => [group.seminar.id, group.blocks.length])),
+    [crossSeminarGroups],
+  )
+  const totalCrossSeminarMatches = useMemo(
+    () => crossSeminarGroups.reduce((sum, group) => sum + group.blocks.length, 0),
+    [crossSeminarGroups],
+  )
+
+  useEffect(() => {
+    if (!active || typeof window === 'undefined') return
+    const hashTarget = window.location.hash.startsWith('#seminar-block-')
+      ? decodeURIComponent(window.location.hash.slice(1))
+      : null
+    const targetBlock = pendingBlockId ?? initialBlockId ?? null
+    const elementId = targetBlock ? `seminar-block-${targetBlock}` : hashTarget
+    if (!elementId) return
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(elementId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      if (pendingBlockId) setPendingBlockId(null)
+      if (initialBlockId) onBlockConsumed?.()
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [active, pendingBlockId, initialBlockId, onBlockConsumed])
 
   if (!active) {
     return (
@@ -297,13 +340,18 @@ export default function SeminarsPage({
     )
   }
 
-  const selectSeminar = (id: string) => {
+  const selectSeminar = (id: string, targetBlockId?: string) => {
     setActiveId(id)
     setFilter('all')
     setQuery('')
     setRailOpen(false)
     onSeminarRouteChange?.(id)
-    window.scrollTo({ top: 0 })
+    if (targetBlockId) {
+      setPendingBlockId(targetBlockId)
+    } else {
+      setPendingBlockId(null)
+      window.scrollTo({ top: 0 })
+    }
   }
 
   const jumpToBlock = (block: SeminarBlock) => {
@@ -378,16 +426,22 @@ export default function SeminarsPage({
             <div className="seminars-list">
               {filteredSeminars.map(seminar => {
                 const seminarCounts = countSeminarBlocks(seminar)
+                const matchCount = hasQuery ? (crossSeminarMatchCounts.get(seminar.id) ?? 0) : null
                 return (
                   <button
                     key={seminar.id}
                     type="button"
-                    className="seminar-selector"
+                    className={`seminar-selector${isCrossSeminarSearch && matchCount === 0 ? ' is-search-dimmed' : ''}`}
                     aria-current={seminar.id === active.id ? 'page' : undefined}
                     onClick={() => selectSeminar(seminar.id)}
                   >
                     <strong>{seminar.title}</strong>
-                    <span>{seminar.coach} · {seminarCounts.games} games · {seminar.duration}</span>
+                    <span>
+                      {seminar.coach} · {seminarCounts.games} games · {seminar.duration}
+                      {matchCount !== null && matchCount > 0 && (
+                        <> · <em className="seminar-selector-matches">{matchCount} {matchCount === 1 ? 'match' : 'matches'}</em></>
+                      )}
+                    </span>
                   </button>
                 )
               })}
@@ -477,18 +531,96 @@ export default function SeminarsPage({
                 Notes &amp; Q&amp;A ({counts.notes + counts.qa})
               </button>
             </div>
-            <label className="seminar-search">
-              <span>Search this seminar</span>
-              <input
-                type="search"
-                value={query}
-                onChange={event => setQuery(event.target.value)}
-                placeholder="Search games, cues, concepts, Q&A…"
-              />
-            </label>
+            <div className="seminar-search-controls">
+              <label className="seminar-search">
+                <span>{searchScope === 'all' ? 'Search all seminars' : 'Search this seminar'}</span>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={event => setQuery(event.target.value)}
+                  placeholder={searchScope === 'all' ? 'Search across all seminars…' : 'Search this seminar…'}
+                />
+              </label>
+              <div className="seminar-scope-switch" role="group" aria-label="Search scope">
+                <button type="button" aria-pressed={searchScope === 'all'} onClick={() => setSearchScope('all')}>
+                  All seminars
+                </button>
+                <button type="button" aria-pressed={searchScope === 'current'} onClick={() => setSearchScope('current')}>
+                  This seminar
+                </button>
+              </div>
+            </div>
           </div>
 
-          {visibleBlocks.length > 0 ? (
+          {isCrossSeminarSearch ? (
+            crossSeminarGroups.length > 0 ? (
+              <>
+                <div className="seminar-cross-summary" role="status">
+                  <span>
+                    <strong>{totalCrossSeminarMatches}</strong> {totalCrossSeminarMatches === 1 ? 'match' : 'matches'} across <strong>{crossSeminarGroups.length}</strong> {crossSeminarGroups.length === 1 ? 'seminar' : 'seminars'} for “{query.trim()}”
+                  </span>
+                  <button type="button" className="btn btn-secondary" onClick={() => setQuery('')}>
+                    Clear search
+                  </button>
+                </div>
+                <div className="seminar-stream">
+                  {crossSeminarGroups.map(group => {
+                    const groupGameBlocks = getSeminarGameBlocks(group.seminar)
+                    const groupGames = resolveSeminarGames(group.seminar, gameById)
+                    const groupGameIndex = new Map(groupGameBlocks.map((block, idx) => [block.id, idx]))
+                    return (
+                      <section key={group.seminar.id} className="seminar-cross-group" aria-label={group.seminar.title}>
+                        <header className="seminar-cross-group-head">
+                          <div>
+                            <h2>{group.seminar.title}</h2>
+                            <span>{group.seminar.coach} · {group.blocks.length} {group.blocks.length === 1 ? 'match' : 'matches'}</span>
+                          </div>
+                          <button type="button" className="seminar-open-game-btn" onClick={() => selectSeminar(group.seminar.id)}>
+                            Open full seminar →
+                          </button>
+                        </header>
+                        {group.blocks.map(block => (
+                          <div key={`${group.seminar.id}-${block.id}`} className="seminar-stream-entry">
+                            {block.kind === 'note' && <NoteBlockCard block={block} seminar={group.seminar} />}
+                            {block.kind === 'game' && (
+                              <GameBlockCard
+                                block={block}
+                                seminar={group.seminar}
+                                game={gameById.get(block.gameId)}
+                                categoryMeta={categoryMeta}
+                                onOpen={() => {
+                                  const resolved = gameById.get(block.gameId)
+                                  if (!resolved) return
+                                  const gameIndex = groupGameIndex.get(block.id) ?? 0
+                                  onOpenGame(resolved, { games: groupGames, index: gameIndex, label: 'Seminar' })
+                                }}
+                              />
+                            )}
+                            {block.kind === 'qa' && <QaBlockCard block={block} seminar={group.seminar} />}
+                            <button
+                              type="button"
+                              className="seminar-cross-jump"
+                              onClick={() => selectSeminar(group.seminar.id, block.id)}
+                            >
+                              View in {group.seminar.title} →
+                            </button>
+                          </div>
+                        ))}
+                      </section>
+                    )
+                  })}
+                </div>
+              </>
+            ) : (
+              <div className="seminar-no-results">
+                <strong>No blocks match “{query.trim()}” across {filteredSeminars.length === seminars.length ? 'all seminars' : `${coachFilter}'s seminars`}</strong>
+                <p>Try a different keyword or reset the block type and coach filters.</p>
+                <button type="button" className="btn btn-secondary" onClick={() => { setFilter('all'); setCoachFilter('all'); setQuery('') }}>
+                  Reset filters
+                </button>
+              </div>
+            )
+          ) : visibleBlocks.length > 0 ? (
             <div className="seminar-stream">
               {visibleBlocks.map((block, index) => (
                 <div key={block.id} className="seminar-stream-entry">
@@ -519,11 +651,22 @@ export default function SeminarsPage({
             </div>
           ) : (
             <div className="seminar-no-results">
-              <strong>No blocks match “{query}”</strong>
-              <p>Try a different keyword or switch back to the full seminar flow.</p>
-              <button type="button" className="btn btn-secondary" onClick={() => { setFilter('all'); setQuery('') }}>
-                Reset filters
-              </button>
+              <strong>No blocks match “{query}” in this seminar</strong>
+              <p>
+                {totalCrossSeminarMatches > 0
+                  ? `${totalCrossSeminarMatches} ${totalCrossSeminarMatches === 1 ? 'match' : 'matches'} found across other seminars.`
+                  : 'Try a different keyword or switch back to the full seminar flow.'}
+              </p>
+              <div className="seminar-header-actions" style={{ flexDirection: 'row', justifyContent: 'center' }}>
+                {totalCrossSeminarMatches > 0 && (
+                  <button type="button" className="btn btn-primary" onClick={() => setSearchScope('all')}>
+                    Search all seminars ({totalCrossSeminarMatches})
+                  </button>
+                )}
+                <button type="button" className="btn btn-secondary" onClick={() => { setFilter('all'); setQuery('') }}>
+                  Reset filters
+                </button>
+              </div>
             </div>
           )}
         </main>

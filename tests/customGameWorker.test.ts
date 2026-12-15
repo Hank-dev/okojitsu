@@ -27,7 +27,7 @@ test('serves custom games and categories publicly while protecting writes', asyn
   let admin = false
   const { worker, sqlite, bulk, catalogue } = databaseWorker(async () => admin)
   try {
-    assert.deepEqual(await catalogue(), { games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [] })
+    assert.deepEqual(await catalogue(), { games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [], simplifiedGameIds: [] })
     const writes: [string, string, unknown?][] = [
       ['/api/games/bulk', 'PUT', { games: [game] }],
       ['/api/categories', 'POST', { key: 'turtle', category }],
@@ -47,7 +47,7 @@ test('serves custom games and categories publicly while protecting writes', asyn
     assert.equal(categoryResponse.status, 201)
     assert.equal((await worker.fetch(request('/api/games/beginner-feet-off', { method: 'DELETE' }))).status, 204)
     assert.deepEqual(await catalogue(), {
-      games: [game], categories: { turtle: category }, deletedSeedGameIds: ['beginner-feet-off'], deletedCategoryIds: [], deletionCandidateGameIds: [],
+      games: [game], categories: { turtle: category }, deletedSeedGameIds: ['beginner-feet-off'], deletedCategoryIds: [], simplifiedGameIds: [], deletionCandidateGameIds: [],
     })
   } finally { sqlite.close() }
 })
@@ -68,7 +68,7 @@ function databaseWorker(isAdmin = async () => true) {
   async function catalogue() {
     const response = await worker.fetch(request('/api/games'))
     assert.equal(response.status, 200)
-    return await response.json() as { games: Game[]; deletedSeedGameIds: string[]; deletionCandidateGameIds?: string[] }
+    return await response.json() as { games: Game[]; deletedSeedGameIds: string[]; simplifiedGameIds?: string[]; deletionCandidateGameIds?: string[] }
   }
   return { worker, sqlite, bulk, catalogue }
 }
@@ -103,6 +103,52 @@ test('admins can mark and unmark built-in and custom games without modifying the
     assert.deepEqual((await catalogue()).deletionCandidateGameIds, [])
     assert.equal((await worker.fetch(request(`/api/games/${seedId}`, { method: 'DELETE' }))).status, 204)
     assert.equal((await mark(seedId, true)).status, 404)
+  } finally { sqlite.close() }
+})
+
+test('admins can add and remove Advanced, retired Eco Savant, and custom games in Simplified with ETag updates', async () => {
+  let isAdmin = true
+  const { worker, sqlite, bulk, catalogue } = databaseWorker(async () => isAdmin)
+  const advancedId = 'beginner-feet-off'
+  const retiredSavantId = 'standard-jj-0225-back-to-back-standing-game'
+  const setSimplified = (id: string, simplified: unknown) => worker.fetch(request(`/api/games/${id}`, {
+    method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ simplified }),
+  }))
+
+  try {
+    await bulk([game])
+    const initialRes = await worker.fetch(request('/api/games'))
+    const initialEtag = initialRes.headers.get('etag')
+    assert.ok(initialEtag)
+
+    assert.equal((await setSimplified(advancedId, 'yes')).status, 400)
+    assert.equal((await setSimplified('missing-game', true)).status, 404)
+    assert.equal((await setSimplified(advancedId, true)).status, 204)
+    assert.equal((await setSimplified(advancedId, true)).status, 204)
+    assert.equal((await setSimplified(retiredSavantId, true)).status, 204)
+    assert.equal((await setSimplified(game.id, true)).status, 204)
+
+    // ETag changes after promoting games, and simplifiedGameIds is publicly visible.
+    isAdmin = false
+    const publicRes = await worker.fetch(request('/api/games', { headers: { 'if-none-match': initialEtag } }))
+    assert.equal(publicRes.status, 200)
+    assert.notEqual(publicRes.headers.get('etag'), initialEtag)
+    const publicData = await publicRes.json() as { simplifiedGameIds?: string[] }
+    assert.deepEqual(new Set(publicData.simplifiedGameIds), new Set([advancedId, retiredSavantId, game.id]))
+    assert.equal((await setSimplified(advancedId, false)).status, 401)
+
+    // Admin can remove games from Simplified; deleting a game also clears its Simplified row.
+    isAdmin = true
+    assert.equal((await setSimplified(retiredSavantId, false)).status, 204)
+    assert.equal((await setSimplified(retiredSavantId, false)).status, 204)
+    assert.deepEqual(new Set((await catalogue()).simplifiedGameIds), new Set([advancedId, game.id]))
+
+    assert.equal((await worker.fetch(request(`/api/games/${game.id}`, { method: 'DELETE' }))).status, 204)
+    assert.deepEqual((await catalogue()).simplifiedGameIds, [advancedId])
+
+    assert.equal((await worker.fetch(request(`/api/games/${advancedId}`, { method: 'DELETE' }))).status, 204)
+    assert.deepEqual((await catalogue()).simplifiedGameIds, [])
+    assert.equal((await setSimplified(advancedId, true)).status, 404)
   } finally { sqlite.close() }
 })
 

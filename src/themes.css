@@ -79,14 +79,16 @@
 /* Shared Vercel Geist Architecture (Dark + Light) */
 :root[data-theme="vercel-dark"] .header,
 :root[data-theme="vercel-dark"] .atlas-toolbar,
-:root[data-theme="vercel-dark"] .seminar-toolbar {
-  background: rgba(0, 0, 0, 0.82);
+:root[data-theme="vercel-dark"] .seminar-toolbar,
+:root[data-theme="vercel-dark"] .builder-sticky-bar {
+  background: rgba(0, 0, 0, 0.86);
 }
 
 :root[data-theme="vercel-light"] .header,
 :root[data-theme="vercel-light"] .atlas-toolbar,
-:root[data-theme="vercel-light"] .seminar-toolbar {
-  background: rgba(250, 250, 250, 0.86);
+:root[data-theme="vercel-light"] .seminar-toolbar,
+:root[data-theme="vercel-light"] .builder-sticky-bar {
+  background: rgba(250, 250, 250, 0.90);
 }
 
 :root[data-theme="vercel-dark"] .header-logo-icon,
@@ -269,6 +271,8 @@
 :root[data-theme="vercel-light"] .finder-simple-sides button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .seminar-filter-tabs button[aria-pressed="true"],
+:root[data-theme="vercel-dark"] .seminar-scope-switch button[aria-pressed="true"],
+:root[data-theme="vercel-light"] .seminar-scope-switch button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .seminar-coach-filter button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .seminar-coach-filter button[aria-pressed="true"] {
   background: var(--text-primary);
@@ -343,8 +347,9 @@
 
 :root[data-theme="nordic-cobalt"] .header,
 :root[data-theme="nordic-cobalt"] .atlas-toolbar,
-:root[data-theme="nordic-cobalt"] .seminar-toolbar {
-  background: rgba(25, 31, 44, 0.90);
+:root[data-theme="nordic-cobalt"] .seminar-toolbar,
+:root[data-theme="nordic-cobalt"] .builder-sticky-bar {
+  background: rgba(25, 31, 44, 0.92);
 }
 
 :root[data-theme="nordic-cobalt"] .hero h1,
@@ -397,7 +402,8 @@
 
 :root[data-theme="eco-autism"] .header,
 :root[data-theme="eco-autism"] .atlas-toolbar,
-:root[data-theme="eco-autism"] .seminar-toolbar {
+:root[data-theme="eco-autism"] .seminar-toolbar,
+:root[data-theme="eco-autism"] .builder-sticky-bar {
   background: #000000;
   border-bottom: 1px solid var(--border-light);
   backdrop-filter: none;
@@ -553,6 +559,8 @@
 :root[data-theme="eco-autism"] .finder-card,
 :root[data-theme="eco-autism"] .finder-series,
 :root[data-theme="eco-autism"] .finder-depth-switch,
+:root[data-theme="eco-autism"] .finder-depth-help-toggle,
+:root[data-theme="eco-autism"] .finder-depth-guide-item,
 :root[data-theme="eco-autism"] .finder-simple-sides,
 :root[data-theme="eco-autism"] .finder-spillover,
 :root[data-theme="eco-autism"] .finder-savant-callout,
@@ -560,6 +568,10 @@
 :root[data-theme="eco-autism"] .session-timeline-item,
 :root[data-theme="eco-autism"] .session-workspace-header,
 :root[data-theme="eco-autism"] .seminar-block,
+:root[data-theme="eco-autism"] .builder-sticky-bar,
+:root[data-theme="eco-autism"] .home-launchpad-session,
+:root[data-theme="eco-autism"] .home-launchpad-drafts,
+:root[data-theme="eco-autism"] .detail-seminar-entry,
 :root[data-theme="eco-autism"] .card {
   border-radius: 0;
   box-shadow: none;
@@ -624,6 +636,7 @@
 :root[data-theme="eco-autism"] .finder-depth-switch button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .finder-simple-sides button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .seminar-filter-tabs button[aria-pressed="true"],
+:root[data-theme="eco-autism"] .seminar-scope-switch button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .seminar-coach-filter button[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);

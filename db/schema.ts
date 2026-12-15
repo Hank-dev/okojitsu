@@ -80,6 +80,11 @@ export const gameDeletionCandidates = sqliteTable('game_deletion_candidates', {
   gameId: text('game_id').primaryKey().notNull(),
 })
 
+export const simplifiedGames = sqliteTable('simplified_games', {
+  gameId: text('game_id').primaryKey().notNull(),
+  createdAt: text('created_at').notNull(),
+})
+
 export const customCategories = sqliteTable('custom_categories', {
   id: text('id').primaryKey(),
   payloadJson: text('payload_json').notNull(),

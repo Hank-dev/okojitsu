@@ -32,6 +32,8 @@ type Props = {
   onCopyEdit: (session: SessionPlan) => void
   onOpenGame: (game: Game, context: { games: (Game | undefined)[]; index: number }) => void
   initialSessionId?: string
+  autoRunSessionId?: string | null
+  onAutoRunConsumed?: () => void
   onSessionRouteChange?: (sessionId: string) => void
 }
 
@@ -228,7 +230,7 @@ function sessionGameCategory(slot: SessionGame, savedGame: Game | undefined, gam
   return (game && getPrimaryFinderPosition(game)?.label) ?? 'Game'
 }
 
-export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, savantGames, syncStatus, syncError, onRetry, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, onStartLiveSessionDraft, onOpenLiveSessionDraft, onEdit, onCopyEdit, onOpenGame, initialSessionId, onSessionRouteChange }: Props) {
+export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, savantGames, syncStatus, syncError, onRetry, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, onStartLiveSessionDraft, onOpenLiveSessionDraft, onEdit, onCopyEdit, onOpenGame, initialSessionId, autoRunSessionId, onAutoRunConsumed, onSessionRouteChange }: Props) {
   const [scope, setScope] = useState<'all' | 'mine'>('all')
   const [activeId, setActiveId] = useState(initialSessionId || (sessions[0]?.id ?? ''))
   useEffect(() => {
@@ -386,6 +388,12 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
       dialog.focus()
     }
   }, [runOverlayOpen])
+
+  useEffect(() => {
+    if (!autoRunSessionId || !active || active.id !== autoRunSessionId) return
+    if (timeline.length > 0) setRunGameIndex(0)
+    onAutoRunConsumed?.()
+  }, [autoRunSessionId, active, timeline.length, onAutoRunConsumed])
 
   useEffect(() => {
     if (!runOverlayOpen || !navigator.wakeLock) return

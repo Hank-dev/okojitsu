@@ -1,19 +1,46 @@
+import { useEffect, useState } from 'react'
 import type { CategoryMetaMap, Game } from './types'
 import { LEVEL_META } from './types'
 import { SEMINAR_RECORDINGS } from './data/seminar-recordings'
 import { gameDetailSubcategories } from './gameObjectives'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
+import { getCachedSeminarAppearances, loadSeminarIndex } from './seminarAppearances'
+import type { SeminarGameAppearance } from './seminars'
 
 /** The games of the session or seminar a game was opened from, for previous/next navigation. */
 export type SessionGameContext = { games: (Game | undefined)[]; index: number; label?: string }
 
-export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, onNavigate, sessionContext }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; onEdit?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; sessionContext?: SessionGameContext | null }) {
+export type SimplifiedStatus = 'none' | 'promoted' | 'built-in'
+
+export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, onNavigate, onOpenSeminar, seminarAppearances, sessionContext, simplifiedStatus, simplifiedPending, onToggleSimplified }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; onEdit?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; seminarAppearances?: readonly SeminarGameAppearance[]; sessionContext?: SessionGameContext | null; simplifiedStatus?: SimplifiedStatus; simplifiedPending?: boolean; onToggleSimplified?: () => void }) {
+  const [loadedAppearances, setLoadedAppearances] = useState<readonly SeminarGameAppearance[] | null>(() => {
+    if (seminarAppearances !== undefined) return seminarAppearances
+    return getCachedSeminarAppearances()?.get(game.id) ?? null
+  })
+  useEffect(() => {
+    if (seminarAppearances !== undefined) {
+      setLoadedAppearances(seminarAppearances)
+      return
+    }
+    const cached = getCachedSeminarAppearances()
+    if (cached) {
+      setLoadedAppearances(cached.get(game.id) ?? [])
+      return
+    }
+    let cancelled = false
+    void loadSeminarIndex().then(({ appearances }) => {
+      if (!cancelled) setLoadedAppearances(appearances.get(game.id) ?? [])
+    }).catch(() => {})
+    return () => { cancelled = true }
+  }, [game.id, seminarAppearances])
+
+  const appearances = loadedAppearances ?? []
   const cat = categoryMeta[game.category] || categoryMeta['submissions']
   const subcategories = gameDetailSubcategories(game)
   const sourceRationale = getSourceDocumentRationale(game)
   const sharedConstraints = getPresentedSharedConstraints(game)
   const gameTaskFocus = getPresentedGameTaskFocus(game)
-  const seminarRecording = SEMINAR_RECORDINGS.get(game.id)
+  const seminarRecording = appearances.length === 0 ? SEMINAR_RECORDINGS.get(game.id) : undefined
   const step = (id?: string | null) => id ? games.find(other => other.id === id) : undefined
   const previousStep = step(game.progression?.prevId)
   const nextStep = step(game.progression?.nextId)
@@ -30,6 +57,22 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
           </div>
         </div>
         <div className="detail-header-actions">
+          {simplifiedStatus && (simplifiedStatus === 'built-in' ? (
+            <button type="button" className="detail-simplify-btn is-in-simplified" disabled aria-label={`${game.title} is already in Simplified`}>
+              In Simplified
+            </button>
+          ) : onToggleSimplified && (
+            <button
+              type="button"
+              className={simplifiedStatus === 'promoted' ? 'detail-simplify-btn is-promoted' : 'detail-simplify-btn'}
+              disabled={simplifiedPending}
+              aria-label={simplifiedStatus === 'promoted' ? `Remove ${game.title} from Simplified` : `Add ${game.title} to Simplified`}
+              title={simplifiedStatus === 'promoted' ? 'Click to remove from Simplified' : 'Add to Simplified playbook'}
+              onClick={onToggleSimplified}
+            >
+              {simplifiedPending ? 'Saving…' : simplifiedStatus === 'promoted' ? <>In Simplified <span aria-hidden="true">×</span></> : '+ Simplified'}
+            </button>
+          ))}
           {onEdit && <button className="detail-edit-btn" onClick={onEdit}>Edit</button>}
           <button className="detail-close-btn" onClick={onClose} aria-label="Close details">Close</button>
         </div>
@@ -90,6 +133,51 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
           <div className="detail-section detail-rationale-section">
             <div className="detail-label">Game rationale</div>
             <div className="detail-rationale">{sourceRationale}</div>
+          </div>
+        )}
+        {appearances.length > 0 && (
+          <div className="detail-section detail-seminar-section">
+            <div className="detail-label">
+              {appearances.length === 1 ? 'Seminar notes & coach cues' : `Seminar notes & coach cues (${appearances.length})`}
+            </div>
+            <div className="detail-seminar-list">
+              {appearances.map(appearance => (
+                <div key={`${appearance.seminarId}-${appearance.blockId}`} className="detail-seminar-entry">
+                  <div className="detail-seminar-head">
+                    <div className="detail-seminar-meta">
+                      <strong>{appearance.coach} — {appearance.seminarTitle}</strong>
+                      <span>
+                        Game {appearance.gameNumber}
+                        {appearance.label ? ` · ${appearance.label}` : ''}
+                      </span>
+                    </div>
+                    <div className="detail-seminar-links">
+                      <a href={appearance.videoUrl} target="_blank" rel="noopener noreferrer" className="source-link">
+                        ▶ {appearance.timestampLabel ? `Watch ${appearance.timestampLabel}` : 'Watch seminar'} ↗
+                      </a>
+                      {onOpenSeminar && (
+                        <button
+                          type="button"
+                          className="detail-seminar-jump"
+                          onClick={() => {
+                            onClose()
+                            onOpenSeminar(appearance.seminarId, appearance.blockId)
+                          }}
+                        >
+                          Open in seminar →
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {appearance.setupNote && <p className="detail-seminar-setup">{appearance.setupNote}</p>}
+                  {appearance.coachCues.length > 0 && (
+                    <ul className="detail-seminar-cues">
+                      {appearance.coachCues.map((cue, index) => <li key={index}>{cue}</li>)}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         )}
         {sessionContext ? (

@@ -17,12 +17,19 @@ import GameForm from './GameForm'
 import GamePicker from './GamePicker'
 import { GameSuggestions, SessionGenerator } from './PlanningTools'
 import { ECO_SAVANT_RETIRED_SEED_GAMES } from './gameCatalogue'
-import { familyNeighbours, getSavantExtraNote, getSavantReplacedById, hasDefaultGame, isSavantExtra, type FinderFamily } from './gameFinder'
-import { mergeSavantGames } from './library'
+import { buildFinderIndex, buildSavantIndex, buildSimplifiedIndex, familyNeighbours, getSavantExtraNote, getSavantReplacedById, hasDefaultGame, isSavantExtra, type FinderFamily } from './gameFinder'
+import { countRealSessionUsage, mergeSavantGames } from './library'
 import type { RegisterDraftExitGuard } from './draftNavigation'
 
 const SESSION_DRAFT_MODEL: LiveDraftModel<SessionDraft, SessionDraftPatchPath, SessionDraftPatch, SessionPlan> = {
   ...sessionDrafts, apply: applySessionDraftPatches, mergeRemote: mergeRemoteSessionDraft,
+}
+
+const TARGET_DURATIONS = [45, 60, 75, 90, 120] as const
+
+function initialTargetMinutes(duration: number): number {
+  if (duration <= 60) return 60
+  return TARGET_DURATIONS.find(preset => preset >= duration) ?? 120
 }
 
 const DRAG_DOTS = <span className="session-slot-drag-dots" aria-hidden="true"><span /><span /><span /><span /><span /><span /></span>
@@ -90,7 +97,7 @@ function SortableSessionSlot({ block, index, gameById, categoryMeta, onOpen, onA
   )
 }
 
-export default function BuilderPage({ draft, games, savantGames: providedSavantGames, sessions, categoryMeta, isAdmin, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onGamePublished, onOpenClassSetupGuide, registerExitGuard, onDraftSaved }: { draft: SessionDraft; games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; isAdmin: boolean; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onRefreshSessions: () => Promise<void>; onSelect: (g: Game, context?: SessionGameContext) => void; onGamePublished?: () => void; onOpenClassSetupGuide: () => void; registerExitGuard: RegisterDraftExitGuard; onDraftSaved: (draft: SessionDraft) => void }) {
+export default function BuilderPage({ draft, games, savantGames: providedSavantGames, sessions, seminarSearchText, categoryMeta, isAdmin, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onGamePublished, onOpenClassSetupGuide, onOpenSeminar, registerExitGuard, onDraftSaved }: { draft: SessionDraft; games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; categoryMeta: CategoryMetaMap; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onRefreshSessions: () => Promise<void>; onSelect: (g: Game, context?: SessionGameContext) => void; onGamePublished?: () => void; onOpenClassSetupGuide: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; onDraftSaved: (draft: SessionDraft) => void }) {
   const liveDraft = useLiveDraft(draft, onPublished, SESSION_DRAFT_MODEL)
   const latestLiveDraft = useRef(liveDraft)
   latestLiveDraft.current = liveDraft
@@ -111,6 +118,8 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
   const terminalHandledRef = useRef(false)
   const slotsRef = useRef(slots)
   const [automaticToolsOpen, setAutomaticToolsOpen] = useState(false)
+  const [targetMinutes, setTargetMinutes] = useState(() => initialTargetMinutes(sessionDuration(draft.session.games)))
+  const [stickyLineupOpen, setStickyLineupOpen] = useState(false)
   const [isSavingSession, setIsSavingSession] = useState(false)
   const [saveSessionError, setSaveSessionError] = useState('')
   const [activeDraft, setActiveDraft] = useState<GameDraft | null>(null)
@@ -131,12 +140,25 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
   const pickerReplacedById = pickerGame ? getSavantReplacedById(pickerGame.id) : undefined
   const pickerReplacement = pickerReplacedById ? activeGameById.get(pickerReplacedById) ?? null : null
   const pickerLadder = pickerGame && pickerDetail?.family ? familyNeighbours(pickerDetail.family, pickerGame.id) : null
+  const promotedSet = useMemo(() => new Set(promotedSimplifiedIds ?? []), [promotedSimplifiedIds])
+  const pickerSimplified = useMemo(() => {
+    if (!isAdmin || !onToggleSimplified || !pickerGame) return null
+    const finder = buildFinderIndex(games)
+    const savant = buildSavantIndex(allSavantGames)
+    return buildSimplifiedIndex(games, finder, countRealSessionUsage(sessions), promotedSet, allSavantGames, savant)
+  }, [isAdmin, onToggleSimplified, pickerGame, games, allSavantGames, sessions, promotedSet])
+  const pickerSimplifiedStatus = isAdmin && onToggleSimplified && pickerGame && pickerSimplified
+    ? ((pickerSimplified.promotedIds ?? promotedSet).has(pickerGame.id) ? 'promoted' : pickerSimplified.gameIds.has(pickerGame.id) ? 'built-in' : 'none')
+    : undefined
   const builderCategories = useMemo(() => {
     const present = new Set(games.map(game => game.category))
     return Object.entries(categoryMeta).filter(([key]) => present.has(key))
   }, [games, categoryMeta])
   const blocks = groupSessionGames(slots)
   const totalDuration = sessionDuration(slots)
+  const budgetRatio = targetMinutes > 0 ? Math.min(100, Math.round((totalDuration / targetMinutes) * 100)) : 0
+  const isOverBudget = totalDuration > targetMinutes
+  const remainingMinutes = targetMinutes - totalDuration
   const locked = Boolean(activeDraft) || Boolean(adjustingGame) || isSavingSession
 
   useEffect(() => {
@@ -315,10 +337,101 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
           <span><strong>Automatic planning tools</strong><small>Session generator and game suggestions</small></span>
           <b aria-hidden="true">{automaticToolsOpen ? '−' : '+'}</b>
         </button>
-        {automaticToolsOpen && <SessionGenerator games={games} categoryMeta={categoryMeta} categories={builderCategories} onUse={useGeneratedSession} />}
+        {automaticToolsOpen && <SessionGenerator games={games} savantGames={allSavantGames} promotedSimplifiedIds={promotedSimplifiedIds} categoryMeta={categoryMeta} categories={builderCategories} onUse={useGeneratedSession} onPreviewGame={game => onSelect(game)} />}
+        <div className="builder-sticky-bar" role="region" aria-label="Session budget and lineup">
+          <div className="builder-sticky-row">
+            <div className="builder-sticky-summary">
+              <strong className="builder-sticky-title">{title.trim() || 'Untitled session'}</strong>
+              <span className={`builder-sticky-budget${isOverBudget ? ' is-over' : ''}`}>
+                {blocks.length} {blocks.length === 1 ? 'block' : 'blocks'} · <b>{totalDuration}</b> / {targetMinutes} min
+                {isOverBudget
+                  ? ` (+${totalDuration - targetMinutes}m over)`
+                  : remainingMinutes > 0 && blocks.length > 0
+                    ? ` (${remainingMinutes}m left)`
+                    : ''}
+              </span>
+              <span className={`builder-sticky-sync is-${liveDraft.status}`}>
+                {liveDraft.status === 'saving' ? 'Saving…' : liveDraft.status === 'error' ? 'Sync error' : 'Saved'}
+              </span>
+            </div>
+            <div className="builder-sticky-actions">
+              <label className="builder-sticky-target">
+                <span>Target</span>
+                <select
+                  aria-label="Target class duration"
+                  value={targetMinutes}
+                  onChange={event => setTargetMinutes(Number(event.target.value))}
+                >
+                  {TARGET_DURATIONS.map(minutes => <option key={minutes} value={minutes}>{minutes} min</option>)}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="btn btn-secondary builder-sticky-btn"
+                aria-expanded={stickyLineupOpen}
+                aria-controls="builder-sticky-lineup"
+                onClick={() => setStickyLineupOpen(open => !open)}
+              >
+                Lineup ({blocks.length})
+              </button>
+              <a className="btn btn-secondary builder-sticky-btn" href="#builder-add-games">
+                Add games
+              </a>
+              <button
+                type="button"
+                className="btn btn-primary builder-sticky-btn"
+                disabled={slots.length === 0 || isSavingSession}
+                onClick={() => { void saveSession() }}
+              >
+                {isSavingSession ? 'Publishing…' : 'Publish'}
+              </button>
+            </div>
+          </div>
+          {stickyLineupOpen && (
+            <div className="builder-sticky-lineup" id="builder-sticky-lineup">
+              <div className="builder-sticky-lineup-head">
+                <span>Current session order ({blocks.length} {blocks.length === 1 ? 'block' : 'blocks'} · {totalDuration} min)</span>
+                <a href="#builder-session-flow" onClick={() => setStickyLineupOpen(false)}>Jump to flow ↑</a>
+              </div>
+              {blocks.length === 0 ? (
+                <p className="builder-sticky-empty">No blocks added yet. Click + Add on any game below.</p>
+              ) : (
+                <ol className="builder-sticky-list">
+                  {blocks.map((block, index) => {
+                    const { game: first, parallelGame } = block
+                    const blockMinutes = Math.max(first.duration, parallelGame?.duration ?? 0)
+                    const label = first.kind === 'technique'
+                      ? (first.title?.trim() || 'Technique block')
+                      : parallelGame
+                        ? `${resolveSessionGame(first, gameById)?.title ?? 'Unavailable game'} + ${resolveSessionGame(parallelGame, gameById)?.title ?? 'Unavailable game'}`
+                        : (resolveSessionGame(first, gameById)?.title ?? 'Unavailable game')
+                    return (
+                      <li key={first.gameId} className="builder-sticky-item">
+                        <span className="builder-sticky-item-num">{index + 1}</span>
+                        <span className="builder-sticky-item-title">{label}</span>
+                        <span className="builder-sticky-item-dur">{blockMinutes} min</span>
+                        <button
+                          type="button"
+                          className="builder-sticky-item-remove"
+                          aria-label={`Remove ${label} from lineup`}
+                          onClick={() => removeSlot(first.gameId)}
+                        >
+                          ✕
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ol>
+              )}
+            </div>
+          )}
+          <div className={`builder-sticky-meter${isOverBudget ? ' is-over' : ''}`} aria-hidden="true">
+            <span style={{ width: `${budgetRatio}%` }} />
+          </div>
+        </div>
         <DndContext sensors={dragSensors} collisionDetection={closestCenter} onDragEnd={reorderSlot}>
           <SortableContext items={blocks.map(block => block.game.gameId)} strategy={verticalListSortingStrategy}>
-            <div className="session-slots" aria-label="Session content order">
+            <div className="session-slots" id="builder-session-flow" aria-label="Session content order">
               <div className="session-slots-heading">
                 <div><p className="sessions-eyebrow">Class content</p><h3>Session flow</h3></div>
                 <span>{blocks.length} {blocks.length === 1 ? 'block' : 'blocks'} · {totalDuration} min</span>
@@ -350,12 +463,12 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
           <div className="summary-row"><span>Duration</span><span>{totalDuration} min</span></div>
           <div className="summary-row"><span>Categories</span><span>{new Set(slots.map(slot => resolveSessionGame(slot, gameById)?.category).filter(Boolean)).size}</span></div>
         </div>)}
-        {automaticToolsOpen && <GameSuggestions slots={slots} games={games} categoryMeta={categoryMeta} onAdd={addGame} />}
+        {automaticToolsOpen && <GameSuggestions slots={slots} games={games} savantGames={allSavantGames} categoryMeta={categoryMeta} onAdd={addGame} />}
         {slots.length > 0 && <button className="btn btn-primary builder-publish-session" onClick={() => { void saveSession() }} disabled={isSavingSession}>{isSavingSession ? 'Publishing shared session…' : `Publish session — ${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}, ${totalDuration} min`}</button>}
         {saveSessionError && <p className="builder-session-error" role="alert">{saveSessionError}</p>}
         {gameUpdateMessage && <p className="gf-help" role="status">{gameUpdateMessage}</p>}
       </div>
-      <GamePicker games={games} savantGames={allSavantGames} sessions={sessions} addedGameIds={addedGameIds} isAdmin={isAdmin} draftError={draftError} inert={locked}
+      <GamePicker games={games} savantGames={allSavantGames} sessions={sessions} seminarSearchText={seminarSearchText} addedGameIds={addedGameIds} isAdmin={isAdmin} promotedSimplifiedIds={promotedSimplifiedIds} pendingSimplifiedIds={pendingSimplifiedIds} onToggleSimplified={onToggleSimplified} draftError={draftError} inert={locked}
         onSelect={(game, family = null) => setPickerDetail({ gameId: game.id, family })} onAdd={addGame} onCreateGame={() => void openNewGameDraft()} />
       {adjustingGame && <SessionGameEditor key={adjustingGame.sourceId} game={adjustingGame.game} libraryTitle={adjustingGame.source?.title ?? adjustingGame.game.title} sourceAvailable={Boolean(adjustingGame.source)} isAdjusted={Boolean(slots.find(slot => slot.gameId === adjustingGame.sourceId)?.variation)} canCreate={isAdmin} canUpdate={isAdmin}
         onSave={variation => { saveVariation(adjustingGame.sourceId, variation); setAdjustingGame(null) }}
@@ -418,6 +531,10 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
             categoryMeta={categoryMeta}
             onClose={() => setPickerDetail(null)}
             onNavigate={game => setPickerDetail({ gameId: game.id, family: null })}
+            onOpenSeminar={onOpenSeminar}
+            simplifiedStatus={pickerSimplifiedStatus}
+            simplifiedPending={Boolean(pendingSimplifiedIds?.has(pickerGame.id))}
+            onToggleSimplified={isAdmin && onToggleSimplified ? () => onToggleSimplified(pickerGame, pickerSimplifiedStatus !== 'promoted') : undefined}
           />
         </GameDetailDialog>
       )}

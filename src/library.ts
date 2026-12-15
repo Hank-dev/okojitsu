@@ -2,6 +2,13 @@ import type { Game, SessionPlan, Skill } from './types'
 import { RETIRED_SEED_GAMES } from './retiredGames'
 import { sessionCatalogueGameId } from './sessionGameVariations'
 import { normalizeGameTitles } from './gameTitles'
+import {
+  getPresentedGameTaskFocus,
+  getPresentedSharedConstraints,
+  getPresentedTaskFocus,
+  getPresentedTaskObjective,
+  getSourceDocumentRationale,
+} from './sourceDocumentPresentation'
 
 export interface LibraryFilters {
   category?: string
@@ -43,25 +50,60 @@ export function mergeSavantGames(
   ]
 }
 
-export function gameMatchesSearch(game: Game, query: string): boolean {
-  const needle = query.trim().toLowerCase()
-  if (!needle) return true
-  const values = [
+const searchHaystackCache = new WeakMap<Game, string>()
+
+function normalizeSearchText(value: string): string {
+  return value.toLowerCase().replace(/[-–—]/g, ' ')
+}
+
+function gameSearchHaystack(game: Game): string {
+  const cached = searchHaystackCache.get(game)
+  if (cached !== undefined) return cached
+  const parts: string[] = [
     game.title,
     game.source,
     game.startingPosition,
-    game.designRationale ?? '',
+    getSourceDocumentRationale(game) ?? game.designRationale ?? '',
+    game.roundOutcome ?? '',
+    game.progressionNotes ?? '',
+    ...getPresentedSharedConstraints(game),
+    ...game.constraints,
+    ...getPresentedGameTaskFocus(game),
   ]
-  return values.some(value => value.toLowerCase().includes(needle))
+  for (let i = 0; i < game.players.length; i += 1) {
+    const player = game.players[i]
+    parts.push(
+      player.role,
+      getPresentedTaskObjective(game, i),
+      player.objective,
+      ...player.constraints,
+      ...getPresentedTaskFocus(game, i),
+    )
+  }
+  const haystack = normalizeSearchText(parts.filter(Boolean).join(' '))
+  searchHaystackCache.set(game, haystack)
+  return haystack
 }
 
-export function filterGames(games: Game[], filters: LibraryFilters): Game[] {
+export function gameMatchesSearch(game: Game, query: string, extraText?: string): boolean {
+  const tokens = normalizeSearchText(query).trim().split(/\s+/).filter(Boolean)
+  if (!tokens.length) return true
+  const base = gameSearchHaystack(game)
+  const haystack = extraText ? `${base} ${normalizeSearchText(extraText)}` : base
+  return tokens.every(token => haystack.includes(token))
+}
+
+export function filterGames(
+  games: Game[],
+  filters: LibraryFilters,
+  extraSearchText?: ReadonlyMap<string, string> | null,
+): Game[] {
   return games.filter(game =>
     (filters.category === undefined || filters.category === 'all' || game.category === filters.category) &&
     (filters.level === 'all' || game.level === filters.level) &&
     (filters.type === 'all' || game.type === filters.type) &&
     (filters.skill === 'all' || game.skills.includes(filters.skill as Skill)) &&
-    gameMatchesSearch(game, filters.query)
+    gameMatchesSearch(game, filters.query, extraSearchText?.get(game.id))
   )
 }
 

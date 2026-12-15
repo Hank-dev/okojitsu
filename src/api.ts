@@ -110,10 +110,15 @@ export type SharedGames = {
   categories: CategoryMetaMap
   deletedSeedGameIds: string[]
   deletedCategoryIds: string[]
+  simplifiedGameIds?: string[]
   deletionCandidateGameIds?: string[]
 }
 
 export const fetchSharedGames = () => apiConditional<SharedGames>('/api/games', data => data as SharedGames)
+export const setSharedGameSimplified = async (gameId: string, simplified: boolean) => {
+  conditionalCache.delete('/api/games')
+  await api(at('/api/games', gameId), 'PATCH', { simplified })
+}
 export const updateSharedGameFromSession = async (expectedGame: Game, variation: Game) =>
   (await api<{ game: Game }>(at('/api/games', expectedGame.id, '/session-update'), 'POST', { expectedGame, variation })).game
 

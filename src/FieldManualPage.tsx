@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
+  extractArticleToc,
   getArticleNavigation,
   getEditorialFallbackText,
   getRenderableBlocks,
+  manualSectionId,
   presentBlocks,
-  toSectionId,
+  searchManualArticles,
   type ManualArticle,
   type ManualBlock,
   type ManualMode,
@@ -23,6 +25,8 @@ export default function FieldManualPage({ articles, mode, initialArticleId, onSe
   const [activeId, setActiveId] = useState(
     articles.some(article => article.id === initialArticleId) ? initialArticleId! : (articles[0]?.id ?? ''),
   )
+  const [query, setQuery] = useState('')
+  const [pendingSectionId, setPendingSectionId] = useState<string | null>(null)
   useEffect(() => {
     const target = articles.some(article => article.id === initialArticleId) ? initialArticleId! : (articles[0]?.id ?? '')
     setActiveId(current => current === target ? current : target)
@@ -33,68 +37,178 @@ export default function FieldManualPage({ articles, mode, initialArticleId, onSe
     () => active ? presentBlocks(getRenderableBlocks(active), mode) : [],
     [active, mode],
   )
+  const toc = useMemo(() => extractArticleToc(blocks), [blocks])
+  const searchResults = useMemo(
+    () => query.trim() ? searchManualArticles(articles, mode, query) : [],
+    [articles, mode, query],
+  )
+  const searchChapterCount = useMemo(
+    () => new Set(searchResults.map(hit => hit.articleId)).size,
+    [searchResults],
+  )
 
   useEffect(() => {
-    if (!active || typeof window === 'undefined' || !window.location.hash) return
-    const sectionId = decodeURIComponent(window.location.hash.slice(1))
-    if (!sectionId) return
+    if (!active || typeof window === 'undefined') return
+    const targetId = pendingSectionId || (window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : '')
+    if (!targetId) return
     const frame = window.requestAnimationFrame(() => {
-      document.getElementById(sectionId)?.scrollIntoView({ block: 'start' })
+      document.getElementById(targetId)?.scrollIntoView({ block: 'start' })
+      if (pendingSectionId) setPendingSectionId(null)
     })
     return () => window.cancelAnimationFrame(frame)
-  }, [active])
+  }, [active, pendingSectionId])
 
   if (!active) return <div className="field-manual-empty"><h1>No articles available</h1></div>
 
-  const selectArticle = (id: string) => {
+  const selectArticle = (id: string, targetSection?: string) => {
     setActiveId(id)
     onSelectArticle?.(id)
-    window.scrollTo({ top: 0 })
+    if (targetSection) {
+      setPendingSectionId(targetSection)
+    } else {
+      setPendingSectionId(null)
+      window.scrollTo({ top: 0 })
+    }
   }
+
+  const jumpToSection = (id: string) => {
+    const element = document.getElementById(id)
+    element?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const searchLabel = mode === 'coaching' ? 'Search coaching manual' : 'Search theory manual'
+  const searchPlaceholder = mode === 'coaching' ? 'Search coaching guides…' : 'Search theory chapters…'
+  const hasQuery = query.trim().length > 0
+
+  const renderSearchResults = () => (
+    <div className="field-manual-search-results" aria-live="polite">
+      <div className="field-manual-search-summary">
+        <span>
+          {searchResults.length > 0
+            ? `${searchResults.length} ${searchResults.length === 1 ? 'match' : 'matches'} across ${searchChapterCount} ${searchChapterCount === 1 ? 'chapter' : 'chapters'}`
+            : `No matches for “${query.trim()}”`}
+        </span>
+        <button type="button" onClick={() => setQuery('')}>Clear</button>
+      </div>
+      {searchResults.length > 0 && (
+        <ul className="field-manual-search-list">
+          {searchResults.map((hit, index) => (
+            <li key={`${hit.articleId}-${hit.sectionId ?? 'top'}-${index}`}>
+              <button
+                type="button"
+                className="field-manual-search-hit"
+                onClick={() => selectArticle(hit.articleId, hit.sectionId)}
+              >
+                <strong>{hit.articleTitle}</strong>
+                {hit.sectionTitle && <span className="field-manual-search-section">{hit.sectionTitle}</span>}
+                <span className="field-manual-search-snippet">{hit.snippet}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
 
   return (
     <div className={`field-manual field-manual-${mode}`} id="field-manual-top">
-      <label className="field-manual-mobile">
-        <span>Choose chapter</span>
-        <select value={active.id} onChange={event => selectArticle(event.target.value)}>
-          {articles.map(article => <option key={article.id} value={article.id}>{article.title}</option>)}
-        </select>
-      </label>
+      <div className="field-manual-mobile">
+        <label className="field-manual-mobile-picker">
+          <span>Choose chapter</span>
+          <select value={active.id} onChange={event => selectArticle(event.target.value)}>
+            {articles.map(article => <option key={article.id} value={article.id}>{article.title}</option>)}
+          </select>
+        </label>
+        <label className="field-manual-search">
+          <span>{searchLabel}</span>
+          <input
+            type="search"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder={searchPlaceholder}
+          />
+        </label>
+        {hasQuery && renderSearchResults()}
+        {!hasQuery && toc.length >= 2 && (
+          <details className="field-manual-toc-mobile">
+            <summary>In this chapter ({toc.length})</summary>
+            <ol className="field-manual-toc-list">
+              {toc.map(item => (
+                <li key={item.id} className={item.level === 3 ? 'is-sub' : undefined}>
+                  <button type="button" onClick={() => jumpToSection(item.id)}>
+                    {item.stepNumber !== undefined ? `${String(item.stepNumber).padStart(2, '0')} · ${item.title}` : item.title}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
+      </div>
 
       <aside className="field-manual-rail" aria-label={`${mode} chapters`}>
-        <p className="field-manual-rail-title">The Field Manual</p>
-        {articles.map((article, index) => (
-          <button
-            type="button"
-            key={article.id}
-            className="field-manual-chapter"
-            aria-current={active.id === article.id ? 'page' : undefined}
-            onClick={() => selectArticle(article.id)}
-          >
-            <span className="field-manual-chapter-index">{String(index + 1).padStart(2, '0')}</span>
-            <span>{article.title}</span>
-          </button>
-        ))}
-        <div
-          className="field-manual-progress"
-          role="progressbar"
-          aria-label={`Chapter ${navigation.index + 1} of ${navigation.total}`}
-          aria-valuemin={0}
-          aria-valuemax={navigation.total}
-          aria-valuenow={navigation.index + 1}
-          aria-valuetext={`Chapter ${navigation.index + 1} of ${navigation.total}`}
-        >
-          <span style={{ width: `${((navigation.index + 1) / navigation.total) * 100}%` }} />
-        </div>
+        <p className="field-manual-rail-title">{mode === 'coaching' ? 'The Field Manual' : 'Theory'}</p>
+        <label className="field-manual-search">
+          <span>{searchLabel}</span>
+          <input
+            type="search"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder={searchPlaceholder}
+          />
+        </label>
+        {hasQuery ? renderSearchResults() : (
+          <>
+            {articles.map((article, index) => (
+              <button
+                type="button"
+                key={article.id}
+                className="field-manual-chapter"
+                aria-current={active.id === article.id ? 'page' : undefined}
+                onClick={() => selectArticle(article.id)}
+              >
+                <span className="field-manual-chapter-index">{String(index + 1).padStart(2, '0')}</span>
+                <span>{article.title}</span>
+              </button>
+            ))}
+            <div
+              className="field-manual-progress"
+              role="progressbar"
+              aria-label={`Chapter ${navigation.index + 1} of ${navigation.total}`}
+              aria-valuemin={0}
+              aria-valuemax={navigation.total}
+              aria-valuenow={navigation.index + 1}
+              aria-valuetext={`Chapter ${navigation.index + 1} of ${navigation.total}`}
+            >
+              <span style={{ width: `${((navigation.index + 1) / navigation.total) * 100}%` }} />
+            </div>
+            {toc.length >= 2 && (
+              <nav className="field-manual-toc" aria-label="On this page">
+                <p className="field-manual-rail-title">In this chapter</p>
+                <ol className="field-manual-toc-list">
+                  {toc.map(item => (
+                    <li key={item.id} className={item.level === 3 ? 'is-sub' : undefined}>
+                      <button type="button" onClick={() => jumpToSection(item.id)}>
+                        {item.stepNumber !== undefined ? `${String(item.stepNumber).padStart(2, '0')} · ${item.title}` : item.title}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            )}
+          </>
+        )}
       </aside>
 
       <article className="field-manual-article" key={active.id}>
         <header className="manual-header">
           <div>
-            <p className="manual-eyebrow">{mode === 'coaching' ? 'Coaching Field Manual' : 'Theory Field Manual'}</p>
+            {mode === 'coaching' && <p className="manual-eyebrow">Coaching Field Manual</p>}
             <h1>{active.title}</h1>
           </div>
-          <p className="manual-article-index"><strong>{String(navigation.index + 1).padStart(2, '0')}</strong>Manual / {mode}</p>
+          <p className="manual-article-index">
+            <strong>{String(navigation.index + 1).padStart(2, '0')}</strong>
+            {mode === 'coaching' ? 'Manual / coaching' : 'Theory'}
+          </p>
         </header>
 
         <div className="manual-blocks">
@@ -160,7 +274,7 @@ function blockText(block: ManualBlock) {
 }
 
 function sectionId(text: string, blockIndex: number) {
-  return `${toSectionId(text) || 'section'}-${blockIndex}`
+  return manualSectionId(text, blockIndex)
 }
 
 function EditorialFallback({ block }: { block: ManualBlock }) {
