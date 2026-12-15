@@ -1099,6 +1099,13 @@ textarea { background-color: var(--bg-secondary); }
   font-family: var(--font-mono); font-weight: 700; font-size: 13px; flex-shrink: 0;
 }
 .session-slot-cat { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
+.session-slot-cue {
+  display: block; width: 100%; margin-top: 6px; padding: 5px 8px;
+  background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-xs);
+  color: var(--text-primary); font: 12.5px var(--font-sans);
+}
+.session-slot-cue:focus { outline: none; border-color: var(--accent); }
+.session-slot-cue::placeholder { color: var(--text-muted); }
 .session-slot-drag-handle { width: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; color: var(--text-secondary); cursor: grab; touch-action: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .session-slot-drag-handle:hover { color: var(--text-primary); background: var(--bg-hover); }
 .session-slot-drag-handle:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; color: var(--accent); }

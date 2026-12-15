@@ -10,7 +10,7 @@ function clean(game: Game): Game {
   return { ...game, title: game.title.trim(), startingPosition: game.startingPosition.trim(),
     constraints: nonEmpty(game.constraints),
     taskFocus: nonEmpty(game.taskFocus ?? []),
-    players: game.players.map(player => ({ ...player, role: player.role.trim(), objective: player.objective.trim(), winCondition: player.objective.trim(), constraints: nonEmpty(player.constraints), taskFocus: nonEmpty(player.taskFocus ?? []) })),
+    players: game.players.map(player => ({ ...player, role: player.role.trim(), objective: player.objective.trim(), winCondition: player.winCondition.trim() || player.objective.trim(), constraints: nonEmpty(player.constraints), taskFocus: nonEmpty(player.taskFocus ?? []) })),
   }
 }
 
@@ -22,7 +22,12 @@ export default function SessionGameEditor({ game, libraryTitle, sourceAvailable,
   const [error, setError] = useState('')
   const [operation, setOperation] = useState<'create' | 'update' | null>(null)
   const [confirmingUpdate, setConfirmingUpdate] = useState(false)
-  const playerField = (index: number, field: keyof PlayerRole, next: string | string[]) => setValue(current => ({ ...current, players: current.players.map((player, i) => i === index ? { ...player, [field]: next } : player) }))
+  const playerField = (index: number, field: keyof PlayerRole, next: string | string[]) => setValue(current => ({
+    ...current,
+    players: current.players.map((player, i) => i === index
+      ? { ...player, [field]: next, ...(field === 'objective' ? { winCondition: String(next) } : {}) }
+      : player),
+  }))
   const validated = () => {
     const result = clean(value)
     const missing = getIncompleteGameFields(result)

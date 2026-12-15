@@ -11,13 +11,13 @@ import { ApiError, errorMessage, gameDrafts } from './api'
 import { usePolling } from './usePolling'
 import { countGameUsage, countRealSessionUsage, DEFAULT_LIBRARY_FILTERS, filterGames, mergeSavantGames, type LibraryFilters } from './library'
 import { createBlankGameDraft, createGameDraftFromGame, type GameDraft, type GameDraftSummary } from './sharedGameDrafts'
-import { getSourceDocumentTaskFocus } from './sourceDocumentPresentation'
+import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskObjective, getSourceDocumentRationale, getSourceDocumentTaskFocus } from './sourceDocumentPresentation'
 import type { RegisterDraftExitGuard } from './draftNavigation'
 
 const GAME_DRAFT_LIST_REFRESH_MS = 5_000
 const GAME_DRAFT_IDLE_REFRESH_MS = 30_000
 
-export default function LibraryPage({ isAdmin, games: allGames, savantGames: providedSavantGames, customGames, sessions, categoryMeta, refreshSharedGames, onGamePublished, registerExitGuard, initialGameId, onGameRouteChange }: { isAdmin: boolean; games: Game[]; savantGames?: Game[]; customGames: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; refreshSharedGames: () => Promise<void>; onGamePublished: () => void; registerExitGuard: RegisterDraftExitGuard; initialGameId?: string; onGameRouteChange?: (gameId: string | null) => void }) {
+export default function LibraryPage({ isAdmin, games: allGames, savantGames: providedSavantGames, customGames, sessions, categoryMeta, refreshSharedGames, onGamePublished, registerExitGuard, initialGameId, onGameRouteChange }: { isAdmin: boolean; games: Game[]; savantGames?: Game[]; customGames: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; refreshSharedGames: () => Promise<void>; onGamePublished?: () => void; registerExitGuard: RegisterDraftExitGuard; initialGameId?: string; onGameRouteChange?: (gameId: string | null) => void }) {
   const [filters, setFilters] = useState(DEFAULT_LIBRARY_FILTERS)
   const [focused, setFocused] = useState<string | null>(initialGameId ?? null)
   const [focusedFamily, setFocusedFamily] = useState<FinderFamily | null>(null)
@@ -142,10 +142,18 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
   const openExistingDraft = (id: string) => openDraft(() => gameDrafts.get(id), 'Unable to open this live draft.')
   const openEditDraft = (game: Game) => {
     const isCustom = customIds.has(game.id)
-    // Built-in games keep their source-document task focus when first edited.
-    const draftGame = isCustom ? game : {
+    // Built-in games capture their effective presentation and mark instructionsEdited so published edits win over source overlays.
+    const draftGame = isCustom ? { ...game, instructionsEdited: true } : {
       ...game,
-      players: game.players.map((player, index) => ({ ...player, taskFocus: [...getSourceDocumentTaskFocus(game.id, index)] })),
+      instructionsEdited: true,
+      constraints: [...getPresentedSharedConstraints(game)],
+      taskFocus: getPresentedGameTaskFocus(game),
+      designRationale: getSourceDocumentRationale(game) ?? game.designRationale,
+      players: game.players.map((player, index) => ({
+        ...player,
+        objective: getPresentedTaskObjective(game, index),
+        taskFocus: [...getSourceDocumentTaskFocus(game.id, index)],
+      })),
     }
     return openDraft(() => gameDrafts.create(createGameDraftFromGame(
       `draft-${crypto.randomUUID()}`,
@@ -193,10 +201,10 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
     closeActiveDraft()
     if (state === 'published') {
       await refreshSharedGames()
-      onGamePublished()
+      onGamePublished?.()
     }
     await refreshLiveDrafts()
-    if (game && state !== 'published') setFocused(game.id)
+    if (game) navigateFocusedGame(game.id)
   }
 
   const hasActiveFilters = search.trim() !== '' || filters.level !== 'all' || filters.type !== 'all' || filters.skill !== 'all'

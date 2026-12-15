@@ -64,7 +64,7 @@ test('navigation pauses editor input until all saves settle and restores input o
     let page = 'builder'
     let error = ''
     let release
-    const navigate = sourceFunction('  const navTo = async (next: Page, nextItemId?: string) => {', '\n  }\n\n  useEffect(() => {\n    const onPopState', {
+    const navigate = sourceFunction('  const navTo = async (next: Page, nextItemId?: string) => {', '\n  }\n\n  const leaveWithoutSaving', {
       next: 'sessions', nextItemId: undefined,
       routeRef: { current: { page: 'builder' } },
       sameRoute: (a, b) => a.page === b.page && a.itemId === b.itemId,
@@ -72,6 +72,7 @@ test('navigation pauses editor input until all saves settle and restores input o
       setNavigationPending: value => { pending = value },
       setPage: value => { page = value }, setMobileMenuOpen: () => {},
       setNavigationError: value => { error = value },
+      setFailedNavTarget: () => {},
       navigation: { navigate: async action => {
         await new Promise(resolve => { release = resolve })
         if (success) action()

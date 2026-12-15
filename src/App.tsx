@@ -79,6 +79,7 @@ export default function App() {
   const navigation = useMemo(createDraftNavigation, [])
   const [navigationPending, setNavigationPending] = useState(false)
   const [navigationError, setNavigationError] = useState('')
+  const [failedNavTarget, setFailedNavTarget] = useState<AppRoute | null>(null)
 
   // ---------- Lazy game catalogue ----------
   const [catalogue, setCatalogue] = useState<CatalogueBundle | null>(null)
@@ -241,15 +242,29 @@ export default function App() {
     if (sameRoute(target, routeRef.current)) return true
     setNavigationPending(true)
     try {
-      const saved = await navigation.navigate(() => { setPage(next, nextItemId); setMobileMenuOpen(false); setNavigationError('') })
-      if (!saved) setNavigationError('Your latest changes could not be saved. Retry saving before leaving this editor.')
+      const saved = await navigation.navigate(() => { setPage(next, nextItemId); setMobileMenuOpen(false); setNavigationError(''); setFailedNavTarget(null) })
+      if (!saved) {
+        setFailedNavTarget(target)
+        setNavigationError('Your latest changes could not be saved. Retry saving or leave without saving.')
+      }
       return saved
     } catch (cause) {
+      setFailedNavTarget(target)
       setNavigationError(errorMessage(cause, 'Unable to save your draft. Please try again.'))
       return false
     } finally {
       setNavigationPending(false)
     }
+  }
+
+  const leaveWithoutSaving = () => {
+    if (!failedNavTarget) return
+    const target = failedNavTarget
+    setFailedNavTarget(null)
+    setNavigationError('')
+    setActiveSessionDraft(null)
+    setMobileMenuOpen(false)
+    setPage(target.page, target.itemId)
   }
 
   useEffect(() => {
@@ -349,13 +364,18 @@ export default function App() {
       </header>
       {mobileMenuOpen && <div className="mobile-overlay" onClick={() => setMobileMenuOpen(false)} />}
       <main className="main" inert={navigationPending} aria-busy={navigationPending}>
-        {navigationError && <p className="builder-session-error" role="alert">{navigationError}</p>}
+        {navigationError && (
+          <p className="builder-session-error" role="alert">
+            {navigationError}
+            {failedNavTarget && <> <button type="button" className="btn btn-secondary" onClick={leaveWithoutSaving}>Leave without saving</button></>}
+          </p>
+        )}
         {gameSyncError && <p className="builder-session-error" role="status">{gameSyncError} <button type="button" className="btn btn-secondary" onClick={() => void refreshSharedGames()}>Retry library refresh</button></p>}
         <Suspense fallback={pageFallback}>
           {page === 'account' && <AccountPage session={account} error={accountError} onRefresh={refreshAccount} onStartSession={() => navTo('builder')} />}
           {page === 'home' && <HomePage setPage={next => { void navTo(next) }} />}
           {page === 'theory' && <TheoryPage initialArticleId={itemId} onSelectArticle={id => syncSubRoute('theory', id)} />}
-          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} categoryMeta={categoryMeta} refreshSharedGames={refreshSharedGames} onGamePublished={() => { void navTo('sessions') }} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
+          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} categoryMeta={categoryMeta} refreshSharedGames={refreshSharedGames} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
           {page === 'seminars' && (catalogue ? <SeminarsPage games={allGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} initialSeminarId={itemId} onSeminarRouteChange={id => syncSubRoute('seminars', id)} /> : pageFallback)}
           {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
           {page === 'builder' && canPlan && (activeSessionDraft ? (
@@ -373,7 +393,6 @@ export default function App() {
               onRefreshGames={refreshSharedGames}
               onRefreshSessions={refreshSharedSessions}
               onSelect={selectGame}
-              onGamePublished={() => { void navTo('sessions') }}
               onOpenClassSetupGuide={() => { void navTo('coaching', 'session-structure') }}
               registerExitGuard={navigation.register}
               onDraftSaved={setActiveSessionDraft}

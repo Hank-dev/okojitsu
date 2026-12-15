@@ -8,7 +8,7 @@ import type { SessionDraftSummary } from './sharedSessionDrafts'
 import SessionDraftList from './SessionDraftList'
 import { buildSessionTimeline, filterSessions, groupSessionGames, resolveActiveSession, type SessionTimelineItem } from './sessions'
 import { resolveSessionGame, sessionCatalogueGameId } from './sessionGameVariations'
-import { addMinute, createTimerState, formatRemainingTime, markCompletionSignaled, pauseTimer, resetTimer, sampleTimer, startTimer } from './sessionTimer'
+import { addMinute, createTimerState, formatRemainingTime, markCompletionSignaled, pauseTimer, resetTimer, sampleTimer, startTimer, type TimerState } from './sessionTimer'
 import './sessions.css'
 import { canManageSession } from './accounts'
 
@@ -119,17 +119,21 @@ function LiveSessionDrafts({ drafts, error, loading, onStart, onOpen }: { drafts
   )
 }
 
-function RunStation({ entry, block, blockCount, endMinute, stationNumber, classNotes, gameById, prepareAlarm, playCompletionSignal, clearAlarm, children }: {
+function RunStation({ entry, block, blockCount, endMinute, stationNumber, stationKey, initialTimer, onTimerChange, classNotes, gameById, prepareAlarm, playCompletionSignal, clearAlarm, children }: {
   entry: SessionGame; block: SessionTimelineItem; blockCount: number; endMinute: number; stationNumber?: number
+  stationKey: string; initialTimer?: TimerState; onTimerChange: (key: string, next: TimerState) => void
   classNotes: string; gameById: ReadonlyMap<string, Game>; prepareAlarm: () => void
   playCompletionSignal: (id: string) => void; clearAlarm: (id: string) => void; children?: ReactNode
 }) {
   const [rolesSwapped, setRolesSwapped] = useState(false)
-  const [timer, setTimer] = useState(() => createTimerState(entry.duration))
+  const [timer, setTimer] = useState(() => initialTimer ? sampleTimer(initialTimer, Date.now()) : createTimerState(entry.duration))
   const [timerAnnouncement, setTimerAnnouncement] = useState('')
   const runGame = resolveSessionGame(entry, gameById)
   const runSharedConstraints = runGame ? getPresentedSharedConstraints(runGame) : []
 
+  useEffect(() => {
+    onTimerChange(stationKey, timer)
+  }, [onTimerChange, stationKey, timer])
   useEffect(() => () => clearAlarm(entry.gameId), [clearAlarm, entry.gameId])
   useEffect(() => {
     if (timer.status !== 'running') return
@@ -240,12 +244,24 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
 
   const alarmRef = useRef<{ id: string; cleanup: () => void } | null>(null)
   const audioContextRef = useRef<AudioContext | null>(null)
+  const stationTimersRef = useRef<Map<string, TimerState>>(new Map())
+  const saveStationTimer = useCallback((key: string, next: TimerState) => {
+    stationTimersRef.current.set(key, next)
+  }, [])
 
   const prepareAlarm = useCallback(() => {
     try {
       const context = audioContextRef.current ?? new window.AudioContext()
       audioContextRef.current = context
       void context.resume().catch(() => {})
+      // Unlock mobile/iOS Safari AudioContext inside the user's Start tap with a 1-sample silent buffer.
+      if (typeof context.createBuffer === 'function' && typeof context.createBufferSource === 'function') {
+        const silent = context.createBuffer(1, 1, 22050)
+        const source = context.createBufferSource()
+        source.buffer = silent
+        source.connect(context.destination)
+        source.start(0)
+      }
     } catch {}
   }, [])
 
@@ -292,42 +308,53 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [editChoiceOpen])
 
+  useEffect(() => {
+    stationTimersRef.current.clear()
+  }, [active?.id])
+
   const playCompletionSignal = useCallback((id: string) => {
     clearAlarm()
     const audioContext = audioContextRef.current
+    let cancelled = false
     let oscillator: OscillatorNode | null = null
     let gain: GainNode | null = null
 
     const cleanup = () => {
+      cancelled = true
       try { oscillator?.stop() } catch {}
       try { oscillator?.disconnect() } catch {}
       try { gain?.disconnect() } catch {}
       try { navigator.vibrate?.(0) } catch {}
     }
 
+    const scheduleTone = () => {
+      if (cancelled || !audioContext) return
+      try {
+        oscillator = audioContext.createOscillator()
+        gain = audioContext.createGain()
+        const now = audioContext.currentTime
+        oscillator.type = 'sine'
+        oscillator.frequency.setValueAtTime(880, now)
+        for (const offset of ALARM_BEEP_STARTS) {
+          const pulseStart = now + offset
+          gain.gain.setValueAtTime(0.0001, pulseStart)
+          gain.gain.exponentialRampToValueAtTime(ALARM_PEAK_GAIN, pulseStart + 0.04)
+          gain.gain.exponentialRampToValueAtTime(0.0001, pulseStart + ALARM_BEEP_DURATION_SECONDS)
+        }
+        oscillator.connect(gain)
+        gain.connect(audioContext.destination)
+        oscillator.start(now)
+        oscillator.stop(now + ALARM_DURATION_SECONDS)
+      } catch {}
+    }
+
     try {
       if (audioContext) {
-        try {
-          oscillator = audioContext.createOscillator()
-          gain = audioContext.createGain()
-          const now = audioContext.currentTime
-          oscillator.type = 'sine'
-          oscillator.frequency.setValueAtTime(880, now)
-          for (const offset of ALARM_BEEP_STARTS) {
-            const pulseStart = now + offset
-            gain.gain.setValueAtTime(0.0001, pulseStart)
-            gain.gain.exponentialRampToValueAtTime(ALARM_PEAK_GAIN, pulseStart + 0.04)
-            gain.gain.exponentialRampToValueAtTime(0.0001, pulseStart + ALARM_BEEP_DURATION_SECONDS)
-          }
-          oscillator.connect(gain)
-          gain.connect(audioContext.destination)
-          oscillator.start(now)
-          oscillator.stop(now + ALARM_DURATION_SECONDS)
-          try {
-            const resumeResult = audioContext.resume()
-            void resumeResult.catch(() => {})
-          } catch {}
-        } catch {}
+        if (audioContext.state === 'suspended') {
+          void audioContext.resume().then(scheduleTone, scheduleTone)
+        } else {
+          scheduleTone()
+        }
       }
     } catch {}
 
@@ -336,7 +363,11 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
   }, [clearAlarm])
 
   const closeRun = useCallback(() => {
+    const nowMs = Date.now()
+    const hasRunningTimer = [...stationTimersRef.current.values()].some(state => sampleTimer(state, nowMs).status === 'running')
+    if (hasRunningTimer && !window.confirm('A game timer is still running. Exit class?')) return
     clearAlarm()
+    stationTimersRef.current.clear()
     void audioContextRef.current?.suspend().catch(() => {})
     setRunGameIndex(null)
     window.setTimeout(() => runTriggerRef.current?.focus(), 0)
@@ -515,14 +546,16 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
           <header className="session-run-header"><div><p className="sessions-eyebrow">Run class</p><div className="session-run-class-title">{active.title}</div></div><button type="button" className="btn btn-secondary session-run-exit" onClick={closeRun}>Exit class</button></header>
           <div className="session-run-progressbar" role="progressbar" aria-label="Class game progress" aria-valuemin={1} aria-valuemax={timeline.length} aria-valuenow={runItem.index + 1}><span style={{ width: `${((runItem.index + 1) / timeline.length) * 100}%` }} /></div>
           <div className={`session-run-body${runItem.parallelGame ? ' is-parallel' : ''}`}>
-            {(runItem.parallelGame ? [runItem, runItem.parallelGame] : [runItem]).map((entry, index) => (
-              <RunStation key={`${runKey}:${entry.gameId}`} entry={entry} block={runItem} blockCount={timeline.length}
+            {(runItem.parallelGame ? [runItem, runItem.parallelGame] : [runItem]).map((entry, index) => {
+              const stationKey = `${runKey}:${entry.gameId}`
+              return <RunStation key={`${runKey}:${entry.gameId}`} entry={entry} block={runItem} blockCount={timeline.length}
                 endMinute={timeline.at(-1)?.endMinute ?? 0} stationNumber={runItem.parallelGame ? index + 1 : undefined}
+                stationKey={stationKey} initialTimer={stationTimersRef.current.get(stationKey)} onTimerChange={saveStationTimer}
                 classNotes={active.notes} gameById={gameById} prepareAlarm={prepareAlarm}
                 playCompletionSignal={playCompletionSignal} clearAlarm={clearAlarm}>
                 {!runItem.parallelGame && runAgenda}
               </RunStation>
-            ))}
+            })}
             {runItem.parallelGame && <aside className="session-run-parallel-agenda">{runAgenda}</aside>}
           </div>
           <footer className="session-run-controls">

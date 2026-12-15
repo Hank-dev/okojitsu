@@ -180,6 +180,7 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
           <div className="live-draft-error" role="alert">
             <span>{liveDraft.error?.message || 'Unable to save this live draft.'}</span>
             <button className="live-draft-action" type="button" onClick={() => void liveDraft.retry()}>Retry</button>
+            <button className="live-draft-action" type="button" onClick={onClose}>Close without saving</button>
           </div>
         )}
         <form onSubmit={submit}>

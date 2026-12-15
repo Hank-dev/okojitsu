@@ -127,6 +127,7 @@ export function useLiveDraft<Draft extends Revisioned, Path, Patch extends { pat
   const active = () => mountedRef.current && terminalRef.current === null
   const replaceDraft = useCallback((next: Draft) => { draftRef.current = next; setDraft(next) }, [])
   const getDraft = useCallback(() => draftRef.current, [])
+  const getError = useCallback(() => errorRef.current, [])
   const setLiveError = useCallback((next: Error | null) => { errorRef.current = next; setError(next) }, [])
   const clearSaveTimers = useCallback(() => {
     if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current)
@@ -301,17 +302,21 @@ export function useLiveDraft<Draft extends Revisioned, Path, Patch extends { pat
     const runVisiblePoll = () => {
       if (typeof document === 'undefined' || document.visibilityState !== 'hidden') void poll()
     }
+    const handleOnline = () => {
+      if (pendingRef.current.size || failedRef.current.size) void retry()
+      else runVisiblePoll()
+    }
     pollingRef.current = window.setInterval(runVisiblePoll, LIVE_DRAFT_TIMING.pollIntervalMs)
-    window.addEventListener('online', runVisiblePoll)
+    window.addEventListener('online', handleOnline)
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', runVisiblePoll)
     return () => {
       mountedRef.current = false
       clearSaveTimers()
       stopPolling()
-      window.removeEventListener('online', runVisiblePoll)
+      window.removeEventListener('online', handleOnline)
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', runVisiblePoll)
     }
-  }, [clearSaveTimers, poll, stopPolling])
+  }, [clearSaveTimers, poll, retry, stopPolling])
 
-  return { draft, getDraft, status, error, terminalState, beginField, endField, update, close, retry, publish, discard }
+  return { draft, getDraft, getError, status, error, terminalState, beginField, endField, update, close, retry, publish, discard }
 }

@@ -34,7 +34,7 @@ export function createSessionGameVariation(game: Game): Game {
     players: game.players.map((player, index) => ({
       ...structuredClone(player),
       objective: getPresentedTaskObjective(game, index),
-      winCondition: getPresentedTaskObjective(game, index),
+      winCondition: player.winCondition.trim() || getPresentedTaskObjective(game, index),
       taskFocus: [...getPresentedTaskFocus(game, index)],
     })),
   }

@@ -41,10 +41,12 @@ function SortableTechniqueSlot({ slot, index, onChange, onRemove, onFocus, onBlu
   </div>
 }
 
-function SortableSessionSlot({ block, index, gameById, categoryMeta, onOpen, onAdjust, onDurationChange, onRemove, onPair }: {
+function SortableSessionSlot({ block, index, gameById, categoryMeta, onOpen, onAdjust, onDurationChange, onNotesChange, onFieldFocus, onFieldBlur, onRemove, onPair }: {
   block: SessionBlock; index: number; gameById: ReadonlyMap<string, Game>; categoryMeta: CategoryMetaMap
   onOpen: (slot: SessionGame, game: Game) => void; onAdjust: (slot: SessionGame, game: Game) => void
-  onDurationChange: (id: string, duration: number) => void; onRemove: (id: string) => void; onPair?: () => void
+  onDurationChange: (id: string, duration: number) => void; onNotesChange: (id: string, notes: string) => void
+  onFieldFocus: () => void; onFieldBlur: () => void
+  onRemove: (id: string) => void; onPair?: () => void
 }) {
   const { game: first, parallelGame } = block
   const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({ id: first.gameId })
@@ -61,6 +63,15 @@ function SortableSessionSlot({ block, index, gameById, categoryMeta, onOpen, onA
               {parallelGame && <div className="session-slot-cat">Game {gameIndex + 1}</div>}
               {game ? <button type="button" className="session-slot-title" onClick={() => onOpen(slot, game)}>{title}</button> : <strong>{title}</strong>}
               {game && <div className="session-slot-cat">{categoryMeta[game.category]?.label}{slot.variation && <span className="session-variation-badge">Adjusted</span>}</div>}
+              <input
+                className="session-slot-cue"
+                aria-label={`Coach cue for ${title}`}
+                value={slot.notes ?? ''}
+                onFocus={onFieldFocus}
+                onBlur={onFieldBlur}
+                onChange={event => onNotesChange(slot.gameId, event.target.value)}
+                placeholder="Coach cue (optional, shown in Run class)"
+              />
               {!parallelGame && onPair && <button type="button" className="session-slot-pair-action" onClick={onPair}>Pair with next game</button>}
             </div>
             {game && <>
@@ -68,7 +79,7 @@ function SortableSessionSlot({ block, index, gameById, categoryMeta, onOpen, onA
               <button type="button" className="session-slot-view" onClick={() => onAdjust(slot, game)} aria-label={`Adjust ${title} for this session`}>Adjust game</button>
             </>}
             <label className="session-slot-duration">
-              <input aria-label={`Duration for ${title} in minutes`} type="number" value={slot.duration} onChange={event => onDurationChange(slot.gameId, Math.max(0, parseInt(event.target.value) || 0))} min={0} /><span>min</span>
+              <input aria-label={`Duration for ${title} in minutes`} type="number" value={slot.duration} onFocus={onFieldFocus} onBlur={onFieldBlur} onChange={event => onDurationChange(slot.gameId, Math.max(0, parseInt(event.target.value) || 0))} min={0} /><span>min</span>
             </label>
             <button type="button" className="session-slot-remove" aria-label={`Remove ${title}`} onClick={() => onRemove(slot.gameId)}>✕</button>
           </div>
@@ -79,7 +90,7 @@ function SortableSessionSlot({ block, index, gameById, categoryMeta, onOpen, onA
   )
 }
 
-export default function BuilderPage({ draft, games, savantGames: providedSavantGames, sessions, categoryMeta, isAdmin, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onGamePublished, onOpenClassSetupGuide, registerExitGuard, onDraftSaved }: { draft: SessionDraft; games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; isAdmin: boolean; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onRefreshSessions: () => Promise<void>; onSelect: (g: Game, context?: SessionGameContext) => void; onGamePublished: () => void; onOpenClassSetupGuide: () => void; registerExitGuard: RegisterDraftExitGuard; onDraftSaved: (draft: SessionDraft) => void }) {
+export default function BuilderPage({ draft, games, savantGames: providedSavantGames, sessions, categoryMeta, isAdmin, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onGamePublished, onOpenClassSetupGuide, registerExitGuard, onDraftSaved }: { draft: SessionDraft; games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; isAdmin: boolean; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onRefreshSessions: () => Promise<void>; onSelect: (g: Game, context?: SessionGameContext) => void; onGamePublished?: () => void; onOpenClassSetupGuide: () => void; registerExitGuard: RegisterDraftExitGuard; onDraftSaved: (draft: SessionDraft) => void }) {
   const liveDraft = useLiveDraft(draft, onPublished, SESSION_DRAFT_MODEL)
   const latestLiveDraft = useRef(liveDraft)
   latestLiveDraft.current = liveDraft
@@ -87,12 +98,14 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
     const current = latestLiveDraft.current
     if (current.terminalState) return true
     if (isEmptySessionDraft(current.getDraft())) {
-      return current.discard({ onlyIfEmpty: true })
+      await current.discard({ onlyIfEmpty: true }).catch(() => false)
+      onClose()
+      return true
     }
     if (!await current.close()) return false
     onDraftSaved(current.getDraft())
     return true
-  }), [registerExitGuard, onDraftSaved])
+  }), [registerExitGuard, onClose, onDraftSaved])
   const { session } = liveDraft.draft
   const { title, date, focus, notes, games: slots } = session
   const terminalHandledRef = useRef(false)
@@ -192,13 +205,25 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
         return
       }
       addGame(game)
-      onGamePublished()
+      setGameUpdateMessage(`Published “${game.title}” and added it to this session.`)
+      onGamePublished?.()
     } catch (cause) {
       setDraftError(errorMessage(cause, 'The game was published, but the class builder could not refresh yet.'))
     }
   }
   const removeSlot = (id: string) => updateSlots(current => removeSessionGame(current, id))
-  const updateSlot = (id: string, field: 'title' | 'text' | 'duration', value: string | number) => updateSlots(current => current.map(slot => slot.gameId === id ? { ...slot, [field]: value } : slot))
+  const updateSlot = (id: string, field: 'title' | 'text' | 'duration' | 'notes', value: string | number) => updateSlots(current => current.map(slot => {
+    if (slot.gameId !== id) return slot
+    if (field === 'notes') {
+      const nextNotes = String(value)
+      if (!nextNotes.trim()) {
+        const { notes: _notes, ...rest } = slot
+        return rest
+      }
+      return { ...slot, notes: nextNotes }
+    }
+    return { ...slot, [field]: value }
+  }))
   const togglePair = (id: string, nextId: string, paired: boolean) => updateSlots(current => {
     const index = current.findIndex(slot => slot.gameId === id)
     const next = current[index + 1]
@@ -223,7 +248,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
     setSaveSessionError('')
     try {
       const published = await liveDraft.publish()
-      if (!published) setSaveSessionError(liveDraft.error?.message || 'Unable to publish the shared session.')
+      if (!published) setSaveSessionError(liveDraft.getError()?.message || 'Unable to publish the shared session.')
     } catch (cause) {
       setSaveSessionError(errorMessage(cause, 'Unable to reach the shared session list.'))
     } finally {
@@ -252,7 +277,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
             <div className="builder-header-actions">
               <button type="button" className="btn btn-secondary" onClick={() => {
                 if (isEmptySessionDraft(liveDraft.getDraft())) {
-                  void liveDraft.discard({ onlyIfEmpty: true })
+                  void liveDraft.discard({ onlyIfEmpty: true }).finally(onClose)
                   return
                 }
                 void liveDraft.close().then(saved => { if (saved) onClose() })
@@ -260,7 +285,13 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
               <button type="button" className="btn btn-secondary" onClick={() => { if (window.confirm('Discard this live session draft?')) void liveDraft.discard() }}>Discard</button>
             </div>
           </div>
-          {liveDraft.error && <p className="builder-session-error" role="alert">{liveDraft.error.message}</p>}
+          {liveDraft.status === 'error' && (
+            <div className="live-draft-error" role="alert">
+              <span>{liveDraft.error?.message || 'Unable to save this live session draft.'}</span>
+              <button className="live-draft-action" type="button" onClick={() => void liveDraft.retry()}>Retry</button>
+              <button className="live-draft-action" type="button" onClick={onClose}>Leave without saving</button>
+            </div>
+          )}
           <div className="session-form">
             <div className="session-form-field"><label>Title</label><input value={title} {...field('title')} placeholder="e.g. Guard passing fundamentals" /></div>
             <div className="session-form-field"><label htmlFor="session-date">Date</label><input id="session-date" type="date" required value={date.slice(0, 10)} {...field('date')} /></div>
@@ -303,7 +334,11 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
                 return <SortableSessionSlot key={slot.gameId} block={block} index={index} gameById={gameById} categoryMeta={categoryMeta}
                   onOpen={(entry, game) => onSelect(game, { games: slots.map(other => resolveSessionGame(other, gameById)), index: slots.indexOf(entry) })}
                   onAdjust={(entry, game) => setAdjustingGame({ sourceId: entry.gameId, source: activeGameById.get(sessionCatalogueGameId(entry.gameId)), game: entry.variation ? structuredClone(game) : createSessionGameVariation(game) })}
-                  onDurationChange={(id, duration) => updateSlot(id, 'duration', duration)} onRemove={removeSlot}
+                  onDurationChange={(id, duration) => updateSlot(id, 'duration', duration)}
+                  onNotesChange={(id, nextNotes) => updateSlot(id, 'notes', nextNotes)}
+                  onFieldFocus={() => liveDraft.beginField('games')}
+                  onFieldBlur={() => liveDraft.endField('games')}
+                  onRemove={removeSlot}
                   onPair={partner ? () => togglePair(slot.gameId, partner.gameId, Boolean(parallelGame)) : undefined} />
               })}
             </div>
