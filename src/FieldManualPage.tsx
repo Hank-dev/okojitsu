@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
-  extractArticleToc,
   getArticleNavigation,
   getEditorialFallbackText,
   getRenderableBlocks,
@@ -37,10 +36,6 @@ export default function FieldManualPage({ articles, mode, initialArticleId, onSe
     () => active ? presentBlocks(getRenderableBlocks(active), mode) : [],
     [active, mode],
   )
-  const toc = useMemo(
-    () => mode === 'coaching' ? extractArticleToc(blocks) : [],
-    [blocks, mode],
-  )
   const searchResults = useMemo(
     () => query.trim() ? searchManualArticles(articles, mode, query) : [],
     [articles, mode, query],
@@ -72,11 +67,6 @@ export default function FieldManualPage({ articles, mode, initialArticleId, onSe
       setPendingSectionId(null)
       window.scrollTo({ top: 0 })
     }
-  }
-
-  const jumpToSection = (id: string) => {
-    const element = document.getElementById(id)
-    element?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const searchLabel = mode === 'coaching' ? 'Search coaching manual' : 'Search theory manual'
@@ -132,20 +122,6 @@ export default function FieldManualPage({ articles, mode, initialArticleId, onSe
           />
         </label>
         {hasQuery && renderSearchResults()}
-        {!hasQuery && toc.length >= 2 && (
-          <details className="field-manual-toc-mobile">
-            <summary>In this chapter ({toc.length})</summary>
-            <ol className="field-manual-toc-list">
-              {toc.map(item => (
-                <li key={item.id} className={item.level === 3 ? 'is-sub' : undefined}>
-                  <button type="button" onClick={() => jumpToSection(item.id)}>
-                    {item.stepNumber !== undefined ? `${String(item.stepNumber).padStart(2, '0')} · ${item.title}` : item.title}
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </details>
-        )}
       </div>
 
       <aside className="field-manual-rail" aria-label={`${mode} chapters`}>
@@ -184,20 +160,6 @@ export default function FieldManualPage({ articles, mode, initialArticleId, onSe
             >
               <span style={{ width: `${((navigation.index + 1) / navigation.total) * 100}%` }} />
             </div>
-            {toc.length >= 2 && (
-              <nav className="field-manual-toc" aria-label="On this page">
-                <p className="field-manual-rail-title">In this chapter</p>
-                <ol className="field-manual-toc-list">
-                  {toc.map(item => (
-                    <li key={item.id} className={item.level === 3 ? 'is-sub' : undefined}>
-                      <button type="button" onClick={() => jumpToSection(item.id)}>
-                        {item.stepNumber !== undefined ? `${String(item.stepNumber).padStart(2, '0')} · ${item.title}` : item.title}
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-              </nav>
-            )}
           </>
         )}
       </aside>

@@ -520,7 +520,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
         {saveSessionError && <p className="builder-session-error" role="alert">{saveSessionError}</p>}
         {gameUpdateMessage && <p className="gf-help" role="status">{gameUpdateMessage}</p>}
       </div>
-      <GamePicker games={games} savantGames={allSavantGames} sessions={sessions} seminarSearchText={seminarSearchText} addedGameIds={addedGameIds} isAdmin={isAdmin} promotedSimplifiedIds={promotedSimplifiedIds} pendingSimplifiedIds={pendingSimplifiedIds} onToggleSimplified={onToggleSimplified} draftError={draftError} inert={locked}
+      <GamePicker games={games} savantGames={allSavantGames} sessions={sessions} seminarSearchText={seminarSearchText} addedGameIds={addedGameIds} isAdmin={isAdmin} promotedSimplifiedIds={promotedSimplifiedIds} draftError={draftError} inert={locked}
         onSelect={(game, family = null) => setPickerDetail({ gameId: game.id, family })} onAdd={addGame} onCreateGame={() => void openNewGameDraft()} />
       {adjustingGame && <SessionGameEditor key={adjustingGame.sourceId} game={adjustingGame.game} libraryTitle={adjustingGame.source?.title ?? adjustingGame.game.title} sourceAvailable={Boolean(adjustingGame.source)} isAdjusted={Boolean(slots.find(slot => slot.gameId === adjustingGame.sourceId)?.variation)} canCreate={isAdmin} canUpdate={isAdmin}
         onSave={variation => { saveVariation(adjustingGame.sourceId, variation); setAdjustingGame(null) }}

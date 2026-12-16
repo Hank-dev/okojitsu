@@ -301,9 +301,6 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
         savantMatchingIds={savantMatchingIds}
         searching={search.trim() !== ''}
         usageCounts={gameUsageCounts}
-        promotedSimplifiedIds={promotedSet}
-        pendingSimplifiedIds={pendingSimplifiedIds}
-        onToggleSimplified={isAdmin ? onToggleSimplified : undefined}
         onOpen={(game, family, trigger) => openFocusedGame(game.id, trigger, family)}
       />
     </div>

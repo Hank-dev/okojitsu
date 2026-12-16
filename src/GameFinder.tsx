@@ -131,7 +131,7 @@ function filterSimplifiedEntry(entry: SimplifiedEntry, matchingIds: ReadonlySet<
   return { ...entry, steps }
 }
 
-export default function GameFinder({ index, simplifiedIndex: providedSimplified, savantIndex: providedSavant, matchingIds, savantMatchingIds: providedSavantMatchingIds, searching, usageCounts, onOpen, onAdd, addedIds, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, storageKey = STORAGE_KEY, resultsId = 'finder-results' }: {
+export default function GameFinder({ index, simplifiedIndex: providedSimplified, savantIndex: providedSavant, matchingIds, savantMatchingIds: providedSavantMatchingIds, searching, usageCounts, onOpen, onAdd, addedIds, storageKey = STORAGE_KEY, resultsId = 'finder-results' }: {
   index: FinderIndex
   simplifiedIndex?: SimplifiedIndex
   savantIndex?: FinderIndex
@@ -142,9 +142,6 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
   onOpen: (game: Game, family: FinderFamily, trigger: HTMLElement) => void
   onAdd?: (game: Game) => void
   addedIds?: ReadonlySet<string>
-  promotedSimplifiedIds?: ReadonlySet<string>
-  pendingSimplifiedIds?: ReadonlySet<string>
-  onToggleSimplified?: (game: Game, included: boolean) => void
   storageKey?: string | null
   resultsId?: string
 }) {
@@ -178,7 +175,6 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
   const activeIndex = depth === 'savant' ? savantIndex : index
   const activeMatchingIds = depth === 'savant' ? savantMatchingIds : matchingIds
   const isProblemDepth = depth === 'advanced' || depth === 'savant'
-  const effectivePromotedIds = simplified.promotedIds ?? promotedSimplifiedIds
 
   // Include promoted retired Eco Savant games when they match active Simplified filters/search.
   const simplifiedMatchingIds = useMemo(() => {
@@ -455,84 +451,11 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
     )
   }
 
-  const renderSimplifiedButton = (game: Game, variant: 'promote' | 'remove' = 'promote') => {
-    if (!onToggleSimplified) return null
-    const pending = pendingSimplifiedIds?.has(game.id) ?? false
-    const promoted = Boolean(effectivePromotedIds?.has(game.id))
-    const inSimplified = simplified.gameIds.has(game.id)
-    if (variant === 'remove') {
-      if (!promoted) return null
-      return (
-        <button
-          type="button"
-          className="finder-simplify-btn is-remove"
-          disabled={pending}
-          aria-label={`Remove ${game.title} from Simplified`}
-          title="Remove from Simplified"
-          onClick={() => onToggleSimplified(game, false)}
-        >
-          {pending ? 'Saving…' : 'Remove'}
-        </button>
-      )
-    }
-    if (promoted) {
-      return (
-        <button
-          type="button"
-          className="finder-simplify-btn is-promoted"
-          disabled={pending}
-          aria-label={`Remove ${game.title} from Simplified`}
-          title="Click to remove from Simplified"
-          onClick={() => onToggleSimplified(game, false)}
-        >
-          {pending ? 'Saving…' : <>In Simplified <span aria-hidden="true">×</span></>}
-        </button>
-      )
-    }
-    if (inSimplified) {
-      return (
-        <button
-          type="button"
-          className="finder-simplify-btn is-in-simplified"
-          disabled
-          aria-label={`${game.title} is already in Simplified`}
-        >
-          In Simplified
-        </button>
-      )
-    }
-    return (
-      <button
-        type="button"
-        className="finder-simplify-btn"
-        disabled={pending}
-        aria-label={`Add ${game.title} to Simplified`}
-        onClick={() => onToggleSimplified(game, true)}
-      >
-        {pending ? 'Saving…' : '+ Simplified'}
-      </button>
-    )
-  }
-
-  const hasProblemRowActions = Boolean(onAdd || onToggleSimplified)
-
-  const renderProblemRowActions = (game: Game) => {
-    const simplifyBtn = renderSimplifiedButton(game, 'promote')
-    const addBtn = renderAddButton(game)
-    if (!simplifyBtn && !addBtn) return null
-    if (simplifyBtn && addBtn) {
-      return <div className="finder-row-actions">{simplifyBtn}{addBtn}</div>
-    }
-    return simplifyBtn ?? addBtn
-  }
-
   // ---- Simplified entry renderers ----
   const renderSimplifiedGame = (entry: SimplifiedGameEntry, positionId: FinderPositionId, side: FinderSide, sectionLabel: string) => {
     const { game } = entry
     const openFamily = entry.advancedFamily ?? singleGameFamily(game, positionId, side, sectionLabel, entry.thread)
     const players = playersFor(game, side).slice(0, 2)
-    const removeBtn = entry.promotedToSimplified ? renderSimplifiedButton(game, 'remove') : null
-    const addBtn = renderAddButton(game)
 
     return (
       <article className="finder-card" key={entry.key}>
@@ -548,7 +471,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
               {entry.autoFromSession && <span>From sessions</span>}
             </span>
           </button>
-          {removeBtn && addBtn ? <div className="finder-row-actions">{removeBtn}{addBtn}</div> : (removeBtn ?? addBtn)}
+          {renderAddButton(game)}
         </header>
         <dl className="finder-card-rules">
           {game.startingPosition && <div><dt>Start</dt><dd>{game.startingPosition}</dd></div>}
@@ -607,7 +530,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
       {versions.map(version => {
         const replaced = replacedTitle(version)
         return (
-          <li key={version.game.id} className={hasProblemRowActions ? 'finder-ladder-row' : undefined}>
+          <li key={version.game.id} className={onAdd ? 'finder-ladder-row' : undefined}>
             <button type="button" className="finder-ladder-open" onClick={event => onOpen(version.game, family, event.currentTarget)}>
               <LevelTag level={version.game.level} />
               <span className="finder-ladder-title">{version.game.title}</span>
@@ -623,7 +546,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
                 {mixedStarts && mainStart(version.starts) && <span>{mainStart(version.starts)}</span>}
               </span>
             </button>
-            {renderProblemRowActions(version.game)}
+            {renderAddButton(version.game)}
           </li>
         )
       })}
@@ -661,7 +584,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
           <p className="finder-choice-note">Pick one: these games share a goal but play differently.</p>
           {renderVersions(family)}
         </> : <>
-          {hasProblemRowActions ? <div className="finder-pick-row">{pickButton}{renderProblemRowActions(pick)}</div> : pickButton}
+          {onAdd ? <div className="finder-pick-row">{pickButton}{renderAddButton(pick)}</div> : pickButton}
           {pickVersion.savantExtra && pickVersion.savantNote && (
             <p className="finder-savant-callout">
               <strong>Distinct constraint:</strong> {pickVersion.savantNote}
@@ -702,7 +625,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
           </span>
         </button>
         <button type="button" className="finder-compact-expand" onClick={() => toggleInSet(setExpandedCompact, family.key)}>Expand</button>
-        {renderProblemRowActions(pick)}
+        {renderAddButton(pick)}
       </div>
     )
   }
@@ -1344,8 +1267,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
         </div>
       ) : (
         <div className="finder-overview">
-          {problemsBySide.length > 0 ? <>
-            <p className="finder-lead">What key problem are you exposing them to?</p>
+          {problemsBySide.length > 0 ? (
             <div className={problemsBySide.length > 1 ? 'finder-overview-columns' : 'finder-overview-single'}>
               {problemsBySide.map(({ side, items }) => (
                 <section key={side.id}>
@@ -1367,7 +1289,7 @@ export default function GameFinder({ index, simplifiedIndex: providedSimplified,
                 </section>
               ))}
             </div>
-          </> : (
+          ) : (
             <p className="finder-summary">No {positionMeta?.label.toLowerCase()} games match these filters.</p>
           )}
         </div>

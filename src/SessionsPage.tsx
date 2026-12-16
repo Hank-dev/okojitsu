@@ -178,16 +178,36 @@ function LiveSessionDrafts({ drafts, error, loading, busyDraftId, onStart, onOpe
   onPublish?: (draft: SessionDraftSummary) => void
   onDiscard?: (draft: SessionDraftSummary) => void
 }) {
+  const [open, setOpen] = useState(false)
+  const hasDrafts = drafts.length > 0
+  const hasExpandable = hasDrafts || Boolean(error)
+
+  useEffect(() => {
+    if (!hasExpandable && open) setOpen(false)
+  }, [hasExpandable, open])
+
   return (
-    <section className="shared-sessions-notice is-ready" aria-labelledby="live-session-drafts-heading">
-      <div className="legacy-sessions-import">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-          <div><strong id="live-session-drafts-heading">Live session drafts</strong></div>
-          <button type="button" className="btn btn-primary" onClick={onStart}>Start a session</button>
-        </div>
-        <p>Drafts save automatically and stay here until published or discarded.</p>
-        <SessionDraftList drafts={drafts} error={error} loading={loading} busyDraftId={busyDraftId} onOpen={onOpen} onPublish={onPublish} onDiscard={onDiscard} />
+    <section className="session-drafts-bar" aria-label="Session planning">
+      <div className="session-drafts-controls">
+        <button type="button" className="btn btn-primary" onClick={onStart}>Create new session</button>
+        {hasExpandable && (
+          <button
+            type="button"
+            className="btn btn-secondary session-drafts-toggle"
+            aria-expanded={open}
+            aria-controls="live-session-drafts-panel"
+            onClick={() => setOpen(v => !v)}
+          >
+            <span>{hasDrafts ? `Drafts (${drafts.length})` : 'Drafts unavailable'}</span>
+            <span className="session-drafts-toggle-icon" aria-hidden="true">{open ? '▲' : '▼'}</span>
+          </button>
+        )}
       </div>
+      {hasExpandable && open && (
+        <div id="live-session-drafts-panel" className="session-drafts-panel">
+          <SessionDraftList drafts={drafts} error={error} loading={loading} busyDraftId={busyDraftId} onOpen={onOpen} onPublish={onPublish} onDiscard={onDiscard} />
+        </div>
+      )}
     </section>
   )
 }

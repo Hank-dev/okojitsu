@@ -1166,55 +1166,6 @@ textarea { background-color: var(--bg-secondary); }
 .field-manual-search-hit strong { font-size: 12.5px; line-height: 1.3; }
 .field-manual-search-section { color: var(--accent); font: 600 10.5px/1.3 var(--font-mono); }
 .field-manual-search-snippet { color: var(--text-secondary); font-size: 12px; line-height: 1.4; }
-.field-manual-toc {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
-.field-manual-toc-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.field-manual-toc-list button {
-  display: block;
-  width: 100%;
-  padding: 5px 8px;
-  border: 0;
-  border-left: 2px solid transparent;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  text-align: left;
-  font: 12px/1.35 var(--font-sans);
-}
-.field-manual-toc-list li.is-sub button { padding-left: 18px; font-size: 11.5px; color: var(--text-muted); }
-.field-manual-toc-list button:hover,
-.field-manual-toc-list button:focus-visible {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-  border-left-color: var(--accent);
-}
-.field-manual-toc-list button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.field-manual-toc-mobile {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-secondary);
-  padding: 6px 10px;
-}
-.field-manual-toc-mobile summary {
-  cursor: pointer;
-  color: var(--text-secondary);
-  font: 600 11px var(--font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 4px 0;
-}
-.field-manual-toc-mobile .field-manual-toc-list { margin-top: 6px; max-height: 220px; overflow-y: auto; }
 .field-manual-mobile-picker { display: grid; gap: 5px; }
 .field-manual-rail-title, .manual-eyebrow, .manual-article-index, .field-manual-chapter-index,
 .manual-field-note > span, .manual-emphasis > span, .manual-callout > span, .manual-image figcaption {
@@ -2465,8 +2416,7 @@ html, body, #root {
   .field-manual-mobile select { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text-primary); font: 14px var(--font-sans); }
   .field-manual-mobile .field-manual-search { margin-bottom: 0; text-transform: none; letter-spacing: normal; }
   .field-manual-mobile .field-manual-search input { min-height: 42px; font-size: 14px; }
-  .field-manual-mobile .field-manual-search-results,
-  .field-manual-mobile .field-manual-toc-mobile { text-transform: none; letter-spacing: normal; }
+  .field-manual-mobile .field-manual-search-results { text-transform: none; letter-spacing: normal; }
   .field-manual-mobile .field-manual-search-list { max-height: 240px; overflow-y: auto; }
   .manual-header { padding-top: 8px; }
   .manual-header h1 { font-size: clamp(40px, 12vw, 56px); }
@@ -2583,7 +2533,6 @@ html, body, #root {
 
 /* ============ GAME FINDER (engagement / common thread → problem → family) ============ */
 .finder { margin-top: 6px; min-width: 0; }
-.finder-lead { margin: 8px 0 16px; color: var(--text-muted); font: 600 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .finder-summary { margin: 12px 0 20px; color: var(--text-secondary); font-size: 14px; }
 .finder button { font: inherit; color: inherit; cursor: pointer; }
 .finder button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -2928,55 +2877,7 @@ html, body, #root {
 .finder-pick-title { flex: 1 1 calc(100% - 36px); min-width: 0; font-size: 16px; font-weight: 650; line-height: 1.35; color: var(--text-primary); overflow-wrap: anywhere; }
 .finder-pick-row { display: flex; align-items: center; gap: 10px; }
 .finder-pick-row .finder-pick { flex: 1; }
-.finder-pick-row .finder-add-btn,
-.finder-pick-row .finder-simplify-btn,
-.finder-pick-row .finder-row-actions { flex: 0 0 auto; }
-.finder-row-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
-.finder-simplify-btn {
-  flex: 0 0 auto;
-  min-height: 30px;
-  padding: 4px 9px;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-xs);
-  background: var(--bg-secondary);
-  color: var(--text-secondary);
-  font: 600 11px var(--font-mono);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 0.14s, border-color 0.14s, background 0.14s;
-}
-.finder-simplify-btn:hover:not(:disabled) {
-  border-color: var(--accent-border);
-  background: var(--accent-glow);
-  color: var(--accent);
-}
-.finder-simplify-btn.is-promoted {
-  border-color: var(--accent-border);
-  background: var(--accent-glow);
-  color: var(--accent);
-}
-.finder-simplify-btn.is-promoted:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-}
-.finder-simplify-btn.is-in-simplified {
-  border-color: var(--border);
-  background: transparent;
-  color: var(--text-muted);
-  cursor: default;
-}
-.finder-simplify-btn.is-remove {
-  border-color: var(--border);
-  background: transparent;
-  color: var(--text-muted);
-}
-.finder-simplify-btn.is-remove:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-}
-.finder-simplify-btn:disabled:not(.is-in-simplified) { opacity: 0.6; cursor: wait; }
+.finder-pick-row .finder-add-btn { flex: 0 0 auto; }
 .finder-default { color: var(--text-secondary); font-size: 11px; }
 .finder-choice-note { margin: 8px 0 10px; color: var(--text-muted); font-size: 13px; }
 
@@ -3361,9 +3262,6 @@ html, body, #root {
   .finder-problems { display: none; }
   .finder-ladder .finder-ladder-open { grid-template-columns: 34px minmax(0, 1fr); gap: 4px 10px; }
   .finder-ladder .finder-add-btn { min-height: 40px; padding: 6px 12px; }
-  .finder-ladder .finder-simplify-btn,
-  .finder-pick-row .finder-simplify-btn,
-  .finder-card-head .finder-simplify-btn { min-height: 36px; padding: 6px 10px; }
   .finder-pick-row,
   .finder-ladder li.finder-ladder-row,
   .finder-compact-row { flex-wrap: wrap; }

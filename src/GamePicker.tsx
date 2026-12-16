@@ -6,9 +6,9 @@ import GameFinder from './GameFinder'
 import { buildFinderIndex, buildSavantIndex, buildSimplifiedIndex, type FinderFamily } from './gameFinder'
 
 /** The Class Builder's "Add Games" panel. */
-export default function GamePicker({ games, savantGames, sessions, seminarSearchText, addedGameIds, isAdmin, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, draftError, inert, onSelect, onAdd, onCreateGame }: {
+export default function GamePicker({ games, savantGames, sessions, seminarSearchText, addedGameIds, isAdmin, promotedSimplifiedIds, draftError, inert, onSelect, onAdd, onCreateGame }: {
   games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null
-  addedGameIds?: ReadonlySet<string>; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; draftError: string; inert: boolean
+  addedGameIds?: ReadonlySet<string>; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; draftError: string; inert: boolean
   onSelect: (game: Game, family?: FinderFamily | null) => void; onAdd: (game: Game) => void; onCreateGame: () => void
 }) {
   const [filters, setFilters] = useState(DEFAULT_LIBRARY_FILTERS)
@@ -57,9 +57,6 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
         searching={search.trim() !== ''}
         usageCounts={usage}
         addedIds={addedGameIds}
-        promotedSimplifiedIds={promotedSet}
-        pendingSimplifiedIds={pendingSimplifiedIds}
-        onToggleSimplified={isAdmin ? onToggleSimplified : undefined}
         onAdd={onAdd}
         onOpen={(game, family) => onSelect(game, family)}
         storageKey="okojitsu:builder-finder"

@@ -142,8 +142,9 @@ test('exposes the live session draft workbench to administrators', () => {
   assert.match(app, /createSessionDraftFromSession/)
   assert.match(builder, /Publish session/)
   assert.match(builder, /Discard/)
-  assert.match(sessionsPage, /Live session drafts/)
-  assert.match(sessionsPage, /Start a session/)
+  assert.match(sessionsPage, /Create new session/)
+  assert.match(sessionsPage, /live-session-drafts-panel/)
+  assert.match(sessionsPage, /aria-expanded=\{open\}/)
 })
 
 test('offers edit-in-place or copy-and-edit for an existing session', () => {
