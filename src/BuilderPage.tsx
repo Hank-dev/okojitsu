@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import type { CategoryMetaMap, Game, SessionGame, SessionPlan } from './types'
 import { LEVEL_META } from './types'
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
@@ -6,7 +6,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities'
 import { errorMessage, gameDrafts, sessionDrafts, updateSharedGameFromSession } from './api'
 import { useLiveDraft, type LiveDraftModel } from './useLiveDraft'
-import { applySessionDraftPatches, isEmptySessionDraft, isSessionDraftDate, mergeRemoteSessionDraft, type SessionDraft, type SessionDraftPatch, type SessionDraftPatchPath } from './sharedSessionDrafts'
+import { applySessionDraftPatches, isEmptySessionDraft, isSessionDraftDate, isUnchangedSessionEditDraft, mergeRemoteSessionDraft, type SessionDraft, type SessionDraftPatch, type SessionDraftPatchPath } from './sharedSessionDrafts'
 import { createBlankGameDraft, createGameDraftFromGame, type GameDraft } from './sharedGameDrafts'
 import { createLibraryGameFromVariation, createSessionGameVariation, replaceSessionVariationWithGame, resolveSessionGame, sessionCatalogueGameId } from './sessionGameVariations'
 import { canPairSessionGames, groupSessionGames, removeSessionGame, reorderSessionGames, sessionDuration, unpairSessionGame, type SessionBlock } from './sessions'
@@ -97,10 +97,18 @@ function SortableSessionSlot({ block, index, gameById, categoryMeta, onOpen, onA
   )
 }
 
-export default function BuilderPage({ draft, games, savantGames: providedSavantGames, sessions, seminarSearchText, categoryMeta, isAdmin, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onGamePublished, onOpenClassSetupGuide, onOpenSeminar, registerExitGuard, onDraftSaved }: { draft: SessionDraft; games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; categoryMeta: CategoryMetaMap; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onRefreshSessions: () => Promise<void>; onSelect: (g: Game, context?: SessionGameContext) => void; onGamePublished?: () => void; onOpenClassSetupGuide: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; onDraftSaved: (draft: SessionDraft) => void }) {
+export type BuilderDraftActions = {
+  getDraft: () => SessionDraft
+  publish: () => Promise<{ session: SessionPlan | null; error?: string }>
+  discard: () => Promise<boolean>
+}
+
+export default function BuilderPage({ draft, games, savantGames: providedSavantGames, sessions, seminarSearchText, categoryMeta, isAdmin, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onGamePublished, onOpenClassSetupGuide, onOpenSeminar, registerExitGuard, onDraftSaved, builderActionsRef }: { draft: SessionDraft; games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; categoryMeta: CategoryMetaMap; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onRefreshSessions: () => Promise<void>; onSelect: (g: Game, context?: SessionGameContext) => void; onGamePublished?: () => void; onOpenClassSetupGuide: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; onDraftSaved: (draft: SessionDraft) => void; builderActionsRef?: MutableRefObject<BuilderDraftActions | null> }) {
   const liveDraft = useLiveDraft(draft, onPublished, SESSION_DRAFT_MODEL)
   const latestLiveDraft = useRef(liveDraft)
   latestLiveDraft.current = liveDraft
+  const sessionsRef = useRef(sessions)
+  sessionsRef.current = sessions
   useEffect(() => registerExitGuard(async () => {
     const current = latestLiveDraft.current
     if (current.terminalState) return true
@@ -110,10 +118,16 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
       return true
     }
     if (!await current.close()) return false
+    if (isUnchangedSessionEditDraft(current.getDraft(), sessionsRef.current)) {
+      await current.discard().catch(() => false)
+      onClose()
+      return true
+    }
     onDraftSaved(current.getDraft())
     return true
   }), [registerExitGuard, onClose, onDraftSaved])
   const { session } = liveDraft.draft
+  const isReplaceDraft = liveDraft.draft.publishMode === 'replace' && Boolean(liveDraft.draft.sourceSessionId)
   const { title, date, focus, notes, games: slots } = session
   const terminalHandledRef = useRef(false)
   const slotsRef = useRef(slots)
@@ -262,21 +276,52 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
     updateSlots(current => reorderSessionGames(current, current.findIndex(slot => slot.gameId === active.id), current.findIndex(slot => slot.gameId === over.id)))
   }
 
-  const saveSession = async () => {
-    if (slots.length === 0) return
-    if (!title.trim()) { setSaveSessionError('Add a session title before publishing.'); return }
-    if (!isSessionDraftDate(date)) { setSaveSessionError('Choose a valid session date before publishing.'); return }
+  const publishDraft = async (): Promise<{ session: SessionPlan | null; error?: string }> => {
+    const latest = latestLiveDraft.current.getDraft().session
+    if (latest.games.length === 0) return { session: null, error: 'Add at least one game before publishing.' }
+    if (!latest.title.trim()) {
+      const message = 'Add a session title before publishing.'
+      setSaveSessionError(message)
+      return { session: null, error: message }
+    }
+    if (!isSessionDraftDate(latest.date)) {
+      const message = 'Choose a valid session date before publishing.'
+      setSaveSessionError(message)
+      return { session: null, error: message }
+    }
     setIsSavingSession(true)
     setSaveSessionError('')
     try {
-      const published = await liveDraft.publish()
-      if (!published) setSaveSessionError(liveDraft.getError()?.message || 'Unable to publish the shared session.')
+      const published = await latestLiveDraft.current.publish()
+      if (!published) {
+        const message = latestLiveDraft.current.getError()?.message || 'Unable to publish the shared session.'
+        setSaveSessionError(message)
+        return { session: null, error: message }
+      }
+      return { session: published }
     } catch (cause) {
-      setSaveSessionError(errorMessage(cause, 'Unable to reach the shared session list.'))
+      const message = errorMessage(cause, 'Unable to reach the shared session list.')
+      setSaveSessionError(message)
+      return { session: null, error: message }
     } finally {
       setIsSavingSession(false)
     }
   }
+
+  const saveSession = async () => {
+    if (slots.length === 0) return
+    await publishDraft()
+  }
+
+  useEffect(() => {
+    if (!builderActionsRef) return
+    builderActionsRef.current = {
+      getDraft: () => latestLiveDraft.current.getDraft(),
+      publish: publishDraft,
+      discard: () => latestLiveDraft.current.discard(),
+    }
+    return () => { builderActionsRef.current = null }
+  })
 
   const useGeneratedSession = (generated: SessionGame[], level: string, generatedFocus: string) => {
     updateSlots(generated)
@@ -295,14 +340,21 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
       <div className="builder-main" inert={locked}>
         <div className="card session-header-card">
           <div className="builder-header">
-            <div><p className="sessions-eyebrow">Live session draft</p><h2>Class Builder</h2><p className="builder-sync">{liveDraft.status === 'saving' ? 'Saving changes…' : liveDraft.status === 'error' ? 'Sync needs attention' : 'All changes saved'}</p></div>
+            <div><p className="sessions-eyebrow">{isReplaceDraft ? 'Editing published session' : 'Live session draft'}</p><h2>Class Builder</h2><p className={`builder-sync is-${liveDraft.status}`}>{liveDraft.status === 'saving' ? 'Saving draft…' : liveDraft.status === 'error' ? 'Sync needs attention' : isReplaceDraft ? 'Unpublished edits · click Publish changes to update live session' : 'Draft saved · not published yet'}</p></div>
             <div className="builder-header-actions">
               <button type="button" className="btn btn-secondary" onClick={() => {
                 if (isEmptySessionDraft(liveDraft.getDraft())) {
                   void liveDraft.discard({ onlyIfEmpty: true }).finally(onClose)
                   return
                 }
-                void liveDraft.close().then(saved => { if (saved) onClose() })
+                void liveDraft.close().then(saved => {
+                  if (!saved) return
+                  if (isUnchangedSessionEditDraft(liveDraft.getDraft(), sessionsRef.current)) {
+                    void liveDraft.discard().finally(onClose)
+                    return
+                  }
+                  onClose()
+                })
               }}>Back to drafts</button>
               <button type="button" className="btn btn-secondary" onClick={() => { if (window.confirm('Discard this live session draft?')) void liveDraft.discard() }}>Discard</button>
             </div>
@@ -351,7 +403,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
                     : ''}
               </span>
               <span className={`builder-sticky-sync is-${liveDraft.status}`}>
-                {liveDraft.status === 'saving' ? 'Saving…' : liveDraft.status === 'error' ? 'Sync error' : 'Saved'}
+                {liveDraft.status === 'saving' ? 'Saving…' : liveDraft.status === 'error' ? 'Sync error' : 'Unpublished'}
               </span>
             </div>
             <div className="builder-sticky-actions">
@@ -383,7 +435,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
                 disabled={slots.length === 0 || isSavingSession}
                 onClick={() => { void saveSession() }}
               >
-                {isSavingSession ? 'Publishing…' : 'Publish'}
+                {isSavingSession ? 'Publishing…' : isReplaceDraft ? 'Publish changes' : 'Publish'}
               </button>
             </div>
           </div>
@@ -464,7 +516,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
           <div className="summary-row"><span>Categories</span><span>{new Set(slots.map(slot => resolveSessionGame(slot, gameById)?.category).filter(Boolean)).size}</span></div>
         </div>)}
         {automaticToolsOpen && <GameSuggestions slots={slots} games={games} savantGames={allSavantGames} categoryMeta={categoryMeta} onAdd={addGame} />}
-        {slots.length > 0 && <button className="btn btn-primary builder-publish-session" onClick={() => { void saveSession() }} disabled={isSavingSession}>{isSavingSession ? 'Publishing shared session…' : `Publish session — ${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}, ${totalDuration} min`}</button>}
+        {slots.length > 0 && <button className="btn btn-primary builder-publish-session" onClick={() => { void saveSession() }} disabled={isSavingSession}>{isSavingSession ? 'Publishing session…' : `${isReplaceDraft ? 'Publish changes' : 'Publish session'} — ${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}, ${totalDuration} min`}</button>}
         {saveSessionError && <p className="builder-session-error" role="alert">{saveSessionError}</p>}
         {gameUpdateMessage && <p className="gf-help" role="status">{gameUpdateMessage}</p>}
       </div>

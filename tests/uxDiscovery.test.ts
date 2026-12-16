@@ -97,6 +97,9 @@ test('Field Manual extracts section TOC and searches across all chapters with se
 
   const theoryHits = searchManualArticles(theoryArticles, 'theory', 'periphery center mass')
   assert.ok(theoryHits.some(hit => hit.articleId === 'invariants'))
+
+  const reader = readFileSync(new URL('../src/FieldManualPage.tsx', import.meta.url), 'utf8')
+  assert.match(reader, /mode === 'coaching' \? extractArticleToc\(blocks\) : \[\]/)
 })
 
 test('selectLaunchpadSession prioritizes today, then soonest upcoming, then latest real club session', () => {

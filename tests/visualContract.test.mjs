@@ -135,14 +135,14 @@ test('connects the class UI to the shared session service', () => {
 })
 
 test('exposes the live session draft workbench to administrators', () => {
-  assert.match(app, /Start a shared session/)
+  assert.match(app, /Start a session/)
   assert.match(app, /Live session drafts/)
   assert.match(builder, /useLiveDraft\(draft, onPublished, SESSION_DRAFT_MODEL\)/)
   assert.match(app, /createSessionDraftFromSession/)
   assert.match(builder, /Publish session/)
   assert.match(builder, /Discard/)
   assert.match(sessionsPage, /Live session drafts/)
-  assert.match(sessionsPage, /Start shared session/)
+  assert.match(sessionsPage, /Start a session/)
 })
 
 test('offers edit-in-place or copy-and-edit for an existing session', () => {

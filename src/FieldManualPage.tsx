@@ -37,7 +37,10 @@ export default function FieldManualPage({ articles, mode, initialArticleId, onSe
     () => active ? presentBlocks(getRenderableBlocks(active), mode) : [],
     [active, mode],
   )
-  const toc = useMemo(() => extractArticleToc(blocks), [blocks])
+  const toc = useMemo(
+    () => mode === 'coaching' ? extractArticleToc(blocks) : [],
+    [blocks, mode],
+  )
   const searchResults = useMemo(
     () => query.trim() ? searchManualArticles(articles, mode, query) : [],
     [articles, mode, query],

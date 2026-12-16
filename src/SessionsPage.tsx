@@ -26,8 +26,11 @@ type Props = {
   liveSessionDrafts: SessionDraftSummary[]
   sessionDraftError: string
   sessionDraftLoading?: boolean
+  busyDraftId?: string | null
   onStartLiveSessionDraft: () => void
   onOpenLiveSessionDraft: (id: string) => void
+  onPublishLiveSessionDraft?: (draft: SessionDraftSummary) => void
+  onDiscardLiveSessionDraft?: (draft: SessionDraftSummary) => void
   onEdit: (session: SessionPlan) => void
   onCopyEdit: (session: SessionPlan) => void
   onOpenGame: (game: Game, context: { games: (Game | undefined)[]; index: number }) => void
@@ -106,16 +109,25 @@ function SharedSessionNotice({ syncStatus, syncError, onRetry }: Pick<Props, 'sy
   )
 }
 
-function LiveSessionDrafts({ drafts, error, loading, onStart, onOpen }: { drafts: SessionDraftSummary[]; error: string; loading: boolean; onStart: () => void; onOpen: (id: string) => void }) {
+function LiveSessionDrafts({ drafts, error, loading, busyDraftId, onStart, onOpen, onPublish, onDiscard }: {
+  drafts: SessionDraftSummary[]
+  error: string
+  loading: boolean
+  busyDraftId?: string | null
+  onStart: () => void
+  onOpen: (id: string) => void
+  onPublish?: (draft: SessionDraftSummary) => void
+  onDiscard?: (draft: SessionDraftSummary) => void
+}) {
   return (
     <section className="shared-sessions-notice is-ready" aria-labelledby="live-session-drafts-heading">
       <div className="legacy-sessions-import">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-          <div><p className="sessions-eyebrow">Session planning</p><strong id="live-session-drafts-heading">Live session drafts</strong></div>
-          <button type="button" className="btn btn-primary" onClick={onStart}>Start shared session</button>
+          <div><strong id="live-session-drafts-heading">Live session drafts</strong></div>
+          <button type="button" className="btn btn-primary" onClick={onStart}>Start a session</button>
         </div>
-        <p>Drafts save automatically and are visible to their owner and the admins. Publish when the session is ready to share.</p>
-        <SessionDraftList drafts={drafts} error={error} loading={loading} onOpen={onOpen} />
+        <p>Drafts save automatically and stay here until published or discarded.</p>
+        <SessionDraftList drafts={drafts} error={error} loading={loading} busyDraftId={busyDraftId} onOpen={onOpen} onPublish={onPublish} onDiscard={onDiscard} />
       </div>
     </section>
   )
@@ -230,7 +242,7 @@ function sessionGameCategory(slot: SessionGame, savedGame: Game | undefined, gam
   return (game && getPrimaryFinderPosition(game)?.label) ?? 'Game'
 }
 
-export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, savantGames, syncStatus, syncError, onRetry, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, onStartLiveSessionDraft, onOpenLiveSessionDraft, onEdit, onCopyEdit, onOpenGame, initialSessionId, autoRunSessionId, onAutoRunConsumed, onSessionRouteChange }: Props) {
+export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, savantGames, syncStatus, syncError, onRetry, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, busyDraftId = null, onStartLiveSessionDraft, onOpenLiveSessionDraft, onPublishLiveSessionDraft, onDiscardLiveSessionDraft, onEdit, onCopyEdit, onOpenGame, initialSessionId, autoRunSessionId, onAutoRunConsumed, onSessionRouteChange }: Props) {
   const [scope, setScope] = useState<'all' | 'mine'>('all')
   const [activeId, setActiveId] = useState(initialSessionId || (sessions[0]?.id ?? ''))
   useEffect(() => {
@@ -444,9 +456,9 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
 
   if (!active) return (
     <div className="sessions-empty-page">
-      <p className="sessions-eyebrow">Class workspace</p><h1>My Sessions</h1>
+      <h1>My Sessions</h1>
       <SharedSessionNotice syncStatus={syncStatus} syncError={syncError} onRetry={onRetry} />
-      {canPlan && <LiveSessionDrafts drafts={liveSessionDrafts} error={sessionDraftError} loading={sessionDraftLoading} onStart={onStartLiveSessionDraft} onOpen={onOpenLiveSessionDraft} />}
+      {canPlan && <LiveSessionDrafts drafts={liveSessionDrafts} error={sessionDraftError} loading={sessionDraftLoading} busyDraftId={busyDraftId} onStart={onStartLiveSessionDraft} onOpen={onOpenLiveSessionDraft} onPublish={onPublishLiveSessionDraft} onDiscard={onDiscardLiveSessionDraft} />}
       <div className="empty-state"><div className="empty-state-icon" aria-hidden="true">📋</div><h2>{syncStatus === 'loading' ? 'Loading sessions' : syncStatus === 'error' ? 'Could not load sessions' : 'No sessions yet'}</h2><p>{syncStatus === 'loading' ? 'Getting the shared class list.' : syncStatus === 'error' ? 'Try again to reconnect to the shared class list.' : 'Build a class to create the first shared session.'}</p></div>
     </div>
   )
@@ -458,17 +470,18 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
     </button>)}
   </nav>
   const sessionGames = active.games.map(slot => resolveSessionGame(slot, gameById))
+  const activeEditDraft = canPlan ? liveSessionDrafts.find(draft => draft.publishMode === 'replace' && draft.sourceSessionId === active.id) : undefined
 
   return (
     <div className="sessions-page">
       <SharedSessionNotice syncStatus={syncStatus} syncError={syncError} onRetry={onRetry} />
-      {canPlan && <LiveSessionDrafts drafts={liveSessionDrafts} error={sessionDraftError} loading={sessionDraftLoading} onStart={onStartLiveSessionDraft} onOpen={onOpenLiveSessionDraft} />}
+      {canPlan && <LiveSessionDrafts drafts={liveSessionDrafts} error={sessionDraftError} loading={sessionDraftLoading} busyDraftId={busyDraftId} onStart={onStartLiveSessionDraft} onOpen={onOpenLiveSessionDraft} onPublish={onPublishLiveSessionDraft} onDiscard={onDiscardLiveSessionDraft} />}
       <button type="button" className="sessions-browser-toggle" aria-expanded={browserOpen} aria-controls="sessions-browser-panel" onClick={() => setBrowserOpen(v => !v)}>
         <span><small>{visibleSessions.length} saved {visibleSessions.length === 1 ? 'session' : 'sessions'} · tap to browse</small><strong>{active.title}</strong></span><span className="sessions-browser-toggle-icon" aria-hidden="true">{browserOpen ? '▲' : '▼'}</span>
       </button>
       <div className="sessions-workspace">
         <aside id="sessions-browser-panel" className={`sessions-browser ${browserOpen ? 'is-open' : ''}`}>
-          <div className="sessions-browser-heading"><p className="sessions-eyebrow">Class workspace</p><h2>Sessions</h2></div>
+          <div className="sessions-browser-heading"><h2>Sessions</h2></div>
           {userId && <div className="session-scope" aria-label="Session filter"><button className="btn btn-secondary" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>All sessions</button><button className="btn btn-secondary" aria-pressed={scope === 'mine'} onClick={() => setScope('mine')}>My sessions</button></div>}
           <label className="sessions-search-label" htmlFor="sessions-search">Search saved sessions</label>
           <div className="sessions-search-wrap"><span aria-hidden="true">⌕</span><input id="sessions-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Title, focus, game…" /></div>
@@ -488,7 +501,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
         <main className="session-workspace-main">
           <header className="session-workspace-header">
             <div className="session-title-group">
-              <p className="sessions-eyebrow">Selected session</p><h1>{active.title}</h1>
+              <h1>{active.title}</h1>
               <div className="session-meta"><span>{formatSessionDate(active.date)}</span><span>{LEVEL_META[active.level]?.label ?? active.level}</span><span>{active.duration} min</span><span>{timeline.length} {timeline.length === 1 ? 'block' : 'blocks'}</span></div>
               <p className="session-workspace-focus">{active.ownerName || 'Shared collection'}</p>
               {active.focus && <p className="session-workspace-focus">{active.focus}</p>}
@@ -507,8 +520,24 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
             </div>
           </header>
 
-          <section className="session-timeline-section" aria-labelledby="class-timeline-heading">
-            <div className="session-section-heading"><div><p className="sessions-eyebrow">Class flow</p><h2 id="class-timeline-heading">Session timeline</h2></div><span>{timeline.length ? `0–${timeline.at(-1)?.endMinute} min` : 'No games'}</span></div>
+          {activeEditDraft && (
+            <div className="session-unpublished-banner" role="status">
+              <span>This session has unpublished edits waiting in a draft.</span>
+              <div className="session-unpublished-actions">
+                {onPublishLiveSessionDraft && (
+                  <button type="button" className="btn btn-primary" disabled={busyDraftId === activeEditDraft.id} onClick={() => onPublishLiveSessionDraft(activeEditDraft)}>
+                    {busyDraftId === activeEditDraft.id ? 'Publishing…' : 'Publish edits'}
+                  </button>
+                )}
+                <button type="button" className="btn btn-secondary" onClick={() => onOpenLiveSessionDraft(activeEditDraft.id)}>Review draft</button>
+                {onDiscardLiveSessionDraft && (
+                  <button type="button" className="btn btn-secondary" disabled={busyDraftId === activeEditDraft.id} onClick={() => onDiscardLiveSessionDraft(activeEditDraft)}>Discard</button>
+                )}
+              </div>
+            </div>
+          )}
+
+          <section className="session-timeline-section" aria-label="Session timeline">
             {timeline.length ? <div className="session-timeline">{timeline.map(item => {
               const game = resolveSessionGame(item, gameById)
               if (item.kind === 'technique') return <article className="session-timeline-item technique-timeline" key={item.gameId}>

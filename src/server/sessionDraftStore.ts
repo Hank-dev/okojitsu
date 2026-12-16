@@ -39,7 +39,13 @@ export class D1SessionDraftStore implements SessionDraftStore {
         .prepare('SELECT id, payload_json, revision, created_at, updated_at FROM session_drafts ORDER BY updated_at DESC LIMIT 200')
         .all<Row>()
     const drafts = await activeDrafts(result.results.map(parse), isEmptySessionDraft, this)
-    return drafts.map(({ id, session, updatedAt, ownerId: draftOwnerId }) => ({ id, title: session.title, updatedAt, ...(draftOwnerId ? { ownerId: draftOwnerId } : {}) }))
+    return drafts.map(({ id, session, updatedAt, ownerId: draftOwnerId, publishMode, sourceSessionId }) => ({
+      id,
+      title: session.title,
+      updatedAt,
+      ...(draftOwnerId ? { ownerId: draftOwnerId } : {}),
+      ...(publishMode === 'replace' && sourceSessionId ? { publishMode, sourceSessionId } : {}),
+    }))
   }
 
   async get(id: string) {

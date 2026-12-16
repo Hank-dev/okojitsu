@@ -24,6 +24,8 @@ export interface SessionDraftSummary {
   id: string
   title: string
   updatedAt: string
+  publishMode?: SessionDraftPublishMode
+  sourceSessionId?: string | null
 }
 
 export type SessionDraftPatchPath = 'title' | 'date' | 'level' | 'focus' | 'notes' | 'games'
@@ -172,6 +174,55 @@ export function isEmptySessionDraft(draft: SessionDraft): boolean {
     && draft.session.games.length === 0
     && draft.session.focus.trim() === ''
     && draft.session.notes.trim() === ''
+}
+
+function canonicalValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalValue)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([, item]) => item !== undefined)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, item]) => [key, canonicalValue(item)]),
+    )
+  }
+  return value
+}
+
+function comparableSessionContent(session: SessionPlan) {
+  return {
+    title: session.title,
+    date: session.date.slice(0, 10),
+    level: session.level,
+    focus: session.focus,
+    notes: session.notes,
+    games: session.games.map(cloneSessionGame),
+  }
+}
+
+/** True when an edit draft matches its published source session with no changes. */
+export function isUnchangedSessionEditDraft(draft: SessionDraft, sessions: readonly SessionPlan[]): boolean {
+  if (draft.publishMode !== 'replace' || !draft.sourceSessionId) return false
+  const source = sessions.find(item => item.id === draft.sourceSessionId)
+  if (!source) return false
+  return JSON.stringify(canonicalValue(comparableSessionContent(draft.session)))
+    === JSON.stringify(canonicalValue(comparableSessionContent(source)))
+}
+
+/** Existing replace draft for a published session, so editing it again resumes instead of duplicating. */
+export function findExistingEditDraft(drafts: readonly SessionDraftSummary[], sessionId: string): SessionDraftSummary | undefined {
+  return drafts.find(draft => draft.publishMode === 'replace' && draft.sourceSessionId === sessionId)
+}
+
+/** True when leaving the builder would leave publishable work sitting unpublished as a draft. */
+export function shouldPromptBeforeLeavingDraft(draft: SessionDraft, sessions: readonly SessionPlan[]): boolean {
+  if (isEmptySessionDraft(draft)) return false
+  if (draft.publishMode === 'replace' && draft.sourceSessionId) {
+    return !isUnchangedSessionEditDraft(draft, sessions)
+  }
+  return draft.session.games.length > 0
+    && draft.session.title.trim().length > 0
+    && isSessionDraftDate(draft.session.date)
 }
 
 export function mergeRemoteSessionDraft(local: SessionDraft, remote: SessionDraft, activePath: SessionDraftPatchPath | null): SessionDraft {

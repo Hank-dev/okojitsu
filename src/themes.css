@@ -588,8 +588,7 @@
 :root[data-theme="eco-autism"] .finder-simple-section-head h3,
 :root[data-theme="eco-autism"] .finder-card-title,
 :root[data-theme="eco-autism"] .finder-series-head h4,
-:root[data-theme="eco-autism"] .detail-title,
-:root[data-theme="eco-autism"] .session-section-heading h2 {
+:root[data-theme="eco-autism"] .detail-title {
   font-family: var(--font-mono);
   font-weight: 700;
   letter-spacing: -0.02em;

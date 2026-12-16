@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { applySessionDraftPatches, createBlankSessionDraft } from '../src/sharedSessionDrafts.ts'
+import { applySessionDraftPatches, createBlankSessionDraft, createSessionDraftFromSession } from '../src/sharedSessionDrafts.ts'
 import { D1SessionDraftStore } from '../src/server/sessionDraftStore.ts'
 import { sqliteDatabase } from './support/sqlite.ts'
 
@@ -55,4 +55,27 @@ test('list and get read the same legacy session draft', async () => {
     .run(legacy.id, JSON.stringify(legacy), 0, legacy.createdAt, legacy.updatedAt)
   assert.equal((await store.get(legacy.id))?.isPublishing, false)
   assert.equal((await store.list())[0]?.title, 'Earlier plan')
+})
+
+test('includes replace metadata on edit draft summaries', async () => {
+  const store = new D1SessionDraftStore(sqliteDatabase().db)
+  const source = {
+    id: 'session-live',
+    title: 'TTBJJ Tirsdag',
+    date: '2026-12-15',
+    duration: 6,
+    level: 'all-levels',
+    focus: 'Passing',
+    notes: '',
+    games: [{ gameId: 'guard-game', duration: 6 }],
+  }
+  const created = await store.create(createSessionDraftFromSession('edit-live', source, 'replace'))
+  assert.ok(created)
+  assert.deepEqual(await store.list(), [{
+    id: 'edit-live',
+    title: 'TTBJJ Tirsdag',
+    updatedAt: created.updatedAt,
+    publishMode: 'replace',
+    sourceSessionId: 'session-live',
+  }])
 })

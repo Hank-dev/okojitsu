@@ -13,7 +13,8 @@ import { createDraftNavigation } from './draftNavigation'
 import { mergeGamesWithOverrides, mergeSavantGames } from './library'
 import { groupSessionGames, selectLaunchpadSession, sortSessionsByDateDescending } from './sessions'
 import { CONSOLIDATED_CATEGORY_KEYS } from './gameSubcategories'
-import { createBlankSessionDraft, createSessionDraftFromSession, type SessionDraft, type SessionDraftPublishMode, type SessionDraftSummary } from './sharedSessionDrafts'
+import { createBlankSessionDraft, createSessionDraftFromSession, findExistingEditDraft, shouldPromptBeforeLeavingDraft, type SessionDraft, type SessionDraftPublishMode, type SessionDraftSummary } from './sharedSessionDrafts'
+import type { BuilderDraftActions } from './BuilderPage'
 import { applyTheme, readInitialTheme, THEME_OPTIONS, type ThemeMode } from './theme'
 import { formatRouteUrl, pageDocumentTitle, parseRoute, sameRoute, type AppRoute, type Page } from './router'
 import { getCachedSeminarSearchText, loadSeminarIndex } from './seminarAppearances'
@@ -228,6 +229,10 @@ export default function App() {
   const [activeSessionDraft, setActiveSessionDraft] = useState<SessionDraft | null>(null)
   const [sessionDraftError, setSessionDraftError] = useState('')
   const [sessionDraftsLoaded, setSessionDraftsLoaded] = useState(false)
+  const [busyDraftId, setBusyDraftId] = useState<string | null>(null)
+  const [pendingLeaveNav, setPendingLeaveNav] = useState<{ target: AppRoute; draft: SessionDraft; error: string; publishing: boolean } | null>(null)
+  const builderActionsRef = useRef<BuilderDraftActions | null>(null)
+  const pendingLeaveTargetRef = useRef<AppRoute | null>(null)
   const draftListRequestIdRef = useRef(0)
   const refreshLiveSessionDrafts = useCallback(async () => {
     const requestId = ++draftListRequestIdRef.current
@@ -262,20 +267,74 @@ export default function App() {
       setSessionDraftError(errorMessage(cause, failure))
     }
   }
-  const startLiveSessionDraft = (source?: SessionPlan, publishMode: SessionDraftPublishMode = 'create') => {
+  const startLiveSessionDraft = async (source?: SessionPlan, publishMode: SessionDraftPublishMode = 'create') => {
+    if (source && publishMode === 'replace') {
+      let drafts = liveSessionDrafts
+      if (!sessionDraftsLoaded) {
+        try { drafts = await sessionDrafts.list() } catch {}
+      }
+      const existing = findExistingEditDraft(drafts, source.id)
+      if (existing) {
+        openLiveSessionDraft(existing.id)
+        return
+      }
+    }
     const id = `session-draft-${crypto.randomUUID()}`
     void openSessionDraft(() => sessionDrafts.create(source ? createSessionDraftFromSession(id, source, publishMode) : createBlankSessionDraft(id)), 'Unable to start a shared session draft.')
   }
   const openLiveSessionDraft = (id: string) => void openSessionDraft(() => sessionDrafts.get(id), 'Unable to open that shared session draft.')
+  const publishLiveSessionDraft = async (draft: SessionDraftSummary) => {
+    if (busyDraftId) return
+    setBusyDraftId(draft.id)
+    setSessionDraftError('')
+    try {
+      const published = await sessionDrafts.publish(draft.id)
+      setSessions(current => {
+        const next = sortSessionsByDateDescending([published, ...current.filter(existing => existing.id !== published.id)])
+        lastSessionsRef.current = next
+        return next
+      })
+      if (activeSessionDraft?.id === draft.id) setActiveSessionDraft(null)
+      await refreshLiveSessionDrafts()
+    } catch (cause) {
+      setSessionDraftError(errorMessage(cause, 'Unable to publish that session draft.'))
+    } finally {
+      setBusyDraftId(null)
+    }
+  }
+  const discardLiveSessionDraft = async (draft: SessionDraftSummary) => {
+    if (busyDraftId) return
+    const label = draft.title.trim() || 'Untitled session'
+    if (!window.confirm(`Discard draft “${label}”?`)) return
+    setBusyDraftId(draft.id)
+    setSessionDraftError('')
+    try {
+      await sessionDrafts.remove(draft.id)
+      if (activeSessionDraft?.id === draft.id) setActiveSessionDraft(null)
+      await refreshLiveSessionDrafts()
+    } catch (cause) {
+      setSessionDraftError(errorMessage(cause, 'Unable to discard that session draft.'))
+    } finally {
+      setBusyDraftId(null)
+    }
+  }
   const finishLiveSessionDraft = async (session?: SessionPlan) => {
+    const leaveTarget = pendingLeaveTargetRef.current
+    pendingLeaveTargetRef.current = null
     if (session) {
       setSessions(current => {
         const next = sortSessionsByDateDescending([session, ...current.filter(existing => existing.id !== session.id)])
         lastSessionsRef.current = next
         return next
       })
-      setPage('sessions', session.id)
+      if (leaveTarget) {
+        if (leaveTarget.page === 'sessions' && !leaveTarget.itemId) setPage('sessions', session.id)
+        else setPage(leaveTarget.page, leaveTarget.itemId)
+      } else {
+        setPage('sessions', session.id)
+      }
     } else await refreshSharedSessions()
+    setPendingLeaveNav(null)
     setActiveSessionDraft(null)
     await refreshLiveSessionDrafts()
   }
@@ -286,7 +345,22 @@ export default function App() {
     if (sameRoute(target, routeRef.current)) return true
     setNavigationPending(true)
     try {
-      const saved = await navigation.navigate(() => { setPage(next, nextItemId); setMobileMenuOpen(false); setNavigationError(''); setFailedNavTarget(null) })
+      let promptDraft: SessionDraft | null = null
+      const saved = await navigation.navigate(() => {
+        const live = routeRef.current.page === 'builder' && next !== 'builder' ? builderActionsRef.current?.getDraft() ?? null : null
+        if (live && shouldPromptBeforeLeavingDraft(live, lastSessionsRef.current ?? [])) {
+          promptDraft = live
+          return
+        }
+        setPage(next, nextItemId)
+        setMobileMenuOpen(false)
+        setNavigationError('')
+        setFailedNavTarget(null)
+      })
+      if (promptDraft) {
+        setPendingLeaveNav({ target, draft: promptDraft, error: '', publishing: false })
+        return false
+      }
       if (!saved) {
         setFailedNavTarget(target)
         setNavigationError('Your latest changes could not be saved. Retry saving or leave without saving.')
@@ -310,6 +384,38 @@ export default function App() {
     setMobileMenuOpen(false)
     setPage(target.page, target.itemId)
   }
+
+  const publishAndLeave = async () => {
+    if (!pendingLeaveNav || pendingLeaveNav.publishing) return
+    const actions = builderActionsRef.current
+    if (!actions) return
+    setPendingLeaveNav(current => current ? { ...current, publishing: true, error: '' } : null)
+    pendingLeaveTargetRef.current = pendingLeaveNav.target
+    const result = await actions.publish()
+    if (!result.session) {
+      pendingLeaveTargetRef.current = null
+      setPendingLeaveNav(current => current ? { ...current, publishing: false, error: result.error || 'Unable to publish the session.' } : null)
+    }
+  }
+
+  const keepDraftAndLeave = () => {
+    if (!pendingLeaveNav || pendingLeaveNav.publishing) return
+    const { target } = pendingLeaveNav
+    setPendingLeaveNav(null)
+    setPage(target.page, target.itemId)
+    setMobileMenuOpen(false)
+    setNavigationError('')
+    setFailedNavTarget(null)
+  }
+
+  useEffect(() => {
+    if (!pendingLeaveNav) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !pendingLeaveNav.publishing) setPendingLeaveNav(null)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [pendingLeaveNav])
 
   const openSeminarBlock = useCallback((seminarId: string, blockId?: string) => {
     setPendingSeminarBlockId(blockId ?? null)
@@ -444,10 +550,13 @@ export default function App() {
             sessions={sessions}
             sessionsLoading={sessionSyncStatus === 'loading'}
             drafts={canPlan ? liveSessionDrafts : []}
+            busyDraftId={busyDraftId}
             canPlan={canPlan}
             setPage={(next, nextItemId) => { void navTo(next, nextItemId) }}
             onRunSession={runSessionFromHome}
             onOpenDraft={openLiveSessionDraft}
+            onPublishDraft={draft => { void publishLiveSessionDraft(draft) }}
+            onDiscardDraft={draft => { void discardLiveSessionDraft(draft) }}
           />}
           {page === 'theory' && <TheoryPage initialArticleId={itemId} onSelectArticle={id => syncSubRoute('theory', id)} />}
           {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} categoryMeta={categoryMeta} promotedSimplifiedIds={promotedSimplifiedIds} pendingSimplifiedIds={pendingSimplifiedIds} onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
@@ -476,8 +585,18 @@ export default function App() {
               onOpenSeminar={openSeminarBlock}
               registerExitGuard={navigation.register}
               onDraftSaved={setActiveSessionDraft}
+              builderActionsRef={builderActionsRef}
             /> : pageFallback
-          ) : <SessionDraftStartPanel drafts={liveSessionDrafts} error={sessionDraftError} loading={!sessionDraftsLoaded} onStart={() => startLiveSessionDraft()} onOpen={openLiveSessionDraft} />)}
+          ) : <SessionDraftStartPanel
+            drafts={liveSessionDrafts}
+            error={sessionDraftError}
+            loading={!sessionDraftsLoaded}
+            busyDraftId={busyDraftId}
+            onStart={() => { void startLiveSessionDraft() }}
+            onOpen={openLiveSessionDraft}
+            onPublish={draft => { void publishLiveSessionDraft(draft) }}
+            onDiscard={draft => { void discardLiveSessionDraft(draft) }}
+          />)}
           {page === 'sessions' && (catalogue ? <SessionsPage
             isAdmin={isAdmin}
             canPlan={canPlan}
@@ -492,10 +611,13 @@ export default function App() {
             liveSessionDrafts={liveSessionDrafts}
             sessionDraftError={sessionDraftError}
             sessionDraftLoading={!sessionDraftsLoaded}
-            onStartLiveSessionDraft={() => startLiveSessionDraft()}
+            busyDraftId={busyDraftId}
+            onStartLiveSessionDraft={() => { void startLiveSessionDraft() }}
             onOpenLiveSessionDraft={openLiveSessionDraft}
-            onEdit={session => startLiveSessionDraft(session, 'replace')}
-            onCopyEdit={session => startLiveSessionDraft(session, 'create')}
+            onPublishLiveSessionDraft={draft => { void publishLiveSessionDraft(draft) }}
+            onDiscardLiveSessionDraft={draft => { void discardLiveSessionDraft(draft) }}
+            onEdit={session => { void startLiveSessionDraft(session, 'replace') }}
+            onCopyEdit={session => { void startLiveSessionDraft(session, 'create') }}
             onOpenGame={selectGame}
             initialSessionId={itemId}
             autoRunSessionId={pendingRunSessionId}
@@ -510,11 +632,47 @@ export default function App() {
       {selectedGame && <GameDetailDialog title={selectedGame.title} onClose={closeSelectedGame}>
         <GameDetailInline key={selected?.context?.index ?? selectedGame.id} game={selectedGame} games={allGames} categoryMeta={categoryMeta} onClose={closeSelectedGame} onNavigate={selectGame} onOpenSeminar={openSeminarBlock} sessionContext={selected?.context} />
       </GameDetailDialog>}
+      {pendingLeaveNav && (
+        <div className="session-leave-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !pendingLeaveNav.publishing) setPendingLeaveNav(null) }}>
+          <section className="session-leave-prompt" role="dialog" aria-modal="true" aria-labelledby="session-leave-prompt-title">
+            <button type="button" className="session-leave-close" aria-label="Stay in builder" disabled={pendingLeaveNav.publishing} onClick={() => setPendingLeaveNav(null)}>×</button>
+            <h2 id="session-leave-prompt-title">
+              {pendingLeaveNav.draft.publishMode === 'replace' ? 'Publish changes before leaving?' : 'Publish session before leaving?'}
+            </h2>
+            <p className="session-leave-prompt-copy">
+              {pendingLeaveNav.draft.publishMode === 'replace'
+                ? `“${pendingLeaveNav.draft.session.title.trim() || 'This session'}” has unpublished edits. The live session won’t update until you publish.`
+                : `“${pendingLeaveNav.draft.session.title.trim() || 'Untitled session'}” is still a draft and won’t appear in Sessions until you publish.`}
+            </p>
+            {pendingLeaveNav.error && <p className="builder-session-error" role="alert">{pendingLeaveNav.error}</p>}
+            <div className="session-leave-prompt-actions">
+              <button type="button" className="btn btn-primary" disabled={pendingLeaveNav.publishing} onClick={() => { void publishAndLeave() }}>
+                {pendingLeaveNav.publishing ? 'Publishing…' : pendingLeaveNav.draft.publishMode === 'replace' ? 'Publish changes' : 'Publish session'}
+              </button>
+              <button type="button" className="btn btn-secondary" disabled={pendingLeaveNav.publishing} onClick={keepDraftAndLeave}>
+                Keep as draft
+              </button>
+              <button type="button" className="btn btn-secondary" disabled={pendingLeaveNav.publishing} onClick={() => setPendingLeaveNav(null)}>
+                Stay in builder
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }
 
-function SessionDraftStartPanel({ drafts, error, loading, onStart, onOpen }: { drafts: SessionDraftSummary[]; error: string; loading: boolean; onStart: () => void; onOpen: (id: string) => void }) {
+function SessionDraftStartPanel({ drafts, error, loading, busyDraftId, onStart, onOpen, onPublish, onDiscard }: {
+  drafts: SessionDraftSummary[]
+  error: string
+  loading: boolean
+  busyDraftId?: string | null
+  onStart: () => void
+  onOpen: (id: string) => void
+  onPublish?: (draft: SessionDraftSummary) => void
+  onDiscard?: (draft: SessionDraftSummary) => void
+}) {
   return (
     <section className="builder-layout builder-start-layout" aria-labelledby="shared-session-drafts-heading">
       <div className="builder-main">
@@ -522,14 +680,14 @@ function SessionDraftStartPanel({ drafts, error, loading, onStart, onOpen }: { d
           <p className="sessions-eyebrow">Session planning</p>
           <h1 id="shared-session-drafts-heading">Plan a session</h1>
           <p className="builder-start-description">Choose a date and focus, add games, then publish your plan. Your draft saves automatically and stays visible to you and the admins until you publish.</p>
-          <button type="button" className="btn btn-primary" onClick={onStart}>Start a shared session</button>
+          <button type="button" className="btn btn-primary" onClick={onStart}>Start a session</button>
         </div>
         <div className="card builder-start-card">
           <div className="builder-start-heading">
             <div><p className="sessions-eyebrow">Live session drafts</p><h2>Continue planning</h2></div>
             {(!loading || drafts.length > 0) && !error && <span>{drafts.length} {drafts.length === 1 ? 'draft' : 'drafts'}</span>}
           </div>
-          <SessionDraftList drafts={drafts} error={error} loading={loading} onOpen={onOpen} />
+          <SessionDraftList drafts={drafts} error={error} loading={loading} busyDraftId={busyDraftId} onOpen={onOpen} onPublish={onPublish} onDiscard={onDiscard} />
         </div>
       </div>
     </section>
@@ -547,18 +705,24 @@ function HomePage({
   sessions,
   sessionsLoading,
   drafts,
+  busyDraftId,
   canPlan,
   setPage,
   onRunSession,
   onOpenDraft,
+  onPublishDraft,
+  onDiscardDraft,
 }: {
   sessions: SessionPlan[]
   sessionsLoading: boolean
   drafts: SessionDraftSummary[]
+  busyDraftId?: string | null
   canPlan: boolean
   setPage: (page: Page, itemId?: string) => void
   onRunSession: (session: SessionPlan) => void
   onOpenDraft: (id: string) => void
+  onPublishDraft?: (draft: SessionDraftSummary) => void
+  onDiscardDraft?: (draft: SessionDraftSummary) => void
 }) {
   const launchpad = useMemo(() => selectLaunchpadSession(sessions), [sessions])
   const launchpadBlocks = launchpad ? groupSessionGames(launchpad.session.games).length : 0
@@ -621,17 +785,36 @@ function HomePage({
           {canPlan && visibleDrafts.length > 0 && (
             <div className="home-launchpad-drafts">
               <span className="home-launchpad-eyebrow">Active {visibleDrafts.length === 1 ? 'draft' : 'drafts'}</span>
-              {visibleDrafts.map(draft => (
-                <div key={draft.id} className="home-launchpad-draft-row">
-                  <div className="home-launchpad-draft-copy">
-                    <strong>{draft.title.trim() || 'Untitled session'}</strong>
-                    <span>Updated {formatLaunchpadDate(draft.updatedAt)}</span>
+              {visibleDrafts.map(draft => {
+                const isEdit = draft.publishMode === 'replace'
+                const busy = busyDraftId === draft.id
+                return (
+                  <div key={draft.id} className="home-launchpad-draft-row">
+                    <div className="home-launchpad-draft-copy">
+                      <span className="session-draft-title-line">
+                        <strong>{draft.title.trim() || 'Untitled session'}</strong>
+                        {isEdit && <span className="session-draft-badge">Unpublished edit</span>}
+                      </span>
+                      <span>Updated {formatLaunchpadDate(draft.updatedAt)}</span>
+                    </div>
+                    <div className="home-launchpad-draft-actions">
+                      {onPublishDraft && (
+                        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => onPublishDraft(draft)}>
+                          {busy ? 'Working…' : isEdit ? 'Publish edits' : 'Publish'}
+                        </button>
+                      )}
+                      <button type="button" className="btn btn-secondary" onClick={() => onOpenDraft(draft.id)}>
+                        Resume
+                      </button>
+                      {onDiscardDraft && (
+                        <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => onDiscardDraft(draft)}>
+                          Discard
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <button type="button" className="btn btn-secondary" onClick={() => onOpenDraft(draft.id)}>
-                    Resume draft
-                  </button>
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>
