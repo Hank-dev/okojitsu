@@ -13,10 +13,10 @@ import { canPairSessionGames, groupSessionGames, removeSessionGame, reorderSessi
 import SessionGameEditor from './SessionGameEditor'
 import GameDetailDialog from './GameDetailDialog'
 import { GameDetailInline, type SessionGameContext } from './GameDetail'
-import GameForm from './GameForm'
+import GameForm from './LazyGameForm'
 import GamePicker from './GamePicker'
 import { GameSuggestions, SessionGenerator } from './PlanningTools'
-import { ECO_SAVANT_RETIRED_SEED_GAMES } from './gameCatalogue'
+import { ECO_SAVANT_RETIRED_SEED_GAMES } from './data/fallbackSavantGames'
 import { buildFinderIndex, buildSavantIndex, buildSimplifiedIndex, familyNeighbours, getSavantExtraNote, getSavantReplacedById, hasDefaultGame, isSavantExtra, type FinderFamily } from './gameFinder'
 import { countRealSessionUsage, mergeSavantGames } from './library'
 import type { RegisterDraftExitGuard } from './draftNavigation'
@@ -103,7 +103,7 @@ export type BuilderDraftActions = {
   discard: () => Promise<boolean>
 }
 
-export default function BuilderPage({ draft, games, savantGames: providedSavantGames, sessions, seminarSearchText, categoryMeta, isAdmin, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onGamePublished, onOpenClassSetupGuide, onOpenSeminar, registerExitGuard, onDraftSaved, builderActionsRef }: { draft: SessionDraft; games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; categoryMeta: CategoryMetaMap; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onRefreshSessions: () => Promise<void>; onSelect: (g: Game, context?: SessionGameContext) => void; onGamePublished?: () => void; onOpenClassSetupGuide: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; onDraftSaved: (draft: SessionDraft) => void; builderActionsRef?: MutableRefObject<BuilderDraftActions | null> }) {
+export default function BuilderPage({ draft, games, savantGames: providedSavantGames, sessions, seminarSearchText, onEnsureSeminarSearch, categoryMeta, isAdmin, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onGamePublished, onOpenClassSetupGuide, onOpenSeminar, registerExitGuard, onDraftSaved, builderActionsRef }: { draft: SessionDraft; games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void; categoryMeta: CategoryMetaMap; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onRefreshSessions: () => Promise<void>; onSelect: (g: Game, context?: SessionGameContext) => void; onGamePublished?: () => void; onOpenClassSetupGuide: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; onDraftSaved: (draft: SessionDraft) => void; builderActionsRef?: MutableRefObject<BuilderDraftActions | null> }) {
   const liveDraft = useLiveDraft(draft, onPublished, SESSION_DRAFT_MODEL)
   const latestLiveDraft = useRef(liveDraft)
   latestLiveDraft.current = liveDraft
@@ -158,9 +158,11 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
   const pickerSimplified = useMemo(() => {
     if (!isAdmin || !onToggleSimplified || !pickerGame) return null
     const finder = buildFinderIndex(games)
-    const savant = buildSavantIndex(allSavantGames)
+    let needsSavant = false
+    for (const id of promotedSet) if (!activeGameById.has(id)) { needsSavant = true; break }
+    const savant = needsSavant ? buildSavantIndex(allSavantGames) : undefined
     return buildSimplifiedIndex(games, finder, countRealSessionUsage(sessions), promotedSet, allSavantGames, savant)
-  }, [isAdmin, onToggleSimplified, pickerGame, games, allSavantGames, sessions, promotedSet])
+  }, [isAdmin, onToggleSimplified, pickerGame, games, activeGameById, allSavantGames, sessions, promotedSet])
   const pickerSimplifiedStatus = isAdmin && onToggleSimplified && pickerGame && pickerSimplified
     ? ((pickerSimplified.promotedIds ?? promotedSet).has(pickerGame.id) ? 'promoted' : pickerSimplified.gameIds.has(pickerGame.id) ? 'built-in' : 'none')
     : undefined
@@ -520,7 +522,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
         {saveSessionError && <p className="builder-session-error" role="alert">{saveSessionError}</p>}
         {gameUpdateMessage && <p className="gf-help" role="status">{gameUpdateMessage}</p>}
       </div>
-      <GamePicker games={games} savantGames={allSavantGames} sessions={sessions} seminarSearchText={seminarSearchText} addedGameIds={addedGameIds} isAdmin={isAdmin} promotedSimplifiedIds={promotedSimplifiedIds} draftError={draftError} inert={locked}
+      <GamePicker games={games} savantGames={allSavantGames} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={onEnsureSeminarSearch} addedGameIds={addedGameIds} isAdmin={isAdmin} promotedSimplifiedIds={promotedSimplifiedIds} draftError={draftError} inert={locked}
         onSelect={(game, family = null) => setPickerDetail({ gameId: game.id, family })} onAdd={addGame} onCreateGame={() => void openNewGameDraft()} />
       {adjustingGame && <SessionGameEditor key={adjustingGame.sourceId} game={adjustingGame.game} libraryTitle={adjustingGame.source?.title ?? adjustingGame.game.title} sourceAvailable={Boolean(adjustingGame.source)} isAdjusted={Boolean(slots.find(slot => slot.gameId === adjustingGame.sourceId)?.variation)} canCreate={isAdmin} canUpdate={isAdmin}
         onSave={variation => { saveVariation(adjustingGame.sourceId, variation); setAdjustingGame(null) }}

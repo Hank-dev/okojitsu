@@ -7,6 +7,8 @@
 // Every game is also classified by practice-design Round Shape (Cont/Term, Terminal, Cont/Cont) and
 // Constraint Scope (General, Narrow, Expanded, Self-scaled) so coaches can sequence Game 1 → 2 → 3.
 import { FINDER_GROUPS } from './finderGroups'
+import { PRECOMPUTED_SEED_FINDER_META } from './data/seedFinderMeta'
+import { isUnmodifiedSeedGame } from './seedRegistry'
 import {
   ADVANCED_CURATED_BUNDLES, ADVANCED_EXCLUDED_IDS, ECO_SAVANT_EXTRA_BY_ID, ECO_SAVANT_EXTRA_IDS,
   SIMPLIFIED_EXCLUDED_IDS, SIMPLIFIED_GAME_ALIASES, SIMPLIFIED_SECTIONS, type CuratedAdvancedBundle,
@@ -17,7 +19,7 @@ import { LEG_LOCKS, getLegLockStart, savedLegLockGroup, suggestLegLockGroup } fr
 import { getPassingObjectives, getPassingStarts, getPassingVariations } from './passingObjectives'
 import { getPinningObjective, getPinningStarts, getPinningVariations } from './pinningObjectives'
 import type { Game } from './types'
-import { reviewedWrestlingGoals, wrestlingFamilies } from './wrestlingBrowse'
+import { reviewedWrestlingGoals, wrestlingFamilies } from './wrestlingCatalogue'
 import { handLockFamilies } from './wrestlingHandLocks'
 import { LOCK_HANDS_OBJECTIVE, WRESTLING_START_GROUPS, getWrestlingObjectives, getWrestlingStarts, getWrestlingVariations } from './wrestlingObjectives'
 
@@ -208,29 +210,108 @@ export function mainStart(starts: readonly string[]) {
 // ---------------------------------------------------------------- practice design classifiers
 
 const NO_WIN_PATTERN = /\b(?:no (?:terminal )?win|continuous|survival|maintenance only)\b/i
+const CONTINUOUS_OBJECTIVE = /\bcontinuous\b/i
+const SELF_SCALED_FAST = /\b(?:scale|scaling|choose your|tier\s*\d|all[- ]levels scaling)\b/i
+const HAS_EASY = /\beasy/i
+const SELF_SCALED_EASY = /\beasy.*(?:medium|hard)\b/i
+const HAS_MOVE_ON = /move on\b/i
+const SELF_SCALED_WIN_MOVE = /\bwin.*move on\b/i
+const MULTI_CONDITION = /\band\b.*\b(?:win|cover|connect|control)\b|\bor\b.*\b(?:win|submit|back|mount|sweep)\b/i
+const NARROW_FAST = /\b(?:only|cannot|no |must |consecutive|line|inside)\b/i
+const HAS_KNEES = /knees\b/i
+const NARROW_KNEES = /\bbetween.*knees\b/i
+const HAS_ELBOW = /elbow\b/i
+const NARROW_ELBOW = /\bunder.*elbow\b/i
+
+const roundShapeCache = new WeakMap<Game, RoundShape>()
+const gameScopeCache = new WeakMap<Game, GameScope>()
+const placementsCache = new WeakMap<Game, FinderPlacement[]>()
+const finderIndexCache = new WeakMap<readonly Game[], FinderIndex>()
+const savantIndexCache = new WeakMap<readonly Game[], FinderIndex>()
+const titleCollator = new Intl.Collator()
+
+export type PrecomputedSeedFinderMeta = {
+  readonly placements: FinderPlacement[]
+  readonly scope: GameScope
+  readonly roundShape: RoundShape
+}
+
+/** Seed game object references pre-populated at build time so unchanged seed games skip regex classification. */
+export function primeSeedFinderMeta(entries: ReadonlyArray<readonly [Game, PrecomputedSeedFinderMeta]>): void {
+  for (let i = 0; i < entries.length; i++) {
+    const [game, meta] = entries[i]
+    placementsCache.set(game, meta.placements)
+    gameScopeCache.set(game, meta.scope)
+    roundShapeCache.set(game, meta.roundShape)
+  }
+}
 
 export function getRoundShape(game: Game): RoundShape {
-  if (game.type === 'mixed') return 'cont-term'
-  if (game.type === 'continuous') return 'cont-cont'
-  const contCount = game.players.filter(player =>
-    NO_WIN_PATTERN.test(player.winCondition ?? '') || /\bcontinuous\b/i.test(player.objective ?? ''),
-  ).length
-  if (contCount >= 2) return 'cont-cont'
-  if (contCount === 1) return 'cont-term'
-  return 'terminal'
+  const cached = roundShapeCache.get(game)
+  if (cached !== undefined) return cached
+  if (PRECOMPUTED_SEED_FINDER_META && isUnmodifiedSeedGame(game)) {
+    const pre = PRECOMPUTED_SEED_FINDER_META[game.id]
+    if (pre) {
+      roundShapeCache.set(game, pre.roundShape)
+      return pre.roundShape
+    }
+  }
+  let shape: RoundShape
+  if (game.type === 'mixed') shape = 'cont-term'
+  else if (game.type === 'continuous') shape = 'cont-cont'
+  else {
+    let contCount = 0
+    for (let i = 0; i < game.players.length; i++) {
+      const player = game.players[i]
+      if (NO_WIN_PATTERN.test(player.winCondition ?? '') || CONTINUOUS_OBJECTIVE.test(player.objective ?? '')) contCount++
+    }
+    shape = contCount >= 2 ? 'cont-cont' : contCount === 1 ? 'cont-term' : 'terminal'
+  }
+  roundShapeCache.set(game, shape)
+  return shape
 }
 
 export function getGameScope(game: Game): GameScope {
-  const all = `${game.title} ${game.startingPosition} ${game.designRationale ?? ''} ${game.constraints.join(' ')} ${game.players.map(player => `${player.objective} ${player.winCondition}`).join(' ')}`
-  if (/\b(?:scale|scaling|choose your|tier\s*\d|easy.*(?:medium|hard)|win.*move on|all[- ]levels scaling)\b/i.test(all)) {
-    return 'self-scaled'
+  const cached = gameScopeCache.get(game)
+  if (cached !== undefined) return cached
+  if (PRECOMPUTED_SEED_FINDER_META && isUnmodifiedSeedGame(game)) {
+    const pre = PRECOMPUTED_SEED_FINDER_META[game.id]
+    if (pre) {
+      gameScopeCache.set(game, pre.scope)
+      return pre.scope
+    }
   }
-  const constraintCount = game.constraints.length + game.players.reduce((sum, player) => sum + player.constraints.length, 0)
-  const objectives = game.players.map(player => player.objective).join(' ')
-  const multiCondition = /\band\b.*\b(?:win|cover|connect|control)\b|\bor\b.*\b(?:win|submit|back|mount|sweep)\b/i.test(objectives)
-  if (game.level === 'advanced' || (multiCondition && game.level !== 'beginner')) return 'expanded'
-  if (constraintCount >= 2 || /\b(?:only|cannot|no |must |consecutive|line|between.*knees|under.*elbow|inside)\b/i.test(all)) return 'narrow'
-  return 'general'
+  const playerParts: string[] = []
+  let constraintCount = game.constraints.length
+  for (let i = 0; i < game.players.length; i++) {
+    const player = game.players[i]
+    playerParts.push(`${player.objective} ${player.winCondition}`)
+    constraintCount += player.constraints.length
+  }
+  const all = `${game.title} ${game.startingPosition} ${game.designRationale ?? ''} ${game.constraints.join(' ')} ${playerParts.join(' ')}`
+  let scope: GameScope
+  if (
+    SELF_SCALED_FAST.test(all)
+    || (HAS_EASY.test(all) && SELF_SCALED_EASY.test(all))
+    || (HAS_MOVE_ON.test(all) && SELF_SCALED_WIN_MOVE.test(all))
+  ) {
+    scope = 'self-scaled'
+  } else if (game.level === 'advanced') {
+    scope = 'expanded'
+  } else if (game.level !== 'beginner' && MULTI_CONDITION.test(game.players.map(player => player.objective).join(' '))) {
+    scope = 'expanded'
+  } else if (
+    constraintCount >= 2
+    || NARROW_FAST.test(all)
+    || (HAS_KNEES.test(all) && NARROW_KNEES.test(all))
+    || (HAS_ELBOW.test(all) && NARROW_ELBOW.test(all))
+  ) {
+    scope = 'narrow'
+  } else {
+    scope = 'general'
+  }
+  gameScopeCache.set(game, scope)
+  return scope
 }
 
 const SCOPE_RANK: Record<GameScope, number> = { general: 0, narrow: 1, expanded: 2, 'self-scaled': 3 }
@@ -677,11 +758,29 @@ function fallbackPlacement(game: Game): FinderPlacement {
 }
 
 export function getFinderPlacements(game: Game): FinderPlacement[] {
+  const cached = placementsCache.get(game)
+  if (cached) return cached
+  if (PRECOMPUTED_SEED_FINDER_META && isUnmodifiedSeedGame(game)) {
+    const pre = PRECOMPUTED_SEED_FINDER_META[game.id]
+    if (pre) {
+      placementsCache.set(game, pre.placements)
+      return pre.placements
+    }
+  }
+  const computed = computeFinderPlacements(game)
+  placementsCache.set(game, computed)
+  return computed
+}
+
+function computeFinderPlacements(game: Game): FinderPlacement[] {
   switch (game.category) {
     case 'standing': {
       const legacy = legacyStandingProblem(game)
-      const variation = getWrestlingVariations(game, legacy)[0]
-      const family = standingFamilyOf.get(game.id) ?? (variation && variation !== 'Other variations' ? variation : undefined)
+      let family = standingFamilyOf.get(game.id)
+      if (!family) {
+        const variation = getWrestlingVariations(game, legacy)[0]
+        family = variation && variation !== 'Other variations' ? variation : undefined
+      }
       return [classifyStanding(game, legacy, family, standingStartGroups(game))]
     }
     case 'guard':
@@ -765,43 +864,116 @@ function classifyEscapeProblem(game: Game, topProblem: string): typeof PINNING_B
 const STOP = new Set(('the a an and or of to in on at with for is are be their your partner partners player players top bottom both each one two while from ' +
   'as by it that this then if when they them his her has have can must only any all same game win wins first after before into until no not').split(' '))
 
-function tokens(game: Game) {
-  const text = [game.startingPosition, game.roundOutcome ?? '', ...game.constraints,
-    ...game.players.flatMap(player => [player.objective, player.winCondition, ...player.constraints])].join(' ')
-  return text.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(word => word.length > 2 && !STOP.has(word))
+const wordToId = new Map<string, number>()
+let nextWordId = 0
+
+type TermDoc = { readonly ids: Int32Array; readonly tfs: Float32Array }
+type Vector = { readonly ids: Int32Array; readonly weights: Float32Array }
+
+const termDocCache = new WeakMap<Game, TermDoc>()
+
+function getTermDoc(game: Game): TermDoc {
+  const cached = termDocCache.get(game)
+  if (cached) return cached
+  const counts = new Map<number, number>()
+  const scanStr = (s: string | undefined) => {
+    if (!s) return
+    const len = s.length
+    let start = -1
+    for (let i = 0; i <= len; i++) {
+      const c = i < len ? s.charCodeAt(i) : 0
+      const isAlnum = (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57)
+      if (isAlnum) {
+        if (start < 0) start = i
+      } else if (start >= 0) {
+        if (i - start > 2) {
+          const word = s.slice(start, i).toLowerCase()
+          if (!STOP.has(word)) {
+            let id = wordToId.get(word)
+            if (id === undefined) {
+              id = nextWordId++
+              wordToId.set(word, id)
+            }
+            counts.set(id, (counts.get(id) ?? 0) + 1)
+          }
+        }
+        start = -1
+      }
+    }
+  }
+  scanStr(game.startingPosition)
+  scanStr(game.roundOutcome)
+  for (let i = 0; i < game.constraints.length; i++) scanStr(game.constraints[i])
+  for (let i = 0; i < game.players.length; i++) {
+    const player = game.players[i]
+    scanStr(player.objective)
+    scanStr(player.winCondition)
+    for (let j = 0; j < player.constraints.length; j++) scanStr(player.constraints[j])
+  }
+  const n = counts.size
+  const ids = new Int32Array(n)
+  let k = 0
+  for (const id of counts.keys()) ids[k++] = id
+  ids.sort()
+  const tfs = new Float32Array(n)
+  for (let i = 0; i < n; i++) tfs[i] = 1 + Math.log(counts.get(ids[i])!)
+  const doc: TermDoc = { ids, tfs }
+  termDocCache.set(game, doc)
+  return doc
 }
 
-type Vector = Map<string, number>
-
-function vectorize(games: readonly Game[]): Map<string, Vector> {
-  const docs = games.map(tokens)
-  const df = new Map<string, number>()
-  for (const doc of docs) for (const word of new Set(doc)) df.set(word, (df.get(word) ?? 0) + 1)
+function createLazyVectorizer(games: readonly Game[]): (game: Game) => Vector {
+  const docs = new Array<TermDoc>(games.length)
+  for (let i = 0; i < games.length; i++) docs[i] = getTermDoc(games[i])
+  const vocabSize = nextWordId
+  const df = new Int32Array(vocabSize)
+  for (let i = 0; i < docs.length; i++) {
+    const ids = docs[i].ids
+    for (let j = 0; j < ids.length; j++) df[ids[j]]++
+  }
+  const idf = new Float32Array(vocabSize)
+  const totalGames = games.length
+  for (let id = 0; id < vocabSize; id++) {
+    if (df[id] > 0) idf[id] = Math.log(1 + totalGames / df[id])
+  }
   const vectors = new Map<string, Vector>()
-  games.forEach((game, index) => {
-    const tf = new Map<string, number>()
-    for (const word of docs[index]) tf.set(word, (tf.get(word) ?? 0) + 1)
-    const vector: Vector = new Map()
+  return (game: Game): Vector => {
+    const existing = vectors.get(game.id)
+    if (existing) return existing
+    const doc = getTermDoc(game)
+    const n = doc.ids.length
+    const weights = new Float32Array(n)
     let norm = 0
-    for (const [word, count] of tf) {
-      const weight = (1 + Math.log(count)) * Math.log(1 + games.length / (df.get(word) ?? 1))
-      vector.set(word, weight)
+    for (let i = 0; i < n; i++) {
+      const id = doc.ids[i]
+      const weight = doc.tfs[i] * (id < vocabSize ? idf[id] : Math.log(1 + totalGames))
+      weights[i] = weight
       norm += weight * weight
     }
     norm = Math.sqrt(norm) || 1
-    for (const [word, weight] of vector) vector.set(word, weight / norm)
+    for (let i = 0; i < n; i++) weights[i] /= norm
+    const vector: Vector = { ids: doc.ids, weights }
     vectors.set(game.id, vector)
-  })
-  return vectors
+    return vector
+  }
 }
 
 function cosine(a: Vector | undefined, b: Vector | undefined) {
   if (!a || !b) return 0
-  const [small, large] = a.size < b.size ? [a, b] : [b, a]
-  let sum = 0
-  for (const [word, weight] of small) {
-    const other = large.get(word)
-    if (other) sum += weight * other
+  const aIds = a.ids, aW = a.weights, aLen = aIds.length
+  const bIds = b.ids, bW = b.weights, bLen = bIds.length
+  let i = 0, j = 0, sum = 0
+  while (i < aLen && j < bLen) {
+    const ai = aIds[i], bj = bIds[j]
+    if (ai === bj) {
+      sum += aW[i] * bW[j]
+      i++
+      j++
+    } else if (ai < bj) {
+      i++
+    } else {
+      j++
+    }
   }
   return sum
 }
@@ -827,28 +999,61 @@ function sortProblems(problems: FinderProblem[], position: FinderPosition) {
     if (side) return side
     const order = problemOrder(position.id, a.side)
     const rank = (label: string) => { const index = order.indexOf(label); return index < 0 ? 999 : index }
-    return rank(a.label) - rank(b.label) || a.label.localeCompare(b.label)
+    return rank(a.label) - rank(b.label) || titleCollator.compare(a.label, b.label)
   })
 }
 
 /** Beginner versions first; within a level, General → Narrow → Expanded, then closest to the family's typical rules. */
 function orderVersions(
   games: Game[],
-  vectors: Map<string, Vector>,
+  getVector: (game: Game) => Vector,
   starts: Map<string, readonly string[]>,
   alignments: Map<string, string | undefined>,
   subfocuses: Map<string, string | undefined>,
   markSavantExtras: boolean,
 ): FinderVersion[] {
-  const centroid: Vector = new Map()
-  for (const game of games) for (const [word, weight] of vectors.get(game.id) ?? []) centroid.set(word, (centroid.get(word) ?? 0) + weight)
-  const typicality = new Map(games.map(game => [game.id, cosine(vectors.get(game.id), centroid)]))
+  if (games.length === 1) {
+    const game = games[0]
+    const savantExtra = markSavantExtras && ECO_SAVANT_EXTRA_IDS.has(game.id)
+    const replacedById = savantExtra ? getSavantReplacedById(game.id) : undefined
+    return [{
+      game,
+      starts: starts.get(game.id) ?? [],
+      alignment: alignments.get(game.id),
+      subfocus: subfocuses.get(game.id),
+      roundShape: getRoundShape(game),
+      scope: getGameScope(game),
+      ...(savantExtra ? { savantExtra: true, savantNote: getSavantExtraNote(game.id), replacedById } : {}),
+    }]
+  }
+  const centroid = new Map<number, number>()
+  const vecs = games.map(game => getVector(game))
+  for (let i = 0; i < vecs.length; i++) {
+    const { ids, weights } = vecs[i]
+    for (let j = 0; j < ids.length; j++) {
+      const id = ids[j]
+      centroid.set(id, (centroid.get(id) ?? 0) + weights[j])
+    }
+  }
+  const typicality = new Map<string, number>()
+  const scopes = new Map<string, GameScope>()
+  for (let i = 0; i < games.length; i++) {
+    const game = games[i]
+    const { ids, weights } = vecs[i]
+    let dot = 0
+    for (let j = 0; j < ids.length; j++) {
+      const cw = centroid.get(ids[j])
+      if (cw) dot += weights[j] * cw
+    }
+    typicality.set(game.id, dot)
+    scopes.set(game.id, getGameScope(game))
+  }
   return [...games]
     .sort((a, b) =>
       levelRank(a.level) - levelRank(b.level)
-      || SCOPE_RANK[getGameScope(a)] - SCOPE_RANK[getGameScope(b)]
+      || SCOPE_RANK[scopes.get(a.id)!] - SCOPE_RANK[scopes.get(b.id)!]
       || (typicality.get(b.id) ?? 0) - (typicality.get(a.id) ?? 0)
-      || a.title.localeCompare(b.title),
+      || titleCollator.compare(a.title, b.title),
     )
     .map(game => {
       const savantExtra = markSavantExtras && ECO_SAVANT_EXTRA_IDS.has(game.id)
@@ -859,7 +1064,7 @@ function orderVersions(
         alignment: alignments.get(game.id),
         subfocus: subfocuses.get(game.id),
         roundShape: getRoundShape(game),
-        scope: getGameScope(game),
+        scope: scopes.get(game.id)!,
         ...(savantExtra ? { savantExtra: true, savantNote: getSavantExtraNote(game.id), replacedById } : {}),
       }
     })
@@ -900,7 +1105,7 @@ export function getPrimaryFinderPosition(game: Game): FinderPosition | undefined
 }
 
 function buildProblemIndex(games: readonly Game[], includeSavantExtras: boolean): FinderIndex {
-  const vectors = vectorize(games)
+  const getVector = createLazyVectorizer(games)
   type Bucket = {
     position: FinderPositionId
     side: FinderSide
@@ -967,7 +1172,7 @@ function buildProblemIndex(games: readonly Game[], includeSavantExtras: boolean)
     const bucketFamilies = [...bucket.groups].flatMap(([groupKey, group]) => {
       const uniqueGames = [...group.games.values()]
       const title = groupKey.startsWith('#') ? uniqueGames[0].title : groupKey
-      const ordered = orderVersions(uniqueGames, vectors, bucket.starts, bucket.alignments, bucket.subfocuses, includeSavantExtras)
+      const ordered = orderVersions(uniqueGames, getVector, bucket.starts, bucket.alignments, bucket.subfocuses, includeSavantExtras)
       const parts = group.skipSplit ? [{ suffix: '', versions: ordered }] : splitByStart(ordered)
       return parts.map(({ suffix, versions }) => ({
         key: `${bucket.position}|${bucket.side}|${bucket.problem}|${groupKey}${suffix ? ` — ${suffix}` : ''}`,
@@ -979,7 +1184,7 @@ function buildProblemIndex(games: readonly Game[], includeSavantExtras: boolean)
         mirror: false,
         versions,
         representative: pickRepresentative(versions, group.curated),
-        cohesion: meanSimilarity(versions.map(version => vectors.get(version.game.id))),
+        cohesion: versions.length < 2 ? 1 : meanSimilarity(versions.map(version => getVector(version.game))),
       } satisfies FinderFamily))
     })
     families.push(...bucketFamilies)
@@ -1095,12 +1300,20 @@ function buildProblemIndex(games: readonly Game[], includeSavantExtras: boolean)
 }
 
 export function buildFinderIndex(games: readonly Game[]): FinderIndex {
-  return buildProblemIndex(games, false)
+  const cached = finderIndexCache.get(games)
+  if (cached) return cached
+  const index = buildProblemIndex(games, false)
+  finderIndexCache.set(games, index)
+  return index
 }
 
 /** Expanded finder index: all Advanced games plus Eco Savant's curated distinct-constraint extras. */
 export function buildSavantIndex(games: readonly Game[]): FinderIndex {
-  return buildProblemIndex(games, true)
+  const cached = savantIndexCache.get(games)
+  if (cached) return cached
+  const index = buildProblemIndex(games, true)
+  savantIndexCache.set(games, index)
+  return index
 }
 
 const MAX_FAMILY_VERSIONS = 10
@@ -1125,7 +1338,7 @@ function splitByStart(versions: FinderVersion[]): { suffix: string; versions: Fi
 function sortFamilies(families: FinderFamily[]) {
   return [...families].sort((a, b) => levelRank(a.versions[0]?.game.level ?? '') - levelRank(b.versions[0]?.game.level ?? '')
     || b.versions.length - a.versions.length
-    || a.title.localeCompare(b.title))
+    || titleCollator.compare(a.title, b.title))
 }
 
 export function filterFamily(family: FinderFamily, keep: (game: Game, starts: readonly string[], version: FinderVersion) => boolean): FinderFamily | null {
@@ -1285,9 +1498,15 @@ function defaultSectionFor(position: FinderPositionId, side: FinderSide, problem
   return 'ws-control'
 }
 
+export const EMPTY_FINDER_INDEX: FinderIndex = {
+  families: [],
+  problems: new Map(),
+  threads: new Map(),
+}
+
 export function buildSimplifiedIndex(
   games: readonly Game[],
-  advancedIndex: FinderIndex,
+  advancedIndex?: FinderIndex | null,
   usageCounts: Readonly<Record<string, number>> = {},
   promotedIds?: ReadonlySet<string>,
   savantGames?: readonly Game[],
@@ -1300,13 +1519,15 @@ export function buildSimplifiedIndex(
   const advFamilyByGameId = new Map<string, FinderFamily>()
   const advFamilyByPositionAndGameId = new Map<string, FinderFamily>()
   const advVersionByGameId = new Map<string, FinderVersion>()
-  for (const family of advancedIndex.families) {
-    for (const version of family.versions) {
-      const key = `${family.position}|${version.game.id}`
-      if (!advFamilyByPositionAndGameId.has(key)) advFamilyByPositionAndGameId.set(key, family)
-      if (!advFamilyByGameId.has(version.game.id)) {
-        advFamilyByGameId.set(version.game.id, family)
-        advVersionByGameId.set(version.game.id, version)
+  if (advancedIndex) {
+    for (const family of advancedIndex.families) {
+      for (const version of family.versions) {
+        const key = `${family.position}|${version.game.id}`
+        if (!advFamilyByPositionAndGameId.has(key)) advFamilyByPositionAndGameId.set(key, family)
+        if (!advFamilyByGameId.has(version.game.id)) {
+          advFamilyByGameId.set(version.game.id, family)
+          advVersionByGameId.set(version.game.id, version)
+        }
       }
     }
   }
@@ -1357,8 +1578,9 @@ export function buildSimplifiedIndex(
         if (!presentGames.length) continue
         const seriesStepSet = new Set(presentGames.map(game => game.id))
         const firstFamily = advFamilyByGameId.get(presentGames[0].id)
-        const thread: CommonThreadId = firstFamily?.thread ?? getFinderPlacements(presentGames[0])[0]?.thread ?? 'connection'
-        const alignment = item.alignment ?? advVersionByGameId.get(presentGames[0].id)?.alignment
+        const firstPlacement = firstFamily ? undefined : getFinderPlacements(presentGames[0])[0]
+        const thread: CommonThreadId = firstFamily?.thread ?? firstPlacement?.thread ?? 'connection'
+        const alignment = item.alignment ?? advVersionByGameId.get(presentGames[0].id)?.alignment ?? firstPlacement?.alignment
         const steps: SimplifiedSeriesStep[] = presentGames.map((game, index) => {
           placedOwnIds.add(game.id)
           allSimplifiedIds.add(game.id)
@@ -1395,18 +1617,19 @@ export function buildSimplifiedIndex(
         if (!item.mirrored) placedOwnIds.add(game.id)
         const family = advFamilyByPositionAndGameId.get(`${spec.position}|${game.id}`) ?? advFamilyByGameId.get(game.id) ?? null
         const version = family?.versions.find(candidate => candidate.game.id === game.id)
+        const fallbackPlacement = family ? undefined : getFinderPlacements(game).find(p => p.position === spec.position) ?? getFinderPlacements(game)[0]
         const extraVariants = family && !item.mirrored
           ? family.versions.filter(candidate => candidate.game.id !== game.id)
           : []
         const thread: CommonThreadId = item.mirrored
           ? 'regain-states'
-          : family?.thread ?? getFinderPlacements(game)[0]?.thread ?? 'connection'
+          : family?.thread ?? fallbackPlacement?.thread ?? 'connection'
         items.push({
           kind: 'game',
           key: `${spec.id}|game|${game.id}${item.mirrored ? '|mirror' : ''}`,
           game,
           concept: item.concept,
-          alignment: item.alignment ?? version?.alignment,
+          alignment: item.alignment ?? version?.alignment ?? fallbackPlacement?.alignment,
           mirrored: Boolean(item.mirrored),
           usageCount: rolledUsage[game.id] ?? 0,
           roundShape: version?.roundShape ?? getRoundShape(game),

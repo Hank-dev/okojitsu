@@ -1,32 +1,102 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Game, SessionPlan } from './types'
 import { CATEGORY_META, LEVEL_META } from './types'
-import GameDetailDialog from './GameDetailDialog'
-import { GameDetailInline, type SessionGameContext } from './GameDetail'
+import LazyGameDetailModal from './LazyGameDetailModal'
+import type { SessionGameContext } from './GameDetail'
 import SessionDraftList from './SessionDraftList'
 import type { AccountSession } from './accounts'
 import {
-  api, deleteSharedSession, errorMessage, fetchSharedGames, fetchSharedSessions, sessionDrafts, setSharedGameSimplified, type SharedGames,
+  api, deleteSharedSession, errorMessage, fetchSharedGames, fetchSharedSessions, prefetchSharedGames, prefetchSharedSessions, readCachedSharedGames, readCachedSharedSessions, sessionDrafts, setSharedGameSimplified, type SharedGames,
 } from './api'
 import { usePolling } from './usePolling'
 import { createDraftNavigation } from './draftNavigation'
-import { mergeGamesWithOverrides, mergeSavantGames } from './library'
 import { groupSessionGames, selectLaunchpadSession, sortSessionsByDateDescending } from './sessions'
 import { CONSOLIDATED_CATEGORY_KEYS } from './gameSubcategories'
 import { createBlankSessionDraft, createSessionDraftFromSession, findExistingEditDraft, shouldPromptBeforeLeavingDraft, type SessionDraft, type SessionDraftPublishMode, type SessionDraftSummary } from './sharedSessionDrafts'
 import type { BuilderDraftActions } from './BuilderPage'
 import { applyTheme, readInitialTheme, THEME_OPTIONS, type ThemeMode } from './theme'
 import { formatRouteUrl, pageDocumentTitle, parseRoute, sameRoute, type AppRoute, type Page } from './router'
-import { getCachedSeminarSearchText, loadSeminarIndex } from './seminarAppearances'
+import { registerUnmodifiedSeedGames } from './seedRegistry'
 
-const LibraryPage = lazy(() => import('./LibraryPage'))
-const SeminarsPage = lazy(() => import('./SeminarsPage'))
-const BuilderPage = lazy(() => import('./BuilderPage'))
-const SessionsPage = lazy(() => import('./SessionsPage'))
-const TheoryPage = lazy(() => import('./TheoryPage'))
-const CoachingPage = lazy(() => import('./CoachingPage'))
-const ResourcesPage = lazy(() => import('./ResourcesPage'))
-const AccountPage = lazy(() => import('./AccountPage'))
+const loadLibraryPage = () => import('./LibraryPage')
+const loadSeminarsPage = () => import('./SeminarsPage')
+const loadBuilderPage = () => import('./BuilderPage')
+const loadSessionsPage = () => import('./SessionsPage')
+const loadTheoryPage = () => import('./TheoryPage')
+const loadCoachingPage = () => import('./CoachingPage')
+const loadResourcesPage = () => import('./ResourcesPage')
+const loadAccountPage = () => import('./AccountPage')
+const loadCoreCatalogue = () => import('./gameCatalogueCore')
+const loadExtendedCatalogue = () => import('./data/extendedSeedData')
+
+const LibraryPage = lazy(loadLibraryPage)
+const SeminarsPage = lazy(loadSeminarsPage)
+const BuilderPage = lazy(loadBuilderPage)
+const SessionsPage = lazy(loadSessionsPage)
+const TheoryPage = lazy(loadTheoryPage)
+const CoachingPage = lazy(loadCoachingPage)
+const ResourcesPage = lazy(loadResourcesPage)
+const AccountPage = lazy(loadAccountPage)
+
+const ROUTE_LOADERS: Partial<Record<Page, () => Promise<unknown>>> = {
+  library: loadLibraryPage,
+  seminars: loadSeminarsPage,
+  builder: loadBuilderPage,
+  sessions: loadSessionsPage,
+  theory: loadTheoryPage,
+  coaching: loadCoachingPage,
+  resources: loadResourcesPage,
+  account: loadAccountPage,
+}
+
+const PAGES_NEEDING_GAMES = new Set<Page>(['library', 'builder', 'sessions', 'seminars'])
+const PAGES_NEEDING_EXTENDED = new Set<Page>(['builder', 'sessions'])
+
+let coreCataloguePromise: Promise<CatalogueBundle> | null = null
+let extendedCataloguePromise: Promise<{ extraSeedGames: Game[]; ecoSavantRetired: Game[] }> | null = null
+
+function getCoreCatalogueBundle(): Promise<CatalogueBundle> {
+  if (!coreCataloguePromise) {
+    coreCataloguePromise = loadCoreCatalogue().then(mod => ({
+      seedGames: mod.CORE_SEED_GAMES,
+      ecoSavantRetired: EMPTY_GAMES,
+      extendedLoaded: false,
+      mergeGamesWithOverrides: mod.mergeGamesWithOverrides,
+      mergeSavantGames: mod.mergeSavantGames,
+      loadExtended: mod.loadExtendedSeedData,
+    }))
+  }
+  return coreCataloguePromise
+}
+
+function getExtendedCatalogueData(): Promise<{ extraSeedGames: Game[]; ecoSavantRetired: Game[] }> {
+  if (!extendedCataloguePromise) {
+    extendedCataloguePromise = loadExtendedCatalogue().then(mod => ({
+      extraSeedGames: registerUnmodifiedSeedGames(mod.EXTENDED_SEED_GAMES),
+      ecoSavantRetired: registerUnmodifiedSeedGames(mod.EXTENDED_SAVANT_RETIRED_GAMES),
+    }))
+  }
+  return extendedCataloguePromise
+}
+
+function prefetchRoute(target: Page): void {
+  const loader = ROUTE_LOADERS[target]
+  if (loader) void loader().catch(() => {})
+  if (PAGES_NEEDING_GAMES.has(target)) void getCoreCatalogueBundle().catch(() => {})
+  if (PAGES_NEEDING_EXTENDED.has(target)) void getExtendedCatalogueData().catch(() => {})
+}
+
+// Kick off the initial route's JS/CSS chunks, core catalogue, and initial API requests in parallel before React finishes mounting.
+if (typeof window !== 'undefined') {
+  const initialRoute = parseRoute(window.location)
+  const initialPage = initialRoute.page
+  prefetchRoute(initialPage)
+  if (initialPage === 'library' && initialRoute.itemId) void getExtendedCatalogueData().catch(() => {})
+  if (PAGES_NEEDING_GAMES.has(initialPage)) prefetchSharedGames()
+  if (initialPage === 'home' || initialPage === 'sessions' || initialPage === 'builder' || initialPage === 'library') {
+    prefetchSharedSessions()
+  }
+}
 
 const NAVIGATION: [Page, string][] = [
   ['theory', 'Theory'], ['library', 'Game Library'], ['builder', 'Class Builder'],
@@ -41,7 +111,14 @@ const NO_SHARED_GAMES: SharedGames = { games: [], categories: {}, deletedSeedGam
 const EMPTY_GAMES: Game[] = []
 const EMPTY_IDS: string[] = []
 
-type CatalogueBundle = { seedGames: Game[]; ecoSavantRetired: Game[] }
+type CatalogueBundle = {
+  seedGames: Game[]
+  ecoSavantRetired: Game[]
+  extendedLoaded: boolean
+  mergeGamesWithOverrides: (seedGames: Game[], customGames: Game[], deletedSeedGameIds?: string[]) => Game[]
+  mergeSavantGames: (activeGames: readonly Game[], savantRetiredGames: readonly Game[], deletedSeedGameIds?: readonly string[]) => Game[]
+  loadExtended: () => Promise<{ extraSeedGames: Game[]; ecoSavantRetired: Game[] }>
+}
 
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => parseRoute(window.location))
@@ -81,31 +158,29 @@ export default function App() {
   const [selected, setSelected] = useState<{ game: Game; context: SessionGameContext | null } | null>(null)
   const [pendingRunSessionId, setPendingRunSessionId] = useState<string | null>(null)
   const [pendingSeminarBlockId, setPendingSeminarBlockId] = useState<string | null>(null)
-  const [seminarSearchText, setSeminarSearchText] = useState<ReadonlyMap<string, string> | null>(() => getCachedSeminarSearchText())
+  const [seminarSearchText, setSeminarSearchText] = useState<ReadonlyMap<string, string> | null>(null)
+  const seminarSearchLoadingRef = useRef(false)
+  const ensureSeminarSearch = useCallback(() => {
+    if (seminarSearchText || seminarSearchLoadingRef.current) return
+    seminarSearchLoadingRef.current = true
+    void import('./seminarAppearances')
+      .then(mod => mod.loadSeminarIndex())
+      .then(({ searchTextByGameId }) => { setSeminarSearchText(searchTextByGameId) })
+      .catch(() => { seminarSearchLoadingRef.current = false })
+  }, [seminarSearchText])
   const navigation = useMemo(createDraftNavigation, [])
   const [navigationPending, setNavigationPending] = useState(false)
   const [navigationError, setNavigationError] = useState('')
   const [failedNavTarget, setFailedNavTarget] = useState<AppRoute | null>(null)
 
-  // ---------- Lazy game catalogue ----------
+  // ---------- Lazy game catalogue (two-stage: lean Core first, Extended on demand) ----------
   const [catalogue, setCatalogue] = useState<CatalogueBundle | null>(null)
+  const [extendedWanted, setExtendedWanted] = useState(false)
   const needsGames = page === 'library' || page === 'builder' || page === 'sessions' || page === 'seminars'
-  useEffect(() => {
-    if (!needsGames || catalogue) return
-    let cancelled = false
-    void import('./gameCatalogue').then(mod => {
-      if (!cancelled) setCatalogue({ seedGames: mod.SEED_GAMES, ecoSavantRetired: mod.ECO_SAVANT_RETIRED_SEED_GAMES })
-    })
-    return () => { cancelled = true }
-  }, [needsGames, catalogue])
-  useEffect(() => {
-    if (!needsGames || seminarSearchText) return
-    let cancelled = false
-    void loadSeminarIndex().then(({ searchTextByGameId }) => {
-      if (!cancelled) setSeminarSearchText(searchTextByGameId)
-    }).catch(() => {})
-    return () => { cancelled = true }
-  }, [needsGames, seminarSearchText])
+  const ensureFullCatalogue = useCallback(() => {
+    setExtendedWanted(true)
+    void getExtendedCatalogueData().catch(() => {})
+  }, [])
 
   // ---------- Account ----------
   const [account, setAccount] = useState<AccountSession | null>(null)
@@ -128,7 +203,8 @@ export default function App() {
   const canPlan = isAdmin || Boolean(activeUser)
 
   // ---------- Shared games ----------
-  const [shared, setShared] = useState<SharedGames>(NO_SHARED_GAMES)
+  const [shared, setShared] = useState<SharedGames>(() => readCachedSharedGames() ?? NO_SHARED_GAMES)
+  const hasPromotedSimplified = (shared.simplifiedGameIds?.length ?? 0) > 0
   const [gameSyncError, setGameSyncError] = useState('')
   const [pendingSimplifiedIds, setPendingSimplifiedIds] = useState<ReadonlySet<string>>(() => new Set())
   const gameRequestIdRef = useRef(0)
@@ -176,17 +252,58 @@ export default function App() {
   const seedGames = catalogue?.seedGames ?? EMPTY_GAMES
   const ecoSavantRetired = catalogue?.ecoSavantRetired ?? EMPTY_GAMES
   const promotedSimplifiedIds = shared.simplifiedGameIds ?? EMPTY_IDS
-  const allGames = useMemo(() => mergeGamesWithOverrides(seedGames, shared.games, shared.deletedSeedGameIds), [seedGames, shared])
-  const savantGames = useMemo(() => mergeSavantGames(allGames, ecoSavantRetired, shared.deletedSeedGameIds), [allGames, ecoSavantRetired, shared.deletedSeedGameIds])
+  const needsExtended = extendedWanted || hasPromotedSimplified || page === 'builder' || page === 'sessions' || (page === 'library' && Boolean(itemId))
+  useEffect(() => {
+    if (!needsGames) return
+    let cancelled = false
+    if (!catalogue) {
+      void getCoreCatalogueBundle().then(core => {
+        if (cancelled) return
+        if (!needsExtended) {
+          setCatalogue(core)
+          return
+        }
+        void getExtendedCatalogueData().then(extra => {
+          if (cancelled) return
+          setCatalogue({
+            ...core,
+            seedGames: [...core.seedGames, ...extra.extraSeedGames],
+            ecoSavantRetired: extra.ecoSavantRetired,
+            extendedLoaded: true,
+          })
+        })
+      })
+    } else if (needsExtended && !catalogue.extendedLoaded) {
+      void getExtendedCatalogueData().then(extra => {
+        if (cancelled) return
+        setCatalogue(current => !current || current.extendedLoaded ? current : {
+          ...current,
+          seedGames: [...current.seedGames, ...extra.extraSeedGames],
+          ecoSavantRetired: extra.ecoSavantRetired,
+          extendedLoaded: true,
+        })
+      })
+    }
+    return () => { cancelled = true }
+  }, [needsGames, needsExtended, catalogue])
+  const allGames = useMemo(
+    () => catalogue ? catalogue.mergeGamesWithOverrides(seedGames, shared.games, shared.deletedSeedGameIds) : EMPTY_GAMES,
+    [catalogue, seedGames, shared],
+  )
+  const savantGames = useMemo(
+    () => catalogue ? catalogue.mergeSavantGames(allGames, ecoSavantRetired, shared.deletedSeedGameIds) : EMPTY_GAMES,
+    [catalogue, allGames, ecoSavantRetired, shared.deletedSeedGameIds],
+  )
   const categoryMeta = useMemo(() => Object.fromEntries(Object.entries({ ...CATEGORY_META, ...shared.categories })
     .filter(([key]) => !shared.deletedCategoryIds.includes(key) && !CONSOLIDATED_CATEGORY_KEYS.has(key))), [shared])
 
   // ---------- Sessions and session drafts ----------
-  const [sessions, setSessions] = useState<SessionPlan[]>([])
-  const [sessionSyncStatus, setSessionSyncStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const initialCachedSessions = useMemo(() => readCachedSharedSessions(), [])
+  const [sessions, setSessions] = useState<SessionPlan[]>(() => initialCachedSessions ? sortSessionsByDateDescending(initialCachedSessions) : [])
+  const [sessionSyncStatus, setSessionSyncStatus] = useState<'loading' | 'ready' | 'error'>(() => initialCachedSessions ? 'ready' : 'loading')
   const [sessionSyncError, setSessionSyncError] = useState('')
   const sessionRequestIdRef = useRef(0)
-  const lastSessionsRef = useRef<SessionPlan[] | null>(null)
+  const lastSessionsRef = useRef<SessionPlan[] | null>(initialCachedSessions)
   const sessionFailed = (cause: unknown) => {
     setSessionSyncError(errorMessage(cause, 'Unable to reach the shared session list.'))
     setSessionSyncStatus('error')
@@ -488,7 +605,7 @@ export default function App() {
           <span>ØkoJitsu</span>
         </a>
         <nav className={`header-nav ${mobileMenuOpen ? 'open' : ''}`}>
-          {NAVIGATION.map(([id, label]) => <button key={id} className={`nav-item ${page === id || (id === 'resources' && (page === 'memes' || page === 'seminars')) ? 'active' : ''}`} onClick={() => navTo(id)}>{label}</button>)}
+          {NAVIGATION.map(([id, label]) => <button key={id} className={`nav-item ${page === id || (id === 'resources' && (page === 'memes' || page === 'seminars')) ? 'active' : ''}`} onPointerEnter={() => prefetchRoute(id)} onFocus={() => prefetchRoute(id)} onClick={() => navTo(id)}>{label}</button>)}
         </nav>
         <div className="theme-menu" ref={themeMenuRef}>
           <button
@@ -528,7 +645,7 @@ export default function App() {
             </div>
           )}
         </div>
-        <button className={`admin-control ${canPlan ? 'admin-active' : ''}`} onClick={() => navTo('account')}>{isAdmin ? 'Admin account' : account?.user ? 'My account' : 'Sign in'}</button>
+        <button className={`admin-control ${canPlan ? 'admin-active' : ''}`} onPointerEnter={() => prefetchRoute('account')} onFocus={() => prefetchRoute('account')} onClick={() => navTo('account')}>{isAdmin ? 'Admin account' : account?.user ? 'My account' : 'Sign in'}</button>
         <button className={`hamburger ${mobileMenuOpen ? 'open' : ''}`} onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}>
           <span />
           <span />
@@ -559,7 +676,7 @@ export default function App() {
             onDiscardDraft={draft => { void discardLiveSessionDraft(draft) }}
           />}
           {page === 'theory' && <TheoryPage initialArticleId={itemId} onSelectArticle={id => syncSubRoute('theory', id)} />}
-          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} categoryMeta={categoryMeta} promotedSimplifiedIds={promotedSimplifiedIds} pendingSimplifiedIds={pendingSimplifiedIds} onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
+          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={ensureSeminarSearch} onEnsureFullCatalogue={ensureFullCatalogue} categoryMeta={categoryMeta} promotedSimplifiedIds={promotedSimplifiedIds} pendingSimplifiedIds={pendingSimplifiedIds} onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
           {page === 'seminars' && (catalogue ? <SeminarsPage games={allGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} initialSeminarId={itemId} initialBlockId={pendingSeminarBlockId ?? undefined} onBlockConsumed={consumePendingSeminarBlock} onSeminarRouteChange={id => syncSubRoute('seminars', id)} /> : pageFallback)}
           {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
           {page === 'builder' && canPlan && (activeSessionDraft ? (
@@ -570,6 +687,7 @@ export default function App() {
               savantGames={savantGames}
               sessions={sessions}
               seminarSearchText={seminarSearchText}
+              onEnsureSeminarSearch={ensureSeminarSearch}
               categoryMeta={categoryMeta}
               isAdmin={isAdmin}
               promotedSimplifiedIds={promotedSimplifiedIds}
@@ -629,9 +747,7 @@ export default function App() {
           {page === 'resources' && <ResourcesPage onOpenSeminars={() => { void navTo('seminars') }} />}
         </Suspense>
       </main>
-      {selectedGame && <GameDetailDialog title={selectedGame.title} onClose={closeSelectedGame}>
-        <GameDetailInline key={selected?.context?.index ?? selectedGame.id} game={selectedGame} games={allGames} categoryMeta={categoryMeta} onClose={closeSelectedGame} onNavigate={selectGame} onOpenSeminar={openSeminarBlock} sessionContext={selected?.context} />
-      </GameDetailDialog>}
+      {selectedGame && <LazyGameDetailModal game={selectedGame} games={allGames} categoryMeta={categoryMeta} context={selected?.context} onClose={closeSelectedGame} onNavigate={selectGame} onOpenSeminar={openSeminarBlock} />}
       {pendingLeaveNav && (
         <div className="session-leave-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !pendingLeaveNav.publishing) setPendingLeaveNav(null) }}>
           <section className="session-leave-prompt" role="dialog" aria-modal="true" aria-labelledby="session-leave-prompt-title">
@@ -758,6 +874,7 @@ function HomePage({
                   type="button"
                   className="btn btn-primary"
                   disabled={launchpadBlocks === 0}
+                  onPointerEnter={() => prefetchRoute('sessions')}
                   onClick={() => onRunSession(launchpad.session)}
                 >
                   Run class
@@ -765,6 +882,7 @@ function HomePage({
                 <button
                   type="button"
                   className="btn btn-secondary"
+                  onPointerEnter={() => prefetchRoute('sessions')}
                   onClick={() => setPage('sessions', launchpad.session.id)}
                 >
                   Open plan
@@ -772,6 +890,7 @@ function HomePage({
                 <button
                   type="button"
                   className="home-launchpad-link"
+                  onPointerEnter={() => prefetchRoute('sessions')}
                   onClick={() => setPage('sessions')}
                 >
                   All sessions →
@@ -820,8 +939,8 @@ function HomePage({
         </div>
 
         <div className="hero-actions">
-          <button className="btn btn-primary" onClick={() => setPage('builder')}>Build today&apos;s class</button>
-          <button className="btn btn-secondary" onClick={() => setPage('library')}>Browse the library</button>
+          <button className="btn btn-primary" onPointerEnter={() => prefetchRoute('builder')} onClick={() => setPage('builder')}>Build today&apos;s class</button>
+          <button className="btn btn-secondary" onPointerEnter={() => prefetchRoute('library')} onClick={() => setPage('library')}>Browse the library</button>
         </div>
 
         <div className="hero-rule" />
@@ -832,7 +951,27 @@ function HomePage({
         </blockquote>
       </section>
       <div className="hero-visual">
-        <img src="/img/frontpage.jpg" alt="ØkoJitsu ecological grappling" className="hero-image" />
+        <picture>
+          <source
+            type="image/avif"
+            srcSet="/img/frontpage-480.avif 480w, /img/frontpage-760.avif 760w"
+            sizes="(max-width: 768px) 92vw, 480px"
+          />
+          <source
+            type="image/webp"
+            srcSet="/img/frontpage-480.webp 480w, /img/frontpage.webp 760w"
+            sizes="(max-width: 768px) 92vw, 480px"
+          />
+          <img
+            src="/img/frontpage.jpg"
+            alt="ØkoJitsu ecological grappling"
+            className="hero-image"
+            width={760}
+            height={1140}
+            fetchPriority="high"
+            decoding="async"
+          />
+        </picture>
       </div>
     </div>
   )
@@ -853,7 +992,12 @@ function MemesPage() {
       <h2>Memes</h2>
       <p>From the doc.</p>
       <div className="meme-grid">
-        {MEME_IMAGES.map(meme => <img key={meme.src} src={meme.src} alt={meme.title} className="meme-img" loading="lazy" />)}
+        {MEME_IMAGES.map(meme => (
+          <picture key={meme.src}>
+            <source srcSet={meme.src.replace(/\.jpg$/, '.webp')} type="image/webp" />
+            <img src={meme.src} alt={meme.title} className="meme-img" loading="lazy" decoding="async" />
+          </picture>
+        ))}
       </div>
     </div>
   )

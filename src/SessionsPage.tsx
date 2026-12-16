@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Game, PlayerRole, SessionGame, SessionPlan } from './types'
 import { LEVEL_META } from './types'
-import { getPrimaryFinderPosition } from './gameFinder'
+import { getPrimaryPositionLabel } from './primaryPosition'
 import { normalizeGameTaxonomy } from './gameSubcategories'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
 import type { SessionDraftSummary } from './sharedSessionDrafts'
@@ -342,7 +342,7 @@ function blockTitle(block: SessionTimelineItem, gameById: ReadonlyMap<string, Ga
 function sessionGameCategory(slot: SessionGame, savedGame: Game | undefined, games: ReadonlyMap<string, Game>): string {
   const id = sessionCatalogueGameId(slot.gameId)
   const game = games.get(id) ?? (savedGame && normalizeGameTaxonomy({ ...savedGame, id }))
-  return (game && getPrimaryFinderPosition(game)?.label) ?? 'Game'
+  return (game && getPrimaryPositionLabel(game)) ?? 'Game'
 }
 
 export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, savantGames, syncStatus, syncError, onRetry, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, busyDraftId = null, onStartLiveSessionDraft, onOpenLiveSessionDraft, onPublishLiveSessionDraft, onDiscardLiveSessionDraft, onEdit, onCopyEdit, onOpenGame, initialSessionId, autoRunSessionId, onAutoRunConsumed, onSessionRouteChange }: Props) {

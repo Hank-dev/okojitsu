@@ -51,9 +51,22 @@ export function mergeSavantGames(
 }
 
 const searchHaystackCache = new WeakMap<Game, string>()
+const normalizedExtraMapCache = new WeakMap<ReadonlyMap<string, string>, Map<string, string>>()
 
 function normalizeSearchText(value: string): string {
   return value.toLowerCase().replace(/[-–—]/g, ' ')
+}
+
+function getNormalizedExtraMap(extraSearchText?: ReadonlyMap<string, string> | null): ReadonlyMap<string, string> | null {
+  if (!extraSearchText) return null
+  const cached = normalizedExtraMapCache.get(extraSearchText)
+  if (cached) return cached
+  const normalized = new Map<string, string>()
+  for (const [id, text] of extraSearchText) {
+    if (text) normalized.set(id, normalizeSearchText(text))
+  }
+  normalizedExtraMapCache.set(extraSearchText, normalized)
+  return normalized
 }
 
 function gameSearchHaystack(game: Game): string {
@@ -85,12 +98,30 @@ function gameSearchHaystack(game: Game): string {
   return haystack
 }
 
-export function gameMatchesSearch(game: Game, query: string, extraText?: string): boolean {
-  const tokens = normalizeSearchText(query).trim().split(/\s+/).filter(Boolean)
+function tokenizeQuery(query: string): string[] {
+  const trimmed = query.trim()
+  if (!trimmed) return []
+  return normalizeSearchText(trimmed).split(/\s+/).filter(Boolean)
+}
+
+function gameMatchesTokens(game: Game, tokens: readonly string[], normalizedExtra?: string): boolean {
   if (!tokens.length) return true
   const base = gameSearchHaystack(game)
-  const haystack = extraText ? `${base} ${normalizeSearchText(extraText)}` : base
-  return tokens.every(token => haystack.includes(token))
+  if (!normalizedExtra) {
+    for (let i = 0; i < tokens.length; i++) if (!base.includes(tokens[i])) return false
+    return true
+  }
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]
+    if (!base.includes(token) && !normalizedExtra.includes(token)) return false
+  }
+  return true
+}
+
+export function gameMatchesSearch(game: Game, query: string, extraText?: string): boolean {
+  const tokens = tokenizeQuery(query)
+  if (!tokens.length) return true
+  return gameMatchesTokens(game, tokens, extraText ? normalizeSearchText(extraText) : undefined)
 }
 
 export function filterGames(
@@ -98,12 +129,20 @@ export function filterGames(
   filters: LibraryFilters,
   extraSearchText?: ReadonlyMap<string, string> | null,
 ): Game[] {
+  const hasCategory = filters.category !== undefined && filters.category !== 'all'
+  const hasLevel = filters.level !== 'all'
+  const hasType = filters.type !== 'all'
+  const hasSkill = filters.skill !== 'all'
+  const tokens = tokenizeQuery(filters.query)
+  if (!hasCategory && !hasLevel && !hasType && !hasSkill && tokens.length === 0) return games
+  const normExtra = tokens.length > 0 ? getNormalizedExtraMap(extraSearchText) : null
+  const skill = filters.skill as Skill
   return games.filter(game =>
-    (filters.category === undefined || filters.category === 'all' || game.category === filters.category) &&
-    (filters.level === 'all' || game.level === filters.level) &&
-    (filters.type === 'all' || game.type === filters.type) &&
-    (filters.skill === 'all' || game.skills.includes(filters.skill as Skill)) &&
-    gameMatchesSearch(game, filters.query, extraSearchText?.get(game.id))
+    (!hasCategory || game.category === filters.category) &&
+    (!hasLevel || game.level === filters.level) &&
+    (!hasType || game.type === filters.type) &&
+    (!hasSkill || game.skills.includes(skill)) &&
+    gameMatchesTokens(game, tokens, normExtra?.get(game.id))
   )
 }
 

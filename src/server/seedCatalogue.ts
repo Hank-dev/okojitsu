@@ -10,6 +10,15 @@ type SeedIndex = {
 }
 
 let cachedIndexPromise: Promise<SeedIndex> | null = null
+let cachedRetiredIdsPromise: Promise<ReadonlySet<string>> | null = null
+
+/** Loads only the retired seed ID map without pulling games.json into Worker memory. */
+export async function getRetiredSeedGameIds(): Promise<ReadonlySet<string>> {
+  if (!cachedRetiredIdsPromise) {
+    cachedRetiredIdsPromise = import('../retiredGames').then(({ RETIRED_SEED_GAMES }) => new Set(Object.keys(RETIRED_SEED_GAMES)))
+  }
+  return cachedRetiredIdsPromise
+}
 
 async function loadSeedIndex(): Promise<SeedIndex> {
   if (!cachedIndexPromise) {

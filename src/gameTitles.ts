@@ -1,4 +1,5 @@
 import type { Game } from './types'
+import { isUnmodifiedSeedGame } from './seedRegistry'
 
 const sourceLabel = /^(?:club|10p|b-team|diego pato|unified|fundamentals|beginner|intermediate|advanced|all[- ]levels|unnamed|day \d+|week \d+(?: game \d+)?|(?:live class(?: floor)? )?game \d+|(?:london|cebu|munich|quer[eé]taro|singapore|kaohsiung|philippines)(?: day \d+)?|[^()]*\bseminar(?: (?:day )?\d+(?:→\d+)?)?)$/i
 
@@ -24,6 +25,7 @@ const seriesNames = new Map([
 ])
 
 export function normalizeGameTitles(game: Game): Game {
+  if (isUnmodifiedSeedGame(game)) return game
   const title = cleanGameTitle(game.title)
   const { progression } = game
   if (progression) {

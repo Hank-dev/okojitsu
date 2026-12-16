@@ -63,7 +63,12 @@ export default function ResourcesPage({ onOpenSeminars }: { onOpenSeminars?: () 
         <h2 id="resources-memes-heading">Memes</h2>
         <p className="resources-intro">From the doc.</p>
         <div className="meme-grid">
-          {MEME_IMAGES.map(meme => <img key={meme.src} src={meme.src} alt={meme.title} className="meme-img" loading="lazy" />)}
+          {MEME_IMAGES.map(meme => (
+            <picture key={meme.src}>
+              <source srcSet={meme.src.replace(/\.jpg$/, '.webp')} type="image/webp" />
+              <img src={meme.src} alt={meme.title} className="meme-img" loading="lazy" decoding="async" />
+            </picture>
+          ))}
         </div>
       </section>
       <p className="resources-disclaimer">This document was generated using AI to summarise transcripts from Greg Souders, Rob Gray, and other sources. Always verify with the original source material.</p>

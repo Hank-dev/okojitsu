@@ -1,11 +1,10 @@
 import type { Game, SessionGame } from './types.ts'
-import { RETIRED_SEED_GAMES } from './retiredGames'
 import { normalizeGameTitles } from './gameTitles'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
 
 /** Apply the replacement in existing session slots without rewriting their stored IDs. */
 export function sessionCatalogueGameId(id: string): string {
-  return id === 'seated-handfight' ? RETIRED_SEED_GAMES[id] : id
+  return id === 'seated-handfight' ? 'corbe-london-stay-seated' : id
 }
 
 export function resolveSessionGame(slot: SessionGame, games: ReadonlyMap<string, Game>): Game | undefined {

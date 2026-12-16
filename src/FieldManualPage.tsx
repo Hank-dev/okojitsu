@@ -282,7 +282,18 @@ function ManualBlockView({ presented, articleTitle, blockIndex }: { presented: P
     const src = typeof block.src === 'string' && block.src.trim() ? block.src : null
     if (!src) return <EditorialFallback block={block} />
     const alt = typeof block.alt === 'string' && block.alt.trim() ? block.alt : articleTitle
-    return <figure className="manual-image"><img src={src} alt={alt} /></figure>
+    return (
+      <figure className="manual-image">
+        {src.endsWith('.jpg') ? (
+          <picture>
+            <source srcSet={src.replace(/\.jpg$/, '.webp')} type="image/webp" />
+            <img src={src} alt={alt} decoding="async" />
+          </picture>
+        ) : (
+          <img src={src} alt={alt} decoding="async" />
+        )}
+      </figure>
+    )
   }
   if (kind === 'step') {
     const title = typeof presented.title === 'string' && presented.title.trim() ? presented.title : null
