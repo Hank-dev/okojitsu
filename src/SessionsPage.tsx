@@ -8,7 +8,31 @@ import type { SessionDraftSummary } from './sharedSessionDrafts'
 import SessionDraftList from './SessionDraftList'
 import { buildSessionTimeline, filterSessions, groupSessionGames, resolveActiveSession, type SessionTimelineItem } from './sessions'
 import { resolveSessionGame, sessionCatalogueGameId } from './sessionGameVariations'
-import { addMinute, createTimerState, formatRemainingTime, markCompletionSignaled, pauseTimer, resetTimer, sampleTimer, startTimer, type TimerState } from './sessionTimer'
+import {
+  addMinute,
+  createTimerState,
+  deserializeTimerStates,
+  formatRemainingTime,
+  getNextDeadlineMs,
+  hasRunningTimer,
+  markCompletionSignaled,
+  pauseTimer,
+  resetTimer,
+  sampleTimer,
+  serializeTimerStates,
+  shouldTriggerWarning,
+  startTimer,
+  type TimerState,
+} from './sessionTimer'
+import {
+  createTimerAlertEngine,
+  detectTimerAlertCapabilities,
+  loadTimerAlertPreferences,
+  saveTimerAlertPreferences,
+  type TimerAlertCapabilities,
+  type TimerAlertEngine,
+  type TimerAlertPreferences,
+} from './timerAlerts'
 import './sessions.css'
 import { canManageSession } from './accounts'
 
@@ -40,11 +64,46 @@ type Props = {
   onSessionRouteChange?: (sessionId: string) => void
 }
 
-const ALARM_PEAK_GAIN = 0.42
-const ALARM_DURATION_SECONDS = 2.4
-const ALARM_BEEP_DURATION_SECONDS = 0.28
-const ALARM_BEEP_STARTS = [0, 0.45, 0.9, 1.35, 1.8]
-const ALARM_VIBRATION_PATTERN = [300, 120, 300, 120, 600, 150, 600]
+const RUN_TIMER_STORAGE_PREFIX = 'okojitsu:run-timers:'
+
+type RingingAlarmState = {
+  stationKey: string
+  blockIndex: number
+  title: string
+}
+
+function getRunKey(sessionId: string, item: SessionTimelineItem): string {
+  return JSON.stringify([sessionId, item.index, item.gameId, item.duration, item.parallelGame?.gameId, item.parallelGame?.duration])
+}
+
+function getStationKey(runKey: string, entry: SessionGame, block: SessionTimelineItem, index: number): string {
+  return index > 0 && entry.gameId === block.gameId ? `${runKey}:${entry.gameId}:${index}` : `${runKey}:${entry.gameId}`
+}
+
+function readPersistedSessionTimers(sessionId: string): Map<string, TimerState> {
+  try {
+    return deserializeTimerStates(window.sessionStorage.getItem(`${RUN_TIMER_STORAGE_PREFIX}${sessionId}`), Date.now())
+  } catch {
+    return new Map()
+  }
+}
+
+function writePersistedSessionTimers(sessionId: string, timers: ReadonlyMap<string, TimerState>) {
+  try {
+    const key = `${RUN_TIMER_STORAGE_PREFIX}${sessionId}`
+    if (timers.size === 0) {
+      window.sessionStorage.removeItem(key)
+      return
+    }
+    window.sessionStorage.setItem(key, serializeTimerStates(timers, Date.now()))
+  } catch {}
+}
+
+function clearPersistedSessionTimers(sessionId: string) {
+  try {
+    window.sessionStorage.removeItem(`${RUN_TIMER_STORAGE_PREFIX}${sessionId}`)
+  } catch {}
+}
 
 function formatSessionDate(value: string) {
   const dateOnly = value.slice(0, 10)
@@ -133,34 +192,34 @@ function LiveSessionDrafts({ drafts, error, loading, busyDraftId, onStart, onOpe
   )
 }
 
-function RunStation({ entry, block, blockCount, endMinute, stationNumber, stationKey, initialTimer, onTimerChange, classNotes, gameById, prepareAlarm, playCompletionSignal, clearAlarm, children }: {
+function RunStation({ entry, block, blockCount, endMinute, stationNumber, timer, isRinging, wakeLockActive, alertPrefs, capabilities, testFeedback, classNotes, gameById, onStart, onPause, onAddMinute, onReset, onTogglePref, onTestAlerts, children }: {
   entry: SessionGame; block: SessionTimelineItem; blockCount: number; endMinute: number; stationNumber?: number
-  stationKey: string; initialTimer?: TimerState; onTimerChange: (key: string, next: TimerState) => void
-  classNotes: string; gameById: ReadonlyMap<string, Game>; prepareAlarm: () => void
-  playCompletionSignal: (id: string) => void; clearAlarm: (id: string) => void; children?: ReactNode
+  timer: TimerState; isRinging: boolean; wakeLockActive: boolean
+  alertPrefs: TimerAlertPreferences; capabilities: TimerAlertCapabilities; testFeedback: string
+  classNotes: string; gameById: ReadonlyMap<string, Game>
+  onStart: () => TimerState; onPause: () => TimerState; onAddMinute: () => TimerState; onReset: () => TimerState
+  onTogglePref: (key: keyof TimerAlertPreferences) => void; onTestAlerts: () => void
+  children?: ReactNode
 }) {
   const [rolesSwapped, setRolesSwapped] = useState(false)
-  const [timer, setTimer] = useState(() => initialTimer ? sampleTimer(initialTimer, Date.now()) : createTimerState(entry.duration))
   const [timerAnnouncement, setTimerAnnouncement] = useState('')
+  const prevStatusRef = useRef(timer.status)
   const runGame = resolveSessionGame(entry, gameById)
   const runSharedConstraints = runGame ? getPresentedSharedConstraints(runGame) : []
 
   useEffect(() => {
-    onTimerChange(stationKey, timer)
-  }, [onTimerChange, stationKey, timer])
-  useEffect(() => () => clearAlarm(entry.gameId), [clearAlarm, entry.gameId])
-  useEffect(() => {
-    if (timer.status !== 'running') return
-    const interval = window.setInterval(() => setTimer(current => sampleTimer(current, Date.now())), 250)
-    return () => window.clearInterval(interval)
-  }, [timer.status])
+    if (prevStatusRef.current !== 'finished' && timer.status === 'finished' && timer.hasStarted) {
+      setTimerAnnouncement('Finished.')
+    }
+    prevStatusRef.current = timer.status
+  }, [timer.hasStarted, timer.status])
 
-  useEffect(() => {
-    if (timer.status !== 'finished' || !timer.hasStarted || timer.completionSignaled) return
-    playCompletionSignal(entry.gameId)
-    setTimerAnnouncement('Finished.')
-    setTimer(markCompletionSignaled)
-  }, [entry.gameId, playCompletionSignal, timer.completionSignaled, timer.hasStarted, timer.status])
+  const effectiveVibrateOn = alertPrefs.vibrate && capabilities.vibrationSupported
+  const timerNote = testFeedback
+    || (!alertPrefs.sound && !effectiveVibrateOn ? 'Sound and vibration are off — visual alert only.' : '')
+    || (!capabilities.vibrationSupported && capabilities.isLikelyIOS ? 'iOS blocks web vibration — Sound + screen flash active.' : '')
+    || (!capabilities.vibrationSupported ? 'Browser vibration unavailable — Sound + screen flash active.' : '')
+    || (timer.status === 'running' && !wakeLockActive && !alertPrefs.keepAlive ? 'Screen may auto-lock. Enable Pocket mode to keep alerts firing.' : '')
 
   return <div className="session-run-station" role={stationNumber ? 'group' : undefined} aria-label={stationNumber ? `Game ${stationNumber}` : undefined}>
     <div className="session-run-content">
@@ -180,12 +239,15 @@ function RunStation({ entry, block, blockCount, endMinute, stationNumber, statio
       <div className="session-run-time"><span>{block.startMinute}–{block.startMinute + entry.duration} min in the plan</span><span>{Math.max(0, endMinute - block.endMinute)} min planned after this block</span></div>
     </div>
     <aside className="session-run-console">
-        <section className="session-run-timer" aria-label="Game timer">
+        <section className={`session-run-timer${isRinging ? ' is-ringing' : ''}`} aria-label="Game timer">
           <div className="session-run-timer-display">
             <span className="session-run-timer-digits">{formatRemainingTime(timer.remainingSeconds)}</span>
-            <span className={`session-run-timer-status is-${timer.status}`} role="status" aria-live="polite">
-              {timer.status === 'running' ? 'Running' : timer.status === 'finished' ? 'Time’s up' : timer.hasStarted ? 'Paused' : 'Ready'}
-            </span>
+            <div className="session-run-timer-meta">
+              <span className={`session-run-timer-status is-${timer.status}${isRinging ? ' is-ringing' : ''}`} role="status" aria-live="polite">
+                {isRinging ? 'Ringing' : timer.status === 'running' ? 'Running' : timer.status === 'finished' ? 'Time’s up' : timer.hasStarted ? 'Paused' : 'Ready'}
+              </span>
+              {wakeLockActive && <span className="session-run-timer-badge">Screen awake</span>}
+            </div>
             <span
               className="session-run-timer-announcement"
               aria-live="polite"
@@ -195,35 +257,56 @@ function RunStation({ entry, block, blockCount, endMinute, stationNumber, statio
           <div className="session-run-timer-controls">
             <button type="button" className="btn btn-primary session-run-timer-toggle" aria-label={timer.status === 'running' ? 'Pause timer' : 'Start timer'} title={timer.status === 'running' ? 'Pause timer' : 'Start timer'} disabled={timer.status === 'finished' || timer.remainingSeconds === 0} onClick={() => {
               if (timer.status === 'running') {
-                const nextTimer = pauseTimer(timer, Date.now())
-                setTimer(nextTimer)
+                const nextTimer = onPause()
                 if (nextTimer !== timer) setTimerAnnouncement(`Paused. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
                 return
               }
-              prepareAlarm()
-              const nextTimer = startTimer(timer, Date.now())
-              setTimer(nextTimer)
+              const nextTimer = onStart()
               if (nextTimer !== timer) setTimerAnnouncement(`Started. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
             }}>{timer.status === 'running' ? 'Pause timer' : timer.hasStarted ? 'Resume timer' : 'Start timer'}</button>
             <button type="button" className="btn btn-secondary session-run-timer-add" aria-label="Add one minute" title="Add one minute" onClick={() => {
-              if (timer.status === 'finished') clearAlarm(entry.gameId)
-              const nextTimer = addMinute(timer, Date.now())
-              setTimer(nextTimer)
+              const nextTimer = onAddMinute()
               setTimerAnnouncement(`Added one minute. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
             }}>+1 min</button>
             <button type="button" className="btn btn-secondary session-run-timer-reset" aria-label="Reset timer" title="Reset timer" onClick={() => {
-              clearAlarm(entry.gameId)
-              const nextTimer = resetTimer(entry.duration)
-              setTimer(nextTimer)
+              const nextTimer = onReset()
               setTimerAnnouncement(`Reset. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
             }}>Reset</button>
           </div>
+          <div className="session-run-timer-alerts" role="group" aria-label="Timer alerts">
+            <button type="button" className="session-run-alert-chip" aria-pressed={alertPrefs.sound} onClick={() => onTogglePref('sound')}>
+              Sound
+            </button>
+            <button
+              type="button"
+              className="session-run-alert-chip"
+              aria-pressed={effectiveVibrateOn}
+              disabled={!capabilities.vibrationSupported}
+              title={capabilities.vibrationSupported ? 'Vibrate when timer finishes' : 'Vibration is not supported by this browser'}
+              onClick={() => onTogglePref('vibrate')}
+            >
+              {capabilities.vibrationSupported ? 'Vibrate' : 'No vibrate'}
+            </button>
+            <button
+              type="button"
+              className="session-run-alert-chip"
+              aria-pressed={alertPrefs.keepAlive}
+              title="Pocket mode: keeps timer ringing if the screen locks (pauses phone music while running)"
+              onClick={() => onTogglePref('keepAlive')}
+            >
+              Pocket
+            </button>
+            <button type="button" className="session-run-alert-chip is-test" onClick={onTestAlerts}>
+              Test
+            </button>
+          </div>
+          {timerNote && <p className="session-run-timer-note" role="status">{timerNote}</p>}
           {runGame?.players.length === 2 && <div className="session-run-role-switch"><button type="button" className="btn btn-secondary" onClick={() => {
             const nextSwapped = !rolesSwapped
             setRolesSwapped(nextSwapped)
             setTimerAnnouncement(`Switch roles. Partner A: ${runGame.players[nextSwapped ? 1 : 0].role}. Partner B: ${runGame.players[nextSwapped ? 0 : 1].role}.`)
           }}>Switch roles</button><span role="status">{rolesSwapped ? 'Partner A takes the second task.' : 'Partner A takes the first task.'}</span></div>}
-          {!stationNumber && timer.status === 'finished' && <p className="session-run-finished">Ready to move on? Choose {block.index === blockCount - 1 ? 'Finish class' : 'Next block'}, or add a minute.</p>}
+          {!stationNumber && timer.status === 'finished' && !isRinging && <p className="session-run-finished">Ready to move on? Choose {block.index === blockCount - 1 ? 'Finish class' : 'Next block'}, or add a minute.</p>}
         </section>
       {children}
     </aside>
@@ -256,40 +339,30 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
   const runDialogRef = useRef<HTMLDialogElement>(null)
   const runTriggerRef = useRef<HTMLButtonElement>(null)
 
-  const alarmRef = useRef<{ id: string; cleanup: () => void } | null>(null)
-  const audioContextRef = useRef<AudioContext | null>(null)
-  const stationTimersRef = useRef<Map<string, TimerState>>(new Map())
-  const saveStationTimer = useCallback((key: string, next: TimerState) => {
-    stationTimersRef.current.set(key, next)
+  const alertEngineRef = useRef<TimerAlertEngine | null>(null)
+  const getAlertEngine = useCallback(() => {
+    if (!alertEngineRef.current) alertEngineRef.current = createTimerAlertEngine()
+    return alertEngineRef.current
   }, [])
-
-  const prepareAlarm = useCallback(() => {
-    try {
-      const context = audioContextRef.current ?? new window.AudioContext()
-      audioContextRef.current = context
-      void context.resume().catch(() => {})
-      // Unlock mobile/iOS Safari AudioContext inside the user's Start tap with a 1-sample silent buffer.
-      if (typeof context.createBuffer === 'function' && typeof context.createBufferSource === 'function') {
-        const silent = context.createBuffer(1, 1, 22050)
-        const source = context.createBufferSource()
-        source.buffer = silent
-        source.connect(context.destination)
-        source.start(0)
-      }
-    } catch {}
-  }, [])
-
-  const clearAlarm = useCallback((id?: string) => {
-    const alarm = alarmRef.current
-    if (!alarm || (id && alarm.id !== id)) return
-    alarm.cleanup()
-    alarmRef.current = null
-  }, [])
+  const capabilities = useMemo(() => detectTimerAlertCapabilities(), [])
+  const [alertPrefs, setAlertPrefs] = useState<TimerAlertPreferences>(() => loadTimerAlertPreferences())
+  const alertPrefsRef = useRef(alertPrefs)
+  alertPrefsRef.current = alertPrefs
+  const [stationTimers, setStationTimers] = useState<Map<string, TimerState>>(() => new Map())
+  const stationTimersRef = useRef(stationTimers)
+  stationTimersRef.current = stationTimers
+  const [ringingAlarm, setRingingAlarm] = useState<RingingAlarmState | null>(null)
+  const [wakeLockActive, setWakeLockActive] = useState(false)
+  const [testFeedback, setTestFeedback] = useState('')
+  const testFeedbackTimerRef = useRef<number | null>(null)
+  const wakeLockRef = useRef<WakeLockSentinel | null>(null)
+  const wakeLockPendingRef = useRef(false)
 
   useEffect(() => () => {
-    clearAlarm()
-    void audioContextRef.current?.close().catch(() => {})
-  }, [clearAlarm])
+    if (testFeedbackTimerRef.current !== null) window.clearTimeout(testFeedbackTimerRef.current)
+    alertEngineRef.current?.dispose()
+    alertEngineRef.current = null
+  }, [])
 
   const lookupGames = savantGames ?? games
   const visibleSessions = useMemo(() => filterSessions(scope === 'mine' && userId ? sessions.filter(session => session.ownerId === userId) : sessions, lookupGames, query), [sessions, lookupGames, query, scope, userId])
@@ -297,8 +370,198 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
   const gameById = useMemo(() => new Map(lookupGames.map(game => [game.id, game])), [lookupGames])
   const timeline = useMemo(() => active ? buildSessionTimeline(active) : [], [active])
   const runItem = runGameIndex === null ? null : timeline[runGameIndex] ?? null
-  const runKey = runItem && JSON.stringify([active?.id, runItem.index, runItem.gameId, runItem.duration, runItem.parallelGame?.gameId, runItem.parallelGame?.duration])
+  const runKey = runItem && active ? getRunKey(active.id, runItem) : null
   const runOverlayOpen = runItem !== null
+
+  const stationMetaByKey = useMemo(() => {
+    const map = new Map<string, { stationKey: string; blockIndex: number; title: string; duration: number }>()
+    if (!active) return map
+    for (const block of timeline) {
+      const key = getRunKey(active.id, block)
+      const entries = block.parallelGame ? [block, block.parallelGame] : [block]
+      entries.forEach((entry, index) => {
+        const stationKey = getStationKey(key, entry, block, index)
+        const game = resolveSessionGame(entry, gameById)
+        const title = entry.kind === 'technique' ? entry.title || 'Technique' : game?.title ?? entry.gameId
+        map.set(stationKey, { stationKey, blockIndex: block.index, title, duration: entry.duration })
+      })
+    }
+    return map
+  }, [active, gameById, timeline])
+
+  const commitStationTimers = useCallback((updater: (prev: Map<string, TimerState>) => Map<string, TimerState>) => {
+    const next = updater(stationTimersRef.current)
+    if (next === stationTimersRef.current) return next
+    stationTimersRef.current = next
+    setStationTimers(next)
+    if (active) writePersistedSessionTimers(active.id, next)
+    return next
+  }, [active])
+
+  const dismissAlarm = useCallback((stationKey?: string) => {
+    alertEngineRef.current?.stopAlarm(stationKey)
+    setRingingAlarm(current => (!current || !stationKey || current.stationKey === stationKey) ? null : current)
+  }, [])
+
+  const requestWakeLock = useCallback(async () => {
+    if (!runOverlayOpen || !navigator.wakeLock || wakeLockPendingRef.current || document.visibilityState !== 'visible') return
+    if (wakeLockRef.current && !wakeLockRef.current.released) {
+      setWakeLockActive(true)
+      return
+    }
+    wakeLockPendingRef.current = true
+    try {
+      const acquired = await navigator.wakeLock.request('screen')
+      wakeLockRef.current = acquired
+      setWakeLockActive(true)
+      acquired.addEventListener('release', () => {
+        if (wakeLockRef.current === acquired) wakeLockRef.current = null
+        setWakeLockActive(false)
+      }, { once: true })
+    } catch {
+      setWakeLockActive(false)
+    } finally {
+      wakeLockPendingRef.current = false
+    }
+  }, [runOverlayOpen])
+
+  const triggerStationAlarm = useCallback((stationKey: string) => {
+    const meta = stationMetaByKey.get(stationKey)
+    const blockIndex = meta?.blockIndex ?? runGameIndex ?? 0
+    const title = meta?.title ?? 'Game'
+    setRingingAlarm({ stationKey, blockIndex, title })
+    getAlertEngine().startAlarm(
+      stationKey,
+      () => ({
+        sound: alertPrefsRef.current.sound,
+        vibrate: alertPrefsRef.current.vibrate && capabilities.vibrationSupported,
+      }),
+      () => {
+        setRingingAlarm(current => current?.stationKey === stationKey ? null : current)
+      },
+    )
+  }, [capabilities.vibrationSupported, getAlertEngine, runGameIndex, stationMetaByKey])
+
+  const sampleAllTimers = useCallback(() => {
+    const currentMap = stationTimersRef.current
+    if (currentMap.size === 0) return
+    const nowMs = Date.now()
+    let changed = false
+    const nextMap = new Map(currentMap)
+    const newlyFinished: string[] = []
+    let warningTriggered = false
+
+    for (const [stationKey, state] of currentMap.entries()) {
+      if (state.status !== 'running') continue
+      const sampled = sampleTimer(state, nowMs)
+      const meta = stationMetaByKey.get(stationKey)
+      if (meta && shouldTriggerWarning(state, sampled, meta.duration)) {
+        warningTriggered = true
+      }
+      if (sampled.status === 'finished' && sampled.hasStarted && !sampled.completionSignaled) {
+        nextMap.set(stationKey, markCompletionSignaled(sampled))
+        newlyFinished.push(stationKey)
+        changed = true
+      } else if (sampled.remainingSeconds !== state.remainingSeconds || sampled.status !== state.status) {
+        nextMap.set(stationKey, sampled)
+        changed = true
+      }
+    }
+
+    if (changed) {
+      stationTimersRef.current = nextMap
+      setStationTimers(nextMap)
+      if (active) writePersistedSessionTimers(active.id, nextMap)
+    }
+    if (newlyFinished.length > 0) {
+      triggerStationAlarm(newlyFinished[newlyFinished.length - 1])
+    } else if (warningTriggered) {
+      getAlertEngine().playWarning({
+        sound: alertPrefsRef.current.sound,
+        vibrate: alertPrefsRef.current.vibrate && capabilities.vibrationSupported,
+      })
+    }
+  }, [active, capabilities.vibrationSupported, getAlertEngine, stationMetaByKey, triggerStationAlarm])
+
+  const handleStartStation = useCallback((stationKey: string, duration: number): TimerState => {
+    const prefs = alertPrefsRef.current
+    getAlertEngine().prepare({
+      keepAlive: prefs.keepAlive,
+      playStartCue: prefs.sound,
+      vibrateStart: prefs.vibrate && capabilities.vibrationSupported,
+    })
+    void requestWakeLock()
+    const current = stationTimersRef.current.get(stationKey) ?? createTimerState(duration)
+    const next = startTimer(current, Date.now())
+    if (next !== current) {
+      commitStationTimers(prev => new Map(prev).set(stationKey, next))
+    }
+    return next
+  }, [capabilities.vibrationSupported, commitStationTimers, getAlertEngine, requestWakeLock])
+
+  const handlePauseStation = useCallback((stationKey: string, duration: number): TimerState => {
+    const current = stationTimersRef.current.get(stationKey) ?? createTimerState(duration)
+    const next = pauseTimer(current, Date.now())
+    if (next !== current) {
+      commitStationTimers(prev => new Map(prev).set(stationKey, next))
+    }
+    return next
+  }, [commitStationTimers])
+
+  const handleAddMinuteStation = useCallback((stationKey: string, duration: number): TimerState => {
+    const current = stationTimersRef.current.get(stationKey) ?? createTimerState(duration)
+    if (current.status === 'finished' || ringingAlarm?.stationKey === stationKey) {
+      dismissAlarm(stationKey)
+    }
+    const next = addMinute(current, Date.now())
+    commitStationTimers(prev => new Map(prev).set(stationKey, next))
+    return next
+  }, [commitStationTimers, dismissAlarm, ringingAlarm?.stationKey])
+
+  const handleResetStation = useCallback((stationKey: string, duration: number): TimerState => {
+    dismissAlarm(stationKey)
+    const next = resetTimer(duration)
+    commitStationTimers(prev => new Map(prev).set(stationKey, next))
+    return next
+  }, [commitStationTimers, dismissAlarm])
+
+  const handleToggleAlertPref = useCallback((key: keyof TimerAlertPreferences) => {
+    const next: TimerAlertPreferences = { ...alertPrefsRef.current, [key]: !alertPrefsRef.current[key] }
+    alertPrefsRef.current = next
+    setAlertPrefs(next)
+    saveTimerAlertPreferences(next)
+    if (key === 'sound' && next.sound) {
+      getAlertEngine().prepare({ keepAlive: next.keepAlive && hasRunningTimer(stationTimersRef.current.values(), Date.now()) })
+    }
+    if (key === 'keepAlive') {
+      const shouldRun = next.keepAlive && (hasRunningTimer(stationTimersRef.current.values(), Date.now()) || ringingAlarm !== null)
+      getAlertEngine().setKeepAliveActive(shouldRun)
+    }
+  }, [getAlertEngine, ringingAlarm])
+
+  const handleTestAlerts = useCallback(() => {
+    const prefs = alertPrefsRef.current
+    const wantVibrate = prefs.vibrate && capabilities.vibrationSupported
+    if (!prefs.sound && !wantVibrate) {
+      setTestFeedback('Turn on Sound or Vibrate to test alerts.')
+      if (testFeedbackTimerRef.current !== null) window.clearTimeout(testFeedbackTimerRef.current)
+      testFeedbackTimerRef.current = window.setTimeout(() => setTestFeedback(''), 4500)
+      return
+    }
+    void getAlertEngine().playTest({ sound: prefs.sound, vibrate: wantVibrate }).then(({ soundPlayed, vibrated }) => {
+      let message = ''
+      if (soundPlayed && vibrated) message = 'Alert check OK — sound and vibration active.'
+      else if (soundPlayed && !capabilities.vibrationSupported) message = 'Sound OK. This browser blocks web vibration.'
+      else if (soundPlayed && wantVibrate && !vibrated) message = 'Sound OK. Vibration was blocked by device settings.'
+      else if (soundPlayed) message = 'Sound check OK.'
+      else if (vibrated && !prefs.sound) message = 'Vibration check OK.'
+      else if (prefs.sound && !soundPlayed) message = 'Sound was blocked — check phone volume and tap Test again.'
+      else message = 'Vibration was blocked by device settings.'
+      setTestFeedback(message)
+      if (testFeedbackTimerRef.current !== null) window.clearTimeout(testFeedbackTimerRef.current)
+      testFeedbackTimerRef.current = window.setTimeout(() => setTestFeedback(''), 5000)
+    })
+  }, [capabilities.vibrationSupported, getAlertEngine])
 
   useEffect(() => {
     if (active && active.id !== activeId) setActiveId(active.id)
@@ -323,75 +586,157 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
   }, [editChoiceOpen])
 
   useEffect(() => {
-    stationTimersRef.current.clear()
-  }, [active?.id])
+    dismissAlarm()
+    const restored = active ? readPersistedSessionTimers(active.id) : new Map<string, TimerState>()
+    stationTimersRef.current = restored
+    setStationTimers(restored)
+  }, [active?.id, dismissAlarm])
 
-  const playCompletionSignal = useCallback((id: string) => {
-    clearAlarm()
-    const audioContext = audioContextRef.current
-    let cancelled = false
-    let oscillator: OscillatorNode | null = null
-    let gain: GainNode | null = null
+  const anyTimerRunning = useMemo(
+    () => [...stationTimers.values()].some(state => state.status === 'running'),
+    [stationTimers],
+  )
+  const nextDeadlineMs = useMemo(() => getNextDeadlineMs(stationTimers.values()), [stationTimers])
 
-    const cleanup = () => {
-      cancelled = true
-      try { oscillator?.stop() } catch {}
-      try { oscillator?.disconnect() } catch {}
-      try { gain?.disconnect() } catch {}
-      try { navigator.vibrate?.(0) } catch {}
+  useEffect(() => {
+    if (!runOverlayOpen) {
+      alertEngineRef.current?.setKeepAliveActive(false)
+      return
     }
-
-    const scheduleTone = () => {
-      if (cancelled || !audioContext) return
-      try {
-        oscillator = audioContext.createOscillator()
-        gain = audioContext.createGain()
-        const now = audioContext.currentTime
-        oscillator.type = 'sine'
-        oscillator.frequency.setValueAtTime(880, now)
-        for (const offset of ALARM_BEEP_STARTS) {
-          const pulseStart = now + offset
-          gain.gain.setValueAtTime(0.0001, pulseStart)
-          gain.gain.exponentialRampToValueAtTime(ALARM_PEAK_GAIN, pulseStart + 0.04)
-          gain.gain.exponentialRampToValueAtTime(0.0001, pulseStart + ALARM_BEEP_DURATION_SECONDS)
-        }
-        oscillator.connect(gain)
-        gain.connect(audioContext.destination)
-        oscillator.start(now)
-        oscillator.stop(now + ALARM_DURATION_SECONDS)
-      } catch {}
-    }
-
-    try {
-      if (audioContext) {
-        if (audioContext.state === 'suspended') {
-          void audioContext.resume().then(scheduleTone, scheduleTone)
-        } else {
-          scheduleTone()
-        }
+    getAlertEngine().preload()
+    const currentMap = stationTimersRef.current
+    const unsignaled: string[] = []
+    let nextMap: Map<string, TimerState> | null = null
+    for (const [stationKey, state] of currentMap.entries()) {
+      if (state.status === 'finished' && state.hasStarted && !state.completionSignaled) {
+        if (!nextMap) nextMap = new Map(currentMap)
+        nextMap.set(stationKey, markCompletionSignaled(state))
+        unsignaled.push(stationKey)
       }
-    } catch {}
+    }
+    if (nextMap) {
+      stationTimersRef.current = nextMap
+      setStationTimers(nextMap)
+      if (active) writePersistedSessionTimers(active.id, nextMap)
+      triggerStationAlarm(unsignaled[unsignaled.length - 1])
+    }
+  }, [active, getAlertEngine, runOverlayOpen, triggerStationAlarm])
 
-    try { navigator.vibrate?.(ALARM_VIBRATION_PATTERN) } catch {}
-    alarmRef.current = { id, cleanup }
-  }, [clearAlarm])
+  useEffect(() => {
+    if (!runOverlayOpen || !anyTimerRunning) return
+    const onWake = () => {
+      alertEngineRef.current?.resumeContextIfNeeded()
+      sampleAllTimers()
+    }
+    let worker: Worker | null = null
+    try {
+      if (typeof Worker === 'function') {
+        worker = new Worker(new URL('./timerWorker.ts', import.meta.url), { type: 'module' })
+        worker.onmessage = () => sampleAllTimers()
+        worker.postMessage({ type: 'start', intervalMs: 250 })
+      }
+    } catch {
+      worker = null
+    }
+    const interval = window.setInterval(sampleAllTimers, 250)
+    const deadlineTimeout = nextDeadlineMs !== null
+      ? window.setTimeout(sampleAllTimers, Math.max(15, nextDeadlineMs - Date.now() + 20))
+      : null
+    document.addEventListener('visibilitychange', onWake)
+    window.addEventListener('focus', onWake)
+    window.addEventListener('pageshow', onWake)
+    return () => {
+      if (worker) {
+        try {
+          worker.postMessage({ type: 'stop' })
+          worker.terminate()
+        } catch {}
+      }
+      window.clearInterval(interval)
+      if (deadlineTimeout !== null) window.clearTimeout(deadlineTimeout)
+      document.removeEventListener('visibilitychange', onWake)
+      window.removeEventListener('focus', onWake)
+      window.removeEventListener('pageshow', onWake)
+    }
+  }, [anyTimerRunning, nextDeadlineMs, runOverlayOpen, sampleAllTimers])
+
+  const earliestRunningStation = useMemo(() => {
+    let best: { stationKey: string; blockIndex: number; title: string; timer: TimerState } | null = null
+    for (const [stationKey, state] of stationTimers.entries()) {
+      if (state.status !== 'running') continue
+      const meta = stationMetaByKey.get(stationKey)
+      if (!meta) continue
+      if (!best || (state.endAtMs ?? Infinity) < (best.timer.endAtMs ?? Infinity)) {
+        best = { stationKey, blockIndex: meta.blockIndex, title: meta.title, timer: state }
+      }
+    }
+    return best
+  }, [stationMetaByKey, stationTimers])
+
+  useEffect(() => {
+    if (!runOverlayOpen || !active) return
+    const engine = alertEngineRef.current
+    if (!engine) return
+    if (ringingAlarm) {
+      if (alertPrefs.keepAlive) {
+        engine.setKeepAliveActive(true, {
+          title: ringingAlarm.title,
+          remainingText: '00:00',
+          sessionTitle: active.title,
+          isRinging: true,
+          onStopAlarm: () => dismissAlarm(ringingAlarm.stationKey),
+        })
+      } else {
+        engine.updateMediaSession({
+          title: ringingAlarm.title,
+          remainingText: '00:00',
+          sessionTitle: active.title,
+          isRinging: true,
+          onStopAlarm: () => dismissAlarm(ringingAlarm.stationKey),
+        })
+      }
+      return
+    }
+    if (earliestRunningStation && alertPrefs.keepAlive) {
+      engine.setKeepAliveActive(true, {
+        title: earliestRunningStation.title,
+        remainingText: formatRemainingTime(earliestRunningStation.timer.remainingSeconds),
+        sessionTitle: active.title,
+      })
+      return
+    }
+    engine.setKeepAliveActive(false)
+  }, [active, alertPrefs.keepAlive, dismissAlarm, earliestRunningStation, ringingAlarm, runOverlayOpen])
+
+  useEffect(() => {
+    if (!runOverlayOpen || !anyTimerRunning) return
+    const preventAccidentalUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', preventAccidentalUnload)
+    return () => window.removeEventListener('beforeunload', preventAccidentalUnload)
+  }, [anyTimerRunning, runOverlayOpen])
 
   const closeRun = useCallback(() => {
     const nowMs = Date.now()
-    const hasRunningTimer = [...stationTimersRef.current.values()].some(state => sampleTimer(state, nowMs).status === 'running')
-    if (hasRunningTimer && !window.confirm('A game timer is still running. Exit class?')) return
-    clearAlarm()
-    stationTimersRef.current.clear()
-    void audioContextRef.current?.suspend().catch(() => {})
+    if (hasRunningTimer(stationTimersRef.current.values(), nowMs) && !window.confirm('A game timer is still running. Exit class?')) return
+    dismissAlarm()
+    alertEngineRef.current?.setKeepAliveActive(false)
+    stationTimersRef.current = new Map()
+    setStationTimers(new Map())
+    if (active) clearPersistedSessionTimers(active.id)
     setRunGameIndex(null)
     window.setTimeout(() => runTriggerRef.current?.focus(), 0)
-  }, [clearAlarm])
+  }, [active, dismissAlarm])
 
   const changeRunGame = useCallback((nextIndex: number) => {
     if (runGameIndex === null || runGameIndex === nextIndex) return
-    clearAlarm()
+    if (ringingAlarm && ringingAlarm.blockIndex === runGameIndex) {
+      dismissAlarm(ringingAlarm.stationKey)
+    }
     setRunGameIndex(nextIndex)
-  }, [clearAlarm, runGameIndex])
+  }, [dismissAlarm, ringingAlarm, runGameIndex])
 
   useEffect(() => {
     const dialog = runDialogRef.current
@@ -408,27 +753,25 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
   }, [autoRunSessionId, active, timeline.length, onAutoRunConsumed])
 
   useEffect(() => {
-    if (!runOverlayOpen || !navigator.wakeLock) return
-    let disposed = false
-    let pending = false
-    let lock: WakeLockSentinel | null = null
-    const keepAwake = async () => {
-      if (disposed || pending || document.visibilityState !== 'visible' || (lock && !lock.released)) return
-      pending = true
-      try {
-        const acquired = await navigator.wakeLock.request('screen')
-        if (disposed) await acquired.release()
-        else lock = acquired
-      } catch {} finally { pending = false }
+    if (!runOverlayOpen || !navigator.wakeLock) {
+      setWakeLockActive(false)
+      return
     }
-    void keepAwake()
-    document.addEventListener('visibilitychange', keepAwake)
+    void requestWakeLock()
+    const onVisible = () => { if (document.visibilityState === 'visible') void requestWakeLock() }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', onVisible)
+    window.addEventListener('pageshow', onVisible)
     return () => {
-      disposed = true
-      document.removeEventListener('visibilitychange', keepAwake)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', onVisible)
+      window.removeEventListener('pageshow', onVisible)
+      const lock = wakeLockRef.current
+      wakeLockRef.current = null
+      setWakeLockActive(false)
       void lock?.release().catch(() => {})
     }
-  }, [runOverlayOpen])
+  }, [requestWakeLock, runOverlayOpen])
 
   useEffect(() => {
     if (runGameIndex === null) return
@@ -463,11 +806,27 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
     </div>
   )
 
+  const otherRunningStation = runItem && earliestRunningStation && earliestRunningStation.blockIndex !== runItem.index
+    ? earliestRunningStation
+    : null
+
   const runAgenda = runItem && <nav className="session-run-agenda" aria-label="Class blocks">
     <h3>Class flow</h3>
-    {timeline.map(item => <button key={`${item.gameId}-${item.index}`} type="button" aria-current={item.index === runItem.index ? 'step' : undefined} onClick={() => changeRunGame(item.index)}>
-      <span>{String(item.index + 1).padStart(2, '0')}</span><strong>{blockTitle(item, gameById)}</strong><small>{item.endMinute - item.startMinute} min</small>
-    </button>)}
+    {timeline.map(item => {
+      const itemRunKey = getRunKey(active.id, item)
+      const itemEntries = item.parallelGame ? [item, item.parallelGame] : [item]
+      const itemTimers = itemEntries.map((entry, idx) => stationTimers.get(getStationKey(itemRunKey, entry, item, idx)))
+      const runningTimer = itemTimers.find(t => t?.status === 'running')
+      const finishedTimer = !runningTimer && itemTimers.find(t => t?.status === 'finished' && t.hasStarted)
+      const badge = runningTimer
+        ? formatRemainingTime(runningTimer.remainingSeconds)
+        : finishedTimer
+          ? 'Done'
+          : `${item.endMinute - item.startMinute} min`
+      return <button key={`${item.gameId}-${item.index}`} type="button" className={runningTimer ? 'has-running-timer' : undefined} aria-current={item.index === runItem.index ? 'step' : undefined} onClick={() => changeRunGame(item.index)}>
+        <span>{String(item.index + 1).padStart(2, '0')}</span><strong>{blockTitle(item, gameById)}</strong><small>{badge}</small>
+      </button>
+    })}
   </nav>
   const sessionGames = active.games.map(slot => resolveSessionGame(slot, gameById))
   const activeEditDraft = canPlan ? liveSessionDrafts.find(draft => draft.publishMode === 'replace' && draft.sourceSessionId === active.id) : undefined
@@ -507,7 +866,15 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
               {active.focus && <p className="session-workspace-focus">{active.focus}</p>}
             </div>
             <div className="session-header-actions">
-              <button ref={runTriggerRef} type="button" className="btn btn-primary session-run-btn" disabled={!timeline.length} onClick={() => setRunGameIndex(0)}>Run class</button>
+              <button ref={runTriggerRef} type="button" className="btn btn-primary session-run-btn" disabled={!timeline.length} onClick={() => {
+                const engine = getAlertEngine()
+                if (hasRunningTimer(stationTimersRef.current.values(), Date.now())) {
+                  engine.prepare({ keepAlive: alertPrefsRef.current.keepAlive })
+                } else {
+                  engine.preload()
+                }
+                setRunGameIndex(earliestRunningStation?.blockIndex ?? 0)
+              }}>Run class</button>
               {canPlan && !canManageSession(isAdmin, userId, active.ownerId) && <button type="button" className="btn btn-secondary session-copy-btn" onClick={() => onCopyEdit(active)}>Copy &amp; edit</button>}
               {canManageSession(isAdmin, userId, active.ownerId) && <><button type="button" className="btn btn-secondary session-copy-btn" onClick={() => setEditChoiceOpen(true)}>Edit session</button>
                 <div className="session-menu-wrap">
@@ -578,18 +945,59 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
         </main>
       </div>
 
-      {runItem && <div className="session-run-overlay" role="presentation">
-        <dialog ref={runDialogRef} className="session-run-dialog" aria-label={`Run class: ${active.title}`} tabIndex={-1} onCancel={event => { event.preventDefault(); closeRun() }}>
-          <header className="session-run-header"><div><p className="sessions-eyebrow">Run class</p><div className="session-run-class-title">{active.title}</div></div><button type="button" className="btn btn-secondary session-run-exit" onClick={closeRun}>Exit class</button></header>
+      {runItem && runKey && <div className="session-run-overlay" role="presentation">
+        <dialog ref={runDialogRef} className={`session-run-dialog${ringingAlarm ? ' has-alarm' : ''}`} aria-label={`Run class: ${active.title}`} tabIndex={-1} onCancel={event => { event.preventDefault(); closeRun() }}>
+          <header className="session-run-header">
+            <div><p className="sessions-eyebrow">Run class</p><div className="session-run-class-title">{active.title}</div></div>
+            <div className="session-run-header-actions">
+              {otherRunningStation && (
+                <button type="button" className="session-run-active-pill" onClick={() => changeRunGame(otherRunningStation.blockIndex)}>
+                  Block {otherRunningStation.blockIndex + 1} · {formatRemainingTime(otherRunningStation.timer.remainingSeconds)}
+                </button>
+              )}
+              <button type="button" className="btn btn-secondary session-run-exit" onClick={closeRun}>Exit class</button>
+            </div>
+          </header>
           <div className="session-run-progressbar" role="progressbar" aria-label="Class game progress" aria-valuemin={1} aria-valuemax={timeline.length} aria-valuenow={runItem.index + 1}><span style={{ width: `${((runItem.index + 1) / timeline.length) * 100}%` }} /></div>
+          {ringingAlarm && (
+            <div className="session-run-alarm-banner" role="alert">
+              <div className="session-run-alarm-copy">
+                <strong>Time’s up</strong>
+                <span>{ringingAlarm.title}</span>
+              </div>
+              <div className="session-run-alarm-actions">
+                <button type="button" className="btn btn-primary" onClick={() => dismissAlarm(ringingAlarm.stationKey)}>Stop alarm</button>
+                <button type="button" className="btn btn-secondary" onClick={() => {
+                  const meta = stationMetaByKey.get(ringingAlarm.stationKey)
+                  handleAddMinuteStation(ringingAlarm.stationKey, meta?.duration ?? 1)
+                }}>+1 min</button>
+                {ringingAlarm.blockIndex !== runItem.index ? (
+                  <button type="button" className="btn btn-secondary" onClick={() => changeRunGame(ringingAlarm.blockIndex)}>
+                    Block {ringingAlarm.blockIndex + 1}
+                  </button>
+                ) : runItem.index < timeline.length - 1 ? (
+                  <button type="button" className="btn btn-secondary" onClick={() => changeRunGame(runItem.index + 1)}>
+                    Next block
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          )}
           <div className={`session-run-body${runItem.parallelGame ? ' is-parallel' : ''}`}>
             {(runItem.parallelGame ? [runItem, runItem.parallelGame] : [runItem]).map((entry, index) => {
-              const stationKey = `${runKey}:${entry.gameId}`
+              const stationKey = getStationKey(runKey, entry, runItem, index)
+              const timer = stationTimers.get(stationKey) ?? createTimerState(entry.duration)
               return <RunStation key={`${runKey}:${entry.gameId}`} entry={entry} block={runItem} blockCount={timeline.length}
                 endMinute={timeline.at(-1)?.endMinute ?? 0} stationNumber={runItem.parallelGame ? index + 1 : undefined}
-                stationKey={stationKey} initialTimer={stationTimersRef.current.get(stationKey)} onTimerChange={saveStationTimer}
-                classNotes={active.notes} gameById={gameById} prepareAlarm={prepareAlarm}
-                playCompletionSignal={playCompletionSignal} clearAlarm={clearAlarm}>
+                timer={timer} isRinging={ringingAlarm?.stationKey === stationKey} wakeLockActive={wakeLockActive}
+                alertPrefs={alertPrefs} capabilities={capabilities} testFeedback={testFeedback}
+                classNotes={active.notes} gameById={gameById}
+                onStart={() => handleStartStation(stationKey, entry.duration)}
+                onPause={() => handlePauseStation(stationKey, entry.duration)}
+                onAddMinute={() => handleAddMinuteStation(stationKey, entry.duration)}
+                onReset={() => handleResetStation(stationKey, entry.duration)}
+                onTogglePref={handleToggleAlertPref}
+                onTestAlerts={handleTestAlerts}>
                 {!runItem.parallelGame && runAgenda}
               </RunStation>
             })}

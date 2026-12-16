@@ -116,8 +116,9 @@ test('preserves distinct winCondition when editing non-objective fields and resp
 
 test('Run class awaits AudioContext resume before scheduling alarm and persists station timers across block peeks', () => {
   const sessions = read('SessionsPage.tsx')
-  assert.match(sessions, /if \(audioContext\.state === 'suspended'\) \{\s*void audioContext\.resume\(\)\.then\(scheduleTone, scheduleTone\)/s)
-  assert.match(sessions, /const stationTimersRef = useRef<Map<string, TimerState>>\(new Map\(\)\)/)
-  assert.match(sessions, /initialTimer \? sampleTimer\(initialTimer, Date\.now\(\)\) : createTimerState\(entry\.duration\)/)
+  const alerts = read('timerAlerts.ts')
+  assert.match(alerts, /if \(ctx\.state === 'suspended' \|\| \(ctx\.state as string\) === 'interrupted'\) \{\s*return ctx\.resume\(\)\.then\(/s)
+  assert.match(sessions, /const \[stationTimers, setStationTimers\] = useState<Map<string, TimerState>>\(\(\) => new Map\(\)\)/)
+  assert.match(sessions, /deserializeTimerStates\(window\.sessionStorage\.getItem/)
   assert.match(sessions, /A game timer is still running\. Exit class\?/)
 })
