@@ -414,3 +414,11 @@ test('uses a compact mobile coaching dock, expandable timer sheet, and block swi
   assert.match(sessionsCss, /@media\s*\(max-width:\s*800px\)[\s\S]*?\.session-run-console\.is-sheet-open[^{]*\{[^}]*position:\s*fixed;/s)
   assert.match(sessionsCss, /@media\s*\(max-width:\s*800px\)[\s\S]*?\.session-run-dock-timer\s*\{[^}]*display:\s*flex;/s)
 })
+
+test('registers the Leica Vermilion theme with machined graphite tokens and lazy Google Fonts', () => {
+  const themeTs = readFileSync('src/theme.ts', 'utf8')
+  const themesCss = readFileSync('src/themes.css', 'utf8')
+  assert.match(themeTs, /id:\s*'leica-vermilion',\s*label:\s*'Vermilion',\s*dot:\s*'#f2553a'/)
+  assert.match(themeTs, /'leica-vermilion':\s*'https:\/\/fonts\.googleapis\.com\/css2\?family=Barlow\+Condensed/)
+  assert.match(themesCss, /:root\[data-theme="leica-vermilion"\]\s*\{[^}]*--bg-primary:\s*#1f2124;[^}]*--accent:\s*#f2553a;[^}]*--field-note:\s*#e2c89c;/s)
+})

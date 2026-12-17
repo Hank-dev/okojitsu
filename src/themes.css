@@ -1,4 +1,4 @@
-/* ============ ØKOJITSU THEMES: Vercel Dark, Vercel Light, Nordic Cobalt (+ Graphite Green base in index.css) ============ */
+/* ============ ØKOJITSU THEMES: Vercel Dark, Vercel Light, Nordic Cobalt, Leica Vermilion, Eco-Autism ============ */
 
 /* =====================================================================
    VERCEL DARK — Geist Design System (Pure Monochrome Black & White)
@@ -369,6 +369,196 @@
 }
 
 /* =====================================================================
+   LEICA VERMILION — Machined Matte Graphite Grey + Signal Vermilion & Sand
+   Barlow Condensed uppercase display, Barlow body, IBM Plex Mono, crisp 3px edges.
+   ===================================================================== */
+:root[data-theme="leica-vermilion"] {
+  color-scheme: dark;
+  --bg-primary: #1f2124;
+  --bg-secondary: #25282c;
+  --bg-card: #2b2e33;
+  --bg-elevated: #33373d;
+  --bg-hover: #3b4047;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-light: rgba(255, 255, 255, 0.16);
+  --border-strong: rgba(255, 255, 255, 0.30);
+  --text-primary: #eff1f3;
+  --text-secondary: #b4bac2;
+  --text-muted: #878f98;
+  --accent: #f2553a;
+  --accent-dim: #d94329;
+  --accent-ink: #ffffff;
+  --accent-glow: rgba(242, 85, 58, 0.13);
+  --accent-glow-strong: rgba(242, 85, 58, 0.22);
+  --accent-border: rgba(242, 85, 58, 0.42);
+  --field-note: #e2c89c;
+  --orange: #e09a52;
+  --danger: #ff6b6b;
+  --warning: #f5c038;
+  --info: #70aef8;
+
+  --font-display: 'Barlow Condensed', 'Barlow', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Barlow', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'JetBrains Mono', monospace;
+  --radius: 3px;
+  --radius-sm: 2px;
+  --radius-xs: 2px;
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 8px rgba(0, 0, 0, 0.24);
+  --shadow-elevated: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 22px 48px rgba(0, 0, 0, 0.48);
+}
+
+:root[data-theme="leica-vermilion"] .header,
+:root[data-theme="leica-vermilion"] .atlas-toolbar,
+:root[data-theme="leica-vermilion"] .seminar-toolbar,
+:root[data-theme="leica-vermilion"] .builder-sticky-bar {
+  background: rgba(31, 33, 36, 0.93);
+}
+
+:root[data-theme="leica-vermilion"] .header-logo-icon {
+  background: var(--accent-glow);
+  color: var(--accent);
+  border-color: var(--accent-border);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+:root[data-theme="leica-vermilion"] .header-logo {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+:root[data-theme="leica-vermilion"] .nav-item.active::after {
+  background: var(--accent);
+  border-radius: 0;
+}
+
+:root[data-theme="leica-vermilion"] .hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(52px, 5.8vw, 80px);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+:root[data-theme="leica-vermilion"] .hero-title-accent {
+  color: var(--accent);
+}
+
+:root[data-theme="leica-vermilion"] .hero-rule {
+  background: var(--accent);
+  border-radius: 0;
+}
+
+:root[data-theme="leica-vermilion"] .hero-quote {
+  border-left: 2px solid var(--accent);
+}
+
+:root[data-theme="leica-vermilion"] .atlas-hero h1,
+:root[data-theme="leica-vermilion"] .session-title-group h1,
+:root[data-theme="leica-vermilion"] .seminar-header h1,
+:root[data-theme="leica-vermilion"] .manual-header h1,
+:root[data-theme="leica-vermilion"] .detail-title,
+:root[data-theme="leica-vermilion"] .finder-results-head h2,
+:root[data-theme="leica-vermilion"] .session-run-content h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+:root[data-theme="leica-vermilion"] .btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+:root[data-theme="leica-vermilion"] .btn-primary:hover {
+  background: var(--accent-dim);
+  border-color: var(--accent-dim);
+}
+
+:root[data-theme="leica-vermilion"] .badge-category {
+  background: var(--accent-glow);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+}
+
+:root[data-theme="leica-vermilion"] .badge-level-beginner,
+:root[data-theme="leica-vermilion"] .badge-level-all-levels,
+:root[data-theme="leica-vermilion"] .badge-level-intermediate,
+:root[data-theme="leica-vermilion"] .badge-level-advanced {
+  background: rgba(255, 255, 255, 0.06);
+  color: #cfd4dc;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+:root[data-theme="leica-vermilion"] .finder-level {
+  color: var(--text-secondary) !important;
+}
+
+:root[data-theme="leica-vermilion"] .finder-depth-switch button[aria-pressed="true"],
+:root[data-theme="leica-vermilion"] .finder-view-switch button[aria-pressed="true"],
+:root[data-theme="leica-vermilion"] .finder-econaut-alignments button[aria-pressed="true"],
+:root[data-theme="leica-vermilion"] .finder-simple-sides button[aria-pressed="true"],
+:root[data-theme="leica-vermilion"] .seminar-filter-tabs button[aria-pressed="true"],
+:root[data-theme="leica-vermilion"] .seminar-scope-switch button[aria-pressed="true"],
+:root[data-theme="leica-vermilion"] .seminar-coach-filter button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+:root[data-theme="leica-vermilion"] .finder-tabs button[aria-pressed="true"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+:root[data-theme="leica-vermilion"] .finder-section-links button[aria-pressed="true"] {
+  background: var(--accent-glow);
+  color: var(--accent);
+}
+
+:root[data-theme="leica-vermilion"] .detail-starting-position,
+:root[data-theme="leica-vermilion"] .session-run-start,
+:root[data-theme="leica-vermilion"] .seminar-game-start {
+  background: var(--bg-secondary);
+  border-color: var(--border-light);
+  border-left: 3px solid var(--accent);
+}
+
+:root[data-theme="leica-vermilion"] .detail-player-constraints,
+:root[data-theme="leica-vermilion"] .session-constraints-block,
+:root[data-theme="leica-vermilion"] .session-shared-constraints,
+:root[data-theme="leica-vermilion"] .seminar-game-constraints {
+  background: rgba(226, 200, 156, 0.07);
+  border-color: rgba(226, 200, 156, 0.26);
+}
+
+:root[data-theme="leica-vermilion"] .detail-player-constraints .detail-field-key,
+:root[data-theme="leica-vermilion"] .detail-constraints li::before,
+:root[data-theme="leica-vermilion"] .session-constraints-block .session-detail-label,
+:root[data-theme="leica-vermilion"] .session-shared-constraints .session-detail-label,
+:root[data-theme="leica-vermilion"] .seminar-player-constraints .seminar-detail-label,
+:root[data-theme="leica-vermilion"] .seminar-game-constraints .seminar-detail-label {
+  color: var(--field-note);
+}
+
+:root[data-theme="leica-vermilion"] .session-sequence {
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+:root[data-theme="leica-vermilion"] .session-run-dock {
+  background: rgba(37, 40, 44, 0.96);
+}
+
+/* =====================================================================
    ECO-AUTISM — Pitch Black, Gray, Sharp 0px Corners, Green Accent + JetBrains Mono
    Built from Omarchy's vantablack palette, 0px Hyprland rounding,
    4%/8% control surface stepping, original #00ec83 green, and JetBrains Mono.
@@ -703,7 +893,7 @@
 }
 
 /* =====================================================================
-   COMPACT HEADER THEME DROPDOWN (Dark · Light · Cobalt · Eco-Autism)
+   COMPACT HEADER THEME DROPDOWN (Dark · Light · Cobalt · Vermilion · Eco-Autism)
    ===================================================================== */
 .theme-menu {
   position: relative;
@@ -824,8 +1014,12 @@
   :root[data-theme="vercel-dark"] .header,
   :root[data-theme="vercel-light"] .header,
   :root[data-theme="nordic-cobalt"] .header,
+  :root[data-theme="leica-vermilion"] .header,
   :root[data-theme="eco-autism"] .header {
     background: var(--bg-primary);
+  }
+  :root[data-theme="leica-vermilion"] .header-logo {
+    font-size: 17px;
   }
   :root[data-theme="vercel-dark"] .nav-item,
   :root[data-theme="vercel-light"] .nav-item,
