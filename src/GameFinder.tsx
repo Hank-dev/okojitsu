@@ -11,6 +11,7 @@ import { LEVEL_META } from './types'
 
 const STORAGE_KEY = 'okojitsu:finder'
 const ALL_PROBLEMS_KEY = '__all__'
+const SHOW_COMMON_THREAD_MODE = false
 const LEVEL_SHORT: Record<string, string> = { beginner: 'Beg', intermediate: 'Int', advanced: 'Adv', 'all-levels': 'All' }
 const SHAPE_SHORT: Record<RoundShape, string> = { 'cont-term': 'Cont/Term', terminal: 'Terminal', 'cont-cont': 'Cont/Cont' }
 const SCOPE_SHORT: Record<GameScope, string> = { general: 'General', narrow: 'Narrow', expanded: 'Expanded', 'self-scaled': 'Scaled' }
@@ -43,7 +44,7 @@ function readSaved(storageKey: string | null): Required<Omit<Saved, 'depth'>> & 
     const saved = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null') as Saved | null
     if (!saved) return empty
     const depth: FinderDepth = saved.depth === 'econaut' || saved.depth === 'advanced' || saved.depth === 'savant' ? 'econaut' : 'simplified'
-    const mode: FinderMode = saved.mode === 'thread' ? 'thread' : 'engagement'
+    const mode: FinderMode = SHOW_COMMON_THREAD_MODE && saved.mode === 'thread' ? 'thread' : 'engagement'
     const position = saved.position && FINDER_POSITIONS.some(item => item.id === saved.position) ? saved.position : null
     const problem = position ? saved.problem ?? null : null
     const thread = saved.thread && COMMON_THREADS.some(item => item.id === saved.thread) ? saved.thread : null
@@ -953,7 +954,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
             {mode === 'thread' ? 'Pick a common thread across all engagements' : 'Which engagement are you training?'}
           </span>
         )}
-        {threadToggle}
+        {SHOW_COMMON_THREAD_MODE && threadToggle}
       </div>
     </>
   )
@@ -1123,7 +1124,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                   <button key={item.id} type="button" aria-pressed={item.id === threadId} disabled={!hasThreadGames(item.id)} onClick={() => chooseThread(item.id)}>{item.label}</button>
                 ))}
               </nav>
-              {threadToggle}
+              {SHOW_COMMON_THREAD_MODE && threadToggle}
             </div>
             <div className="finder-results finder-thread-results" id={resultsId}>
               {depth === 'simplified' ? (() => {

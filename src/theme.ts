@@ -1,10 +1,9 @@
-export type ThemeMode = 'vercel-dark' | 'vercel-light' | 'nordic-cobalt' | 'leica-vermilion' | 'eco-autism'
+export type ThemeMode = 'leica-vermilion' | 'vercel-light' | 'nordic-cobalt' | 'eco-autism'
 
 export const THEME_OPTIONS: readonly { id: ThemeMode; label: string; dot: string }[] = [
-  { id: 'vercel-dark', label: 'Dark', dot: '#111111' },
+  { id: 'leica-vermilion', label: 'Orange', dot: '#f2553a' },
   { id: 'vercel-light', label: 'Light', dot: '#ffffff' },
   { id: 'nordic-cobalt', label: 'Blue', dot: '#5e9eff' },
-  { id: 'leica-vermilion', label: 'Orange', dot: '#f2553a' },
   { id: 'eco-autism', label: 'Eco-Autism', dot: '#00ec83' },
 ]
 
@@ -13,9 +12,10 @@ const STORAGE_KEY = 'okojitsu:theme'
 function parseThemeMode(value: string | null): ThemeMode | null {
   if (value === 'omarchy' || value === 'graphite') return 'eco-autism'
   if (value === 'blue' || value === 'cobalt') return 'nordic-cobalt'
-  if (value === 'orange' || value === 'vermilion' || value === 'leica') return 'leica-vermilion'
+  if (value === 'orange' || value === 'vermilion' || value === 'leica' || value === 'vercel-dark' || value === 'dark') {
+    return 'leica-vermilion'
+  }
   if (
-    value === 'vercel-dark' ||
     value === 'vercel-light' ||
     value === 'nordic-cobalt' ||
     value === 'leica-vermilion' ||
@@ -27,7 +27,7 @@ function parseThemeMode(value: string | null): ThemeMode | null {
 }
 
 export function readInitialTheme(): ThemeMode {
-  if (typeof window === 'undefined') return 'vercel-dark'
+  if (typeof window === 'undefined') return 'leica-vermilion'
   try {
     const query = parseThemeMode(new URLSearchParams(window.location.search).get('theme'))
     if (query) return query
@@ -36,7 +36,7 @@ export function readInitialTheme(): ThemeMode {
   } catch {
     // Ignore storage access errors in restricted contexts.
   }
-  return 'vercel-dark'
+  return 'leica-vermilion'
 }
 
 const THEME_FONT_URLS: Partial<Record<ThemeMode, string>> = {

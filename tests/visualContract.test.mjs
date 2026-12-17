@@ -415,11 +415,13 @@ test('uses a compact mobile coaching dock, expandable timer sheet, and block swi
   assert.match(sessionsCss, /@media\s*\(max-width:\s*800px\)[\s\S]*?\.session-run-dock-timer\s*\{[^}]*display:\s*flex;/s)
 })
 
-test('registers the Orange (Leica Vermilion) and Blue theme labels with lazy Google Fonts', () => {
+test('uses Orange (Leica Vermilion) as default theme without Dark option and registers Blue with lazy Google Fonts', () => {
   const themeTs = readFileSync('src/theme.ts', 'utf8')
   const themesCss = readFileSync('src/themes.css', 'utf8')
+  assert.doesNotMatch(themeTs, /label:\s*'Dark'/)
   assert.match(themeTs, /id:\s*'nordic-cobalt',\s*label:\s*'Blue',\s*dot:\s*'#5e9eff'/)
   assert.match(themeTs, /id:\s*'leica-vermilion',\s*label:\s*'Orange',\s*dot:\s*'#f2553a'/)
+  assert.match(themeTs, /return 'leica-vermilion'/)
   assert.match(themeTs, /'leica-vermilion':\s*'https:\/\/fonts\.googleapis\.com\/css2\?family=JetBrains\+Mono[^']*Plus\+Jakarta\+Sans/)
   assert.match(themesCss, /:root\[data-theme="leica-vermilion"\]\s*\{[^}]*--bg-primary:\s*#1f2124;[^}]*--accent:\s*#f2553a;[^}]*--field-note:\s*#e2c89c;/s)
 })

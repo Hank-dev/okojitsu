@@ -254,12 +254,8 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   }
   libraryFinder.all().find(node => node.type === 'button' && textOf(node) === 'Simplified')!.props.onClick()
 
-  // Switching to By common thread renders all 6 threads in Simplified and opens grouped by engagement.
-  libraryFinder.all().find(node => node.type === 'button' && textOf(node) === 'By common thread')!.props.onClick()
-  const threadBtn = libraryFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Segmentation'))!
-  assert.ok(threadBtn, 'Common thread cards render')
-  threadBtn.props.onClick()
-  assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-thread-group'))
+  // By common thread toggle is hidden in the finder UI (underlying thread index stays intact).
+  assert.equal(libraryFinder.all().find(node => node.type === 'button' && textOf(node) === 'By common thread'), undefined)
 })
 
 test('Econaut search counts a game once across its distinct placements and migrates legacy saved depths', () => {
