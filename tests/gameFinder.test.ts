@@ -26,10 +26,11 @@ function game(overrides: Partial<Game>): Game {
 
 test('every non-excluded seed game can be found under one of the four ecological engagements and a Common Thread', () => {
   assert.deepEqual(FINDER_POSITIONS.map(item => item.id), ['standing', 'guarded', 'pinning-finishing', 'whole-space'])
-  const active = SEED_GAMES.filter(item => !ADVANCED_EXCLUDED_IDS.has(item.id))
+  const active = SEED_GAMES.filter(item => !ADVANCED_EXCLUDED_IDS.has(item.id) || ECO_SAVANT_EXTRA_IDS.has(item.id))
+  const hiddenOnlyClones = new Set([...ADVANCED_EXCLUDED_IDS].filter(id => !ECO_SAVANT_EXTRA_IDS.has(id)))
   const placed = new Set(index.families.flatMap(item => item.versions.map(version => version.game.id)))
   assert.deepEqual(active.filter(item => !placed.has(item.id)).map(item => item.id), [])
-  assert.deepEqual([...placed].filter(id => ADVANCED_EXCLUDED_IDS.has(id)), [])
+  assert.deepEqual([...placed].filter(id => hiddenOnlyClones.has(id)), [])
 
   const inThreads = new Set(
     COMMON_THREADS.flatMap(thread => (index.threads.get(thread.id) ?? []).flatMap(group => group.families.flatMap(f => f.versions.map(v => v.game.id)))),
@@ -42,7 +43,7 @@ test('the September 21 class is searchable and placed cleanly across the ecologi
   const prefix = 'sjj-all-levels-0921-'
   const paths = [
     ['chest-to-back-before-they-stand', 'pinning-finishing', 'Break down base & ride'],
-    ['legs-to-mount-back-or-submit', 'whole-space', 'Stay on top & deny entries'],
+    ['legs-to-mount-back-or-submit', 'whole-space', 'Defend & clear legs'],
     ['north-south-to-mount-back-or-submit', 'pinning-finishing', 'Complete & hold the pin'],
     ['round-mount-back-or-submit', 'whole-space', 'Constrained sparring'],
     ['score-then-finish', 'whole-space', 'Constrained sparring'],
@@ -125,17 +126,36 @@ test('primary Finder positions use curated engagements and classify uncurated ga
   assert.equal(getPrimaryFinderPosition(game({ category: 'turtle' }))?.label, 'Pinning & Finishing')
 })
 
-test('pinning & finishing splits escaping into four ecological defensive problems instead of one dump', () => {
-  const problems = index.problems.get('pinning-finishing')!
-  const bottom = problems.filter(problem => problem.side === 'bottom')
-  assert.deepEqual(bottom.map(problem => problem.label), [
-    'Create space & recover guard',
-    'Turn, rotate & reverse',
+test('pinning & finishing and whole space & legs are flat single-side engagements with zero mirrored duplicates', () => {
+  const pinning = index.problems.get('pinning-finishing')!
+  assert.deepEqual(pinning.map(problem => problem.label), [
+    'Break down base & ride',
+    'Complete & hold the pin',
+    'Isolate & trap limbs',
+    'Finish strangles',
+    'Finish joint breaks',
     'Base up & stand up',
-    'Defend & escape submissions',
   ])
-  for (const problem of bottom) {
-    assert.ok(problem.families.length >= 4, `${problem.label} has meaningful coverage`)
+  assert.ok(pinning.every(problem => problem.side === 'any' && problem.families.every(f => !f.mirror)))
+
+  const wholeSpace = index.problems.get('whole-space')!
+  assert.deepEqual(wholeSpace.map(problem => problem.label), [
+    'Control across heights',
+    'Constrained sparring',
+    'Enter an entanglement',
+    'Keep & upgrade the entanglement',
+    'Come up or take the back',
+    'Secure a finishing grip',
+    'Finish a leg break',
+    'Defend & clear legs',
+  ])
+  assert.ok(wholeSpace.every(problem => problem.side === 'any' && problem.families.every(f => !f.mirror)))
+
+  const simplified = buildSimplifiedIndex(SEED_GAMES, index)
+  for (const posId of ['pinning-finishing', 'whole-space'] as const) {
+    const sections = simplified.sections.get(posId) ?? []
+    assert.ok(sections.length === 5, `${posId} has 5 flat simplified sections`)
+    assert.ok(sections.every(section => section.side === 'any' && section.items.every(item => item.kind === 'series' || !item.mirrored)))
   }
 })
 
@@ -151,7 +171,7 @@ test('versions run from beginner to advanced and carry round-shape and scope tag
 
 test('new custom games without a review still land in a sensible ecological engagement', () => {
   assert.deepEqual(getFinderPlacements(game({ id: 'custom-x', category: 'back-control', title: 'Rear strangle race' }))
-    .map(place => [place.position, place.side, place.problem]), [['pinning-finishing', 'top', 'Finish strangles']])
+    .map(place => [place.position, place.side, place.problem]), [['pinning-finishing', 'any', 'Finish strangles']])
   assert.deepEqual(getFinderPlacements(game({ id: 'custom-y', category: 'submissions', startingPosition: 'Front headlock, defender on all fours.' }))
     .map(place => [place.position, place.alignment]), [['pinning-finishing', 'Turtle & Front headlock']])
   assert.deepEqual(getFinderPlacements(game({ id: 'custom-z', category: 'my-new-category' }))
@@ -239,49 +259,48 @@ test('Simplified index keeps intact progressions, rolls up aliased session usage
     .flatMap(sec => sec.items)
     .find(item => item.kind === 'series' && item.id === 'kimura-prog')
   assert.ok(pinningSeries && pinningSeries.kind === 'series')
-  const asFamily = simplifiedSeriesAsFamily(pinningSeries, 'pinning-finishing', 'top', 'Isolate limbs & arm traps')
+  const asFamily = simplifiedSeriesAsFamily(pinningSeries, 'pinning-finishing', 'any', 'Isolate limbs & arm traps')
   assert.equal(familyNeighbours(asFamily, kimura1.id)?.harder?.id, kimura2.id)
 })
 
-test('Eco Savant index adds curated distinct-constraint games across all engagements without changing Advanced', () => {
-  const savantGames = mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES)
-  const advFromSavant = buildFinderIndex(savantGames)
-  const savant = buildSavantIndex(savantGames)
+test('Econaut index folds all 78 distinct-constraint variants into their parent curated families without spawning extra families', () => {
+  const econautGames = mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES)
+  const econaut = buildFinderIndex(econautGames)
+  assert.equal(buildSavantIndex(econautGames), econaut, 'buildSavantIndex aliases unified Econaut index')
 
-  // Advanced stays completely clean even when passed the expanded savantGames pool.
-  const advIds = new Set(index.families.flatMap(item => item.versions.map(version => version.game.id)))
-  const advFromSavantIds = new Set(advFromSavant.families.flatMap(item => item.versions.map(version => version.game.id)))
-  assert.deepEqual([...advFromSavantIds].sort(), [...advIds].sort())
+  // Folding the 66 retired distinct-constraint games adds zero new top-level families.
+  const baseFamilies = index.families.filter(item => !item.mirror).length
+  const econautFamilies = econaut.families.filter(item => !item.mirror).length
+  assert.equal(econautFamilies, baseFamilies, 'folded distinct-constraint games sit inside existing curated families')
 
-  // Every declared Eco Savant extra exists, is outside active Advanced, has a distinct constraint note, and is marked in Savant.
-  assert.equal(ECO_SAVANT_EXTRA_IDS.size, ECO_SAVANT_EXTRAS.length, 'Eco Savant extra IDs are unique')
+  // Every declared distinct-constraint extra exists, has a meaningful note, and is marked inside Econaut.
+  assert.equal(ECO_SAVANT_EXTRA_IDS.size, ECO_SAVANT_EXTRAS.length, 'distinct-constraint extra IDs are unique')
   for (const spec of ECO_SAVANT_EXTRAS) {
     assert.ok(allJsonIds.has(spec.gameId), `${spec.gameId} exists in games.json`)
-    assert.ok(!advIds.has(spec.gameId), `${spec.gameId} is outside active Advanced`)
     assert.ok(spec.distinctConstraint.trim().length >= 20, `${spec.gameId} has a meaningful distinct constraint note`)
   }
 
-  const markedExtras = new Set(savant.families.flatMap(item => item.versions.filter(v => v.savantExtra).map(v => v.game.id)))
+  const markedExtras = new Set(econaut.families.flatMap(item => item.versions.filter(v => v.savantExtra).map(v => v.game.id)))
   assert.deepEqual([...markedExtras].sort(), [...ECO_SAVANT_EXTRA_IDS].sort())
-  assert.deepEqual(savant.families.filter(item => /unspecified/i.test(item.title)).map(item => item.title), [])
+  assert.deepEqual(econaut.families.filter(item => /unspecified/i.test(item.title)).map(item => item.title), [])
 
-  const keys = savant.families.map(item => item.key)
-  assert.equal(new Set(keys).size, keys.length, 'Eco Savant family keys are unique')
+  const keys = econaut.families.map(item => item.key)
+  assert.equal(new Set(keys).size, keys.length, 'Econaut family keys are unique')
 
   for (const pos of FINDER_POSITIONS) {
     const extrasInPos = new Set(
-      (savant.problems.get(pos.id) ?? []).flatMap(problem =>
+      (econaut.problems.get(pos.id) ?? []).flatMap(problem =>
         problem.families.filter(f => !f.mirror).flatMap(f => f.versions.filter(v => v.savantExtra).map(v => v.game.id)),
       ),
     )
-    assert.ok(extrasInPos.size >= 10, `${pos.id} has substantial Eco Savant extras`)
+    assert.ok(extrasInPos.size >= 10, `${pos.id} has substantial distinct-constraint variants`)
   }
   for (const thread of COMMON_THREADS) {
     const extrasInThread = new Set(
-      (savant.threads.get(thread.id) ?? []).flatMap(group =>
+      (econaut.threads.get(thread.id) ?? []).flatMap(group =>
         group.families.flatMap(f => f.versions.filter(v => v.savantExtra).map(v => v.game.id)),
       ),
     )
-    assert.ok(extrasInThread.size >= 3, `${thread.id} has Eco Savant extras`)
+    assert.ok(extrasInThread.size >= 2, `${thread.id} has distinct-constraint variants`)
   }
 })

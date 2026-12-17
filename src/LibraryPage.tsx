@@ -6,7 +6,7 @@ import GameDetailDialog from './GameDetailDialog'
 import GameFinder from './GameFinder'
 import GameForm from './LazyGameForm'
 import { GameDetailInline } from './GameDetail'
-import { buildFinderIndex, buildSavantIndex, buildSimplifiedIndex, familyNeighbours, getSavantExtraNote, getSavantReplacedById, hasDefaultGame, isSavantExtra, type FinderFamily } from './gameFinder'
+import { buildFinderIndex, buildSimplifiedIndex, familyNeighbours, getSavantExtraNote, getSavantReplacedById, hasDefaultGame, isSavantExtra, type FinderFamily } from './gameFinder'
 import { ApiError, errorMessage, gameDrafts } from './api'
 import { usePolling } from './usePolling'
 import { countGameUsage, countRealSessionUsage, DEFAULT_LIBRARY_FILTERS, filterGames, mergeSavantGames, type LibraryFilters } from './library'
@@ -62,20 +62,12 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
   const focusedReplacement = focusedReplacedById ? allGames.find(game => game.id === focusedReplacedById) ?? null : null
   const focusedIsRetired = focusedGame ? !activeGameIds.has(focusedGame.id) : false
   const promotedSet = useMemo(() => new Set(promotedSimplifiedIds ?? []), [promotedSimplifiedIds])
-  const hasPromotedSavant = useMemo(() => {
-    for (const id of promotedSet) if (!activeGameIds.has(id)) return true
-    return false
-  }, [promotedSet, activeGameIds])
   const hasActiveFilters = search.trim() !== '' || filters.level !== 'all' || filters.type !== 'all' || filters.skill !== 'all'
   const needsFinderEagerly = hasActiveFilters || promotedSet.size > 0
-  const finderIndex = useMemo(() => needsFinderEagerly ? buildFinderIndex(allGames) : undefined, [needsFinderEagerly, allGames])
-  const savantIndex = useMemo(
-    () => hasPromotedSavant ? buildSavantIndex(allSavantGames) : undefined,
-    [hasPromotedSavant, allSavantGames],
-  )
+  const finderIndex = useMemo(() => needsFinderEagerly ? buildFinderIndex(allSavantGames) : undefined, [needsFinderEagerly, allSavantGames])
   const simplifiedIndex = useMemo(
-    () => buildSimplifiedIndex(allGames, finderIndex ?? null, realUsageCounts, promotedSet, allSavantGames, savantIndex),
-    [allGames, finderIndex, realUsageCounts, promotedSet, allSavantGames, savantIndex],
+    () => buildSimplifiedIndex(allGames, finderIndex ?? null, realUsageCounts, promotedSet, allSavantGames, finderIndex),
+    [allGames, finderIndex, realUsageCounts, promotedSet, allSavantGames],
   )
   const finderMatchingIds = useMemo(
     () => hasActiveFilters ? new Set(filterGames(allGames, filters, seminarSearchText).map(game => game.id)) : activeGameIds,
@@ -316,7 +308,6 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
       <GameFinder
         index={finderIndex}
         simplifiedIndex={simplifiedIndex}
-        savantIndex={savantIndex}
         activeGames={allGames}
         savantGames={allSavantGames}
         matchingIds={finderMatchingIds}
@@ -344,18 +335,16 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
         )}
         {focusedSavantNote && (
           <div className="finder-savant-banner">
-            <span className="finder-tag finder-tag-savant">Eco Savant</span>
+            <span className="finder-tag finder-tag-savant">Distinct constraint</span>
             <span className="finder-savant-banner-copy">
               {focusedSavantNote}
-              {focusedReplacement ? (
+              {focusedReplacement && (
                 <>
-                  {' · Retired vs. '}
+                  {' · Compare with '}
                   <button type="button" className="finder-savant-compare" onClick={() => navigateFocusedGame(focusedReplacement.id)}>
                     {focusedReplacement.title} →
                   </button>
                 </>
-              ) : (
-                ' · Hidden from Advanced browse lists.'
               )}
             </span>
           </div>

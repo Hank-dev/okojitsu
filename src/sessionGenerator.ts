@@ -553,7 +553,7 @@ function scorePair(
     if (!isFinishingCandidate(first) && isFinishingCandidate(second)) {
       score += 20
       if (!relationship) relationship = 'pinning control → submission finish'
-    } else if (first.side === 'top' && second.side === 'bottom' && first.alignment && first.alignment === second.alignment) {
+    } else if (first.problem !== 'Base up & stand up' && second.problem === 'Base up & stand up' && first.alignment && first.alignment === second.alignment) {
       score += 14
       if (!relationship) relationship = `pin & escape (${first.alignment})`
     }

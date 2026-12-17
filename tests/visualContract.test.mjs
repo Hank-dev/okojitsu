@@ -49,11 +49,13 @@ test('locks mobile header controls to 44px touch targets', () => {
   assert.match(css, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.admin-control\s*\{[^}]*min-height:\s*44px/)
 })
 
-test('class-builder Add Games uses the three-depth ecological finder directly', () => {
+test('class-builder Add Games uses the two-depth Simplified / Econaut finder directly', () => {
   const finderSource = source('GameFinder')
   assert.match(app, /<BuilderPage[\s\S]*?games=\{allGames\}/)
-  assert.match(builder, /<GameFinder[\s\S]*?savantIndex=\{savantIndex\}/)
-  assert.match(finderSource, /aria-label="Finder depth"[\s\S]*?Simplified[\s\S]*?Advanced[\s\S]*?Eco Savant/)
+  assert.match(builder, /<GameFinder[\s\S]*?savantGames=\{allSavantGames\}/)
+  assert.match(finderSource, /aria-label="Finder depth"[\s\S]*?Simplified[\s\S]*?Econaut/)
+  assert.doesNotMatch(finderSource, /Eco Savant/)
+  assert.match(css, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.finder-mobile-problem-bar\s*\{\s*display:\s*flex;\s*\}/)
   assert.doesNotMatch(builder, /builder-browse-by/)
   assert.doesNotMatch(library, /atlas-browse-by/)
 })

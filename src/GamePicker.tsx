@@ -3,7 +3,7 @@ import type { Game, SessionPlan } from './types'
 import { LEVEL_META } from './types'
 import { countGameUsage, countRealSessionUsage, DEFAULT_LIBRARY_FILTERS, filterGames, type LibraryFilters } from './library'
 import GameFinder from './GameFinder'
-import { buildFinderIndex, buildSavantIndex, buildSimplifiedIndex, type FinderFamily } from './gameFinder'
+import { buildFinderIndex, buildSimplifiedIndex, type FinderFamily } from './gameFinder'
 
 /** The Class Builder's "Add Games" panel. */
 export default function GamePicker({ games, savantGames, sessions, seminarSearchText, onEnsureSeminarSearch, addedGameIds, isAdmin, promotedSimplifiedIds, draftError, inert, onSelect, onAdd, onCreateGame }: {
@@ -22,18 +22,10 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
   const activeGameIds = useMemo(() => new Set(games.map(game => game.id)), [games])
   const savantOnlyGames = useMemo(() => allSavantGames.filter(game => !activeGameIds.has(game.id)), [allSavantGames, activeGameIds])
   const allSavantGameIds = useMemo(() => new Set(allSavantGames.map(game => game.id)), [allSavantGames])
-  const hasPromotedSavant = useMemo(() => {
-    for (const id of promotedSet) if (!activeGameIds.has(id)) return true
-    return false
-  }, [promotedSet, activeGameIds])
-  const finderIndex = useMemo(() => buildFinderIndex(games), [games])
-  const savantIndex = useMemo(
-    () => hasPromotedSavant ? buildSavantIndex(allSavantGames) : undefined,
-    [hasPromotedSavant, allSavantGames],
-  )
+  const finderIndex = useMemo(() => buildFinderIndex(allSavantGames), [allSavantGames])
   const simplifiedIndex = useMemo(
-    () => buildSimplifiedIndex(games, finderIndex, realUsage, promotedSet, allSavantGames, savantIndex),
-    [games, finderIndex, realUsage, promotedSet, allSavantGames, savantIndex],
+    () => buildSimplifiedIndex(games, finderIndex, realUsage, promotedSet, allSavantGames, finderIndex),
+    [games, finderIndex, realUsage, promotedSet, allSavantGames],
   )
   const hasFilters = search.trim() !== '' || filters.level !== 'all' || filters.type !== 'all' || filters.skill !== 'all'
   const finderMatchingIds = useMemo(
@@ -72,7 +64,6 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
       <GameFinder
         index={finderIndex}
         simplifiedIndex={simplifiedIndex}
-        savantIndex={savantIndex}
         savantGames={allSavantGames}
         matchingIds={finderMatchingIds}
         savantMatchingIds={savantMatchingIds}

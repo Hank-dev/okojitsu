@@ -162,7 +162,7 @@ test('wires Sticky Session Bar, Coach Launchpad, GameDetail seminar cues, and Re
   assert.match(detail, /Seminar notes & coach cues/)
   assert.match(detail, /Open in seminar →/)
 
-  // GameFinder explains Simplified vs Advanced vs Eco Savant inline + Compare modes panel
+  // GameFinder explains Simplified vs Econaut inline + Compare modes panel
   const finder = readFileSync(new URL('../src/GameFinder.tsx', import.meta.url), 'utf8')
   assert.match(finder, /className="finder-depth-hint"/)
   assert.match(finder, /Compare modes/)

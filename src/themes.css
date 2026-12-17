@@ -267,6 +267,10 @@
 
 :root[data-theme="vercel-dark"] .finder-depth-switch button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .finder-depth-switch button[aria-pressed="true"],
+:root[data-theme="vercel-dark"] .finder-view-switch button[aria-pressed="true"],
+:root[data-theme="vercel-light"] .finder-view-switch button[aria-pressed="true"],
+:root[data-theme="vercel-dark"] .finder-econaut-alignments button[aria-pressed="true"],
+:root[data-theme="vercel-light"] .finder-econaut-alignments button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .finder-simple-sides button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .finder-simple-sides button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .seminar-filter-tabs button[aria-pressed="true"],
@@ -561,9 +565,14 @@
 
 :root[data-theme="eco-autism"] .finder-position,
 :root[data-theme="eco-autism"] .finder-family,
+:root[data-theme="eco-autism"] .finder-list-family,
 :root[data-theme="eco-autism"] .finder-card,
 :root[data-theme="eco-autism"] .finder-series,
 :root[data-theme="eco-autism"] .finder-depth-switch,
+:root[data-theme="eco-autism"] .finder-view-switch,
+:root[data-theme="eco-autism"] .finder-refine-toggle,
+:root[data-theme="eco-autism"] .finder-mobile-problem-select,
+:root[data-theme="eco-autism"] .finder-mobile-step,
 :root[data-theme="eco-autism"] .finder-depth-help-toggle,
 :root[data-theme="eco-autism"] .finder-depth-guide-item,
 :root[data-theme="eco-autism"] .finder-simple-sides,
@@ -638,6 +647,8 @@
 }
 
 :root[data-theme="eco-autism"] .finder-depth-switch button[aria-pressed="true"],
+:root[data-theme="eco-autism"] .finder-view-switch button[aria-pressed="true"],
+:root[data-theme="eco-autism"] .finder-econaut-alignments button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .finder-simple-sides button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .seminar-scope-switch button[aria-pressed="true"],

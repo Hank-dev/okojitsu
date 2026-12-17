@@ -189,7 +189,7 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, ca
           <label htmlFor="gen-pool">Game pool</label>
           <select id="gen-pool" value={pool} onChange={event => setPool(event.target.value as GeneratorPool)}>
             <option value="simplified">Simplified (Core playbook)</option>
-            <option value="advanced">Advanced (Full library)</option>
+            <option value="advanced">Econaut (Full library)</option>
           </select>
         </div>
         <div className="gen-field gen-field-check">

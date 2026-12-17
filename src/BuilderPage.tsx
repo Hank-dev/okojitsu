@@ -17,7 +17,7 @@ import GameForm from './LazyGameForm'
 import GamePicker from './GamePicker'
 import { GameSuggestions, SessionGenerator } from './PlanningTools'
 import { ECO_SAVANT_RETIRED_SEED_GAMES } from './data/fallbackSavantGames'
-import { buildFinderIndex, buildSavantIndex, buildSimplifiedIndex, familyNeighbours, getSavantExtraNote, getSavantReplacedById, hasDefaultGame, isSavantExtra, type FinderFamily } from './gameFinder'
+import { buildFinderIndex, buildSimplifiedIndex, familyNeighbours, getSavantExtraNote, getSavantReplacedById, hasDefaultGame, isSavantExtra, type FinderFamily } from './gameFinder'
 import { countRealSessionUsage, mergeSavantGames } from './library'
 import type { RegisterDraftExitGuard } from './draftNavigation'
 
@@ -157,12 +157,9 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
   const promotedSet = useMemo(() => new Set(promotedSimplifiedIds ?? []), [promotedSimplifiedIds])
   const pickerSimplified = useMemo(() => {
     if (!isAdmin || !onToggleSimplified || !pickerGame) return null
-    const finder = buildFinderIndex(games)
-    let needsSavant = false
-    for (const id of promotedSet) if (!activeGameById.has(id)) { needsSavant = true; break }
-    const savant = needsSavant ? buildSavantIndex(allSavantGames) : undefined
-    return buildSimplifiedIndex(games, finder, countRealSessionUsage(sessions), promotedSet, allSavantGames, savant)
-  }, [isAdmin, onToggleSimplified, pickerGame, games, activeGameById, allSavantGames, sessions, promotedSet])
+    const finder = buildFinderIndex(allSavantGames)
+    return buildSimplifiedIndex(games, finder, countRealSessionUsage(sessions), promotedSet, allSavantGames, finder)
+  }, [isAdmin, onToggleSimplified, pickerGame, games, allSavantGames, sessions, promotedSet])
   const pickerSimplifiedStatus = isAdmin && onToggleSimplified && pickerGame && pickerSimplified
     ? ((pickerSimplified.promotedIds ?? promotedSet).has(pickerGame.id) ? 'promoted' : pickerSimplified.gameIds.has(pickerGame.id) ? 'built-in' : 'none')
     : undefined
@@ -562,18 +559,16 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
           </nav>
           {pickerSavantNote && (
             <div className="finder-savant-banner">
-              <span className="finder-tag finder-tag-savant">Eco Savant</span>
+              <span className="finder-tag finder-tag-savant">Distinct constraint</span>
               <span className="finder-savant-banner-copy">
                 {pickerSavantNote}
-                {pickerReplacement ? (
+                {pickerReplacement && (
                   <>
-                    {' · Retired vs. '}
+                    {' · Compare with '}
                     <button type="button" className="finder-savant-compare" onClick={() => setPickerDetail({ gameId: pickerReplacement.id, family: null })}>
                       {pickerReplacement.title} →
                     </button>
                   </>
-                ) : (
-                  ' · Hidden from Advanced browse lists.'
                 )}
               </span>
             </div>

@@ -111,11 +111,13 @@ test('Class Builder GamePicker renders the ecological finder directly without le
   assert.ok(narrowed.props.savantMatchingIds.size > narrowed.props.matchingIds.size)
 })
 
-test('GameFinder defaults to flat Simplified playbook and supports switching to Advanced with + Add / Added state', () => {
-  const index = gameFinder.buildFinderIndex(SEED_GAMES)
+test('GameFinder defaults to flat Simplified playbook and supports intuitive Econaut navigation with + Add / Added state', () => {
+  const econautGames = library.mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES)
+  const index = gameFinder.buildFinderIndex(econautGames)
   const usageCounts = { 'corbe-london-stay-seated': 4 }
-  const simplifiedIndex = gameFinder.buildSimplifiedIndex(SEED_GAMES, index, usageCounts)
+  const simplifiedIndex = gameFinder.buildSimplifiedIndex(SEED_GAMES, index, usageCounts, undefined, econautGames, index)
   const allIds = new Set(SEED_GAMES.map(item => item.id))
+  const econautIds = new Set(econautGames.map(item => item.id))
   const added: Game[] = []
   const opened: Array<{ game: Game; family: gameFinder.FinderFamily }> = []
 
@@ -125,7 +127,9 @@ test('GameFinder defaults to flat Simplified playbook and supports switching to 
   }, {
     index,
     simplifiedIndex,
+    savantGames: econautGames,
     matchingIds: allIds,
+    savantMatchingIds: econautIds,
     searching: false,
     usageCounts,
     addedIds: new Set<string>(),
@@ -134,9 +138,12 @@ test('GameFinder defaults to flat Simplified playbook and supports switching to 
     storageKey: null,
   })
 
-  // Defaults to Simplified mode.
-  const simpleDepthBtn = builderFinder.all().find(node => node.type === 'button' && textOf(node) === 'Simplified')!
+  // Defaults to Simplified mode, with only Simplified | Econaut tabs (no legacy Advanced / Eco Savant tabs).
+  const initialNodes = builderFinder.all()
+  const simpleDepthBtn = initialNodes.find(node => node.type === 'button' && textOf(node) === 'Simplified')!
   assert.equal(simpleDepthBtn.props['aria-pressed'], true)
+  assert.ok(initialNodes.some(node => node.type === 'button' && textOf(node) === 'Econaut'))
+  assert.ok(!initialNodes.some(node => node.type === 'button' && (textOf(node) === 'Advanced' || textOf(node) === 'Eco Savant')))
 
   // Pick Guarded in Simplified: goes straight to games/series (1 click, no overview, sidebar, or "+ N variants" buttons).
   builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Guarded'))!.props.onClick()
@@ -168,21 +175,54 @@ test('GameFinder defaults to flat Simplified playbook and supports switching to 
   assert.equal(textOf(markedBtn), 'Added')
   assert.equal(markedBtn.props.disabled, true)
 
-  // Switch to Advanced: shows problem overview, then sidebar problem switcher + family cards.
-  builderFinder.all().find(node => node.type === 'button' && textOf(node) === 'Advanced')!.props.onClick()
-  assert.ok(builderFinder.all().some(node => node.props.className === 'finder-overview'))
-  assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-problems'), 'overview does not duplicate the problem list in a sidebar')
-  builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-overview-row')!.props.onClick()
-  assert.ok(builderFinder.all().some(node => node.props.className === 'finder-problems'))
-  assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-overview'))
+  // Switch to Econaut: shows problem overview with live counts + persistent alignment bar, then rail + mobile picker.
+  builderFinder.all().find(node => node.type === 'button' && textOf(node) === 'Econaut')!.props.onClick()
+  const overviewNodes = builderFinder.all()
+  assert.ok(overviewNodes.some(node => node.props.className === 'finder-overview'))
+  assert.ok(overviewNodes.some(node => node.props.className === 'finder-overview-count'), 'overview rows show live game counts')
+  assert.ok(overviewNodes.some(node => node.props.className === 'finder-econaut-bar'), 'engagement-level alignment bar renders')
+  assert.ok(!overviewNodes.some(node => node.props.className === 'finder-problems'), 'overview does not duplicate the problem list in a sidebar')
 
-  // Expanding "other versions" in Advanced lists only the other versions without repeating the featured pick.
+  // Selecting an engagement-level alignment narrows overview problems and persists across problem switches.
+  const closedGuardBtn = overviewNodes.find(node => node.type === 'button' && textOf(node).startsWith('Closed guard'))!
+  closedGuardBtn.props.onClick()
+  assert.equal(builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Closed guard'))!.props['aria-pressed'], true)
+
+  builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-overview-row')!.props.onClick()
+  const problemNodes = builderFinder.all()
+  assert.ok(problemNodes.some(node => node.props.className === 'finder-problems'))
+  assert.ok(problemNodes.some(node => node.props.className === 'finder-mobile-problem-bar'), 'mobile problem picker renders')
+  assert.equal(problemNodes.find(node => node.type === 'button' && textOf(node).startsWith('Closed guard'))!.props['aria-pressed'], true, 'alignment persists after choosing a problem')
+
+  // Clear alignment, open a multi-version family, and verify expanded other versions do not repeat the default pick.
+  problemNodes.find(node => node.type === 'button' && textOf(node) === 'All alignments')!.props.onClick()
   const firstPickTitle = textOf(builderFinder.all().find(node => node.props.className === 'finder-pick-title'))
   const moreBtn = builderFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-more')!
-  assert.match(textOf(moreBtn), /^Show other versions/)
+  assert.match(textOf(moreBtn), /^Show \d+ other version/)
   moreBtn.props.onClick()
   const firstFamilyOpenButtons = builderFinder.all().filter(node => node.props.className === 'finder-ladder-title')
   assert.ok(!firstFamilyOpenButtons.some(node => textOf(node) === firstPickTitle), 'expanded other versions do not repeat the default pick')
+
+  // Switching to List view flattens all families into scannable rows with zero hidden versions.
+  builderFinder.all().find(node => node.type === 'button' && textOf(node) === 'List')!.props.onClick()
+  const listNodes = builderFinder.all()
+  assert.ok(listNodes.some(node => node.props.className === 'finder-list-view'))
+  assert.ok(!listNodes.some(node => node.props.className === 'finder-more'))
+
+  // Collapsible Filters panel exposes Distinct only filter for the folded distinct-constraint variants.
+  builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Filters'))!.props.onClick()
+  const distinctFilterBtn = builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Distinct only'))!
+  distinctFilterBtn.props.onClick()
+  const distinctNodes = builderFinder.all()
+  assert.ok(distinctNodes.some(node => String(node.props.className ?? '').includes('finder-tag-savant')), 'Distinct only shows distinct-constraint variants')
+  // Collapsing Filters keeps an active chip visible.
+  distinctNodes.find(node => node.type === 'button' && textOf(node).startsWith('Filters'))!.props.onClick()
+  assert.ok(builderFinder.all().some(node => node.props.className === 'finder-active-chips'))
+
+  // Mobile problem select can switch to All guarded cross-problem view.
+  const mobileSelect = builderFinder.all().find(node => node.type === 'select' && node.props['aria-label'] === 'Problem')!
+  mobileSelect.props.onChange({ target: { value: '__all__' } })
+  assert.ok(builderFinder.all().some(node => node.type === 'h2' && textOf(node) === 'All guarded'))
 
   // Library mode (no onAdd) renders no add buttons.
   const libraryFinder = createHarness(finderCompiled, 'GameFinder', {
@@ -192,6 +232,7 @@ test('GameFinder defaults to flat Simplified playbook and supports switching to 
     index,
     simplifiedIndex,
     matchingIds: allIds,
+    savantMatchingIds: econautIds,
     searching: false,
     usageCounts: {},
     onOpen: () => {},
@@ -200,60 +241,55 @@ test('GameFinder defaults to flat Simplified playbook and supports switching to 
   libraryFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Guarded'))!.props.onClick()
   assert.ok(!libraryFinder.all().some(node => String(node.props.className ?? '').includes('finder-add-btn')))
 
+  // Guarded keeps its Guard player | Passer split, while Pinning & Finishing and Whole Space & Legs render flat without side switchers.
+  assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-simple-sides'), 'Guarded shows Guard player | Passer switch')
+  for (const label of ['Pinning & Finishing', 'Whole Space & Legs']) {
+    libraryFinder.all().find(node => node.type === 'button' && textOf(node) === label)!.props.onClick()
+    assert.ok(!libraryFinder.all().some(node => node.props.className === 'finder-simple-sides'), `${label} omits side switch in Simplified`)
+  }
+  libraryFinder.all().find(node => node.type === 'button' && textOf(node) === 'Econaut')!.props.onClick()
+  for (const label of ['Pinning & Finishing', 'Whole Space & Legs']) {
+    libraryFinder.all().find(node => node.type === 'button' && textOf(node) === label)!.props.onClick()
+    assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-overview-single'), `${label} uses flat single-grid overview in Econaut`)
+  }
+  libraryFinder.all().find(node => node.type === 'button' && textOf(node) === 'Simplified')!.props.onClick()
+
   // Switching to By common thread renders all 6 threads in Simplified and opens grouped by engagement.
   libraryFinder.all().find(node => node.type === 'button' && textOf(node) === 'By common thread')!.props.onClick()
   const threadBtn = libraryFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Segmentation'))!
   assert.ok(threadBtn, 'Common thread cards render')
   threadBtn.props.onClick()
   assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-thread-group'))
-
-  // Eco Savant depth switches cleanly, shows distinct extras directly without a pool toggle, and supports + Add.
-  const savantGames = library.mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES)
-  const savantIndex = gameFinder.buildSavantIndex(savantGames)
-  const savantIds = new Set(savantGames.map(item => item.id))
-  const savantAdded: Game[] = []
-  const savantFinder = createHarness(finderCompiled, 'GameFinder', {
-    ...gameFinder,
-    LEVEL_META,
-  }, {
-    index,
-    simplifiedIndex,
-    savantIndex,
-    matchingIds: allIds,
-    savantMatchingIds: savantIds,
-    searching: false,
-    usageCounts: {},
-    addedIds: new Set<string>(),
-    onOpen: () => {},
-    onAdd: (game: Game) => savantAdded.push(game),
-    storageKey: null,
-  })
-  savantFinder.all().find(node => node.type === 'button' && textOf(node) === 'Eco Savant')!.props.onClick()
-  assert.ok(savantFinder.all().some(node => node.props.className === 'finder-savant-bar'))
-  assert.equal(savantFinder.all().some(node => node.type === 'button' && textOf(node).startsWith('Distinct extras only')), false)
-  savantFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Standing'))!.props.onClick()
-  savantFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-overview-row')!.props.onClick()
-  const savantNodes = savantFinder.all()
-  assert.ok(
-    savantNodes.some(node => node.props.className === 'finder-savant-callout' || String(node.props.className ?? '').includes('finder-tag-savant')),
-    'Eco Savant renders distinct-constraint callouts or Savant badges',
-  )
-  const savantAddBtn = savantNodes.find(node => node.type === 'button' && String(node.props.className ?? '').includes('finder-add-btn'))!
-  savantAddBtn.props.onClick()
-  assert.equal(savantAdded.length, 1)
-  assert.equal(gameFinder.isSavantExtra(savantAdded[0].id), true)
 })
 
-test('Advanced search counts a game once across its distinct placements', () => {
+test('Econaut search counts a game once across its distinct placements and migrates legacy saved depths', () => {
   const gameId = 'standard-jj-0486-reverse-x-hip-collection-game'
   const index = gameFinder.buildFinderIndex(SEED_GAMES)
   const ui = createHarness(finderCompiled, 'GameFinder', { ...gameFinder, LEVEL_META }, {
     index, matchingIds: new Set([gameId]), searching: true, usageCounts: {}, onOpen: () => {}, storageKey: null,
   })
-  ui.all().find(node => node.type === 'button' && textOf(node) === 'Advanced')!.props.onClick()
+  ui.all().find(node => node.type === 'button' && textOf(node) === 'Econaut')!.props.onClick()
   const results = ui.all()
   assert.equal(textOf(results.find(node => node.props.className === 'finder-summary')), '1 game matches the search.')
   assert.ok(results.filter(node => node.props.className === 'finder-hit').length > 1)
+
+  // Legacy saved depth 'savant' or 'advanced' in localStorage migrates cleanly to Econaut.
+  for (const legacyDepth of ['advanced', 'savant']) {
+    const migrated = createHarness(finderCompiled, 'GameFinder', {
+      ...gameFinder,
+      LEVEL_META,
+      window: {
+        localStorage: {
+          getItem: () => JSON.stringify({ depth: legacyDepth, mode: 'engagement', position: null, problem: null }),
+          setItem: () => {},
+        },
+        requestAnimationFrame: () => {},
+      },
+    }, {
+      index, matchingIds: new Set(SEED_GAMES.map(g => g.id)), searching: false, usageCounts: {}, onOpen: () => {}, storageKey: 'okojitsu:test',
+    })
+    assert.equal(migrated.all().find(node => node.type === 'button' && textOf(node) === 'Econaut')!.props['aria-pressed'], true)
+  }
 })
 
 test('BuilderPage wires added game state and version-ladder detail dialog for GamePicker', () => {
@@ -270,31 +306,30 @@ test('GameDetail omits the Mark as deletion candidate UI button', () => {
   assert.doesNotMatch(detailSource, /onToggleDeletionCandidate/)
 })
 
-test('admins can promote Advanced and retired Eco Savant games into Simplified and remove them back out', () => {
-  const savantGames = library.mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES)
-  const index = gameFinder.buildFinderIndex(SEED_GAMES)
-  const savantIndex = gameFinder.buildSavantIndex(savantGames)
-  const baseSimplified = gameFinder.buildSimplifiedIndex(SEED_GAMES, index, {}, undefined, savantGames, savantIndex)
+test('admins can promote Econaut (including distinct-constraint) games into Simplified and remove them back out', () => {
+  const econautGames = library.mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES)
+  const index = gameFinder.buildFinderIndex(econautGames)
+  const baseSimplified = gameFinder.buildSimplifiedIndex(SEED_GAMES, index, {}, undefined, econautGames, index)
 
   const advPick = SEED_GAMES.find(game => !baseSimplified.gameIds.has(game.id) && index.families.some(f => f.versions.some(v => v.game.id === game.id)))!
-  const retiredSavantPick = ECO_SAVANT_RETIRED_SEED_GAMES.find(game => game.id === 'standard-jj-0225-back-to-back-standing-game')!
-  assert.ok(advPick, 'found an Advanced-only game')
-  assert.ok(retiredSavantPick, 'found a retired Eco Savant game')
+  const retiredExtraPick = ECO_SAVANT_RETIRED_SEED_GAMES.find(game => game.id === 'standard-jj-0225-back-to-back-standing-game')!
+  assert.ok(advPick, 'found an Econaut-only game')
+  assert.ok(retiredExtraPick, 'found a distinct-constraint Econaut game')
 
-  const promoted = new Set([advPick.id, retiredSavantPick.id])
-  const promotedSimplified = gameFinder.buildSimplifiedIndex(SEED_GAMES, index, {}, promoted, savantGames, savantIndex)
+  const promoted = new Set([advPick.id, retiredExtraPick.id])
+  const promotedSimplified = gameFinder.buildSimplifiedIndex(SEED_GAMES, index, {}, promoted, econautGames, index)
   assert.equal(promotedSimplified.gameIds.has(advPick.id), true)
-  assert.equal(promotedSimplified.gameIds.has(retiredSavantPick.id), true)
+  assert.equal(promotedSimplified.gameIds.has(retiredExtraPick.id), true)
   assert.equal(promotedSimplified.promotedIds?.has(advPick.id), true)
-  assert.equal(promotedSimplified.promotedIds?.has(retiredSavantPick.id), true)
+  assert.equal(promotedSimplified.promotedIds?.has(retiredExtraPick.id), true)
 
-  // Both promoted games appear in Simplified search results (including the retired Savant game), without inline finder buttons.
+  // Both promoted games appear in Simplified search results with unified From Econaut badge, without inline finder buttons.
   const ui = createHarness(finderCompiled, 'GameFinder', { ...gameFinder, LEVEL_META }, {
     index,
     simplifiedIndex: promotedSimplified,
-    savantIndex,
+    savantGames: econautGames,
     matchingIds: new Set([advPick.id]),
-    savantMatchingIds: new Set([advPick.id, retiredSavantPick.id]),
+    savantMatchingIds: new Set([advPick.id, retiredExtraPick.id]),
     searching: true,
     usageCounts: {},
     onOpen: () => {},
@@ -302,21 +337,20 @@ test('admins can promote Advanced and retired Eco Savant games into Simplified a
   })
   const searchNodes = ui.all()
   assert.equal(textOf(searchNodes.find(node => node.props.className === 'finder-summary')), '2 games match in Simplified.')
-  assert.ok(searchNodes.some(node => node.type === 'span' && textOf(node) === 'From Eco Savant'))
-  assert.ok(searchNodes.some(node => node.type === 'span' && textOf(node) === 'From Advanced'))
+  assert.equal(searchNodes.filter(node => node.type === 'span' && !node.props.className && textOf(node) === 'From Econaut').length, 2)
   assert.ok(!searchNodes.some(node => node.type === 'button' && String(node.props.className ?? '').includes('finder-simplify-btn')), 'Simplified finder cards omit inline Simplified toggle buttons')
 
-  // In Eco Savant depth, browse rows omit inline + Simplified buttons; the toggle lives inside the opened game detail.
+  // In Econaut depth, browse rows omit inline + Simplified buttons; the toggle lives inside the opened game detail.
   ui.setProps({
     matchingIds: new Set(SEED_GAMES.map(game => game.id)),
-    savantMatchingIds: new Set(savantGames.map(game => game.id)),
+    savantMatchingIds: new Set(econautGames.map(game => game.id)),
     searching: false,
   })
-  ui.all().find(node => node.type === 'button' && textOf(node) === 'Eco Savant')!.props.onClick()
+  ui.all().find(node => node.type === 'button' && textOf(node) === 'Econaut')!.props.onClick()
   ui.all().find(node => node.type === 'button' && textOf(node).startsWith('Standing'))!.props.onClick()
   ui.all().find(node => node.type === 'button' && node.props.className === 'finder-overview-row')!.props.onClick()
-  const savantNodes = ui.all()
-  assert.ok(!savantNodes.some(node => node.type === 'button' && String(node.props.className ?? '').includes('finder-simplify-btn')), 'Eco Savant list rows omit inline + Simplified buttons')
+  const econautNodes = ui.all()
+  assert.ok(!econautNodes.some(node => node.type === 'button' && String(node.props.className ?? '').includes('finder-simplify-btn')), 'Econaut list rows omit inline + Simplified buttons')
 
   // Inside an opened game (GameDetailInline), admins see + Simplified / In Simplified × and can toggle it.
   let detailToggles = 0
@@ -328,8 +362,8 @@ test('admins can promote Advanced and retired Eco Savant games into Simplified a
     getCachedSeminarAppearances: () => new Map(),
     loadSeminarIndex: async () => ({ appearances: new Map() }),
   }, {
-    game: retiredSavantPick,
-    games: savantGames,
+    game: retiredExtraPick,
+    games: econautGames,
     categoryMeta: CATEGORY_META,
     onClose: () => {},
     seminarAppearances: [],
@@ -343,7 +377,7 @@ test('admins can promote Advanced and retired Eco Savant games into Simplified a
   assert.equal(detailToggles, 1)
 
   detailUi.setProps({ simplifiedStatus: 'promoted' })
-  const removeBtn = detailUi.all().find(node => node.type === 'button' && node.props['aria-label'] === `Remove ${retiredSavantPick.title} from Simplified`)!
+  const removeBtn = detailUi.all().find(node => node.type === 'button' && node.props['aria-label'] === `Remove ${retiredExtraPick.title} from Simplified`)!
   assert.ok(removeBtn, 'GameDetailInline exposes remove toggle for promoted games')
   removeBtn.props.onClick()
   assert.equal(detailToggles, 2)

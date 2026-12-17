@@ -10,7 +10,7 @@ import { FINDER_GROUPS } from './finderGroups'
 import { PRECOMPUTED_SEED_FINDER_META } from './data/seedFinderMeta'
 import { isUnmodifiedSeedGame } from './seedRegistry'
 import {
-  ADVANCED_CURATED_BUNDLES, ADVANCED_EXCLUDED_IDS, ECO_SAVANT_EXTRA_BY_ID, ECO_SAVANT_EXTRA_IDS,
+  ADVANCED_CURATED_BUNDLES, ADVANCED_EXCLUDED_IDS, ECO_SAVANT_EXTRAS, ECO_SAVANT_EXTRA_BY_ID, ECO_SAVANT_EXTRA_IDS,
   SIMPLIFIED_EXCLUDED_IDS, SIMPLIFIED_GAME_ALIASES, SIMPLIFIED_SECTIONS, type CuratedAdvancedBundle,
 } from './finderCuration'
 import { RETIRED_SEED_GAMES } from './retiredGames'
@@ -24,7 +24,7 @@ import { handLockFamilies } from './wrestlingHandLocks'
 import { LOCK_HANDS_OBJECTIVE, WRESTLING_START_GROUPS, getWrestlingObjectives, getWrestlingStarts, getWrestlingVariations } from './wrestlingObjectives'
 
 export type FinderPositionId = 'standing' | 'guarded' | 'pinning-finishing' | 'whole-space'
-export type FinderSide = 'any' | 'bottom' | 'top' | 'attack' | 'defend'
+export type FinderSide = 'any' | 'bottom' | 'top'
 export type CommonThreadId =
   | 'connection'
   | 'segmentation'
@@ -67,15 +67,15 @@ export const FINDER_POSITIONS: readonly FinderPosition[] = [
   {
     id: 'pinning-finishing',
     label: 'Pinning & Finishing',
-    hint: 'Past the legs — chest-to-chest, chest-to-back, turtle, upper-body breaks & strangles',
-    sides: [{ id: 'top', label: 'Top / Attacker' }, { id: 'bottom', label: 'Bottom / Escaping' }],
+    hint: 'Past the legs — chest-to-chest, chest-to-back, turtle, get-ups, upper-body breaks & strangles',
+    sides: [{ id: 'any', label: 'Either player' }],
     alignments: ['Chest-to-chest', 'Chest-to-back & Back', 'Turtle & Front headlock'],
   },
   {
     id: 'whole-space',
     label: 'Whole Space & Legs',
-    hint: 'Breaking the gentleman’s agreement — height transitions, leg entanglements, breaks & open rounds',
-    sides: [{ id: 'attack', label: 'Whole space & leg attacks' }, { id: 'defend', label: 'Defending legs & top control' }],
+    hint: 'Breaking the gentleman’s agreement — height transitions, leg entanglements, breaks, defense & open rounds',
+    sides: [{ id: 'any', label: 'Either player' }],
   },
 ]
 
@@ -227,7 +227,6 @@ const roundShapeCache = new WeakMap<Game, RoundShape>()
 const gameScopeCache = new WeakMap<Game, GameScope>()
 const placementsCache = new WeakMap<Game, FinderPlacement[]>()
 const finderIndexCache = new WeakMap<readonly Game[], FinderIndex>()
-const savantIndexCache = new WeakMap<readonly Game[], FinderIndex>()
 const titleCollator = new Intl.Collator()
 
 export type PrecomputedSeedFinderMeta = {
@@ -341,35 +340,24 @@ const GUARDED_TOP_PROBLEMS = [
   'Beat frames & complete the pass',
 ] as const
 
-const WHOLE_SPACE_ATTACK_PROBLEMS = [
+const WHOLE_SPACE_PROBLEMS = [
   'Control across heights',
   'Constrained sparring',
   'Enter an entanglement',
   'Keep & upgrade the entanglement',
+  'Come up or take the back',
   'Secure a finishing grip',
   'Finish a leg break',
-  'Come up or take the back',
+  'Defend & clear legs',
 ] as const
 
-const WHOLE_SPACE_DEFEND_PROBLEMS = [
-  'Escape or defend the leg',
-  'Stay on top & deny entries',
-] as const
-
-const PINNING_TOP_PROBLEMS = [
+const PINNING_PROBLEMS = [
   'Break down base & ride',
   'Complete & hold the pin',
   'Isolate & trap limbs',
   'Finish strangles',
   'Finish joint breaks',
-  'Transition & upgrade control',
-] as const
-
-const PINNING_BOTTOM_PROBLEMS = [
-  'Create space & recover guard',
-  'Turn, rotate & reverse',
   'Base up & stand up',
-  'Defend & escape submissions',
 ] as const
 
 // ---------------------------------------------------------------- legacy placement mapping → ecological engagements
@@ -500,10 +488,10 @@ function classifyStanding(game: Game, legacyProb: string, family: string | undef
     case 'Get behind or control from behind':
       return { position: 'standing', side: 'any', problem: 'Get behind & control from behind', family, starts, thread: 'immobilization' }
     case 'Play an open wrestling round':
-      return { position: 'whole-space', side: 'attack', problem: 'Constrained sparring', family: family ?? 'Open standing rounds', starts, thread: 'destabilization' }
+      return { position: 'whole-space', side: 'any', problem: 'Constrained sparring', family: family ?? 'Open standing rounds', starts, thread: 'destabilization' }
     default: {
       if (/\badcc\b|simulation|full round|open round/i.test(text)) {
-        return { position: 'whole-space', side: 'attack', problem: 'Constrained sparring', family, starts, thread: 'destabilization' }
+        return { position: 'whole-space', side: 'any', problem: 'Constrained sparring', family, starts, thread: 'destabilization' }
       }
       if (/\bsingle[- ]?leg\b|\bdouble[- ]?leg\b/i.test(text)) {
         return { position: 'standing', side: 'any', problem: 'Attack & finish legs', family, starts, thread: 'destabilization' }
@@ -537,9 +525,9 @@ function classifyGuardBottom(legacyProb: string, family: string | undefined, sta
     case 'Trap an arm or attack a submission':
       return { position: 'guarded', side: 'bottom', problem: 'Attach to upper body & attack', family, starts, alignment, thread: 'isolation-finishing' }
     case 'Enter or switch leg entanglements':
-      return { position: 'whole-space', side: 'attack', problem: 'Enter an entanglement', family: legSkillFamily({ title: family ?? '', players: [], constraints: [] } as unknown as Game, 'Enter an entanglement'), starts, thread: 'isolation-finishing' }
+      return { position: 'whole-space', side: 'any', problem: 'Enter an entanglement', family: legSkillFamily({ title: family ?? '', players: [], constraints: [] } as unknown as Game, 'Enter an entanglement'), starts, thread: 'isolation-finishing' }
     case 'Play open or transitional rounds':
-      return { position: 'whole-space', side: 'attack', problem: 'Control across heights', family, starts, thread: 'destabilization' }
+      return { position: 'whole-space', side: 'any', problem: 'Control across heights', family, starts, thread: 'destabilization' }
     default:
       return { position: 'guarded', side: 'bottom', problem: 'Keep connection & inside space', family, starts, alignment, thread: 'connection' }
   }
@@ -561,7 +549,7 @@ function classifyGuardTop(legacyProb: string, family: string | undefined, starts
     case 'Build toward a submission or back take':
       return { position: 'guarded', side: 'top', problem: 'Beat frames & complete the pass', family, starts, alignment, thread: 'immobilization' }
     case 'Play a full passing round':
-      return { position: 'whole-space', side: 'attack', problem: 'Constrained sparring', family, starts, thread: 'segmentation' }
+      return { position: 'whole-space', side: 'any', problem: 'Constrained sparring', family, starts, thread: 'segmentation' }
     default:
       return { position: 'guarded', side: 'top', problem: 'Clear feet & hold the knee line', family, starts, alignment, thread: 'segmentation' }
   }
@@ -639,28 +627,28 @@ function classifyLegLock(game: Game): FinderPlacement {
 
   switch (objective) {
     case 'Enter an entanglement':
-      return { position: 'whole-space', side: 'attack', problem: 'Enter an entanglement', family, starts, thread: 'isolation-finishing' }
+      return { position: 'whole-space', side: 'any', problem: 'Enter an entanglement', family, starts, thread: 'isolation-finishing' }
     case 'Keep the entanglement':
     case 'Switch or upgrade the entanglement':
-      return { position: 'whole-space', side: 'attack', problem: 'Keep & upgrade the entanglement', family, starts, thread: 'isolation-finishing' }
+      return { position: 'whole-space', side: 'any', problem: 'Keep & upgrade the entanglement', family, starts, thread: 'isolation-finishing' }
     case 'Keep them down':
-      return { position: 'whole-space', side: 'defend', problem: 'Stay on top & deny entries', family, starts, thread: 'immobilization' }
+      return { position: 'whole-space', side: 'any', problem: 'Defend & clear legs', family, starts, thread: 'immobilization' }
     case 'Secure a finishing grip':
-      return { position: 'whole-space', side: 'attack', problem: 'Secure a finishing grip', family, starts, thread: 'isolation-finishing' }
+      return { position: 'whole-space', side: 'any', problem: 'Secure a finishing grip', family, starts, thread: 'isolation-finishing' }
     case 'Finish a submission':
-      return { position: 'whole-space', side: 'attack', problem: 'Finish a leg break', family, starts, thread: 'isolation-finishing' }
+      return { position: 'whole-space', side: 'any', problem: 'Finish a leg break', family, starts, thread: 'isolation-finishing' }
     case 'Come up or take the back':
-      return { position: 'whole-space', side: 'attack', problem: 'Come up or take the back', family, starts, thread: 'immobilization' }
+      return { position: 'whole-space', side: 'any', problem: 'Come up or take the back', family, starts, thread: 'immobilization' }
     case 'Escape or defend the leg':
-      return { position: 'whole-space', side: 'defend', problem: 'Escape or defend the leg', family, starts, thread: 'regain-states' }
+      return { position: 'whole-space', side: 'any', problem: 'Defend & clear legs', family, starts, thread: 'regain-states' }
     default: {
       if (/whole space/i.test(game.title)) {
-        return { position: 'whole-space', side: 'attack', problem: 'Control across heights', family: 'Play the whole space', starts, thread: 'destabilization' }
+        return { position: 'whole-space', side: 'any', problem: 'Control across heights', family: 'Play the whole space', starts, thread: 'destabilization' }
       }
       if (/regular round/i.test(game.title)) {
-        return { position: 'whole-space', side: 'attack', problem: 'Constrained sparring', family: 'Full rounds with win conditions from class', starts, thread: 'isolation-finishing' }
+        return { position: 'whole-space', side: 'any', problem: 'Constrained sparring', family: 'Full rounds with win conditions from class', starts, thread: 'isolation-finishing' }
       }
-      return { position: 'whole-space', side: 'attack', problem: 'Enter an entanglement', family: legSkillFamily(game, 'Enter an entanglement'), starts, thread: 'isolation-finishing' }
+      return { position: 'whole-space', side: 'any', problem: 'Enter an entanglement', family: legSkillFamily(game, 'Enter an entanglement'), starts, thread: 'isolation-finishing' }
     }
   }
 }
@@ -682,43 +670,40 @@ function classifyReviewed(game: Game, entry: { position: LegacyPos; side: Legacy
   if (position === 'pins') {
     const starts = pinStarts(game)
     if (side === 'bottom') {
-      return { position: 'pinning-finishing', side: 'bottom', problem: 'Base up & stand up', family, starts, alignment: 'Chest-to-chest', thread: 'regain-states' }
+      return { position: 'pinning-finishing', side: 'any', problem: 'Base up & stand up', family, starts, alignment: 'Chest-to-chest', thread: 'regain-states' }
     }
     if (problem === 'Finish a submission') {
       const strangle = isStrangleGame(game)
-      return { position: 'pinning-finishing', side: 'top', problem: strangle ? 'Finish strangles' : 'Finish joint breaks', family, starts, alignment: 'Chest-to-chest', thread: 'isolation-finishing' }
+      return { position: 'pinning-finishing', side: 'any', problem: strangle ? 'Finish strangles' : 'Finish joint breaks', family, starts, alignment: 'Chest-to-chest', thread: 'isolation-finishing' }
     }
-    return { position: 'pinning-finishing', side: 'top', problem: 'Isolate & trap limbs', family, starts, alignment: 'Chest-to-chest', subfocus: isolateSubfocus(`${family} ${game.title}`), thread: 'isolation-finishing' }
+    return { position: 'pinning-finishing', side: 'any', problem: 'Isolate & trap limbs', family, starts, alignment: 'Chest-to-chest', subfocus: isolateSubfocus(`${family} ${game.title}`), thread: 'isolation-finishing' }
   }
   if (position === 'turtle') {
     if (side === 'bottom') {
-      return { position: 'pinning-finishing', side: 'bottom', problem: 'Base up & stand up', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'regain-states' }
+      return { position: 'pinning-finishing', side: 'any', problem: 'Base up & stand up', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'regain-states' }
     }
     if (problem === 'Take the back from turtle') {
-      return { position: 'pinning-finishing', side: 'top', problem: 'Complete & hold the pin', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'immobilization' }
+      return { position: 'pinning-finishing', side: 'any', problem: 'Complete & hold the pin', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'immobilization' }
     }
     if (problem === 'Finish from the front headlock') {
-      return { position: 'pinning-finishing', side: 'top', problem: 'Finish strangles', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'isolation-finishing' }
+      return { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'isolation-finishing' }
     }
-    return { position: 'pinning-finishing', side: 'top', problem: 'Break down base & ride', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'destabilization' }
+    return { position: 'pinning-finishing', side: 'any', problem: 'Break down base & ride', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'destabilization' }
   }
   if (position === 'back') {
-    if (problem === 'Trap an arm') {
-      return { position: 'pinning-finishing', side: 'top', problem: 'Isolate & trap limbs', family, starts: [], alignment: 'Chest-to-back & Back', subfocus: 'Arm traps & rear setup', thread: 'isolation-finishing' }
+    if (problem === 'Trap an arm' || problem === 'Move from the back to a pin or armlock') {
+      return { position: 'pinning-finishing', side: 'any', problem: 'Isolate & trap limbs', family, starts: [], alignment: 'Chest-to-back & Back', subfocus: 'Arm traps & rear setup', thread: problem === 'Trap an arm' ? 'isolation-finishing' : 'immobilization' }
     }
     if (problem === 'Finish the rear strangle') {
-      return { position: 'pinning-finishing', side: 'top', problem: 'Finish strangles', family, starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
+      return { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles', family, starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
     }
-    if (problem === 'Move from the back to a pin or armlock') {
-      return { position: 'pinning-finishing', side: 'top', problem: 'Transition & upgrade control', family, starts: [], alignment: 'Chest-to-back & Back', thread: 'immobilization' }
-    }
-    return { position: 'pinning-finishing', side: 'top', problem: 'Complete & hold the pin', family, starts: [], alignment: 'Chest-to-back & Back', thread: 'immobilization' }
+    return { position: 'pinning-finishing', side: 'any', problem: 'Complete & hold the pin', family, starts: [], alignment: 'Chest-to-back & Back', thread: 'immobilization' }
   }
   // open / whole-space
   if (problem === 'Navigate the whole space' || problem === 'Reach mount, back mount or a submission') {
-    return { position: 'whole-space', side: 'attack', problem: 'Control across heights', family, starts: [], thread: problem === 'Navigate the whole space' ? 'destabilization' : 'immobilization' }
+    return { position: 'whole-space', side: 'any', problem: 'Control across heights', family, starts: [], thread: problem === 'Navigate the whole space' ? 'destabilization' : 'immobilization' }
   }
-  return { position: 'whole-space', side: 'attack', problem: 'Constrained sparring', family, starts: [], thread: 'immobilization' }
+  return { position: 'whole-space', side: 'any', problem: 'Constrained sparring', family, starts: [], thread: 'immobilization' }
 }
 
 function fallbackPlacement(game: Game): FinderPlacement {
@@ -726,34 +711,34 @@ function fallbackPlacement(game: Game): FinderPlacement {
   const sub = `${game.subcategory ?? ''} ${(game.subcategories ?? []).join(' ')} ${game.title}`
   switch (game.category) {
     case 'turtle':
-      return { position: 'pinning-finishing', side: 'top', problem: 'Break down base & ride', starts: [], alignment: 'Turtle & Front headlock', thread: 'destabilization' }
+      return { position: 'pinning-finishing', side: 'any', problem: 'Break down base & ride', starts: [], alignment: 'Turtle & Front headlock', thread: 'destabilization' }
     case 'back-control':
       return /strangle|choke|rnc/i.test(sub)
-        ? { position: 'pinning-finishing', side: 'top', problem: 'Finish strangles', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
+        ? { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
         : /arm[ -]?trap/i.test(sub)
-          ? { position: 'pinning-finishing', side: 'top', problem: 'Isolate & trap limbs', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
-          : { position: 'pinning-finishing', side: 'top', problem: 'Complete & hold the pin', starts: [], alignment: 'Chest-to-back & Back', thread: 'immobilization' }
+          ? { position: 'pinning-finishing', side: 'any', problem: 'Isolate & trap limbs', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
+          : { position: 'pinning-finishing', side: 'any', problem: 'Complete & hold the pin', starts: [], alignment: 'Chest-to-back & Back', thread: 'immobilization' }
     case 'submissions':
       if (/front head ?lock/i.test(text)) {
-        return { position: 'pinning-finishing', side: 'top', problem: 'Finish strangles', starts: [], alignment: 'Turtle & Front headlock', thread: 'isolation-finishing' }
+        return { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles', starts: [], alignment: 'Turtle & Front headlock', thread: 'isolation-finishing' }
       }
       if (/\btriangle\b|\bclosed guard\b/i.test(text)) {
         return { position: 'guarded', side: 'bottom', problem: 'Attach to upper body & attack', starts: [], alignment: 'Closed guard', thread: 'isolation-finishing' }
       }
       if (/\b(?:back control|chest[ -]to[ -]back|rear naked|seatbelt)\b/i.test(text)) {
-        return { position: 'pinning-finishing', side: 'top', problem: 'Finish strangles', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
+        return { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
       }
       return {
-        position: 'pinning-finishing', side: 'top',
+        position: 'pinning-finishing', side: 'any',
         problem: isStrangleGame(game) ? 'Finish strangles' : 'Finish joint breaks',
         starts: pinStarts(game), alignment: 'Chest-to-chest', thread: 'isolation-finishing',
       }
     case 'whole-space':
-      return { position: 'whole-space', side: 'attack', problem: 'Control across heights', starts: [], thread: 'destabilization' }
+      return { position: 'whole-space', side: 'any', problem: 'Control across heights', starts: [], thread: 'destabilization' }
     case 'stand-up':
       return { position: 'guarded', side: 'bottom', problem: 'Build height & wrestle up', starts: [], alignment: 'Open / Supine & Seated', thread: 'destabilization' }
     default:
-      return { position: 'whole-space', side: 'attack', problem: 'Constrained sparring', starts: [], thread: 'immobilization' }
+      return { position: 'whole-space', side: 'any', problem: 'Constrained sparring', starts: [], thread: 'immobilization' }
   }
 }
 
@@ -812,7 +797,7 @@ function computeFinderPlacements(game: Game): FinderPlacement[] {
       const family = getPinningVariations(game, objective)[0]
       const starts = getPinningStarts(game)
       if (objective === BREAK_DOWN) {
-        return [{ position: 'pinning-finishing', side: 'top', problem: 'Break down base & ride', family, starts, alignment: 'Turtle & Front headlock', thread: 'destabilization' }]
+        return [{ position: 'pinning-finishing', side: 'any', problem: 'Break down base & ride', family, starts, alignment: 'Turtle & Front headlock', thread: 'destabilization' }]
       }
       const alignment = starts.includes('Chest-to-back') && !starts.includes('Mount') && !starts.includes('Side control')
         ? 'Chest-to-back & Back'
@@ -820,12 +805,12 @@ function computeFinderPlacements(game: Game): FinderPlacement[] {
           ? 'Turtle & Front headlock'
           : 'Chest-to-chest'
       if (objective === 'Finish a submission') {
-        return [{ position: 'pinning-finishing', side: 'top', problem: isStrangleGame(game) ? 'Finish strangles' : 'Finish joint breaks', family, starts, alignment, thread: 'isolation-finishing' }]
+        return [{ position: 'pinning-finishing', side: 'any', problem: isStrangleGame(game) ? 'Finish strangles' : 'Finish joint breaks', family, starts, alignment, thread: 'isolation-finishing' }]
       }
       if (objective === 'Build or hold a submission setup') {
-        return [{ position: 'pinning-finishing', side: 'top', problem: 'Isolate & trap limbs', family, starts, alignment, subfocus: isolateSubfocus(`${family ?? ''} ${game.title}`), thread: 'isolation-finishing' }]
+        return [{ position: 'pinning-finishing', side: 'any', problem: 'Isolate & trap limbs', family, starts, alignment, subfocus: isolateSubfocus(`${family ?? ''} ${game.title}`), thread: 'isolation-finishing' }]
       }
-      return [{ position: 'pinning-finishing', side: 'top', problem: 'Complete & hold the pin', family, starts, alignment, thread: 'immobilization' }]
+      return [{ position: 'pinning-finishing', side: 'any', problem: 'Complete & hold the pin', family, starts, alignment, thread: 'immobilization' }]
     }
     case LEG_LOCKS:
       return [classifyLegLock(game)]
@@ -833,30 +818,6 @@ function computeFinderPlacements(game: Game): FinderPlacement[] {
   const reviewed = reviewedPlacements.get(game.id)
   if (reviewed) return reviewed.map(entry => classifyReviewed(game, entry))
   return [fallbackPlacement(game)]
-}
-
-/** Classifies a top/attacker Pinning & Finishing game into the escaping player's specific Greg-native problem. */
-function classifyEscapeProblem(game: Game, topProblem: string): typeof PINNING_BOTTOM_PROBLEMS[number] {
-  const bot = game.players.find(player => /\b(?:bottom|defend|escap|turtle|seated|supine|guard)\b/i.test(player.role)) ?? game.players[1]
-  const text = `${bot?.objective ?? ''} ${bot?.winCondition ?? ''} ${game.roundOutcome ?? ''}`.toLowerCase()
-  const isSubProblem = topProblem === 'Isolate & trap limbs' || topProblem === 'Finish strangles' || topProblem === 'Finish joint breaks'
-  if (
-    isSubProblem
-    && /\b(?:clear|free|defend|protect|escape|pull.*(?:arm|elbow)|separate|hands? (?:on|protect)|chin|untrap|no sub|survive)\b/i.test(text)
-    && !/\b(?:legs? back in front|guard|stand up|get to.*feet|all fours)\b/i.test(text)
-  ) {
-    return 'Defend & escape submissions'
-  }
-  if (/\b(?:stand up|get to (?:your |their )?feet|get up|build height|wrestle up|hands and knees|all fours|knee\w* under)\b/i.test(text)) {
-    return 'Base up & stand up'
-  }
-  if (/\b(?:legs? (?:back )?in front|knees? (?:back )?in front|recover guard|reguard|closed guard|half guard|elbows? (?:back )?to (?:your |their )?(?:body|ribs|side)|frame|create space)\b/i.test(text)) {
-    return 'Create space & recover guard'
-  }
-  if (/\b(?:turn|face|back off|shoulders? off|roll|revers|sweep|top position|come on top|get on top|rotate)\b/i.test(text)) {
-    return 'Turn, rotate & reverse'
-  }
-  return isSubProblem ? 'Defend & escape submissions' : 'Create space & recover guard'
 }
 
 // ---------------------------------------------------------------- rule similarity
@@ -987,8 +948,8 @@ function problemOrder(position: FinderPositionId, side: FinderSide): readonly st
   switch (position) {
     case 'standing': return STANDING_PROBLEMS
     case 'guarded': return side === 'bottom' ? GUARDED_BOTTOM_PROBLEMS : GUARDED_TOP_PROBLEMS
-    case 'pinning-finishing': return side === 'top' ? PINNING_TOP_PROBLEMS : PINNING_BOTTOM_PROBLEMS
-    case 'whole-space': return side === 'attack' ? WHOLE_SPACE_ATTACK_PROBLEMS : WHOLE_SPACE_DEFEND_PROBLEMS
+    case 'pinning-finishing': return PINNING_PROBLEMS
+    case 'whole-space': return WHOLE_SPACE_PROBLEMS
   }
 }
 
@@ -1081,20 +1042,38 @@ function meanSimilarity(list: readonly (Vector | undefined)[]) {
 export function pickRepresentative(versions: readonly FinderVersion[], preferred: readonly string[] = []): string {
   const curated = preferred.find(id => versions.some(version => version.game.id === id))
   if (curated) return curated
+  const baseVersions = versions.filter(version => !version.savantExtra)
+  const pool = baseVersions.length ? baseVersions : versions
   const counts = new Map<string, number>()
-  for (const version of versions) counts.set(version.game.level, (counts.get(version.game.level) ?? 0) + 1)
+  for (const version of pool) counts.set(version.game.level, (counts.get(version.game.level) ?? 0) + 1)
   const [level] = [...counts].sort((a, b) => b[1] - a[1] || levelRank(a[0]) - levelRank(b[0]))[0]
-  return versions.find(version => version.game.level === level)!.game.id
+  return pool.find(version => version.game.level === level)!.game.id
 }
 
 const STAY_ON_TOP_SOURCES = new Set(['Destabilize the passer', 'Build height & wrestle up'])
 
 const curatedBundlesByGameId = new Map<string, CuratedAdvancedBundle[]>()
+const curatedBundleByTitle = new Map<string, CuratedAdvancedBundle>()
 for (const bundle of ADVANCED_CURATED_BUNDLES) {
+  curatedBundleByTitle.set(bundle.title, bundle)
   for (const id of bundle.gameIds) {
     const bundles = curatedBundlesByGameId.get(id) ?? []
     bundles.push(bundle)
     curatedBundlesByGameId.set(id, bundles)
+  }
+}
+
+// Fold every distinct-constraint Econaut extra into its matching curated bundle so
+// top-level family counts stay crisp instead of spawning standalone singleton families.
+for (const spec of ECO_SAVANT_EXTRAS) {
+  if (curatedBundlesByGameId.has(spec.gameId)) continue
+  const targetBundles = spec.bundleTitle
+    ? (curatedBundleByTitle.has(spec.bundleTitle) ? [curatedBundleByTitle.get(spec.bundleTitle)!] : undefined)
+    : Object.hasOwn(RETIRED_SEED_GAMES, spec.gameId)
+      ? curatedBundlesByGameId.get(RETIRED_SEED_GAMES[spec.gameId])
+      : undefined
+  if (targetBundles?.length) {
+    curatedBundlesByGameId.set(spec.gameId, targetBundles)
   }
 }
 
@@ -1104,7 +1083,7 @@ export function getPrimaryFinderPosition(game: Game): FinderPosition | undefined
   return FINDER_POSITIONS.find(position => position.id === id)
 }
 
-function buildProblemIndex(games: readonly Game[], includeSavantExtras: boolean): FinderIndex {
+function buildProblemIndex(games: readonly Game[]): FinderIndex {
   const getVector = createLazyVectorizer(games)
   type Bucket = {
     position: FinderPositionId
@@ -1118,12 +1097,8 @@ function buildProblemIndex(games: readonly Game[], includeSavantExtras: boolean)
   const buckets = new Map<string, Bucket>()
   for (const game of games) {
     const isSavant = ECO_SAVANT_EXTRA_IDS.has(game.id)
-    if (!includeSavantExtras) {
-      if (ADVANCED_EXCLUDED_IDS.has(game.id) || Object.hasOwn(RETIRED_SEED_GAMES, game.id)) continue
-    } else {
-      if (ADVANCED_EXCLUDED_IDS.has(game.id) && !isSavant) continue
-      if (Object.hasOwn(RETIRED_SEED_GAMES, game.id) && !isSavant) continue
-    }
+    if (ADVANCED_EXCLUDED_IDS.has(game.id) && !isSavant) continue
+    if (Object.hasOwn(RETIRED_SEED_GAMES, game.id) && !isSavant) continue
     const curatedBundles = curatedBundlesByGameId.get(game.id)
     const fallback = getFinderPlacements(game)
     const placements: (FinderPlacement & { curatedRep?: string; skipSplit?: boolean })[] = curatedBundles
@@ -1172,7 +1147,7 @@ function buildProblemIndex(games: readonly Game[], includeSavantExtras: boolean)
     const bucketFamilies = [...bucket.groups].flatMap(([groupKey, group]) => {
       const uniqueGames = [...group.games.values()]
       const title = groupKey.startsWith('#') ? uniqueGames[0].title : groupKey
-      const ordered = orderVersions(uniqueGames, getVector, bucket.starts, bucket.alignments, bucket.subfocuses, includeSavantExtras)
+      const ordered = orderVersions(uniqueGames, getVector, bucket.starts, bucket.alignments, bucket.subfocuses, true)
       const parts = group.skipSplit ? [{ suffix: '', versions: ordered }] : splitByStart(ordered)
       return parts.map(({ suffix, versions }) => ({
         key: `${bucket.position}|${bucket.side}|${bucket.problem}|${groupKey}${suffix ? ` — ${suffix}` : ''}`,
@@ -1212,75 +1187,6 @@ function buildProblemIndex(games: readonly Game[], includeSavantExtras: boolean)
   }
   problems.set('guarded', guardedList)
 
-  // Whole Space & Legs mirror: Defender sees mirrored leg-escape and entry-denial games.
-  const wsList = problems.get('whole-space') ?? []
-  const legEscapeSources = new Set(['Secure a finishing grip', 'Finish a leg break', 'Keep & upgrade the entanglement'])
-  const legEscapeMirrors = wsList
-    .filter(item => item.side === 'attack' && legEscapeSources.has(item.label))
-    .flatMap(item => item.families)
-    .map(family => ({
-      ...family,
-      key: `whole-space|defend|Escape or defend the leg|${family.problem} › ${family.title}`,
-      side: 'defend' as const,
-      problem: 'Escape or defend the leg',
-      thread: 'regain-states' as const,
-      mirror: true,
-    }))
-  const legEscapeOwn = wsList.find(item => item.side === 'defend' && item.label === 'Escape or defend the leg')
-  if (legEscapeOwn) legEscapeOwn.families = [...legEscapeOwn.families, ...sortFamilies(legEscapeMirrors)]
-  else if (legEscapeMirrors.length) {
-    wsList.push({ key: 'defend|Escape or defend the leg', side: 'defend', label: 'Escape or defend the leg', mirror: true, families: sortFamilies(legEscapeMirrors) })
-  }
-  const legDenyMirrors = wsList
-    .filter(item => item.side === 'attack' && item.label === 'Enter an entanglement')
-    .flatMap(item => item.families)
-    .map(family => ({
-      ...family,
-      key: `whole-space|defend|Stay on top & deny entries|${family.problem} › ${family.title}`,
-      side: 'defend' as const,
-      problem: 'Stay on top & deny entries',
-      thread: 'regain-states' as const,
-      mirror: true,
-    }))
-  const legDenyOwn = wsList.find(item => item.side === 'defend' && item.label === 'Stay on top & deny entries')
-  if (legDenyOwn) legDenyOwn.families = [...legDenyOwn.families, ...sortFamilies(legDenyMirrors)]
-  else if (legDenyMirrors.length) {
-    wsList.push({ key: 'defend|Stay on top & deny entries', side: 'defend', label: 'Stay on top & deny entries', mirror: true, families: sortFamilies(legDenyMirrors) })
-  }
-  problems.set('whole-space', wsList)
-
-  // Pinning & Finishing mirror: every Top/Attacker game is classified into the Escaping player's 4 Greg-native problems.
-  const pinningList = problems.get('pinning-finishing') ?? []
-  const escapeBuckets = new Map<typeof PINNING_BOTTOM_PROBLEMS[number], FinderFamily[]>()
-  for (const item of pinningList.filter(entry => entry.side === 'top')) {
-    for (const family of item.families) {
-      const byEscape = new Map<typeof PINNING_BOTTOM_PROBLEMS[number], FinderVersion[]>()
-      for (const version of family.versions) {
-        const escapeLabel = classifyEscapeProblem(version.game, item.label)
-        byEscape.set(escapeLabel, [...(byEscape.get(escapeLabel) ?? []), version])
-      }
-      for (const [escapeLabel, versions] of byEscape) {
-        const mirrored: FinderFamily = {
-          ...family,
-          key: `pinning-finishing|bottom|${escapeLabel}|${family.problem} › ${family.title}`,
-          side: 'bottom',
-          problem: escapeLabel,
-          thread: 'regain-states',
-          mirror: true,
-          versions,
-          representative: versions.some(v => v.game.id === family.representative) ? family.representative : pickRepresentative(versions),
-        }
-        escapeBuckets.set(escapeLabel, [...(escapeBuckets.get(escapeLabel) ?? []), mirrored])
-      }
-    }
-  }
-  for (const [escapeLabel, mirroredFamilies] of escapeBuckets) {
-    const existing = pinningList.find(entry => entry.side === 'bottom' && entry.label === escapeLabel)
-    if (existing) existing.families = [...existing.families, ...sortFamilies(mirroredFamilies)]
-    else pinningList.push({ key: `bottom|${escapeLabel}`, side: 'bottom', label: escapeLabel, mirror: true, families: sortFamilies(mirroredFamilies) })
-  }
-  problems.set('pinning-finishing', pinningList)
-
   for (const position of FINDER_POSITIONS) {
     problems.set(position.id, sortProblems(problems.get(position.id) ?? [], position))
   }
@@ -1299,22 +1205,18 @@ function buildProblemIndex(games: readonly Game[], includeSavantExtras: boolean)
   return { families, problems, threads }
 }
 
+/** Full Econaut finder index: all active library games plus the 78 distinct-constraint variants folded into their parent families. */
 export function buildFinderIndex(games: readonly Game[]): FinderIndex {
   const cached = finderIndexCache.get(games)
   if (cached) return cached
-  const index = buildProblemIndex(games, false)
+  const index = buildProblemIndex(games)
   finderIndexCache.set(games, index)
   return index
 }
 
-/** Expanded finder index: all Advanced games plus Eco Savant's curated distinct-constraint extras. */
-export function buildSavantIndex(games: readonly Game[]): FinderIndex {
-  const cached = savantIndexCache.get(games)
-  if (cached) return cached
-  const index = buildProblemIndex(games, true)
-  savantIndexCache.set(games, index)
-  return index
-}
+/** Alias kept for compatibility — Econaut unifies all active and distinct-constraint games in one index. */
+export const buildEconautIndex = buildFinderIndex
+export const buildSavantIndex = buildFinderIndex
 
 const MAX_FAMILY_VERSIONS = 10
 const MIN_START_GROUP = 3
@@ -1478,20 +1380,13 @@ function defaultSectionFor(position: FinderPositionId, side: FinderSide, problem
     return 'guarded-bottom-destabilize'
   }
   if (position === 'pinning-finishing') {
-    if (side === 'bottom') {
-      if (problem === 'Turn, rotate & reverse') return 'pinning-bottom-turn'
-      if (problem === 'Base up & stand up') return 'pinning-bottom-base'
-      if (problem === 'Defend & escape submissions') return 'pinning-bottom-subs'
-      return 'pinning-bottom-space'
-    }
-    if (problem === 'Break down base & ride') return 'pinning-top-ride'
-    if (problem === 'Complete & hold the pin') return 'pinning-top-hold'
-    if (problem === 'Isolate & trap limbs' || problem === 'Transition & upgrade control') return 'pinning-top-isolate'
-    return 'pinning-top-finish'
+    if (problem === 'Base up & stand up') return 'pinning-getup'
+    if (problem === 'Break down base & ride') return 'pinning-ride'
+    if (problem === 'Complete & hold the pin') return 'pinning-hold'
+    if (problem === 'Isolate & trap limbs') return 'pinning-isolate'
+    return 'pinning-finish'
   }
-  if (side === 'defend') {
-    return problem === 'Stay on top & deny entries' ? 'ws-defend-top' : 'ws-defend-escape'
-  }
+  if (problem === 'Defend & clear legs') return 'ws-defend'
   if (problem === 'Control across heights' || problem === 'Constrained sparring') return 'ws-open'
   if (problem === 'Enter an entanglement') return 'ws-enter'
   if (problem === 'Secure a finishing grip' || problem === 'Finish a leg break') return 'ws-finish'
