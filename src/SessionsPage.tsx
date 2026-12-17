@@ -173,12 +173,11 @@ function SharedSessionNotice({ syncStatus, syncError, onRetry }: Pick<Props, 'sy
   )
 }
 
-function LiveSessionDrafts({ drafts, error, loading, busyDraftId, onStart, onOpen, onPublish, onDiscard }: {
+function LiveSessionDrafts({ drafts, error, loading, busyDraftId, onOpen, onPublish, onDiscard }: {
   drafts: SessionDraftSummary[]
   error: string
   loading: boolean
   busyDraftId?: string | null
-  onStart: () => void
   onOpen: (id: string) => void
   onPublish?: (draft: SessionDraftSummary) => void
   onDiscard?: (draft: SessionDraftSummary) => void
@@ -191,24 +190,24 @@ function LiveSessionDrafts({ drafts, error, loading, busyDraftId, onStart, onOpe
     if (!hasExpandable && open) setOpen(false)
   }, [hasExpandable, open])
 
+  if (!hasExpandable) return null
+
   return (
-    <section className="session-drafts-bar" aria-label="Session planning">
-      <div className="session-drafts-controls">
-        <button type="button" className="btn btn-primary" onClick={onStart}>Create new session</button>
-        {hasExpandable && (
-          <button
-            type="button"
-            className="btn btn-secondary session-drafts-toggle"
-            aria-expanded={open}
-            aria-controls="live-session-drafts-panel"
-            onClick={() => setOpen(v => !v)}
-          >
-            <span>{hasDrafts ? `Drafts (${drafts.length})` : 'Drafts unavailable'}</span>
-            <span className="session-drafts-toggle-icon" aria-hidden="true">{open ? '▲' : '▼'}</span>
-          </button>
-        )}
-      </div>
-      {hasExpandable && open && (
+    <section className="session-drafts-bar" aria-label="Session drafts">
+      <button
+        type="button"
+        className="session-drafts-toggle"
+        aria-expanded={open}
+        aria-controls="live-session-drafts-panel"
+        onClick={() => setOpen(v => !v)}
+      >
+        <span className="session-drafts-toggle-label">{hasDrafts ? `Drafts (${drafts.length})` : 'Drafts unavailable'}</span>
+        <span className="session-drafts-toggle-action">
+          <span>{open ? 'Hide' : 'Show'}</span>
+          <span className="session-drafts-toggle-icon" aria-hidden="true">{open ? '▲' : '▼'}</span>
+        </span>
+      </button>
+      {open && (
         <div id="live-session-drafts-panel" className="session-drafts-panel">
           <SessionDraftList drafts={drafts} error={error} loading={loading} busyDraftId={busyDraftId} onOpen={onOpen} onPublish={onPublish} onDiscard={onDiscard} />
         </div>
@@ -940,9 +939,16 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
 
   if (!active) return (
     <div className="sessions-empty-page">
-      <h1>My Sessions</h1>
+      <div className="sessions-empty-header">
+        <h1>My Sessions</h1>
+        {canPlan && (
+          <button type="button" className="btn btn-secondary sessions-new-btn" aria-label="Create new session" title="Create new session" onClick={onStartLiveSessionDraft}>
+            + New
+          </button>
+        )}
+      </div>
       <SharedSessionNotice syncStatus={syncStatus} syncError={syncError} onRetry={onRetry} />
-      {canPlan && <LiveSessionDrafts drafts={liveSessionDrafts} error={sessionDraftError} loading={sessionDraftLoading} busyDraftId={busyDraftId} onStart={onStartLiveSessionDraft} onOpen={onOpenLiveSessionDraft} onPublish={onPublishLiveSessionDraft} onDiscard={onDiscardLiveSessionDraft} />}
+      {canPlan && <LiveSessionDrafts drafts={liveSessionDrafts} error={sessionDraftError} loading={sessionDraftLoading} busyDraftId={busyDraftId} onOpen={onOpenLiveSessionDraft} onPublish={onPublishLiveSessionDraft} onDiscard={onDiscardLiveSessionDraft} />}
       <div className="empty-state"><div className="empty-state-icon" aria-hidden="true">📋</div><h2>{syncStatus === 'loading' ? 'Loading sessions' : syncStatus === 'error' ? 'Could not load sessions' : 'No sessions yet'}</h2><p>{syncStatus === 'loading' ? 'Getting the shared class list.' : syncStatus === 'error' ? 'Try again to reconnect to the shared class list.' : 'Build a class to create the first shared session.'}</p></div>
     </div>
   )
@@ -975,13 +981,27 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
   return (
     <div className="sessions-page">
       <SharedSessionNotice syncStatus={syncStatus} syncError={syncError} onRetry={onRetry} />
-      {canPlan && <LiveSessionDrafts drafts={liveSessionDrafts} error={sessionDraftError} loading={sessionDraftLoading} busyDraftId={busyDraftId} onStart={onStartLiveSessionDraft} onOpen={onOpenLiveSessionDraft} onPublish={onPublishLiveSessionDraft} onDiscard={onDiscardLiveSessionDraft} />}
-      <button type="button" className="sessions-browser-toggle" aria-expanded={browserOpen} aria-controls="sessions-browser-panel" onClick={() => setBrowserOpen(v => !v)}>
-        <span><small>{visibleSessions.length} saved {visibleSessions.length === 1 ? 'session' : 'sessions'} · tap to browse</small><strong>{active.title}</strong></span><span className="sessions-browser-toggle-icon" aria-hidden="true">{browserOpen ? '▲' : '▼'}</span>
-      </button>
+      {canPlan && <LiveSessionDrafts drafts={liveSessionDrafts} error={sessionDraftError} loading={sessionDraftLoading} busyDraftId={busyDraftId} onOpen={onOpenLiveSessionDraft} onPublish={onPublishLiveSessionDraft} onDiscard={onDiscardLiveSessionDraft} />}
+      <div className="sessions-mobile-bar">
+        <button type="button" className="sessions-browser-toggle" aria-expanded={browserOpen} aria-controls="sessions-browser-panel" onClick={() => setBrowserOpen(v => !v)}>
+          <span><small>{visibleSessions.length} saved {visibleSessions.length === 1 ? 'session' : 'sessions'} · tap to browse</small><strong>{active.title}</strong></span><span className="sessions-browser-toggle-icon" aria-hidden="true">{browserOpen ? '▲' : '▼'}</span>
+        </button>
+        {canPlan && (
+          <button type="button" className="btn btn-secondary sessions-mobile-new-btn" aria-label="Create new session" title="Create new session" onClick={onStartLiveSessionDraft}>
+            + New
+          </button>
+        )}
+      </div>
       <div className="sessions-workspace">
         <aside id="sessions-browser-panel" className={`sessions-browser ${browserOpen ? 'is-open' : ''}`}>
-          <div className="sessions-browser-heading"><h2>Sessions</h2></div>
+          <div className="sessions-browser-heading">
+            <h2>Sessions</h2>
+            {canPlan && (
+              <button type="button" className="btn btn-secondary sessions-new-btn" aria-label="Create new session" title="Create new session" onClick={onStartLiveSessionDraft}>
+                + New
+              </button>
+            )}
+          </div>
           {userId && <div className="session-scope" aria-label="Session filter"><button className="btn btn-secondary" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>All sessions</button><button className="btn btn-secondary" aria-pressed={scope === 'mine'} onClick={() => setScope('mine')}>My sessions</button></div>}
           <label className="sessions-search-label" htmlFor="sessions-search">Search saved sessions</label>
           <div className="sessions-search-wrap"><span aria-hidden="true">⌕</span><input id="sessions-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Title, focus, game…" /></div>
