@@ -370,7 +370,7 @@
 
 /* =====================================================================
    LEICA VERMILION — Machined Matte Graphite Grey + Signal Vermilion & Sand
-   Barlow Condensed uppercase display, Barlow body, IBM Plex Mono, crisp 3px edges.
+   Plus Jakarta Sans display & body, JetBrains Mono, crisp 3px edges.
    ===================================================================== */
 :root[data-theme="leica-vermilion"] {
   color-scheme: dark;
@@ -397,9 +397,9 @@
   --warning: #f5c038;
   --info: #70aef8;
 
-  --font-display: 'Barlow Condensed', 'Barlow', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-sans: 'Barlow', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'IBM Plex Mono', 'JetBrains Mono', monospace;
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
   --radius: 3px;
   --radius-sm: 2px;
   --radius-xs: 2px;
@@ -424,10 +424,9 @@
 
 :root[data-theme="leica-vermilion"] .header-logo {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  letter-spacing: -0.02em;
 }
 
 :root[data-theme="leica-vermilion"] .nav-item.active::after {
@@ -437,11 +436,10 @@
 
 :root[data-theme="leica-vermilion"] .hero h1 {
   font-family: var(--font-display);
-  font-size: clamp(52px, 5.8vw, 80px);
+  font-size: clamp(44px, 5.2vw, 68px);
   font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 0.92;
-  text-transform: uppercase;
+  letter-spacing: -0.04em;
+  line-height: 0.96;
 }
 
 :root[data-theme="leica-vermilion"] .hero-title-accent {
@@ -466,8 +464,7 @@
 :root[data-theme="leica-vermilion"] .session-run-content h2 {
   font-family: var(--font-display);
   font-weight: 700;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
+  letter-spacing: -0.03em;
 }
 
 :root[data-theme="leica-vermilion"] .btn-primary {
@@ -893,7 +890,7 @@
 }
 
 /* =====================================================================
-   COMPACT HEADER THEME DROPDOWN (Dark · Light · Cobalt · Vermilion · Eco-Autism)
+   COMPACT HEADER THEME DROPDOWN (Dark · Light · Blue · Orange · Eco-Autism)
    ===================================================================== */
 .theme-menu {
   position: relative;
@@ -1017,9 +1014,6 @@
   :root[data-theme="leica-vermilion"] .header,
   :root[data-theme="eco-autism"] .header {
     background: var(--bg-primary);
-  }
-  :root[data-theme="leica-vermilion"] .header-logo {
-    font-size: 17px;
   }
   :root[data-theme="vercel-dark"] .nav-item,
   :root[data-theme="vercel-light"] .nav-item,

@@ -3,8 +3,8 @@ export type ThemeMode = 'vercel-dark' | 'vercel-light' | 'nordic-cobalt' | 'leic
 export const THEME_OPTIONS: readonly { id: ThemeMode; label: string; dot: string }[] = [
   { id: 'vercel-dark', label: 'Dark', dot: '#111111' },
   { id: 'vercel-light', label: 'Light', dot: '#ffffff' },
-  { id: 'nordic-cobalt', label: 'Cobalt', dot: '#5e9eff' },
-  { id: 'leica-vermilion', label: 'Vermilion', dot: '#f2553a' },
+  { id: 'nordic-cobalt', label: 'Blue', dot: '#5e9eff' },
+  { id: 'leica-vermilion', label: 'Orange', dot: '#f2553a' },
   { id: 'eco-autism', label: 'Eco-Autism', dot: '#00ec83' },
 ]
 
@@ -12,7 +12,8 @@ const STORAGE_KEY = 'okojitsu:theme'
 
 function parseThemeMode(value: string | null): ThemeMode | null {
   if (value === 'omarchy' || value === 'graphite') return 'eco-autism'
-  if (value === 'vermilion' || value === 'leica') return 'leica-vermilion'
+  if (value === 'blue' || value === 'cobalt') return 'nordic-cobalt'
+  if (value === 'orange' || value === 'vermilion' || value === 'leica') return 'leica-vermilion'
   if (
     value === 'vercel-dark' ||
     value === 'vercel-light' ||
@@ -40,7 +41,7 @@ export function readInitialTheme(): ThemeMode {
 
 const THEME_FONT_URLS: Partial<Record<ThemeMode, string>> = {
   'nordic-cobalt': 'https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap',
-  'leica-vermilion': 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap',
+  'leica-vermilion': 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap',
   'eco-autism': 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap',
 }
 
