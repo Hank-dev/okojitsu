@@ -554,6 +554,10 @@
 
 :root[data-theme="eco-autism"] .atlas-detail-shell,
 :root[data-theme="eco-autism"] .modal,
+:root[data-theme="eco-autism"] .gf-draft-pill,
+:root[data-theme="eco-autism"] .gf-drawer,
+:root[data-theme="eco-autism"] .gf-drawer-count,
+:root[data-theme="eco-autism"] .gf-player-card,
 :root[data-theme="eco-autism"] .session-edit-choice,
 :root[data-theme="eco-autism"] .theme-menu-popover,
 :root[data-theme="eco-autism"] .badge,
