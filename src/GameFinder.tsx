@@ -165,12 +165,39 @@ function filterSimplifiedEntry(entry: SimplifiedEntry, matchingIds: ReadonlySet<
   return { ...entry, steps }
 }
 
+function countSimplifiedUniqueGames(sections: readonly SimplifiedSection[]): number {
+  const ids = new Set<string>()
+  for (const section of sections) {
+    for (const item of section.items) {
+      if (item.kind === 'series') {
+        for (const step of item.steps) ids.add(step.game.id)
+      } else {
+        ids.add(item.game.id)
+      }
+    }
+  }
+  return ids.size
+}
+
+function describeSimplifiedItems(items: readonly SimplifiedEntry[]): string {
+  let games = 0
+  let progressions = 0
+  for (const item of items) {
+    if (item.kind === 'series') progressions += 1
+    else games += 1
+  }
+  const parts: string[] = []
+  if (games > 0) parts.push(`${games} ${games === 1 ? 'game' : 'games'}`)
+  if (progressions > 0) parts.push(`${progressions} ${progressions === 1 ? 'progression' : 'progressions'}`)
+  return parts.join(' · ')
+}
+
 const EMPTY_PROBLEMS = new Map<FinderPositionId, FinderProblem[]>()
 const EMPTY_THREADS = new Map<CommonThreadId, { engagement: typeof FINDER_POSITIONS[number]; families: FinderFamily[] }[]>()
 const EMPTY_SIMPLIFIED_SECTIONS = new Map<FinderPositionId, SimplifiedSection[]>()
 const EMPTY_SIMPLIFIED_THREADS = new Map<CommonThreadId, { engagement: typeof FINDER_POSITIONS[number]; items: { side: FinderSide; entry: SimplifiedEntry }[] }[]>()
 
-export default function GameFinder({ index: providedIndex, simplifiedIndex: providedSimplified, savantIndex: providedSavant, activeGames, savantGames, matchingIds, savantMatchingIds: providedSavantMatchingIds, searching, usageCounts, onOpen, onAdd, addedIds, onEnsureFullCatalogue, storageKey = STORAGE_KEY, resultsId = 'finder-results' }: {
+export default function GameFinder({ index: providedIndex, simplifiedIndex: providedSimplified, savantIndex: providedSavant, activeGames, savantGames, matchingIds, savantMatchingIds: providedSavantMatchingIds, searching, usageCounts, onOpen, onAdd, addedIds, onEnsureFullCatalogue, headerTitle, headerToolbar, headerDrawers, storageKey = STORAGE_KEY, resultsId = 'finder-results' }: {
   index?: FinderIndex
   simplifiedIndex?: SimplifiedIndex
   savantIndex?: FinderIndex
@@ -184,6 +211,9 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
   onAdd?: (game: Game) => void
   addedIds?: ReadonlySet<string>
   onEnsureFullCatalogue?: () => void
+  headerTitle?: React.ReactNode
+  headerToolbar?: React.ReactNode
+  headerDrawers?: React.ReactNode
   storageKey?: string | null
   resultsId?: string
 }) {
@@ -872,15 +902,73 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     econaut: 'Full ecological library by problem, family & variant — switch Cards/List to scan fast.',
   }
 
-  // Top-level 2-mode depth switch: Simplified | Econaut.
-  const depthBar = (
+  const hasUnifiedHeader = Boolean(headerTitle || headerToolbar)
+
+  const depthGuidePanel = depthGuideOpen ? (
+    <div className="finder-depth-guide" id="finder-depth-guide" role="region" aria-label="Finder depth comparison">
+      <button
+        type="button"
+        className="finder-depth-guide-item"
+        aria-current={depth === 'simplified' ? 'true' : undefined}
+        onClick={() => chooseDepth('simplified')}
+      >
+        <span className="finder-depth-guide-head">
+          <strong>Simplified</strong>
+          <small>{depthCounts.simplified} games</small>
+        </span>
+        <span>Curated core playbook in flat 1-click sections with linked 1 → 2 → 3 progressions. Best starting point for everyday class planning.</span>
+      </button>
+      <button
+        type="button"
+        className="finder-depth-guide-item"
+        aria-current={depth === 'econaut' ? 'true' : undefined}
+        onClick={() => chooseDepth('econaut')}
+      >
+        <span className="finder-depth-guide-head">
+          <strong>Econaut</strong>
+          <small>{depthCounts.econaut} games</small>
+        </span>
+        <span>Full ecological library grouped by problem and family — including distinct-constraint variants, persistent alignment filters, and Cards/List scanning.</span>
+      </button>
+    </div>
+  ) : null
+
+  const depthSwitch = (
+    <div className="finder-depth-switch" role="group" aria-label="Finder depth">
+      <button type="button" aria-pressed={depth === 'simplified'} onClick={() => chooseDepth('simplified')}>Simplified</button>
+      <button type="button" aria-pressed={depth === 'econaut'} onClick={() => chooseDepth('econaut')}>Econaut</button>
+    </div>
+  )
+
+  // Top-level 2-mode depth switch: compact unified Library toolbar or standalone Builder bar.
+  const renderDepthChrome = (showHint: boolean) => hasUnifiedHeader ? (
+    <div className="finder-top-chrome">
+      <div className="atlas-toolbar atlas-toolbar-unified">
+        <div className="atlas-toolbar-brand">
+          {headerTitle && <header className="atlas-hero">{headerTitle}</header>}
+          {depthSwitch}
+          <button
+            type="button"
+            className="finder-depth-help-toggle finder-depth-help-icon"
+            aria-expanded={depthGuideOpen}
+            aria-controls="finder-depth-guide"
+            aria-label={depthGuideOpen ? 'Hide mode guide' : 'Compare modes'}
+            title={depthGuideOpen ? 'Hide mode guide' : 'Compare Simplified and Econaut modes'}
+            onClick={() => setDepthGuideOpen(open => !open)}
+          >
+            ?
+          </button>
+        </div>
+        {headerToolbar && <div className="atlas-toolbar-actions">{headerToolbar}</div>}
+      </div>
+      {depthGuidePanel}
+      {headerDrawers}
+    </div>
+  ) : (
     <div className="finder-depth-wrap">
       <div className="finder-depth-bar">
-        <div className="finder-depth-switch" role="group" aria-label="Finder depth">
-          <button type="button" aria-pressed={depth === 'simplified'} onClick={() => chooseDepth('simplified')}>Simplified</button>
-          <button type="button" aria-pressed={depth === 'econaut'} onClick={() => chooseDepth('econaut')}>Econaut</button>
-        </div>
-        <span className="finder-depth-hint">{depthDescriptions[depth]}</span>
+        {depthSwitch}
+        {showHint && <span className="finder-depth-hint">{depthDescriptions[depth]}</span>}
         <button
           type="button"
           className="finder-depth-help-toggle"
@@ -891,34 +979,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
           {depthGuideOpen ? 'Hide guide' : 'Compare modes'}
         </button>
       </div>
-      {depthGuideOpen && (
-        <div className="finder-depth-guide" id="finder-depth-guide" role="region" aria-label="Finder depth comparison">
-          <button
-            type="button"
-            className="finder-depth-guide-item"
-            aria-current={depth === 'simplified' ? 'true' : undefined}
-            onClick={() => chooseDepth('simplified')}
-          >
-            <span className="finder-depth-guide-head">
-              <strong>Simplified</strong>
-              <small>{depthCounts.simplified} games</small>
-            </span>
-            <span>Curated core playbook in flat 1-click sections with linked 1 → 2 → 3 progressions. Best starting point for everyday class planning.</span>
-          </button>
-          <button
-            type="button"
-            className="finder-depth-guide-item"
-            aria-current={depth === 'econaut' ? 'true' : undefined}
-            onClick={() => chooseDepth('econaut')}
-          >
-            <span className="finder-depth-guide-head">
-              <strong>Econaut</strong>
-              <small>{depthCounts.econaut} games</small>
-            </span>
-            <span>Full ecological library grouped by problem and family — including distinct-constraint variants, persistent alignment filters, and Cards/List scanning.</span>
-          </button>
-        </div>
-      )}
+      {depthGuidePanel}
     </div>
   )
 
@@ -935,14 +996,14 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     </div>
   )
 
-  // Unified header: primary depth switch on top, engagement tabs + thread toggle below.
-  const renderUnifiedHeader = (showEngagementTabs: boolean) => (
+  // Unified header: compact top bar + engagement tabs row (onboarding hint only on Overview).
+  const renderUnifiedHeader = (showEngagementTabs: boolean, tabsMeta?: string) => (
     <>
-      {depthBar}
+      {renderDepthChrome(!showEngagementTabs)}
       <div className="finder-header-bar">
         {showEngagementTabs ? (
           <nav className="finder-tabs" aria-label="Engagement">
-            <button type="button" className="finder-tab-home" onClick={() => choosePosition(null)}>Overview</button>
+            <button type="button" className="finder-tab-home" onClick={() => choosePosition(null)}>← Overview</button>
             {FINDER_POSITIONS.map(item => (
               <button key={item.id} type="button" aria-pressed={item.id === position} disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>
                 {item.label}
@@ -950,10 +1011,14 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
             ))}
           </nav>
         ) : (
-          <span className="finder-header-lead">
-            {mode === 'thread' ? 'Pick a common thread across all engagements' : 'Which engagement are you training?'}
-          </span>
+          <div className="finder-header-landing">
+            <span className="finder-header-lead">
+              {mode === 'thread' ? 'Pick a common thread across all engagements' : 'Which engagement are you training?'}
+            </span>
+            {hasUnifiedHeader && <span className="finder-depth-hint">{depthDescriptions[depth]}</span>}
+          </div>
         )}
+        {showEngagementTabs && tabsMeta && <span className="finder-header-meta">{tabsMeta}</span>}
         {SHOW_COMMON_THREAD_MODE && threadToggle}
       </div>
     </>
@@ -1116,7 +1181,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
           </>
         ) : (
           <>
-            {depthBar}
+            {renderDepthChrome(false)}
             <div className="finder-header-bar">
               <nav className="finder-tabs" aria-label="Common thread">
                 <button type="button" className="finder-tab-home" onClick={() => chooseThread(null)}>All threads</button>
@@ -1222,91 +1287,205 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     )
   }
 
-  // ---- Engagement lens: Simplified flat playbook ----
+  // ---- Engagement lens: Simplified workspace split (horizontal engagements + left focus rail) ----
   if (depth === 'simplified') {
-    const displayedSections = sideSimpleSections
-      .filter(section => activeSimpleSectionId === 'all' || section.id === activeSimpleSectionId)
+    const filteredSideSections = sideSimpleSections
       .map(section => ({
         ...section,
         items: section.items.flatMap(entry => filterSimplifiedEntry(entry, simplifiedMatchingIds, activeSimpleAlignment) ?? []),
       }))
       .filter(section => section.items.length > 0)
 
+    const resolvedSimpleSectionId = filteredSideSections.some(section => section.id === activeSimpleSectionId)
+      ? activeSimpleSectionId
+      : 'all'
+
+    const displayedSections = filteredSideSections.filter(
+      section => resolvedSimpleSectionId === 'all' || section.id === resolvedSimpleSectionId,
+    )
+
     const hasMirroredInView = displayedSections.some(section => section.items.some(entry => entry.kind === 'game' && entry.mirrored))
-    const showContextBar = availableSimpleSides.length > 1 || sideSimpleSections.length > 1 || simpleAlignmentOptions.length > 1
+    const showRail = availableSimpleSides.length > 1 || filteredSideSections.length > 1 || simpleAlignmentOptions.length > 1
+    const totalSideItems = filteredSideSections.reduce((sum, section) => sum + section.items.length, 0)
+    const totalPosSimpleGames = countSimplifiedUniqueGames(posSimpleSections)
+    const allFocusLabel = availableSimpleSides.length > 1 && activeSimpleSide
+      ? `All ${sideLabel(activeSimpleSide).toLowerCase()}`
+      : `All ${positionMeta?.label.toLowerCase() ?? 'games'}`
+    const tabsMeta = availableSimpleSides.length > 1
+      ? `${totalPosSimpleGames} curated ${totalPosSimpleGames === 1 ? 'game' : 'games'} · ${availableSimpleSides.map(side => side.label).join(' & ')}`
+      : `${totalPosSimpleGames} curated ${totalPosSimpleGames === 1 ? 'game' : 'games'} · ${sideSimpleSections.length} focus ${sideSimpleSections.length === 1 ? 'area' : 'areas'}`
+
+    const focusKeys = ['all', ...filteredSideSections.map(section => section.id)]
+    const focusIndex = focusKeys.indexOf(resolvedSimpleSectionId)
+    const prevFocusKey = focusIndex > 0 ? focusKeys[focusIndex - 1] : null
+    const nextFocusKey = focusIndex >= 0 && focusIndex < focusKeys.length - 1 ? focusKeys[focusIndex + 1] : null
+    const isSingleFocused = resolvedSimpleSectionId !== 'all'
 
     return (
       <section className="finder" aria-label="Find a game">
-        {renderUnifiedHeader(true)}
+        {renderUnifiedHeader(true, tabsMeta)}
 
-        {showContextBar && (
-          <div className="finder-context-bar">
-            {positionMeta && availableSimpleSides.length > 1 && (
-              <div className="finder-simple-sides" role="group" aria-label="Player side">
-                {availableSimpleSides.map(side => (
+        <div className={showRail ? 'finder-simple-body' : 'finder-simple-body finder-simple-body-single'}>
+          {showRail && (
+            <aside className="finder-simple-rail" aria-label={`${positionMeta?.label ?? ''} focus navigation`}>
+              {positionMeta && availableSimpleSides.length > 1 ? (
+                <>
+                  <div className="finder-rail-eyebrow">Perspective</div>
+                  <div className="finder-simple-sides" role="group" aria-label="Player side">
+                    {availableSimpleSides.map(side => (
+                      <button
+                        key={side.id}
+                        type="button"
+                        aria-pressed={activeSimpleSide === side.id}
+                        onClick={() => { setSimpleSide(side.id); setSimpleSection('all'); setAlignment('all') }}
+                      >
+                        {side.label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="finder-rail-eyebrow">{positionMeta?.label} focus</div>
+              )}
+
+              {filteredSideSections.length > 1 && (
+                <nav className="finder-section-links" aria-label="Focus sections">
                   <button
-                    key={side.id}
                     type="button"
-                    aria-pressed={activeSimpleSide === side.id}
-                    onClick={() => { setSimpleSide(side.id); setSimpleSection('all'); setAlignment('all') }}
+                    className="finder-rail-all"
+                    aria-pressed={resolvedSimpleSectionId === 'all'}
+                    onClick={() => setSimpleSection('all')}
                   >
-                    {side.label}
+                    <span>{allFocusLabel}</span>
+                    <span className="finder-side-count">{totalSideItems}</span>
                   </button>
-                ))}
+                  <span className="finder-rail-divider" aria-hidden="true" />
+                  {filteredSideSections.map(section => (
+                    <button
+                      key={section.id}
+                      type="button"
+                      aria-pressed={resolvedSimpleSectionId === section.id}
+                      onClick={() => setSimpleSection(section.id)}
+                    >
+                      <span>{section.label}</span>
+                      <span className="finder-side-count">{section.items.length}</span>
+                    </button>
+                  ))}
+                </nav>
+              )}
+
+              {simpleAlignmentOptions.length > 1 && (
+                <>
+                  <span className="finder-rail-divider" aria-hidden="true" />
+                  <label className="finder-alignment-select">
+                    <span className="finder-rail-eyebrow">Alignment</span>
+                    <select aria-label="Alignment" value={activeSimpleAlignment} onChange={event => setAlignment(event.target.value)}>
+                      <option value="all">All alignments</option>
+                      {simpleAlignmentOptions.map(label => <option key={label} value={label}>{label}</option>)}
+                    </select>
+                  </label>
+                </>
+              )}
+            </aside>
+          )}
+
+          <div className="finder-simple-results" id={resultsId}>
+            {showRail && (
+              <div className="finder-simple-mobile-bar" aria-label="Focus controls">
+                {positionMeta && availableSimpleSides.length > 1 && (
+                  <div className="finder-mobile-sides" role="group" aria-label="Player side">
+                    {availableSimpleSides.map(side => (
+                      <button
+                        key={side.id}
+                        type="button"
+                        aria-pressed={activeSimpleSide === side.id}
+                        onClick={() => { setSimpleSide(side.id); setSimpleSection('all'); setAlignment('all') }}
+                      >
+                        {side.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {filteredSideSections.length > 1 && (
+                  <div className="finder-mobile-focus-picker">
+                    <button
+                      type="button"
+                      className="finder-mobile-step"
+                      aria-label="Previous focus area"
+                      disabled={!prevFocusKey}
+                      onClick={() => prevFocusKey && setSimpleSection(prevFocusKey)}
+                    >
+                      ‹
+                    </button>
+                    <select
+                      aria-label="Focus section"
+                      className="finder-mobile-problem-select"
+                      value={resolvedSimpleSectionId}
+                      onChange={event => setSimpleSection(event.target.value)}
+                    >
+                      <option value="all">{allFocusLabel} ({totalSideItems})</option>
+                      {filteredSideSections.map(section => (
+                        <option key={section.id} value={section.id}>
+                          {section.label} ({section.items.length})
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="finder-mobile-step"
+                      aria-label="Next focus area"
+                      disabled={!nextFocusKey}
+                      onClick={() => nextFocusKey && setSimpleSection(nextFocusKey)}
+                    >
+                      ›
+                    </button>
+                  </div>
+                )}
+                {simpleAlignmentOptions.length > 1 && (
+                  <select
+                    aria-label="Alignment"
+                    className="finder-mobile-alignment-select"
+                    value={activeSimpleAlignment}
+                    onChange={event => setAlignment(event.target.value)}
+                  >
+                    <option value="all">All alignments</option>
+                    {simpleAlignmentOptions.map(label => <option key={label} value={label}>{label}</option>)}
+                  </select>
+                )}
               </div>
             )}
-            {sideSimpleSections.length > 1 && (
-              <nav className="finder-section-links" aria-label="Focus sections">
-                <button type="button" aria-pressed={activeSimpleSectionId === 'all'} onClick={() => setSimpleSection('all')}>All</button>
-                {sideSimpleSections.map(section => (
-                  <button
-                    key={section.id}
-                    type="button"
-                    aria-pressed={activeSimpleSectionId === section.id}
-                    onClick={() => setSimpleSection(activeSimpleSectionId === section.id ? 'all' : section.id)}
-                  >
-                    {section.label}
-                  </button>
-                ))}
-              </nav>
+
+            {hasMirroredInView && activeSimpleSide && (
+              <p className="finder-note">
+                Mirrored games come from the opposite side&apos;s playbook — here the {sideLabel(activeSimpleSide).toLowerCase()} task is listed first.
+              </p>
             )}
-            {simpleAlignmentOptions.length > 1 && (
-              <label className="finder-alignment-select">
-                <span className="sr-only">Alignment</span>
-                <select aria-label="Alignment" value={activeSimpleAlignment} onChange={event => setAlignment(event.target.value)}>
-                  <option value="all">All alignments</option>
-                  {simpleAlignmentOptions.map(label => <option key={label} value={label}>{label}</option>)}
-                </select>
-              </label>
+            {displayedSections.length > 0 ? displayedSections.map(section => (
+              <section className="finder-simple-section" key={section.id}>
+                <header className={isSingleFocused ? 'finder-simple-section-head is-focused' : 'finder-simple-section-head'}>
+                  <div className="finder-simple-section-copy">
+                    {isSingleFocused ? <h2>{section.label}</h2> : <h3>{section.label}</h3>}
+                    <p>
+                      {availableSimpleSides.length > 1 && activeSimpleSide ? `${sideLabel(activeSimpleSide)} · ` : ''}
+                      {section.hint}
+                    </p>
+                  </div>
+                  <span className="finder-section-count">{describeSimplifiedItems(section.items)}</span>
+                </header>
+                <div className="finder-simple-grid">
+                  {section.items.map(entry => renderSimplifiedEntry(entry, position, section.side, section.label))}
+                </div>
+              </section>
+            )) : (
+              <p className="finder-summary">No simplified {positionMeta?.label.toLowerCase()} games match these filters.</p>
+            )}
+            {searching && extraEconautMatches > 0 && (
+              <div className="finder-spillover">
+                <span>{extraEconautMatches} more matching {extraEconautMatches === 1 ? 'game' : 'games'} in Econaut.</span>
+                <button type="button" onClick={() => chooseDepth('econaut')}>Show in Econaut →</button>
+              </div>
             )}
           </div>
-        )}
-
-        <div className="finder-simple-results" id={resultsId}>
-          {hasMirroredInView && activeSimpleSide && (
-            <p className="finder-note">
-              Mirrored games come from the opposite side&apos;s playbook — here the {sideLabel(activeSimpleSide).toLowerCase()} task is listed first.
-            </p>
-          )}
-          {displayedSections.length > 0 ? displayedSections.map(section => (
-            <section className="finder-simple-section" key={section.id}>
-              <header className="finder-simple-section-head">
-                <h3>{section.label}</h3>
-                <p>{section.hint}</p>
-              </header>
-              <div className="finder-simple-grid">
-                {section.items.map(entry => renderSimplifiedEntry(entry, position, section.side, section.label))}
-              </div>
-            </section>
-          )) : (
-            <p className="finder-summary">No simplified {positionMeta?.label.toLowerCase()} games match these filters.</p>
-          )}
-          {searching && extraEconautMatches > 0 && (
-            <div className="finder-spillover">
-              <span>{extraEconautMatches} more matching {extraEconautMatches === 1 ? 'game' : 'games'} in Econaut.</span>
-              <button type="button" onClick={() => chooseDepth('econaut')}>Show in Econaut →</button>
-            </div>
-          )}
         </div>
       </section>
     )
@@ -1318,9 +1497,11 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
   const prevProblemKey = currentKeyIndex > 0 ? flatProblemKeys[currentKeyIndex - 1] : null
   const nextProblemKey = currentKeyIndex >= 0 && currentKeyIndex < flatProblemKeys.length - 1 ? flatProblemKeys[currentKeyIndex + 1] : null
 
+  const econautTabsMeta = `${engagementGameCount} ${engagementGameCount === 1 ? 'game' : 'games'} · ${problems.length} ${problems.length === 1 ? 'problem' : 'problems'}`
+
   return (
     <section className="finder" aria-label="Find a game">
-      {renderUnifiedHeader(true)}
+      {renderUnifiedHeader(true, econautTabsMeta)}
       {renderEconautContextBar(!activeProblemSelected)}
       {activeProblemSelected ? (
         <div className="finder-body">

@@ -73,7 +73,14 @@ function mount(games = SEED_GAMES) {
   const component = new Function(...Object.keys(bindings), `${compiled}\nreturn LibraryPage`)(...Object.values(bindings))
   const props = { isAdmin: false, games, customGames: [], sessions: [], categoryMeta: CATEGORY_META, refreshSharedGames: async () => {}, onGamePublished: () => {}, registerExitGuard: () => {} }
   const render = (): Element => { cursor = 0; return component(props) }
-  const walk = (node: any): Element[] => Array.isArray(node) ? node.flatMap(walk) : node && typeof node === 'object' && 'children' in node ? [node, ...walk(node.children)] : []
+  const walk = (node: any): Element[] => {
+    if (Array.isArray(node)) return node.flatMap(walk)
+    if (!node || typeof node !== 'object' || !('children' in node)) return []
+    const slotNodes = node.type === 'GameFinder'
+      ? [node.props?.headerTitle, node.props?.headerToolbar, node.props?.headerDrawers].flatMap(walk)
+      : []
+    return [node, ...slotNodes, ...walk(node.children)]
+  }
   const all = () => walk(render())
   const find = (predicate: (node: Element) => boolean) => {
     const node = all().find(predicate)

@@ -100,21 +100,50 @@
   position: sticky;
   top: 60px;
   z-index: 20;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  grid-auto-columns: auto;
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  padding: 14px 0;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 0;
   background: rgba(24, 27, 33, 0.92);
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(10px);
 }
 
+.atlas-toolbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px 14px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.atlas-toolbar-unified .atlas-hero {
+  padding: 0;
+  border-bottom: 0;
+}
+
+.atlas-toolbar-unified .atlas-hero h1 {
+  font-size: clamp(21px, 2.1vw, 25px);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.atlas-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 360px;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
 .atlas-search {
   position: relative;
   display: block;
+  flex: 1 1 220px;
+  max-width: 440px;
   min-width: 0;
 }
 
@@ -132,14 +161,14 @@
 
 .atlas-search input {
   width: 100%;
-  min-height: 44px;
-  padding: 10px 14px;
+  min-height: 36px;
+  padding: 7px 12px;
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-sm);
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
   color: var(--text-primary);
-  font: 14px var(--font-sans);
+  font: 13.5px var(--font-sans);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
@@ -150,46 +179,62 @@
   box-shadow: 0 0 0 3px var(--accent-glow);
 }
 
-.atlas-toolbar > button, .atlas-empty button {
-  min-height: 44px;
-  padding: 10px 16px;
+.atlas-toolbar > button,
+.atlas-toolbar-actions > button,
+.atlas-empty button {
+  min-height: 36px;
+  padding: 7px 13px;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-sm);
   background: var(--bg-card);
   color: var(--text-secondary);
   cursor: pointer;
-  font: 600 12px var(--font-sans);
+  font: 500 12.5px var(--font-sans);
   letter-spacing: 0.01em;
   white-space: nowrap;
   transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
 
-.atlas-toolbar > button[aria-expanded="true"], .atlas-toolbar > button:hover, .atlas-toolbar > button:focus-visible, .atlas-empty button:hover, .atlas-empty button:focus-visible {
+.atlas-toolbar > button[aria-expanded="true"],
+.atlas-toolbar > button:hover,
+.atlas-toolbar > button:focus-visible,
+.atlas-toolbar-actions > button[aria-expanded="true"],
+.atlas-toolbar-actions > button.has-active,
+.atlas-toolbar-actions > button:hover,
+.atlas-toolbar-actions > button:focus-visible,
+.atlas-empty button:hover,
+.atlas-empty button:focus-visible {
   border-color: var(--accent-border);
   background: var(--bg-elevated);
   color: var(--text-primary);
 }
-.atlas-toolbar > button[aria-expanded="true"] {
-  border-color: var(--accent);
+.atlas-toolbar > button[aria-expanded="true"],
+.atlas-toolbar-actions > button[aria-expanded="true"],
+.atlas-toolbar-actions > button.has-active {
+  border-color: var(--accent-border);
   color: var(--accent);
   background: var(--accent-glow);
 }
 
-.atlas-toolbar > button:focus-visible, .atlas-empty button:focus-visible {
+.atlas-toolbar > button:focus-visible,
+.atlas-toolbar-actions > button:focus-visible,
+.atlas-empty button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .atlas-toolbar .atlas-create {
   border-color: var(--accent-border);
-  background: var(--accent-glow);
-  color: var(--accent);
+  background: transparent;
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
 .atlas-toolbar .atlas-create:hover,
 .atlas-toolbar .atlas-create:focus-visible {
-  background: var(--accent-glow-strong);
+  background: var(--accent-glow);
   border-color: var(--accent);
+  color: var(--accent);
 }
 
 .atlas-filter-panel {
@@ -531,17 +576,40 @@
     padding: 16px 12px 52px;
   }
 
-  .atlas-hero { padding: 2px 0 12px; }
-  .atlas-hero h1 { font-size: clamp(24px, 6.8vw, 32px); }
+  .atlas-hero { padding: 0; }
+  .atlas-hero h1 { font-size: clamp(21px, 5.8vw, 26px); }
 
   .atlas-toolbar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-auto-flow: row;
     top: 60px;
+    padding: 10px 0;
+    gap: 8px;
+  }
+
+  .atlas-toolbar-brand {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .atlas-toolbar-actions {
+    width: 100%;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: stretch;
+  }
+
+  .atlas-search {
+    flex: 1 1 180px;
+    max-width: none;
+  }
+
+  .atlas-search input,
+  .atlas-toolbar-actions > button {
+    min-height: 44px;
   }
 
   .atlas-toolbar .atlas-create {
-    grid-column: 1 / -1;
+    flex: 1 1 100%;
     width: 100%;
   }
 
@@ -2832,12 +2900,13 @@ html, body, #root {
 @media (max-width: 600px) { .account-card { padding: 16px; } .account-actions .btn { white-space: normal; } }
 
 /* ============ GAME FINDER (engagement / common thread → problem → family) ============ */
-.finder { margin-top: 6px; min-width: 0; }
+.finder { margin-top: 0; min-width: 0; }
+.finder-top-chrome { margin-bottom: 2px; }
 .finder-summary { margin: 12px 0 20px; color: var(--text-secondary); font-size: 14px; }
 .finder button { font: inherit; color: inherit; cursor: pointer; }
 .finder button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Unified Row 1: underline engagement/thread tabs on left, compact depth + thread controls on right */
+/* Unified Row 2: underline engagement tabs on left, quiet summary meta on right */
 .finder-header-bar {
   display: flex;
   flex-wrap: wrap;
@@ -2846,12 +2915,27 @@ html, body, #root {
   gap: 8px 24px;
   border-bottom: 1px solid var(--border);
 }
+.finder-header-landing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 10px 0 11px;
+}
 .finder-header-lead {
   padding: 10px 0 11px;
   color: var(--text-muted);
   font: 600 11px var(--font-mono);
   letter-spacing: 0.07em;
   text-transform: uppercase;
+}
+.finder-header-landing .finder-header-lead {
+  padding: 0;
+}
+.finder-header-meta {
+  color: var(--text-muted);
+  font: 500 11.5px var(--font-mono);
+  white-space: nowrap;
 }
 .finder-tabs {
   display: flex;
@@ -2927,6 +3011,16 @@ html, body, #root {
   font: 600 11px var(--font-mono);
   white-space: nowrap;
 }
+.finder-depth-help-icon {
+  margin-left: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 12px;
+}
 .finder-depth-help-toggle:hover,
 .finder-depth-help-toggle:focus-visible,
 .finder-depth-help-toggle[aria-expanded="true"] {
@@ -2995,15 +3089,15 @@ html, body, #root {
 .finder-depth-switch {
   display: inline-flex;
   gap: 2px;
-  padding: 3px;
+  padding: 2px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-secondary);
   max-width: 100%;
 }
 .finder-depth-switch button {
-  min-height: 32px;
-  padding: 5px 13px;
+  min-height: 30px;
+  padding: 4px 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
   background: transparent;
@@ -3014,9 +3108,9 @@ html, body, #root {
 }
 .finder-depth-switch button:hover { color: var(--text-primary); }
 .finder-depth-switch button[aria-pressed="true"] {
-  border-color: var(--accent-border);
-  background: var(--accent-glow);
-  color: var(--accent);
+  border-color: var(--border-light);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
   font-weight: 600;
 }
 .finder-thread-link {
@@ -3408,109 +3502,230 @@ html, body, #root {
 .finder-dialog-ladder .finder-dialog-add:not(:disabled):hover { background: var(--accent-glow-strong); }
 .finder-dialog-ladder .finder-dialog-add.is-added { background: transparent; color: var(--text-muted); border-color: var(--border); opacity: 0.85; }
 
-/* ---- Simplified playbook: calm context row + spacious 2-column grid of cards & compact series ---- */
+/* ---- Simplified playbook: 2-axis workspace split (left focus rail + 2-column grid) ---- */
 .finder-position-sections { margin-top: 4px; color: var(--text-muted) !important; font: 500 11px var(--font-mono) !important; line-height: 1.5 !important; }
 
-/* Row 2: quiet side switch + borderless focus links + compact alignment dropdown */
-.finder-context-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 20px;
-  padding: 16px 0 6px;
+.finder-simple-body {
+  display: grid;
+  grid-template-columns: 244px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  padding-top: 20px;
 }
+.finder-simple-body-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.finder-simple-rail {
+  position: sticky;
+  top: 132px;
+  align-self: start;
+  max-height: calc(100vh - 154px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 12px 10px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+}
+
+.finder-rail-eyebrow {
+  display: block;
+  padding: 2px 10px 8px;
+  color: var(--text-muted);
+  font: 700 10px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.finder-rail-divider {
+  display: block;
+  height: 1px;
+  margin: 8px 4px;
+  background: var(--border);
+}
+
 .finder-simple-sides {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2px;
   padding: 2px;
+  margin: 0 2px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-xs);
-  background: var(--bg-secondary);
-  flex-shrink: 0;
+  background: var(--bg-primary);
 }
 .finder-simple-sides button {
-  min-height: 28px;
-  padding: 4px 12px;
+  min-height: 30px;
+  padding: 4px 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-secondary);
-  font: 500 12.5px var(--font-sans);
+  font: 500 12px var(--font-sans);
+  text-align: center;
   transition: background 0.14s, color 0.14s, border-color 0.14s;
 }
 .finder-simple-sides button:hover { color: var(--text-primary); }
 .finder-simple-sides button[aria-pressed="true"] {
-  border-color: var(--accent-border);
-  background: var(--accent-glow);
-  color: var(--accent);
+  border-color: var(--border-light);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
   font-weight: 600;
 }
 
 .finder-section-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 4px;
+  display: grid;
+  gap: 2px;
   min-width: 0;
 }
 .finder-section-links button {
-  min-height: 28px;
-  padding: 4px 10px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 10px;
   border: 0;
+  border-left: 2px solid transparent;
   border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--text-muted);
-  font: 500 12.5px var(--font-sans);
-  transition: color 0.12s, background 0.12s;
+  color: var(--text-secondary);
+  font: 500 13px/1.35 var(--font-sans);
+  text-align: left;
+  transition: color 0.12s, background 0.12s, border-color 0.12s;
 }
 .finder-section-links button:hover {
   color: var(--text-primary);
   background: var(--bg-hover);
 }
 .finder-section-links button[aria-pressed="true"] {
-  color: var(--text-primary);
+  border-left-color: var(--accent);
   background: var(--accent-glow);
+  color: var(--text-primary);
   font-weight: 600;
+}
+.finder-section-links button[aria-pressed="true"] .finder-side-count {
+  color: var(--accent);
 }
 
 .finder-alignment-select {
-  margin-left: auto;
-  flex-shrink: 0;
+  display: grid;
+  gap: 2px;
+  padding: 2px 4px 2px;
+}
+.finder-alignment-select .finder-rail-eyebrow {
+  padding: 2px 4px 6px;
 }
 .finder-alignment-select select {
-  min-height: 30px;
-  padding: 4px 10px;
-  border: 1px solid var(--border);
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 8px;
+  border: 1px solid var(--border-light);
   border-radius: var(--radius-xs);
-  background: var(--bg-secondary);
-  color: var(--text-secondary);
+  background: var(--bg-card);
+  color: var(--text-primary);
   font: 500 12px var(--font-sans);
   cursor: pointer;
 }
-.finder-alignment-select select:hover { border-color: var(--border-light); color: var(--text-primary); }
+.finder-alignment-select select:hover { border-color: var(--accent-border); }
 .finder-alignment-select select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
 
-.finder-simple-results { padding-top: 22px; scroll-margin-top: 150px; }
-.finder-simple-section { margin-bottom: 42px; }
+/* Mobile & narrow Class Builder compact focus bar (replaces desktop left rail) */
+.finder-simple-mobile-bar {
+  display: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+  min-width: 0;
+}
+.finder-mobile-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--bg-secondary);
+  min-width: 0;
+}
+.finder-mobile-sides button {
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-secondary);
+  font: 500 12.5px var(--font-sans);
+}
+.finder-mobile-sides button[aria-pressed="true"] {
+  border-color: var(--border-light);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.finder-mobile-focus-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.finder-mobile-focus-picker .finder-mobile-problem-select {
+  width: 0;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.finder-mobile-alignment-select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: 500 13px var(--font-sans);
+}
+
+.finder-simple-results { min-width: 0; padding-top: 0; scroll-margin-top: 136px; }
+.finder-simple-section { margin-bottom: 38px; }
 .finder-simple-section:last-child { margin-bottom: 0; }
 .finder-simple-section-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 16px;
-  padding-bottom: 10px;
-  margin-bottom: 18px;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
   border-bottom: 1px solid var(--border);
 }
+.finder-simple-section-copy { min-width: 0; flex: 1 1 280px; }
+.finder-simple-section-head h2,
 .finder-simple-section-head h3 {
   margin: 0;
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.02em;
+  line-height: 1.2;
   color: var(--text-primary);
 }
-.finder-simple-section-head p { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.45; }
+.finder-simple-section-head.is-focused h2 {
+  font-size: clamp(20px, 2.2vw, 24px);
+  letter-spacing: -0.025em;
+}
+.finder-simple-section-head p { margin: 4px 0 0; color: var(--text-secondary); font-size: 13px; line-height: 1.45; }
+.finder-section-count {
+  color: var(--text-muted);
+  font: 600 11px var(--font-mono);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 
 .finder-simple-grid {
   display: grid;
@@ -3677,20 +3892,27 @@ html, body, #root {
 .builder-sidebar .finder-depth-bar { margin: 0; }
 .builder-sidebar .finder-depth-switch { display: flex; width: 100%; }
 .builder-sidebar .finder-depth-switch button { flex: 1 1 auto; min-height: 36px; padding: 4px 10px; }
+.builder-sidebar .finder-header-meta { display: none; }
 .builder-sidebar .finder-problems { top: 84px; max-height: calc(100vh - 104px); }
+.builder-sidebar .finder-simple-body { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 12px; }
+.builder-sidebar .finder-simple-rail { display: none; }
+.builder-sidebar .finder-simple-mobile-bar { display: grid; }
 .builder-sidebar .finder-results, .builder-sidebar .finder-simple-results { scroll-margin-top: 84px; }
 .builder-sidebar .finder-family-head h3 { font-size: 13px; text-transform: none; color: var(--text-secondary); margin-bottom: 0; letter-spacing: normal; }
 .builder-sidebar .finder-singles h3 { margin-bottom: 8px; }
-.builder-sidebar .finder-simple-section-head h3 { font-size: 18px; text-transform: none; letter-spacing: -0.02em; color: var(--text-primary); }
+.builder-sidebar .finder-simple-section-head h2,
+.builder-sidebar .finder-simple-section-head h3 { font-size: 17px; text-transform: none; letter-spacing: -0.02em; color: var(--text-primary); }
 
-@media (max-width: 1100px) {
+@media (max-width: 1120px) {
   .finder-positions, .finder-positions.finder-threads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .finder-simple-grid { grid-template-columns: minmax(0, 1fr); }
   .finder-ladder .finder-ladder-open { grid-template-columns: 38px minmax(0, 1fr) auto; }
   .finder-ladder-note { grid-column: 2 / -1; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 }
 
 @media (max-width: 900px) {
   .finder-simple-grid { grid-template-columns: minmax(0, 1fr); }
+  .finder-header-meta { display: none; }
   .finder-tabs { flex: 1 1 100%; border-bottom: 1px solid var(--border); margin-bottom: 0; }
   .finder-mode-controls { width: 100%; justify-content: space-between; padding: 2px 0 10px; }
 }
@@ -3703,21 +3925,18 @@ html, body, #root {
   .finder-depth-hint { display: none; }
   .finder-depth-guide { grid-template-columns: 1fr; }
   .finder-depth-help-toggle { margin-left: 0; flex-shrink: 0; min-height: 36px; padding: 5px 9px; }
+  .finder-depth-help-icon { width: 34px; height: 34px; min-height: 34px; padding: 0; }
   .finder-depth-switch { display: flex; flex: 1 1 auto; min-width: 0; }
-  .finder-depth-switch button { flex: 1 1 auto; min-height: 36px; padding: 5px 8px; font-size: 12.5px; }
+  .atlas-toolbar-brand .finder-depth-switch { flex: 0 1 auto; }
+  .finder-depth-switch button { flex: 1 1 auto; min-height: 34px; padding: 5px 10px; font-size: 12.5px; }
   .finder-econaut-bar { gap: 8px; padding: 10px 0 4px; }
   .finder-econaut-alignments { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: 100%; max-width: 100%; }
   .finder-econaut-alignments::-webkit-scrollbar { display: none; }
   .finder-browse-all { margin-left: 0; }
   .finder-mobile-problem-bar { display: flex; }
-  .finder-context-bar { gap: 8px; padding: 12px 0 4px; }
-  .finder-simple-sides { display: flex; width: 100%; }
-  .finder-simple-sides button { flex: 1; }
-  .finder-section-links { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: 100%; max-width: 100%; }
-  .finder-section-links::-webkit-scrollbar { display: none; }
-  .finder-section-links button { flex: 0 0 auto; white-space: nowrap; }
-  .finder-alignment-select { margin-left: 0; width: 100%; }
-  .finder-alignment-select select { width: 100%; }
+  .finder-simple-body { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 12px; }
+  .finder-simple-rail { display: none; }
+  .finder-simple-mobile-bar { display: grid; }
   :is(.finder-card-rules, .finder-rules) div { grid-template-columns: minmax(0, 1fr); gap: 1px; }
   .finder-controls { padding: 10px 12px; gap: 10px; }
   .finder-position { padding: 16px 18px; }

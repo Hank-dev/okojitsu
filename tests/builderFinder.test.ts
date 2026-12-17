@@ -241,12 +241,20 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   libraryFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Guarded'))!.props.onClick()
   assert.ok(!libraryFinder.all().some(node => String(node.props.className ?? '').includes('finder-add-btn')))
 
-  // Guarded keeps its Guard player | Passer split, while Pinning & Finishing and Whole Space & Legs render flat without side switchers.
+  // Guarded keeps its Guard player | Passer split in the left focus rail + mobile focus bar, while Pinning & Finishing and Whole Space & Legs omit side switchers.
+  assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-simple-rail'), 'Simplified engagement renders left focus rail')
+  assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-simple-mobile-bar'), 'Simplified engagement renders mobile/builder focus bar')
   assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-simple-sides'), 'Guarded shows Guard player | Passer switch')
   for (const label of ['Pinning & Finishing', 'Whole Space & Legs']) {
     libraryFinder.all().find(node => node.type === 'button' && textOf(node) === label)!.props.onClick()
     assert.ok(!libraryFinder.all().some(node => node.props.className === 'finder-simple-sides'), `${label} omits side switch in Simplified`)
   }
+  libraryFinder.all().find(node => node.type === 'button' && textOf(node) === 'Standing')!.props.onClick()
+  const standingNodes = libraryFinder.all()
+  const lockHandsBtn = standingNodes.find(node => node.type === 'button' && textOf(node).startsWith('Lock hands & clinch'))!
+  assert.ok(lockHandsBtn, 'Standing focus rail lists Lock hands & clinch with count')
+  lockHandsBtn.props.onClick()
+  assert.ok(libraryFinder.all().some(node => node.type === 'h2' && textOf(node) === 'Lock hands & clinch'), 'Selecting one focus area promotes its heading cleanly')
   libraryFinder.all().find(node => node.type === 'button' && textOf(node) === 'Econaut')!.props.onClick()
   for (const label of ['Pinning & Finishing', 'Whole Space & Legs']) {
     libraryFinder.all().find(node => node.type === 'button' && textOf(node) === label)!.props.onClick()

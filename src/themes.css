@@ -265,14 +265,10 @@
   color: var(--text-secondary) !important;
 }
 
-:root[data-theme="vercel-dark"] .finder-depth-switch button[aria-pressed="true"],
-:root[data-theme="vercel-light"] .finder-depth-switch button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .finder-view-switch button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .finder-view-switch button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .finder-econaut-alignments button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .finder-econaut-alignments button[aria-pressed="true"],
-:root[data-theme="vercel-dark"] .finder-simple-sides button[aria-pressed="true"],
-:root[data-theme="vercel-light"] .finder-simple-sides button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .seminar-scope-switch button[aria-pressed="true"],
@@ -284,9 +280,19 @@
   color: var(--bg-primary);
 }
 
+:root[data-theme="vercel-light"] .finder-depth-switch button[aria-pressed="true"],
+:root[data-theme="vercel-light"] .finder-simple-sides button[aria-pressed="true"],
+:root[data-theme="vercel-light"] .finder-mobile-sides button[aria-pressed="true"] {
+  background: var(--bg-card);
+  border-color: var(--border-light);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
 :root[data-theme="vercel-dark"] .finder-section-links button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .finder-section-links button[aria-pressed="true"] {
-  background: var(--bg-hover);
+  border-left-color: var(--accent);
+  background: var(--accent-glow);
   color: var(--text-primary);
 }
 
@@ -499,10 +505,8 @@
   color: var(--text-secondary) !important;
 }
 
-:root[data-theme="leica-vermilion"] .finder-depth-switch button[aria-pressed="true"],
 :root[data-theme="leica-vermilion"] .finder-view-switch button[aria-pressed="true"],
 :root[data-theme="leica-vermilion"] .finder-econaut-alignments button[aria-pressed="true"],
-:root[data-theme="leica-vermilion"] .finder-simple-sides button[aria-pressed="true"],
 :root[data-theme="leica-vermilion"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="leica-vermilion"] .seminar-scope-switch button[aria-pressed="true"],
 :root[data-theme="leica-vermilion"] .seminar-coach-filter button[aria-pressed="true"] {
@@ -517,8 +521,9 @@
 }
 
 :root[data-theme="leica-vermilion"] .finder-section-links button[aria-pressed="true"] {
+  border-left-color: var(--accent);
   background: var(--accent-glow);
-  color: var(--accent);
+  color: var(--text-primary);
 }
 
 :root[data-theme="leica-vermilion"] .detail-starting-position,
@@ -704,11 +709,14 @@
 :root[data-theme="eco-autism"] .theme-menu-trigger,
 :root[data-theme="eco-autism"] .theme-menu-item,
 :root[data-theme="eco-autism"] .atlas-toolbar > button,
+:root[data-theme="eco-autism"] .atlas-toolbar-actions > button,
 :root[data-theme="eco-autism"] .finder-tabs button,
 :root[data-theme="eco-autism"] .finder-depth-switch button,
 :root[data-theme="eco-autism"] .finder-simple-sides button,
+:root[data-theme="eco-autism"] .finder-mobile-sides button,
 :root[data-theme="eco-autism"] .finder-section-links button,
-:root[data-theme="eco-autism"] .finder-alignment-select select {
+:root[data-theme="eco-autism"] .finder-alignment-select select,
+:root[data-theme="eco-autism"] .finder-mobile-alignment-select {
   font-family: var(--font-mono);
   font-size: 12px;
   border-radius: 0;
@@ -766,7 +774,9 @@
 :root[data-theme="eco-autism"] .finder-mobile-step,
 :root[data-theme="eco-autism"] .finder-depth-help-toggle,
 :root[data-theme="eco-autism"] .finder-depth-guide-item,
+:root[data-theme="eco-autism"] .finder-simple-rail,
 :root[data-theme="eco-autism"] .finder-simple-sides,
+:root[data-theme="eco-autism"] .finder-mobile-sides,
 :root[data-theme="eco-autism"] .finder-spillover,
 :root[data-theme="eco-autism"] .finder-savant-callout,
 :root[data-theme="eco-autism"] .finder-savant-banner,
@@ -790,6 +800,7 @@
 
 :root[data-theme="eco-autism"] .finder-position strong,
 :root[data-theme="eco-autism"] .finder-family-head h3,
+:root[data-theme="eco-autism"] .finder-simple-section-head h2,
 :root[data-theme="eco-autism"] .finder-simple-section-head h3,
 :root[data-theme="eco-autism"] .finder-card-title,
 :root[data-theme="eco-autism"] .finder-series-head h4,
@@ -837,10 +848,8 @@
   color: var(--text-secondary) !important;
 }
 
-:root[data-theme="eco-autism"] .finder-depth-switch button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .finder-view-switch button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .finder-econaut-alignments button[aria-pressed="true"],
-:root[data-theme="eco-autism"] .finder-simple-sides button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .seminar-scope-switch button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .seminar-coach-filter button[aria-pressed="true"] {
@@ -867,8 +876,9 @@
 }
 
 :root[data-theme="eco-autism"] .finder-section-links button[aria-pressed="true"] {
-  background: rgba(0, 236, 131, 0.12);
-  color: var(--accent);
+  border-left-color: var(--accent);
+  background: rgba(0, 236, 131, 0.10);
+  color: var(--text-primary);
 }
 
 :root[data-theme="eco-autism"] .session-sequence {

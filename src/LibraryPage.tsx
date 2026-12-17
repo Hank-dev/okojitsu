@@ -228,21 +228,22 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
   }
 
   const hasLiveDrafts = (liveDrafts?.length ?? 0) > 0
+  const activeFilterCount = Number(filters.level !== 'all') + Number(filters.type !== 'all') + Number(filters.skill !== 'all')
 
-  return (<>
-    <div className="atlas-page">
-      <header className="atlas-hero">
-        <h1>Game Library</h1>
-      </header>
-      <div className="atlas-toolbar">
-        <label className="atlas-search">
-          <span>Search games</span>
-          <input value={search} onFocus={() => { onEnsureFullCatalogue?.(); onEnsureSeminarSearch?.() }} onChange={event => { onEnsureFullCatalogue?.(); onEnsureSeminarSearch?.(); update({ query: event.target.value }) }} placeholder="Search titles, positions, tasks, constraints, cues…" />
-        </label>
-        <button className="atlas-filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="atlas-filter-panel" onClick={() => setFiltersOpen(open => !open)}>Filters</button>
-        {isAdmin && <button className="atlas-create" type="button" onClick={() => void openNewDraft()}>Create game</button>}
-        {isAdmin && (hasLiveDrafts || gameDraftsOpen) && <button id="game-drafts-toggle" type="button" aria-expanded={gameDraftsOpen} aria-controls="game-drafts-panel" onClick={() => setGameDraftsOpen(open => !open)}>Game drafts{hasLiveDrafts ? ` (${liveDrafts!.length})` : ''}</button>}
-      </div>
+  const libraryToolbar = (
+    <>
+      <label className="atlas-search">
+        <span>Search games</span>
+        <input value={search} onFocus={() => { onEnsureFullCatalogue?.(); onEnsureSeminarSearch?.() }} onChange={event => { onEnsureFullCatalogue?.(); onEnsureSeminarSearch?.(); update({ query: event.target.value }) }} placeholder="Search titles, positions, tasks, constraints, cues…" />
+      </label>
+      <button className={activeFilterCount > 0 ? 'atlas-filter-toggle has-active' : 'atlas-filter-toggle'} type="button" aria-expanded={filtersOpen} aria-controls="atlas-filter-panel" onClick={() => setFiltersOpen(open => !open)}>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</button>
+      {isAdmin && <button className="atlas-create" type="button" onClick={() => void openNewDraft()}>+ Create game</button>}
+      {isAdmin && (hasLiveDrafts || gameDraftsOpen) && <button id="game-drafts-toggle" type="button" aria-expanded={gameDraftsOpen} aria-controls="game-drafts-panel" onClick={() => setGameDraftsOpen(open => !open)}>Game drafts{hasLiveDrafts ? ` (${liveDrafts!.length})` : ''}</button>}
+    </>
+  )
+
+  const libraryDrawers = (
+    <>
       {isAdmin && liveDraftError && <p className="live-drafts-error" role="alert">{liveDraftError}</p>}
       {isAdmin && (
         <section className="live-drafts" id="game-drafts-panel" aria-labelledby="game-drafts-toggle" hidden={!gameDraftsOpen}>
@@ -305,7 +306,15 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
         {filters.skill !== 'all' && <button type="button" aria-label={`Clear skill: ${SKILL_META[filters.skill as Skill]?.label}`} onClick={() => update({ skill: 'all' })}>{SKILL_META[filters.skill as Skill]?.label} <span aria-hidden="true">×</span></button>}
         {hasActiveFilters && <button className="atlas-clear-all" type="button" onClick={clearFilters}>Clear all</button>}
       </div>
+    </>
+  )
+
+  return (<>
+    <div className="atlas-page">
       <GameFinder
+        headerTitle={<h1>Game Library</h1>}
+        headerToolbar={libraryToolbar}
+        headerDrawers={libraryDrawers}
         index={finderIndex}
         simplifiedIndex={simplifiedIndex}
         activeGames={allGames}
