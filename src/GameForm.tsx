@@ -17,7 +17,7 @@ const CATEGORY_GROUPS: readonly { label: string; keys: readonly string[] }[] = [
   { label: 'Standing', keys: ['standing'] },
   { label: 'Guarded', keys: ['guard', 'guard-passing', 'stand-up'] },
   { label: 'Pinning & Finishing', keys: ['pinning', 'turtle', 'back-control', 'submissions'] },
-  { label: 'Whole Space & Legs', keys: ['leg-locks', 'whole-space'] },
+  { label: 'Legs & Whole Space', keys: ['leg-locks', 'whole-space'] },
 ]
 
 const POSITION_LABEL_BY_ID = new Map(FINDER_POSITIONS.map(position => [position.id, position.label]))

@@ -2113,7 +2113,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         ],
         "crossLink": {
           "position": "whole-space",
-          "label": "Step 4 continues in Whole Space & Legs"
+          "label": "Step 4 continues in Legs & Whole Space"
         }
       },
       {
@@ -2161,7 +2161,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         ],
         "crossLink": {
           "position": "whole-space",
-          "label": "Step 3 continues in Whole Space & Legs"
+          "label": "Step 3 continues in Legs & Whole Space"
         }
       },
       {
@@ -2597,40 +2597,6 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     ]
   },
   {
-    "id": "ws-open",
-    "position": "whole-space",
-    "side": "any",
-    "label": "Whole space & open rounds",
-    "hint": "Play across standing, guard, pins, and legs plus structured open rounds",
-    "items": [
-      {
-        "kind": "series",
-        "id": "whole-space-prog",
-        "label": "Playing the whole space",
-        "stepIds": [
-          "whole-space-main",
-          "whole-space-out-to-ankle",
-          "whole-space-even-start"
-        ]
-      },
-      {
-        "kind": "game",
-        "gameId": "fundamentals-whole-game",
-        "concept": "Fundamentals full-chain round"
-      },
-      {
-        "kind": "game",
-        "gameId": "sjj-all-levels-0921-round-mount-back-or-submit",
-        "concept": "Open round: mount, back or sub"
-      },
-      {
-        "kind": "game",
-        "gameId": "sjj-all-levels-0921-score-then-finish",
-        "concept": "Score, then finish cleanly"
-      }
-    ]
-  },
-  {
     "id": "ws-enter",
     "position": "whole-space",
     "side": "any",
@@ -2775,6 +2741,40 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         "kind": "game",
         "gameId": "sjj-all-levels-0921-legs-to-mount-back-or-submit",
         "concept": "Legs start: pin or take back before stand-up"
+      }
+    ]
+  },
+  {
+    "id": "ws-open",
+    "position": "whole-space",
+    "side": "any",
+    "label": "Whole space & open rounds",
+    "hint": "Play across standing, guard, pins, and legs plus structured open rounds",
+    "items": [
+      {
+        "kind": "series",
+        "id": "whole-space-prog",
+        "label": "Playing the whole space",
+        "stepIds": [
+          "whole-space-main",
+          "whole-space-out-to-ankle",
+          "whole-space-even-start"
+        ]
+      },
+      {
+        "kind": "game",
+        "gameId": "fundamentals-whole-game",
+        "concept": "Fundamentals full-chain round"
+      },
+      {
+        "kind": "game",
+        "gameId": "sjj-all-levels-0921-round-mount-back-or-submit",
+        "concept": "Open round: mount, back or sub"
+      },
+      {
+        "kind": "game",
+        "gameId": "sjj-all-levels-0921-score-then-finish",
+        "concept": "Score, then finish cleanly"
       }
     ]
   }
@@ -3061,7 +3061,7 @@ export const ECO_SAVANT_EXTRAS: readonly EcoSavantExtraSpec[] = [
     bundleTitle: 'Hold Double Underhooks (Keep Elbows Away)',
   },
 
-  // ---- Whole Space & Legs (15) ----
+  // ---- Legs & Whole Space (15) ----
   {
     gameId: 'sjj-queretaro-day2-inside-entangle-both-legs',
     distinctConstraint: 'Beginner leg-switching game: entangle one leg, stay attached, and switch to entangle the other leg vs. stealing inside position.',

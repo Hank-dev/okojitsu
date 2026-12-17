@@ -7,7 +7,7 @@
  *   1. Standing            (2 games: live low-variability opener → scaled standing task)
  *   2. Guarded             (2 games: guard retention / passing / wrestle-up progression)
  *   3. Pinning & Finishing (2 games: pinning / rides / escapes → isolation & finishing)
- *   4. Whole Space & Legs  (optional integration closer on longer or whole-space classes)
+ *   4. Legs & Whole Space  (optional integration closer on longer or whole-space classes)
  *
  * Within each engagement, pairs are scored for ecological coherence:
  *   - Intact curated Simplified progressions or version ladders (simple → complex)
@@ -71,7 +71,7 @@ export interface GenerateOptions {
   thread?: CommonThreadId | 'auto' | 'none'
   /** Catalogue pool preference: curated Simplified playbook (default) or full Advanced. */
   pool?: GeneratorPool
-  /** Add a Whole Space & Legs integration closer block at the end of the session. */
+  /** Add a Legs & Whole Space integration closer block at the end of the session. */
   includeWholeSpace?: boolean
   /** Admin-promoted game IDs included in the Simplified playbook. */
   promotedSimplifiedIds?: readonly string[]
@@ -411,7 +411,7 @@ function phaseDisplayName(phase: SessionPhase): string {
   if (phase === 'standing') return 'Standing'
   if (phase === 'guarded') return 'Guarded'
   if (phase === 'pinning-finishing') return 'Pinning & Finishing'
-  if (phase === 'whole-space') return 'Whole Space & Legs'
+  if (phase === 'whole-space') return 'Legs & Whole Space'
   return 'Focus'
 }
 
@@ -908,7 +908,7 @@ function buildFocusLabel(
 /**
  * Generates an ecologically structured training session built on the 2-2-2
  * Standard Jiu-Jitsu template (2 Standing → 2 Guarded → 2 Pinning & Finishing,
- * plus optional Whole Space & Legs closer or custom focus block).
+ * plus optional Legs & Whole Space closer or custom focus block).
  */
 export function generateSession(
   games: Game[],

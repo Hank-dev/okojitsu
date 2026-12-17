@@ -73,8 +73,8 @@ export const FINDER_POSITIONS: readonly FinderPosition[] = [
   },
   {
     id: 'whole-space',
-    label: 'Whole Space & Legs',
-    hint: 'Breaking the gentleman’s agreement — height transitions, leg entanglements, breaks, defense & open rounds',
+    label: 'Legs & Whole Space',
+    hint: 'Leg entanglements, control, breaks & defense — plus full-space transitions and open rounds',
     sides: [{ id: 'any', label: 'Either player' }],
   },
 ]
@@ -341,14 +341,14 @@ const GUARDED_TOP_PROBLEMS = [
 ] as const
 
 const WHOLE_SPACE_PROBLEMS = [
-  'Control across heights',
-  'Constrained sparring',
   'Enter an entanglement',
   'Keep & upgrade the entanglement',
   'Come up or take the back',
   'Secure a finishing grip',
   'Finish a leg break',
   'Defend & clear legs',
+  'Control across heights',
+  'Constrained sparring',
 ] as const
 
 const PINNING_PROBLEMS = [

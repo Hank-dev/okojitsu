@@ -885,8 +885,8 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     : (visibleThreads.get(id) ?? []).length > 0
 
   const depthDescriptions: Record<FinderDepth, string> = {
-    simplified: 'Curated core playbook & progressions — start here for class planning.',
-    econaut: 'Full ecological library by problem, family & variant — switch Cards/List to scan fast.',
+    simplified: 'A shorter, hand-picked set of go-to games and progressions — start here for quick class planning.',
+    econaut: 'The complete library of every game and variation, organized by specific grappling problem.',
   }
 
   const hasUnifiedHeader = Boolean(headerTitle || headerActions || headerSearch)
@@ -903,7 +903,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
           <strong>Simplified</strong>
           <small>{depthCounts.simplified} games</small>
         </span>
-        <span>Curated core playbook in flat 1-click sections with linked 1 → 2 → 3 progressions. Best starting point for everyday class planning.</span>
+        <span>A smaller, hand-picked set of go-to games and step-by-step progressions. Best for quick, everyday class planning without extra noise.</span>
       </button>
       <button
         type="button"
@@ -915,7 +915,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
           <strong>Econaut</strong>
           <small>{depthCounts.econaut} games</small>
         </span>
-        <span>Full ecological library grouped by problem and family — including distinct-constraint variants, persistent alignment filters, and Cards/List scanning.</span>
+        <span>The complete library of every game and rule variation, grouped by the exact problem you want to train. Best when you want to dig deeper or find new twists.</span>
       </button>
     </div>
   ) : null

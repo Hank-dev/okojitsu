@@ -6,7 +6,7 @@ const POSITION_LABELS: Readonly<Record<PrimaryPositionId, string>> = {
   standing: 'Standing',
   guarded: 'Guarded',
   'pinning-finishing': 'Pinning & Finishing',
-  'whole-space': 'Whole Space & Legs',
+  'whole-space': 'Legs & Whole Space',
 }
 
 // Games whose curated or inferred primary engagement differs from their category default.

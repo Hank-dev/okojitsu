@@ -16,7 +16,7 @@ const PHASES: readonly { id: SessionPhase; label: string; color: string }[] = [
   { id: 'standing', label: 'Standing', color: '#f59e0b' },
   { id: 'guarded', label: 'Guarded', color: 'var(--accent)' },
   { id: 'pinning-finishing', label: 'Pinning & Finishing', color: '#a855f7' },
-  { id: 'whole-space', label: 'Whole Space & Legs', color: '#3b82f6' },
+  { id: 'whole-space', label: 'Legs & Whole Space', color: '#3b82f6' },
   { id: 'focus', label: '', color: 'var(--accent)' },
 ]
 
@@ -188,7 +188,7 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, ca
         <div className="gen-field">
           <label htmlFor="gen-pool">Game pool</label>
           <select id="gen-pool" value={pool} onChange={event => setPool(event.target.value as GeneratorPool)}>
-            <option value="simplified">Simplified (Core playbook)</option>
+            <option value="simplified">Simplified (Go-to games)</option>
             <option value="advanced">Econaut (Full library)</option>
           </select>
         </div>

@@ -93,7 +93,7 @@ test('guarded games preserve alignment tags and side placement', () => {
   )
 })
 
-test('K-guard and De La Riva entries appear in Guarded and Whole Space & Legs', () => {
+test('K-guard and De La Riva entries appear in Guarded and Legs & Whole Space', () => {
   const simplified = buildSimplifiedIndex(SEED_GAMES, index)
   const section = simplified.sections.get('guarded')?.find(item => item.label === K_GUARD_ALIGNMENT)
   assert.ok(section)
@@ -121,12 +121,12 @@ test('K-guard and De La Riva entries appear in Guarded and Whole Space & Legs', 
 
 test('primary Finder positions use curated engagements and classify uncurated games', () => {
   const example = SEED_GAMES.find(game => game.id === 'sjj-all-levels-0921-legs-to-mount-back-or-submit')!
-  assert.equal(getPrimaryFinderPosition(example)?.label, 'Whole Space & Legs')
+  assert.equal(getPrimaryFinderPosition(example)?.label, 'Legs & Whole Space')
   assert.equal(getPrimaryFinderPosition(game({ category: 'standing' }))?.label, 'Standing')
   assert.equal(getPrimaryFinderPosition(game({ category: 'turtle' }))?.label, 'Pinning & Finishing')
 })
 
-test('pinning & finishing and whole space & legs are flat single-side engagements with zero mirrored duplicates', () => {
+test('pinning & finishing and legs & whole space are flat single-side engagements with zero mirrored duplicates', () => {
   const pinning = index.problems.get('pinning-finishing')!
   assert.deepEqual(pinning.map(problem => problem.label), [
     'Break down base & ride',
@@ -140,14 +140,14 @@ test('pinning & finishing and whole space & legs are flat single-side engagement
 
   const wholeSpace = index.problems.get('whole-space')!
   assert.deepEqual(wholeSpace.map(problem => problem.label), [
-    'Control across heights',
-    'Constrained sparring',
     'Enter an entanglement',
     'Keep & upgrade the entanglement',
     'Come up or take the back',
     'Secure a finishing grip',
     'Finish a leg break',
     'Defend & clear legs',
+    'Control across heights',
+    'Constrained sparring',
   ])
   assert.ok(wholeSpace.every(problem => problem.side === 'any' && problem.families.every(f => !f.mirror)))
 
@@ -157,6 +157,10 @@ test('pinning & finishing and whole space & legs are flat single-side engagement
     assert.ok(sections.length === 5, `${posId} has 5 flat simplified sections`)
     assert.ok(sections.every(section => section.side === 'any' && section.items.every(item => item.kind === 'series' || !item.mirrored)))
   }
+  assert.deepEqual(
+    (simplified.sections.get('whole-space') ?? []).map(section => section.id),
+    ['ws-enter', 'ws-control', 'ws-finish', 'ws-defend', 'ws-open'],
+  )
 })
 
 test('versions run from beginner to advanced and carry round-shape and scope tags', () => {
