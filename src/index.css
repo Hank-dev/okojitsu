@@ -96,6 +96,48 @@
   letter-spacing: 0.01em;
 }
 
+.atlas-head-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 4px 0 18px;
+}
+
+.atlas-head-bar .atlas-hero {
+  padding: 0;
+  border-bottom: 0;
+}
+
+.atlas-head-bar .atlas-hero h1 {
+  font-size: clamp(24px, 2.5vw, 30px);
+  line-height: 1.08;
+  white-space: nowrap;
+}
+
+.atlas-head-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  min-width: 0;
+}
+
+.atlas-head-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.atlas-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+}
+
 .atlas-toolbar {
   position: sticky;
   top: 60px;
@@ -104,46 +146,31 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
-  padding: 12px 0;
+  gap: 8px 24px;
+  padding: 0;
   background: rgba(24, 27, 33, 0.92);
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(10px);
 }
 
-.atlas-toolbar-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px 14px;
-  min-width: 0;
-  flex-shrink: 0;
-}
-
-.atlas-toolbar-unified .atlas-hero {
-  padding: 0;
-  border-bottom: 0;
-}
-
-.atlas-toolbar-unified .atlas-hero h1 {
-  font-size: clamp(21px, 2.1vw, 25px);
-  line-height: 1.1;
-  white-space: nowrap;
+.atlas-toolbar-nav .finder-tabs {
+  margin-bottom: -1px;
 }
 
 .atlas-toolbar-actions {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 1 1 360px;
+  flex: 0 1 460px;
   justify-content: flex-end;
+  padding: 6px 0;
   min-width: 0;
 }
 
 .atlas-search {
   position: relative;
   display: block;
-  flex: 1 1 220px;
-  max-width: 440px;
+  flex: 1 1 240px;
   min-width: 0;
 }
 
@@ -181,6 +208,7 @@
 
 .atlas-toolbar > button,
 .atlas-toolbar-actions > button,
+.atlas-head-actions > button,
 .atlas-empty button {
   min-height: 36px;
   padding: 7px 13px;
@@ -202,6 +230,9 @@
 .atlas-toolbar-actions > button.has-active,
 .atlas-toolbar-actions > button:hover,
 .atlas-toolbar-actions > button:focus-visible,
+.atlas-head-actions > button[aria-expanded="true"],
+.atlas-head-actions > button:hover,
+.atlas-head-actions > button:focus-visible,
 .atlas-empty button:hover,
 .atlas-empty button:focus-visible {
   border-color: var(--accent-border);
@@ -210,7 +241,8 @@
 }
 .atlas-toolbar > button[aria-expanded="true"],
 .atlas-toolbar-actions > button[aria-expanded="true"],
-.atlas-toolbar-actions > button.has-active {
+.atlas-toolbar-actions > button.has-active,
+.atlas-head-actions > button[aria-expanded="true"] {
   border-color: var(--accent-border);
   color: var(--accent);
   background: var(--accent-glow);
@@ -218,20 +250,21 @@
 
 .atlas-toolbar > button:focus-visible,
 .atlas-toolbar-actions > button:focus-visible,
+.atlas-head-actions > button:focus-visible,
 .atlas-empty button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.atlas-toolbar .atlas-create {
+.atlas-create {
   border-color: var(--accent-border);
   background: transparent;
   color: var(--text-primary);
   font-weight: 600;
 }
 
-.atlas-toolbar .atlas-create:hover,
-.atlas-toolbar .atlas-create:focus-visible {
+.atlas-create:hover,
+.atlas-create:focus-visible {
   background: var(--accent-glow);
   border-color: var(--accent);
   color: var(--accent);
@@ -576,25 +609,40 @@
     padding: 16px 12px 52px;
   }
 
-  .atlas-hero { padding: 0; }
-  .atlas-hero h1 { font-size: clamp(21px, 5.8vw, 26px); }
-
-  .atlas-toolbar {
-    top: 60px;
-    padding: 10px 0;
-    gap: 8px;
+  .atlas-head-bar {
+    padding: 0 0 12px;
+    gap: 10px 12px;
   }
 
-  .atlas-toolbar-brand {
+  .atlas-head-bar .atlas-hero h1 { font-size: clamp(22px, 6vw, 26px); }
+
+  .atlas-head-controls {
     width: 100%;
     justify-content: space-between;
     gap: 8px;
   }
 
+  .atlas-head-actions {
+    padding-left: 0;
+    border-left: 0;
+    width: 100%;
+  }
+
+  .atlas-head-actions > button {
+    flex: 1 1 auto;
+    min-height: 40px;
+  }
+
+  .atlas-toolbar {
+    top: 60px;
+    padding: 4px 0 8px;
+    gap: 6px;
+  }
+
   .atlas-toolbar-actions {
     width: 100%;
     flex: 1 1 100%;
-    flex-wrap: wrap;
+    padding: 2px 0 0;
     justify-content: stretch;
   }
 
@@ -606,11 +654,6 @@
   .atlas-search input,
   .atlas-toolbar-actions > button {
     min-height: 44px;
-  }
-
-  .atlas-toolbar .atlas-create {
-    flex: 1 1 100%;
-    width: 100%;
   }
 
   .atlas-filter-panel {
@@ -3505,12 +3548,16 @@ html, body, #root {
 /* ---- Simplified playbook: 2-axis workspace split (left focus rail + 2-column grid) ---- */
 .finder-position-sections { margin-top: 4px; color: var(--text-muted) !important; font: 500 11px var(--font-mono) !important; line-height: 1.5 !important; }
 
+.finder-landing-hint {
+  margin: 12px 0 -4px;
+}
+
 .finder-simple-body {
   display: grid;
   grid-template-columns: 244px minmax(0, 1fr);
-  gap: 28px;
+  gap: 32px;
   align-items: start;
-  padding-top: 20px;
+  padding-top: 26px;
 }
 .finder-simple-body-single {
   grid-template-columns: minmax(0, 1fr);
@@ -3518,12 +3565,12 @@ html, body, #root {
 
 .finder-simple-rail {
   position: sticky;
-  top: 132px;
+  top: 126px;
   align-self: start;
-  max-height: calc(100vh - 154px);
+  max-height: calc(100vh - 148px);
   overflow-y: auto;
   scrollbar-width: thin;
-  padding: 12px 10px;
+  padding: 14px 12px;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -3908,6 +3955,11 @@ html, body, #root {
   .finder-simple-grid { grid-template-columns: minmax(0, 1fr); }
   .finder-ladder .finder-ladder-open { grid-template-columns: 38px minmax(0, 1fr) auto; }
   .finder-ladder-note { grid-column: 2 / -1; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}
+
+@media (max-width: 1040px) {
+  .atlas-toolbar-nav .finder-tabs { flex: 1 1 100%; border-bottom: 1px solid var(--border); margin-bottom: 0; }
+  .atlas-toolbar-nav .atlas-toolbar-actions { flex: 1 1 100%; padding: 8px 0; }
 }
 
 @media (max-width: 900px) {

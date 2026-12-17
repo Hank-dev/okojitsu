@@ -710,6 +710,7 @@
 :root[data-theme="eco-autism"] .theme-menu-item,
 :root[data-theme="eco-autism"] .atlas-toolbar > button,
 :root[data-theme="eco-autism"] .atlas-toolbar-actions > button,
+:root[data-theme="eco-autism"] .atlas-head-actions > button,
 :root[data-theme="eco-autism"] .finder-tabs button,
 :root[data-theme="eco-autism"] .finder-depth-switch button,
 :root[data-theme="eco-autism"] .finder-simple-sides button,

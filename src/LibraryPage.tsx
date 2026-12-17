@@ -230,15 +230,20 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
   const hasLiveDrafts = (liveDrafts?.length ?? 0) > 0
   const activeFilterCount = Number(filters.level !== 'all') + Number(filters.type !== 'all') + Number(filters.skill !== 'all')
 
-  const libraryToolbar = (
+  const libraryActions = isAdmin ? (
+    <>
+      {isAdmin && (hasLiveDrafts || gameDraftsOpen) && <button id="game-drafts-toggle" type="button" aria-expanded={gameDraftsOpen} aria-controls="game-drafts-panel" onClick={() => setGameDraftsOpen(open => !open)}>Game drafts{hasLiveDrafts ? ` (${liveDrafts!.length})` : ''}</button>}
+      {isAdmin && <button className="atlas-create" type="button" onClick={() => void openNewDraft()}>+ Create game</button>}
+    </>
+  ) : null
+
+  const librarySearch = (
     <>
       <label className="atlas-search">
         <span>Search games</span>
         <input value={search} onFocus={() => { onEnsureFullCatalogue?.(); onEnsureSeminarSearch?.() }} onChange={event => { onEnsureFullCatalogue?.(); onEnsureSeminarSearch?.(); update({ query: event.target.value }) }} placeholder="Search titles, positions, tasks, constraints, cues…" />
       </label>
       <button className={activeFilterCount > 0 ? 'atlas-filter-toggle has-active' : 'atlas-filter-toggle'} type="button" aria-expanded={filtersOpen} aria-controls="atlas-filter-panel" onClick={() => setFiltersOpen(open => !open)}>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</button>
-      {isAdmin && <button className="atlas-create" type="button" onClick={() => void openNewDraft()}>+ Create game</button>}
-      {isAdmin && (hasLiveDrafts || gameDraftsOpen) && <button id="game-drafts-toggle" type="button" aria-expanded={gameDraftsOpen} aria-controls="game-drafts-panel" onClick={() => setGameDraftsOpen(open => !open)}>Game drafts{hasLiveDrafts ? ` (${liveDrafts!.length})` : ''}</button>}
     </>
   )
 
@@ -313,7 +318,8 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
     <div className="atlas-page">
       <GameFinder
         headerTitle={<h1>Game Library</h1>}
-        headerToolbar={libraryToolbar}
+        headerActions={libraryActions}
+        headerSearch={librarySearch}
         headerDrawers={libraryDrawers}
         index={finderIndex}
         simplifiedIndex={simplifiedIndex}

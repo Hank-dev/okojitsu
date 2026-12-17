@@ -77,7 +77,7 @@ function mount(games = SEED_GAMES) {
     if (Array.isArray(node)) return node.flatMap(walk)
     if (!node || typeof node !== 'object' || !('children' in node)) return []
     const slotNodes = node.type === 'GameFinder'
-      ? [node.props?.headerTitle, node.props?.headerToolbar, node.props?.headerDrawers].flatMap(walk)
+      ? [node.props?.headerTitle, node.props?.headerActions, node.props?.headerSearch, node.props?.headerDrawers].flatMap(walk)
       : []
     return [node, ...slotNodes, ...walk(node.children)]
   }
