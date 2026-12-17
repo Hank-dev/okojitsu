@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from 'react'
 import type { Game, PlayerRole, SessionGame, SessionPlan } from './types'
 import { LEVEL_META } from './types'
 import { getPrimaryPositionLabel } from './primaryPosition'
@@ -105,6 +105,11 @@ function clearPersistedSessionTimers(sessionId: string) {
   } catch {}
 }
 
+function formatDurationMinutes(minutes: number): string {
+  const rounded = Math.round(minutes * 100) / 100
+  return Number.isFinite(rounded) ? String(rounded) : '0'
+}
+
 function formatSessionDate(value: string) {
   const dateOnly = value.slice(0, 10)
   const parsed = new Date(`${dateOnly}T00:00:00Z`)
@@ -118,8 +123,8 @@ function PlayerTask({ game, player, index, partner }: { game: Game; player: Play
     <section className={`session-player session-player-${index + 1}`}>
       <div className="session-player-heading">
         <span className="session-player-number">{partner ?? `Player ${index + 1}`}</span>
+        {player.role.trim() !== `Player ${index + 1}` && <h4>{player.role}</h4>}
       </div>
-      {player.role.trim() !== `Player ${index + 1}` && <h4>{player.role}</h4>}
       <div className="session-task-block session-objective-block"><span className="session-detail-label">Task objective</span><p>{getPresentedTaskObjective(game, index) || 'Not provided.'}</p></div>
       {player.constraints.length > 0 && <div className="session-task-block session-constraints-block">
         <span className="session-detail-label">Constraints</span>
@@ -212,8 +217,41 @@ function LiveSessionDrafts({ drafts, error, loading, busyDraftId, onStart, onOpe
   )
 }
 
-function RunStation({ entry, block, blockCount, endMinute, stationNumber, timer, isRinging, wakeLockActive, alertPrefs, capabilities, testFeedback, classNotes, gameById, onStart, onPause, onAddMinute, onReset, onTogglePref, onTestAlerts, children }: {
+function RunStation({
+  entry,
+  block,
+  blockCount,
+  endMinute,
+  stationNumber,
+  isMobileHidden = false,
+  isTimerSheetOpen,
+  onCloseTimerSheet,
+  nextBlockLabel,
+  isLastBlock,
+  onAdvanceBlock,
+  onTouchStart,
+  onTouchEnd,
+  timer,
+  isRinging,
+  wakeLockActive,
+  alertPrefs,
+  capabilities,
+  testFeedback,
+  classNotes,
+  gameById,
+  onStart,
+  onPause,
+  onAddMinute,
+  onReset,
+  onTogglePref,
+  onTestAlerts,
+  children,
+}: {
   entry: SessionGame; block: SessionTimelineItem; blockCount: number; endMinute: number; stationNumber?: number
+  isMobileHidden?: boolean; isTimerSheetOpen: boolean; onCloseTimerSheet: () => void
+  nextBlockLabel?: string; isLastBlock: boolean; onAdvanceBlock: () => void
+  onTouchStart?: (event: TouchEvent<HTMLDivElement>) => void
+  onTouchEnd?: (event: TouchEvent<HTMLDivElement>) => void
   timer: TimerState; isRinging: boolean; wakeLockActive: boolean
   alertPrefs: TimerAlertPreferences; capabilities: TimerAlertCapabilities; testFeedback: string
   classNotes: string; gameById: ReadonlyMap<string, Game>
@@ -241,93 +279,132 @@ function RunStation({ entry, block, blockCount, endMinute, stationNumber, timer,
     || (!capabilities.vibrationSupported ? 'Browser vibration unavailable — Sound + screen flash active.' : '')
     || (timer.status === 'running' && !wakeLockActive && !alertPrefs.keepAlive ? 'Screen may auto-lock. Enable Pocket mode to keep alerts firing.' : '')
 
-  return <div className="session-run-station" role={stationNumber ? 'group' : undefined} aria-label={stationNumber ? `Game ${stationNumber}` : undefined}>
-    <div className="session-run-content">
-      <p className="session-run-game-number">{entry.kind === 'technique' ? 'Technique' : `Game${stationNumber ? ` ${stationNumber}` : ''}`} · Block {block.index + 1} of {blockCount} · {entry.duration} min</p>
+  return <div className={`session-run-station${isMobileHidden ? ' is-mobile-hidden' : ''}`} role={stationNumber ? 'group' : undefined} aria-label={stationNumber ? `Game ${stationNumber}` : undefined}>
+    <div className="session-run-content" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div className="session-run-meta-row">
+        <p className="session-run-game-number">{entry.kind === 'technique' ? 'Technique' : `Game${stationNumber ? ` ${stationNumber}` : ''}`}<span className="session-run-block-of-desktop"> · Block {block.index + 1} of {blockCount}</span> · {formatDurationMinutes(entry.duration)} min</p>
+        {entry.kind !== 'technique' && runGame && (
+          <div className="session-run-badges">
+            <span className={`badge badge-level-${runGame.level}`}>{LEVEL_META[runGame.level]?.label ?? runGame.level}</span>
+            {runGame.tags.includes('source-review') && <span className="badge badge-level-intermediate">Source needs review</span>}
+          </div>
+        )}
+      </div>
       <h2>{entry.kind === 'technique' ? entry.title || 'Technique' : runGame?.title ?? entry.gameId}</h2>
-      {entry.kind !== 'technique' && entry.notes && <p className="session-run-coach-note">Coach cue: {entry.notes}</p>}
+      {entry.kind !== 'technique' && entry.notes && (
+        <div className="session-run-coach-cue">
+          <span className="session-detail-label">Coach cue</span>
+          <p className="session-run-coach-note">{entry.notes}</p>
+        </div>
+      )}
       {entry.kind === 'technique' ? <p className="technique-text">{entry.text || 'No instructions added.'}</p> : runGame ? <>
         <div className="session-run-start"><span className="session-detail-label">Starting position</span><p>{runGame.startingPosition || 'Not provided.'}</p></div>
-        <span className={`badge badge-level-${runGame.level}`}>{LEVEL_META[runGame.level]?.label ?? runGame.level}</span>
-        {runGame.tags.includes('source-review') && <span className="badge badge-level-intermediate">Source needs review</span>}
+        {runGame.players.length === 2 && (
+          <div className="session-run-players-bar">
+            <span className="session-detail-label" role="status">
+              {rolesSwapped ? 'Roles swapped · A ↔ B' : 'Partner tasks'}
+            </span>
+            <button
+              type="button"
+              className="session-run-swap-btn"
+              aria-pressed={rolesSwapped}
+              onClick={() => {
+                const nextSwapped = !rolesSwapped
+                setRolesSwapped(nextSwapped)
+                setTimerAnnouncement(`Switch roles. Partner A: ${runGame.players[nextSwapped ? 1 : 0].role}. Partner B: ${runGame.players[nextSwapped ? 0 : 1].role}.`)
+              }}
+            >
+              <span aria-hidden="true">⇄</span> Switch roles
+            </button>
+          </div>
+        )}
         <div className="session-player-grid session-run-players">{runGame.players.map((player, i) => <PlayerTask key={i} game={runGame} player={player} index={i} partner={runGame.players.length === 2 ? `Partner ${((i === 0) !== rolesSwapped) ? 'A' : 'B'}` : undefined} />)}</div>
         {runGame.roundOutcome && <div className="session-shared-constraints"><span className="session-detail-label">Win &amp; reset</span><p>{runGame.roundOutcome}</p></div>}
         {runSharedConstraints.length > 0 && <div className="session-shared-constraints"><span className="session-detail-label">Shared constraints</span><ul className="session-constraint-list">{runSharedConstraints.map((constraint, index) => <li key={index}>{constraint}</li>)}</ul></div>}
         {runGame.progressionNotes && <div className="session-shared-constraints"><span className="session-detail-label">Source rules &amp; progression notes</span><p>{runGame.progressionNotes}</p></div>}
         <details className="session-run-supporting"><summary>Coaching details</summary><GameSupportingDetails game={runGame} gameById={gameById} />{classNotes && <div className="session-run-class-notes"><span className="session-detail-label">Class notes</span><p>{classNotes}</p></div>}</details>
       </> : <p className="session-run-missing" role="status">This game is no longer in the library. You can still use its timer or move to the next game.</p>}
-      <div className="session-run-time"><span>{block.startMinute}–{block.startMinute + entry.duration} min in the plan</span><span>{Math.max(0, endMinute - block.endMinute)} min planned after this block</span></div>
+      <div className="session-run-time"><span>{formatDurationMinutes(block.startMinute)}–{formatDurationMinutes(block.startMinute + entry.duration)} min in the plan</span><span>{formatDurationMinutes(Math.max(0, endMinute - block.endMinute))} min planned after this block</span></div>
+      <button type="button" className="session-run-inline-next" onClick={onAdvanceBlock}>
+        <span>
+          <small>{isLastBlock ? 'End of session' : 'Up next'}</small>
+          <strong>{isLastBlock ? 'Finish class' : nextBlockLabel}</strong>
+        </span>
+        <span className="session-run-inline-next-arrow" aria-hidden="true">{isLastBlock ? '✓' : '→'}</span>
+      </button>
     </div>
-    <aside className="session-run-console">
-        <section className={`session-run-timer${isRinging ? ' is-ringing' : ''}`} aria-label="Game timer">
-          <div className="session-run-timer-display">
-            <span className="session-run-timer-digits">{formatRemainingTime(timer.remainingSeconds)}</span>
-            <div className="session-run-timer-meta">
-              <span className={`session-run-timer-status is-${timer.status}${isRinging ? ' is-ringing' : ''}`} role="status" aria-live="polite">
-                {isRinging ? 'Ringing' : timer.status === 'running' ? 'Running' : timer.status === 'finished' ? 'Time’s up' : timer.hasStarted ? 'Paused' : 'Ready'}
-              </span>
-              {wakeLockActive && <span className="session-run-timer-badge">Screen awake</span>}
-            </div>
-            <span
-              className="session-run-timer-announcement"
-              aria-live="polite"
-              aria-atomic="true"
-            >{timerAnnouncement}</span>
+    <aside className={`session-run-console${isTimerSheetOpen ? ' is-sheet-open' : ''}`}>
+      <div className="session-run-sheet-head">
+        <div className="session-run-sheet-title">
+          <strong>Timer &amp; alerts</strong>
+          {wakeLockActive && <span className="session-run-timer-badge">Screen awake</span>}
+        </div>
+        <button type="button" className="session-run-sheet-close" aria-label="Close timer controls" onClick={onCloseTimerSheet}>Done</button>
+      </div>
+      <section className={`session-run-timer${isRinging ? ' is-ringing' : ''}`} aria-label="Game timer">
+        <div className="session-run-timer-display">
+          <span className="session-run-timer-digits">{formatRemainingTime(timer.remainingSeconds)}</span>
+          <div className="session-run-timer-meta">
+            <span className={`session-run-timer-status is-${timer.status}${isRinging ? ' is-ringing' : ''}`} role="status" aria-live="polite">
+              {isRinging ? 'Ringing' : timer.status === 'running' ? 'Running' : timer.status === 'finished' ? 'Time’s up' : timer.hasStarted ? 'Paused' : 'Ready'}
+            </span>
+            {wakeLockActive && <span className="session-run-timer-badge session-run-timer-badge-desktop">Screen awake</span>}
           </div>
-          <div className="session-run-timer-controls">
-            <button type="button" className="btn btn-primary session-run-timer-toggle" aria-label={timer.status === 'running' ? 'Pause timer' : 'Start timer'} title={timer.status === 'running' ? 'Pause timer' : 'Start timer'} disabled={timer.status === 'finished' || timer.remainingSeconds === 0} onClick={() => {
-              if (timer.status === 'running') {
-                const nextTimer = onPause()
-                if (nextTimer !== timer) setTimerAnnouncement(`Paused. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
-                return
-              }
-              const nextTimer = onStart()
-              if (nextTimer !== timer) setTimerAnnouncement(`Started. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
-            }}>{timer.status === 'running' ? 'Pause timer' : timer.hasStarted ? 'Resume timer' : 'Start timer'}</button>
-            <button type="button" className="btn btn-secondary session-run-timer-add" aria-label="Add one minute" title="Add one minute" onClick={() => {
-              const nextTimer = onAddMinute()
-              setTimerAnnouncement(`Added one minute. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
-            }}>+1 min</button>
-            <button type="button" className="btn btn-secondary session-run-timer-reset" aria-label="Reset timer" title="Reset timer" onClick={() => {
-              const nextTimer = onReset()
-              setTimerAnnouncement(`Reset. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
-            }}>Reset</button>
-          </div>
-          <div className="session-run-timer-alerts" role="group" aria-label="Timer alerts">
-            <button type="button" className="session-run-alert-chip" aria-pressed={alertPrefs.sound} onClick={() => onTogglePref('sound')}>
-              Sound
-            </button>
-            <button
-              type="button"
-              className="session-run-alert-chip"
-              aria-pressed={effectiveVibrateOn}
-              disabled={!capabilities.vibrationSupported}
-              title={capabilities.vibrationSupported ? 'Vibrate when timer finishes' : 'Vibration is not supported by this browser'}
-              onClick={() => onTogglePref('vibrate')}
-            >
-              {capabilities.vibrationSupported ? 'Vibrate' : 'No vibrate'}
-            </button>
-            <button
-              type="button"
-              className="session-run-alert-chip"
-              aria-pressed={alertPrefs.keepAlive}
-              title="Pocket mode: keeps timer ringing if the screen locks (pauses phone music while running)"
-              onClick={() => onTogglePref('keepAlive')}
-            >
-              Pocket
-            </button>
-            <button type="button" className="session-run-alert-chip is-test" onClick={onTestAlerts}>
-              Test
-            </button>
-          </div>
-          {timerNote && <p className="session-run-timer-note" role="status">{timerNote}</p>}
-          {runGame?.players.length === 2 && <div className="session-run-role-switch"><button type="button" className="btn btn-secondary" onClick={() => {
-            const nextSwapped = !rolesSwapped
-            setRolesSwapped(nextSwapped)
-            setTimerAnnouncement(`Switch roles. Partner A: ${runGame.players[nextSwapped ? 1 : 0].role}. Partner B: ${runGame.players[nextSwapped ? 0 : 1].role}.`)
-          }}>Switch roles</button><span role="status">{rolesSwapped ? 'Partner A takes the second task.' : 'Partner A takes the first task.'}</span></div>}
-          {!stationNumber && timer.status === 'finished' && !isRinging && <p className="session-run-finished">Ready to move on? Choose {block.index === blockCount - 1 ? 'Finish class' : 'Next block'}, or add a minute.</p>}
-        </section>
+          <span
+            className="session-run-timer-announcement"
+            aria-live="polite"
+            aria-atomic="true"
+          >{timerAnnouncement}</span>
+        </div>
+        <div className="session-run-timer-controls">
+          <button type="button" className="btn btn-primary session-run-timer-toggle" aria-label={timer.status === 'running' ? 'Pause timer' : 'Start timer'} title={timer.status === 'running' ? 'Pause timer' : 'Start timer'} disabled={timer.status === 'finished' || timer.remainingSeconds === 0} onClick={() => {
+            if (timer.status === 'running') {
+              const nextTimer = onPause()
+              if (nextTimer !== timer) setTimerAnnouncement(`Paused. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
+              return
+            }
+            const nextTimer = onStart()
+            if (nextTimer !== timer) setTimerAnnouncement(`Started. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
+          }}>{timer.status === 'running' ? 'Pause timer' : timer.hasStarted ? 'Resume timer' : 'Start timer'}</button>
+          <button type="button" className="btn btn-secondary session-run-timer-add" aria-label="Add one minute" title="Add one minute" onClick={() => {
+            const nextTimer = onAddMinute()
+            setTimerAnnouncement(`Added one minute. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
+          }}>+1 min</button>
+          <button type="button" className="btn btn-secondary session-run-timer-reset" aria-label="Reset timer" title="Reset timer" onClick={() => {
+            const nextTimer = onReset()
+            setTimerAnnouncement(`Reset. ${formatRemainingTime(nextTimer.remainingSeconds)} remaining.`)
+          }}>Reset</button>
+        </div>
+        <div className="session-run-timer-alerts" role="group" aria-label="Timer alerts">
+          <button type="button" className="session-run-alert-chip" aria-pressed={alertPrefs.sound} onClick={() => onTogglePref('sound')}>
+            Sound
+          </button>
+          <button
+            type="button"
+            className="session-run-alert-chip"
+            aria-pressed={effectiveVibrateOn}
+            disabled={!capabilities.vibrationSupported}
+            title={capabilities.vibrationSupported ? 'Vibrate when timer finishes' : 'Vibration is not supported by this browser'}
+            onClick={() => onTogglePref('vibrate')}
+          >
+            {capabilities.vibrationSupported ? 'Vibrate' : 'No vibrate'}
+          </button>
+          <button
+            type="button"
+            className="session-run-alert-chip"
+            aria-pressed={alertPrefs.keepAlive}
+            title="Pocket mode: keeps timer ringing if the screen locks (pauses phone music while running)"
+            onClick={() => onTogglePref('keepAlive')}
+          >
+            Pocket
+          </button>
+          <button type="button" className="session-run-alert-chip is-test" onClick={onTestAlerts}>
+            Test
+          </button>
+        </div>
+        {timerNote && <p className="session-run-timer-note" role="status">{timerNote}</p>}
+        {!stationNumber && timer.status === 'finished' && !isRinging && <p className="session-run-finished">Ready to move on? Choose {block.index === blockCount - 1 ? 'Finish class' : 'Next block'}, or add a minute.</p>}
+      </section>
       {children}
     </aside>
   </div>
@@ -356,6 +433,10 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
   const [menuOpen, setMenuOpen] = useState(false)
   const [editChoiceOpen, setEditChoiceOpen] = useState(false)
   const [runGameIndex, setRunGameIndex] = useState<number | null>(null)
+  const [timerSheetOpen, setTimerSheetOpen] = useState(false)
+  const [blocksSheetOpen, setBlocksSheetOpen] = useState(false)
+  const [activeParallelIndex, setActiveParallelIndex] = useState<0 | 1>(0)
+  const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null)
   const runDialogRef = useRef<HTMLDialogElement>(null)
   const runTriggerRef = useRef<HTMLButtonElement>(null)
 
@@ -746,6 +827,9 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
     stationTimersRef.current = new Map()
     setStationTimers(new Map())
     if (active) clearPersistedSessionTimers(active.id)
+    setTimerSheetOpen(false)
+    setBlocksSheetOpen(false)
+    setActiveParallelIndex(0)
     setRunGameIndex(null)
     window.setTimeout(() => runTriggerRef.current?.focus(), 0)
   }, [active, dismissAlarm])
@@ -755,8 +839,45 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
     if (ringingAlarm && ringingAlarm.blockIndex === runGameIndex) {
       dismissAlarm(ringingAlarm.stationKey)
     }
+    setTimerSheetOpen(false)
+    setBlocksSheetOpen(false)
+    setActiveParallelIndex(0)
     setRunGameIndex(nextIndex)
   }, [dismissAlarm, ringingAlarm, runGameIndex])
+
+  const handleRunTouchStart = useCallback((event: TouchEvent<HTMLDivElement>) => {
+    if (timerSheetOpen || blocksSheetOpen || event.touches.length !== 1) {
+      touchStartRef.current = null
+      return
+    }
+    const target = event.target instanceof HTMLElement ? event.target : null
+    if (target?.closest('button, a, input, textarea, select, summary')) {
+      touchStartRef.current = null
+      return
+    }
+    const touch = event.touches[0]
+    if (touch.clientX < 28 || touch.clientX > window.innerWidth - 28) {
+      touchStartRef.current = null
+      return
+    }
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() }
+  }, [blocksSheetOpen, timerSheetOpen])
+
+  const handleRunTouchEnd = useCallback((event: TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current
+    touchStartRef.current = null
+    if (!start || runGameIndex === null || event.changedTouches.length !== 1) return
+    if (Date.now() - start.time > 550) return
+    const touch = event.changedTouches[0]
+    const dx = touch.clientX - start.x
+    const dy = touch.clientY - start.y
+    if (Math.abs(dx) < 72 || Math.abs(dx) < Math.abs(dy) * 1.9) return
+    if (dx < 0 && runGameIndex < timeline.length - 1) {
+      changeRunGame(runGameIndex + 1)
+    } else if (dx > 0 && runGameIndex > 0) {
+      changeRunGame(runGameIndex - 1)
+    }
+  }, [changeRunGame, runGameIndex, timeline.length])
 
   useEffect(() => {
     const dialog = runDialogRef.current
@@ -842,7 +963,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
         ? formatRemainingTime(runningTimer.remainingSeconds)
         : finishedTimer
           ? 'Done'
-          : `${item.endMinute - item.startMinute} min`
+          : `${formatDurationMinutes(item.endMinute - item.startMinute)} min`
       return <button key={`${item.gameId}-${item.index}`} type="button" className={runningTimer ? 'has-running-timer' : undefined} aria-current={item.index === runItem.index ? 'step' : undefined} onClick={() => changeRunGame(item.index)}>
         <span>{String(item.index + 1).padStart(2, '0')}</span><strong>{blockTitle(item, gameById)}</strong><small>{badge}</small>
       </button>
@@ -965,71 +1086,307 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
         </main>
       </div>
 
-      {runItem && runKey && <div className="session-run-overlay" role="presentation">
-        <dialog ref={runDialogRef} className={`session-run-dialog${ringingAlarm ? ' has-alarm' : ''}`} aria-label={`Run class: ${active.title}`} tabIndex={-1} onCancel={event => { event.preventDefault(); closeRun() }}>
-          <header className="session-run-header">
-            <div><p className="sessions-eyebrow">Run class</p><div className="session-run-class-title">{active.title}</div></div>
-            <div className="session-run-header-actions">
-              {otherRunningStation && (
-                <button type="button" className="session-run-active-pill" onClick={() => changeRunGame(otherRunningStation.blockIndex)}>
-                  Block {otherRunningStation.blockIndex + 1} · {formatRemainingTime(otherRunningStation.timer.remainingSeconds)}
+      {runItem && runKey && (() => {
+        const runEntries = runItem.parallelGame ? [runItem, runItem.parallelGame] : [runItem]
+        const mobileStationIdx = runItem.parallelGame ? activeParallelIndex : 0
+        const activeEntry = runEntries[mobileStationIdx] ?? runEntries[0]
+        const activeStationKey = getStationKey(runKey, activeEntry, runItem, mobileStationIdx)
+        const activeTimer = stationTimers.get(activeStationKey) ?? createTimerState(activeEntry.duration)
+        const activeIsRinging = ringingAlarm?.stationKey === activeStationKey
+        const isLastBlock = runItem.index === timeline.length - 1
+        const nextBlockLabel = isLastBlock ? active.title : blockTitle(timeline[runItem.index + 1], gameById)
+        const effectiveDockVibrate = alertPrefs.vibrate && capabilities.vibrationSupported
+        const alertsMuted = !alertPrefs.sound && !effectiveDockVibrate
+        const showQuickPlusOne = !activeIsRinging && (activeTimer.status === 'running' || activeTimer.hasStarted)
+        const dockPrimaryMode = activeIsRinging
+          ? 'stop'
+          : activeTimer.status === 'running'
+            ? 'pause'
+            : activeTimer.status === 'paused' && activeTimer.hasStarted
+              ? 'resume'
+              : activeTimer.status === 'finished' && activeTimer.hasStarted
+                ? 'reset'
+                : activeTimer.status === 'finished'
+                  ? 'add'
+                  : 'start'
+
+        return <div className="session-run-overlay" role="presentation">
+          <dialog
+            ref={runDialogRef}
+            className={`session-run-dialog${ringingAlarm ? ' has-alarm' : ''}${runItem.parallelGame ? ' has-parallel' : ''}`}
+            aria-label={`Run class: ${active.title}`}
+            tabIndex={-1}
+            onCancel={event => {
+              event.preventDefault()
+              if (timerSheetOpen) { setTimerSheetOpen(false); return }
+              if (blocksSheetOpen) { setBlocksSheetOpen(false); return }
+              closeRun()
+            }}
+          >
+            <header className="session-run-header">
+              <div className="session-run-header-lead">
+                <button
+                  type="button"
+                  className="session-run-block-pill"
+                  aria-expanded={blocksSheetOpen}
+                  aria-controls="session-run-blocks-sheet"
+                  aria-label={`Class blocks, block ${runItem.index + 1} of ${timeline.length}`}
+                  onClick={() => {
+                    setTimerSheetOpen(false)
+                    setBlocksSheetOpen(open => !open)
+                  }}
+                >
+                  <span>{runItem.index + 1} / {timeline.length}</span>
+                  <svg className="session-run-pill-caret" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
                 </button>
-              )}
-              <button type="button" className="btn btn-secondary session-run-exit" onClick={closeRun}>Exit class</button>
-            </div>
-          </header>
-          <div className="session-run-progressbar" role="progressbar" aria-label="Class game progress" aria-valuemin={1} aria-valuemax={timeline.length} aria-valuenow={runItem.index + 1}><span style={{ width: `${((runItem.index + 1) / timeline.length) * 100}%` }} /></div>
-          {ringingAlarm && (
-            <div className="session-run-alarm-banner" role="alert">
-              <div className="session-run-alarm-copy">
-                <strong>Time’s up</strong>
-                <span>{ringingAlarm.title}</span>
+                <div className="session-run-header-copy">
+                  <p className="sessions-eyebrow">Run class</p>
+                  <div className="session-run-class-title">{active.title}</div>
+                </div>
               </div>
-              <div className="session-run-alarm-actions">
-                <button type="button" className="btn btn-primary" onClick={() => dismissAlarm(ringingAlarm.stationKey)}>Stop alarm</button>
-                <button type="button" className="btn btn-secondary" onClick={() => {
-                  const meta = stationMetaByKey.get(ringingAlarm.stationKey)
-                  handleAddMinuteStation(ringingAlarm.stationKey, meta?.duration ?? 1)
-                }}>+1 min</button>
-                {ringingAlarm.blockIndex !== runItem.index ? (
-                  <button type="button" className="btn btn-secondary" onClick={() => changeRunGame(ringingAlarm.blockIndex)}>
-                    Block {ringingAlarm.blockIndex + 1}
+              <div className="session-run-header-actions">
+                {otherRunningStation && (
+                  <button type="button" className="session-run-active-pill" onClick={() => changeRunGame(otherRunningStation.blockIndex)}>
+                    <span className="session-run-active-pill-prefix">Block </span>
+                    <span className="session-run-active-pill-short">#</span>
+                    {otherRunningStation.blockIndex + 1} · {formatRemainingTime(otherRunningStation.timer.remainingSeconds)}
                   </button>
-                ) : runItem.index < timeline.length - 1 ? (
-                  <button type="button" className="btn btn-secondary" onClick={() => changeRunGame(runItem.index + 1)}>
-                    Next block
-                  </button>
-                ) : null}
+                )}
+                <button type="button" className="btn btn-secondary session-run-exit" aria-label="Exit class" onClick={closeRun}>
+                  Exit<span className="session-run-exit-desktop"> class</span>
+                </button>
               </div>
+            </header>
+            <div className="session-run-progressbar" role="progressbar" aria-label="Class game progress" aria-valuemin={1} aria-valuemax={timeline.length} aria-valuenow={runItem.index + 1}><span style={{ width: `${((runItem.index + 1) / timeline.length) * 100}%` }} /></div>
+            {ringingAlarm && (
+              <div className="session-run-alarm-banner" role="alert">
+                <div className="session-run-alarm-copy">
+                  <strong>Time’s up</strong>
+                  <span>{ringingAlarm.title}</span>
+                </div>
+                <div className="session-run-alarm-actions">
+                  <button type="button" className="btn btn-primary" onClick={() => dismissAlarm(ringingAlarm.stationKey)}>Stop alarm</button>
+                  <button type="button" className="btn btn-secondary" onClick={() => {
+                    const meta = stationMetaByKey.get(ringingAlarm.stationKey)
+                    handleAddMinuteStation(ringingAlarm.stationKey, meta?.duration ?? 1)
+                  }}>+1 min</button>
+                  {ringingAlarm.blockIndex !== runItem.index ? (
+                    <button type="button" className="btn btn-secondary" onClick={() => changeRunGame(ringingAlarm.blockIndex)}>
+                      Block {ringingAlarm.blockIndex + 1}
+                    </button>
+                  ) : !isLastBlock ? (
+                    <button type="button" className="btn btn-secondary" onClick={() => changeRunGame(runItem.index + 1)}>
+                      Next block
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            )}
+            {runItem.parallelGame && (
+              <div className="session-run-parallel-tabs" role="tablist" aria-label="Parallel games">
+                {runEntries.map((entry, idx) => {
+                  const sKey = getStationKey(runKey, entry, runItem, idx)
+                  const sTimer = stationTimers.get(sKey) ?? createTimerState(entry.duration)
+                  const sRinging = ringingAlarm?.stationKey === sKey
+                  const sTitle = entry.kind === 'technique' ? entry.title || 'Technique' : resolveSessionGame(entry, gameById)?.title ?? `Game ${idx + 1}`
+                  return (
+                    <button
+                      key={sKey}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeParallelIndex === idx}
+                      className={`session-run-parallel-tab${sTimer.status === 'running' ? ' is-running' : ''}${sRinging ? ' is-ringing' : ''}`}
+                      onClick={() => setActiveParallelIndex(idx as 0 | 1)}
+                    >
+                      <span className="session-run-parallel-tab-title">{idx + 1}. {sTitle}</span>
+                      <span className="session-run-parallel-tab-time">{formatRemainingTime(sTimer.remainingSeconds)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+            {(timerSheetOpen || blocksSheetOpen) && (
+              <div
+                className="session-run-sheet-backdrop"
+                aria-hidden="true"
+                onClick={() => {
+                  setTimerSheetOpen(false)
+                  setBlocksSheetOpen(false)
+                }}
+              />
+            )}
+            {blocksSheetOpen && (
+              <section id="session-run-blocks-sheet" className="session-run-blocks-sheet" aria-label="Class flow">
+                <div className="session-run-sheet-head">
+                  <div className="session-run-sheet-title">
+                    <strong>Class flow</strong>
+                    <span className="session-run-timer-badge">{runItem.index + 1} of {timeline.length} · {active.duration} min</span>
+                  </div>
+                  <button type="button" className="session-run-sheet-close" aria-label="Close class flow" onClick={() => setBlocksSheetOpen(false)}>Done</button>
+                </div>
+                <div className="session-run-blocks-list">
+                  {timeline.map(item => {
+                    const itemRunKey = getRunKey(active.id, item)
+                    const itemEntries = item.parallelGame ? [item, item.parallelGame] : [item]
+                    const itemTimers = itemEntries.map((entry, idx) => stationTimers.get(getStationKey(itemRunKey, entry, item, idx)))
+                    const runningTimer = itemTimers.find(t => t?.status === 'running')
+                    const finishedTimer = !runningTimer && itemTimers.find(t => t?.status === 'finished' && t.hasStarted)
+                    const badge = runningTimer
+                      ? formatRemainingTime(runningTimer.remainingSeconds)
+                      : finishedTimer
+                        ? 'Done'
+                        : `${formatDurationMinutes(item.endMinute - item.startMinute)} min`
+                    return (
+                      <button
+                        key={`sheet-${item.gameId}-${item.index}`}
+                        type="button"
+                        className={runningTimer ? 'has-running-timer' : undefined}
+                        aria-current={item.index === runItem.index ? 'step' : undefined}
+                        onClick={() => {
+                          if (item.index === runItem.index) setBlocksSheetOpen(false)
+                          else changeRunGame(item.index)
+                        }}
+                      >
+                        <span>{String(item.index + 1).padStart(2, '0')}</span>
+                        <strong>{blockTitle(item, gameById)}</strong>
+                        <small>{badge}</small>
+                      </button>
+                    )
+                  })}
+                </div>
+                {active.notes && (
+                  <div className="session-run-blocks-notes">
+                    <span className="session-detail-label">Class notes</span>
+                    <p>{active.notes}</p>
+                  </div>
+                )}
+              </section>
+            )}
+            <div className={`session-run-body${runItem.parallelGame ? ' is-parallel' : ''}`}>
+              {runEntries.map((entry, index) => {
+                const stationKey = getStationKey(runKey, entry, runItem, index)
+                const timer = stationTimers.get(stationKey) ?? createTimerState(entry.duration)
+                const isActiveMobileStation = !runItem.parallelGame || index === activeParallelIndex
+                return <RunStation key={`${runKey}:${entry.gameId}`} entry={entry} block={runItem} blockCount={timeline.length}
+                  endMinute={timeline.at(-1)?.endMinute ?? 0} stationNumber={runItem.parallelGame ? index + 1 : undefined}
+                  isMobileHidden={!isActiveMobileStation}
+                  isTimerSheetOpen={timerSheetOpen && isActiveMobileStation}
+                  onCloseTimerSheet={() => setTimerSheetOpen(false)}
+                  nextBlockLabel={nextBlockLabel}
+                  isLastBlock={isLastBlock}
+                  onAdvanceBlock={() => isLastBlock ? closeRun() : changeRunGame(runItem.index + 1)}
+                  onTouchStart={handleRunTouchStart}
+                  onTouchEnd={handleRunTouchEnd}
+                  timer={timer} isRinging={ringingAlarm?.stationKey === stationKey} wakeLockActive={wakeLockActive}
+                  alertPrefs={alertPrefs} capabilities={capabilities} testFeedback={testFeedback}
+                  classNotes={active.notes} gameById={gameById}
+                  onStart={() => handleStartStation(stationKey, entry.duration)}
+                  onPause={() => handlePauseStation(stationKey, entry.duration)}
+                  onAddMinute={() => handleAddMinuteStation(stationKey, entry.duration)}
+                  onReset={() => handleResetStation(stationKey, entry.duration)}
+                  onTogglePref={handleToggleAlertPref}
+                  onTestAlerts={handleTestAlerts}>
+                  {!runItem.parallelGame && runAgenda}
+                </RunStation>
+              })}
+              {runItem.parallelGame && <aside className="session-run-parallel-agenda">{runAgenda}</aside>}
             </div>
-          )}
-          <div className={`session-run-body${runItem.parallelGame ? ' is-parallel' : ''}`}>
-            {(runItem.parallelGame ? [runItem, runItem.parallelGame] : [runItem]).map((entry, index) => {
-              const stationKey = getStationKey(runKey, entry, runItem, index)
-              const timer = stationTimers.get(stationKey) ?? createTimerState(entry.duration)
-              return <RunStation key={`${runKey}:${entry.gameId}`} entry={entry} block={runItem} blockCount={timeline.length}
-                endMinute={timeline.at(-1)?.endMinute ?? 0} stationNumber={runItem.parallelGame ? index + 1 : undefined}
-                timer={timer} isRinging={ringingAlarm?.stationKey === stationKey} wakeLockActive={wakeLockActive}
-                alertPrefs={alertPrefs} capabilities={capabilities} testFeedback={testFeedback}
-                classNotes={active.notes} gameById={gameById}
-                onStart={() => handleStartStation(stationKey, entry.duration)}
-                onPause={() => handlePauseStation(stationKey, entry.duration)}
-                onAddMinute={() => handleAddMinuteStation(stationKey, entry.duration)}
-                onReset={() => handleResetStation(stationKey, entry.duration)}
-                onTogglePref={handleToggleAlertPref}
-                onTestAlerts={handleTestAlerts}>
-                {!runItem.parallelGame && runAgenda}
-              </RunStation>
-            })}
-            {runItem.parallelGame && <aside className="session-run-parallel-agenda">{runAgenda}</aside>}
-          </div>
-          <footer className="session-run-controls">
-            <button type="button" className="btn btn-secondary" disabled={runItem.index === 0} onClick={() => changeRunGame(Math.max(runItem.index - 1, 0))}>Previous block</button>
-            <div className="session-run-next"><span>{runItem.index === timeline.length - 1 ? 'Last block' : 'Up next'}</span><strong>{runItem.index === timeline.length - 1 ? active.title : blockTitle(timeline[runItem.index + 1], gameById)}</strong></div>
-            <button type="button" className="btn btn-primary" onClick={() => runItem.index === timeline.length - 1 ? closeRun() : changeRunGame(runItem.index + 1)}>{runItem.index === timeline.length - 1 ? 'Finish class' : 'Next block'}</button>
-          </footer>
-        </dialog>
-      </div>}
+            <footer className={`session-run-controls${activeTimer.status === 'running' ? ' is-timer-running' : ''}${activeIsRinging ? ' is-timer-ringing' : ''}`}>
+              <button
+                type="button"
+                className="btn btn-secondary session-run-nav-btn session-run-nav-prev"
+                aria-label="Previous block"
+                disabled={runItem.index === 0}
+                onClick={() => changeRunGame(Math.max(runItem.index - 1, 0))}
+              >
+                <span className="session-run-nav-arrow" aria-hidden="true">‹</span>
+                <span className="session-run-nav-label">Previous block</span>
+              </button>
+
+              <div className="session-run-next">
+                <span>{isLastBlock ? 'Last block' : 'Up next'}</span>
+                <strong>{nextBlockLabel}</strong>
+              </div>
+
+              <div className="session-run-dock-timer">
+                <button
+                  type="button"
+                  className={`session-run-dock-clock${activeTimer.status === 'running' ? ' is-running' : ''}${activeIsRinging ? ' is-ringing' : ''}${timerSheetOpen ? ' is-open' : ''}`}
+                  aria-expanded={timerSheetOpen}
+                  aria-label={`Timer ${formatRemainingTime(activeTimer.remainingSeconds)}, ${activeIsRinging ? 'ringing' : activeTimer.status}. Open timer controls`}
+                  onClick={() => {
+                    setBlocksSheetOpen(false)
+                    setTimerSheetOpen(open => !open)
+                  }}
+                >
+                  <span className={`session-run-dock-dot${activeIsRinging ? ' is-ringing' : activeTimer.status === 'running' ? ' is-running' : alertsMuted ? ' is-muted' : ''}`} aria-hidden="true" />
+                  <span className="session-run-dock-digits">{formatRemainingTime(activeTimer.remainingSeconds)}</span>
+                  <svg className="session-run-dock-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" /></svg>
+                </button>
+
+                <button
+                  type="button"
+                  className={`btn ${dockPrimaryMode === 'pause' ? 'btn-secondary' : 'btn-primary'} session-run-dock-action${dockPrimaryMode === 'stop' ? ' is-stop-alarm' : ''}`}
+                  aria-label={
+                    dockPrimaryMode === 'stop' ? 'Stop alarm'
+                      : dockPrimaryMode === 'pause' ? 'Pause timer'
+                        : dockPrimaryMode === 'resume' ? 'Resume timer'
+                          : dockPrimaryMode === 'reset' ? 'Reset timer'
+                            : dockPrimaryMode === 'add' ? 'Add one minute'
+                              : 'Start timer'
+                  }
+                  onClick={() => {
+                    if (dockPrimaryMode === 'stop') { dismissAlarm(activeStationKey); return }
+                    if (dockPrimaryMode === 'pause') { handlePauseStation(activeStationKey, activeEntry.duration); return }
+                    if (dockPrimaryMode === 'reset') { handleResetStation(activeStationKey, activeEntry.duration); return }
+                    if (dockPrimaryMode === 'add') { handleAddMinuteStation(activeStationKey, activeEntry.duration); return }
+                    handleStartStation(activeStationKey, activeEntry.duration)
+                  }}
+                >
+                  {dockPrimaryMode === 'stop' ? (
+                    <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1" /></svg>
+                  ) : dockPrimaryMode === 'pause' ? (
+                    <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="0.6" /><rect x="7" y="1.5" width="3" height="9" rx="0.6" /></svg>
+                  ) : dockPrimaryMode === 'reset' ? (
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.4-3.5L3 6" /><path d="M3 2.8V6h3.2" /></svg>
+                  ) : dockPrimaryMode === 'add' ? null : (
+                    <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5-8-4.5Z" /></svg>
+                  )}
+                  <span>
+                    {dockPrimaryMode === 'stop' ? 'Stop'
+                      : dockPrimaryMode === 'pause' ? 'Pause'
+                        : dockPrimaryMode === 'resume' ? 'Resume'
+                          : dockPrimaryMode === 'reset' ? 'Reset'
+                            : dockPrimaryMode === 'add' ? '+1m'
+                              : 'Start'}
+                  </span>
+                </button>
+
+                {showQuickPlusOne && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary session-run-dock-plus"
+                    aria-label="Add one minute"
+                    onClick={() => handleAddMinuteStation(activeStationKey, activeEntry.duration)}
+                  >
+                    +1m
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-primary session-run-nav-btn session-run-nav-next"
+                aria-label={isLastBlock ? 'Finish class' : 'Next block'}
+                onClick={() => isLastBlock ? closeRun() : changeRunGame(runItem.index + 1)}
+              >
+                <span className="session-run-nav-label">{isLastBlock ? 'Finish class' : 'Next block'}</span>
+                <span className="session-run-nav-arrow" aria-hidden="true">{isLastBlock ? '✓' : '›'}</span>
+              </button>
+            </footer>
+          </dialog>
+        </div>
+      })()}
       {editChoiceOpen && canManageSession(isAdmin, userId, active.ownerId) && <div className="session-edit-choice-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setEditChoiceOpen(false) }}>
         <section className="session-edit-choice" role="dialog" aria-modal="true" aria-labelledby="session-edit-choice-title">
           <button type="button" className="session-edit-choice-close" aria-label="Close edit choices" onClick={() => setEditChoiceOpen(false)}>×</button>

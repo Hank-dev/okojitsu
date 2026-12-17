@@ -295,8 +295,13 @@
 }
 
 :root[data-theme="vercel-light"] .atlas-detail-overlay,
-:root[data-theme="vercel-light"] .modal-overlay {
+:root[data-theme="vercel-light"] .modal-overlay,
+:root[data-theme="vercel-light"] .session-run-sheet-backdrop {
   background: rgba(0, 0, 0, 0.36);
+}
+
+:root[data-theme="vercel-light"] .session-run-dock-action.is-stop-alarm {
+  color: #ffffff;
 }
 
 :root[data-theme="vercel-dark"] .atlas-detail-overlay,
@@ -671,7 +676,8 @@
   color: var(--accent);
 }
 
-:root[data-theme="eco-autism"] .theme-menu-dot {
+:root[data-theme="eco-autism"] .theme-menu-dot,
+:root[data-theme="eco-autism"] .session-run-dock-dot {
   border-radius: 0;
 }
 
@@ -781,6 +787,19 @@
 .theme-menu-check {
   margin-left: auto;
   color: var(--accent);
+}
+
+@media (max-width: 800px) {
+  :root[data-theme="eco-autism"] .session-run-nav-next {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border-color: var(--border-light);
+    font-weight: 600;
+  }
+  :root[data-theme="eco-autism"] .session-run-nav-next:hover:not(:disabled) {
+    background: var(--bg-elevated);
+    border-color: var(--accent-border);
+  }
 }
 
 @media (max-width: 768px) {

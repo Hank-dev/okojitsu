@@ -399,3 +399,16 @@ test('locks phone-first timer presentation and responsive accessibility contract
   assert.match(sessionsCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.session-run-timer[^}]*transition:\s*none\s*!important;/s)
   assert.match(sessionsCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.session-run-timer-controls button:hover\s*\{[^}]*transform:\s*none\s*!important;/s)
 })
+
+test('uses a compact mobile coaching dock, expandable timer sheet, and block switcher in Run class', () => {
+  assert.match(sessionsPage, /className="session-run-block-pill"[\s\S]*?aria-controls="session-run-blocks-sheet"/)
+  assert.match(sessionsPage, /id="session-run-blocks-sheet" className="session-run-blocks-sheet"/)
+  assert.match(sessionsPage, /className="session-run-parallel-tabs" role="tablist"/)
+  assert.match(sessionsPage, /className="session-run-swap-btn"/)
+  assert.match(sessionsPage, /className="session-run-dock-timer"/)
+  assert.match(sessionsPage, /className=\{`session-run-dock-clock/)
+  assert.match(sessionsPage, /className=\{`session-run-console\$\{isTimerSheetOpen \? ' is-sheet-open' : ''\}`\}/)
+  assert.match(sessionsCss, /@media\s*\(max-width:\s*800px\)[\s\S]*?\.session-run-console,\.is-parallel \.session-run-console\s*\{[^}]*display:\s*none;/s)
+  assert.match(sessionsCss, /@media\s*\(max-width:\s*800px\)[\s\S]*?\.session-run-console\.is-sheet-open[^{]*\{[^}]*position:\s*fixed;/s)
+  assert.match(sessionsCss, /@media\s*\(max-width:\s*800px\)[\s\S]*?\.session-run-dock-timer\s*\{[^}]*display:\s*flex;/s)
+})
