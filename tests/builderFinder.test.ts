@@ -209,14 +209,14 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   assert.ok(listNodes.some(node => node.props.className === 'finder-list-view'))
   assert.ok(!listNodes.some(node => node.props.className === 'finder-more'))
 
-  // Collapsible Filters panel exposes Distinct only filter for the folded distinct-constraint variants.
-  builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Filters'))!.props.onClick()
+  // Collapsible Refine panel exposes Distinct only filter for the folded distinct-constraint variants.
+  builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Refine'))!.props.onClick()
   const distinctFilterBtn = builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Distinct only'))!
   distinctFilterBtn.props.onClick()
   const distinctNodes = builderFinder.all()
   assert.ok(distinctNodes.some(node => String(node.props.className ?? '').includes('finder-tag-savant')), 'Distinct only shows distinct-constraint variants')
-  // Collapsing Filters keeps an active chip visible.
-  distinctNodes.find(node => node.type === 'button' && textOf(node).startsWith('Filters'))!.props.onClick()
+  // Collapsing Refine keeps an active chip visible.
+  distinctNodes.find(node => node.type === 'button' && textOf(node).startsWith('Refine'))!.props.onClick()
   assert.ok(builderFinder.all().some(node => node.props.className === 'finder-active-chips'))
 
   // Mobile problem select can switch to All guarded cross-problem view.

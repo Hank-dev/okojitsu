@@ -5,7 +5,7 @@ import { applyTheme, readInitialTheme } from './theme'
 import './index.css'
 import './themes.css'
 
-applyTheme(readInitialTheme())
+applyTheme(readInitialTheme(), false)
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

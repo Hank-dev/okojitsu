@@ -43,13 +43,42 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
 
   return (
     <aside className="builder-sidebar" id="builder-add-games" inert={inert}>
-      <div className="builder-sidebar-heading">
+      <div className="builder-picker-bar">
         <h3>Add Games</h3>
-        {isAdmin && <button type="button" className="btn btn-secondary builder-create-game" onClick={onCreateGame}>Create game</button>}
-      </div>
-      {draftError && <p className="builder-draft-error" role="alert">{draftError}</p>}
-      <input className="search-input builder-search" aria-label="Search games" placeholder="Search titles, positions, tasks, constraints, cues…" value={search} onFocus={() => onEnsureSeminarSearch?.()} onChange={event => { onEnsureSeminarSearch?.(); update({ query: event.target.value }) }} />
-      <div className="builder-filters">
+        <div className="builder-picker-search">
+          <svg className="atlas-search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M10.75 10.75L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          <input
+            className="search-input builder-search"
+            aria-label="Search games"
+            placeholder="Search games, positions, cues…"
+            value={search}
+            onFocus={() => onEnsureSeminarSearch?.()}
+            onChange={event => { onEnsureSeminarSearch?.(); update({ query: event.target.value }) }}
+            onKeyDown={event => {
+              if (event.key === 'Escape') {
+                event.preventDefault()
+                if (search !== '') update({ query: '' })
+                event.currentTarget.blur()
+              }
+            }}
+          />
+          {search !== '' && (
+            <button
+              type="button"
+              className="atlas-search-clear"
+              aria-label="Clear search"
+              onClick={event => {
+                update({ query: '' })
+                event.currentTarget.parentElement?.querySelector<HTMLInputElement>('input')?.focus()
+              }}
+            >
+              ×
+            </button>
+          )}
+        </div>
         <select aria-label="Difficulty" className="builder-select" value={filters.level} onChange={event => update({ level: event.target.value })}>
           <option value="all">Any difficulty</option>
           {Object.entries(LEVEL_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
@@ -60,7 +89,9 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
           <option value="terminal">Terminal</option>
           <option value="mixed">Mixed</option>
         </select>
+        {isAdmin && <button type="button" className="btn btn-secondary builder-create-game" onClick={onCreateGame}>Create game</button>}
       </div>
+      {draftError && <p className="builder-draft-error" role="alert">{draftError}</p>}
       <GameFinder
         index={finderIndex}
         simplifiedIndex={simplifiedIndex}

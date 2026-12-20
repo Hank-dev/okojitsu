@@ -46,11 +46,11 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
   const nextStep = step(game.progression?.nextId)
   return (
     <div className="detail-panel">
-      <div className="detail-header" style={{ borderLeftColor: cat.color }}>
+      <div className="detail-header">
         <div className="detail-header-text">
           <div className="detail-title">{game.title}</div>
           <div className="detail-badges">
-            <span className="detail-cat-label" style={{ color: cat.color }}>{cat.label}</span>
+            <span className="detail-cat-label">{cat.label}</span>
             <span className={`badge badge-level-${game.level}`}>{LEVEL_META[game.level]?.label ?? game.level}</span>
             {game.tags.includes('source-review') && <span className="badge badge-level-intermediate">Source needs review</span>}
             {subcategories.map(value => <span key={value} className="detail-subcategory-label">{value}</span>)}
