@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import gamesData from '../src/data/games.json' with { type: 'json' }
-import { SEED_GAMES, normalizeLegacyGame } from '../src/gameCatalogue.ts'
+import { ECO_SAVANT_RETIRED_SEED_GAMES, SEED_GAMES, normalizeLegacyGame } from '../src/gameCatalogue.ts'
+import { buildEconautIndex } from '../src/gameFinder.ts'
 import type { Game } from '../src/types.ts'
 import { CATEGORY_META, LEVEL_META } from '../src/types.ts'
-import { filterGames } from '../src/library.ts'
+import { filterGames, mergeSavantGames } from '../src/library.ts'
 import { createGameDraftFromGame, applyGameDraftPatches, isGameDraft } from '../src/sharedGameDrafts.ts'
 import { isGame, getIncompleteGameFields } from '../src/sharedGames.ts'
 import { createLibraryGameFromVariation, createSessionGameVariation, updateLibraryGameFromVariation } from '../src/sessionGameVariations.ts'
@@ -136,4 +137,24 @@ test('ambiguous source records remain inspectable but are excluded from automati
     assert.ok(result.games.every(slot => !reviewIds.has(slot.gameId)))
     assert.ok(getSuggestions(result.games.map(slot => slot.gameId), SEED_GAMES).every(suggestion => !reviewIds.has(suggestion.gameId)))
   }
+})
+
+test('games with swapped workbook columns give each player the task its win condition names', () => {
+  const corrected = audit.rows.filter((row: { taskCorrection?: string }) => row.taskCorrection?.includes('wrong way round'))
+  assert.deepEqual(corrected.map((row: { entry: number }) => row.entry), [387, 388, 394, 395, 399, 403, 408, 410])
+  const bottomTask = [/re-entangle/i, /re-entangle/i, /Must switch to a different shoulder connection/, /Switch to any other shoulder connection/, /collecting toes with false grip/, /achieving all three/, /shoulder connection \(any type\) OR entanglement/, /entangle at hip/]
+  corrected.forEach((row: { gameId: string }, i: number) => {
+    const [top, bottom] = byId.get(row.gameId)!.players
+    assert.match(top.role, /^Top/)
+    assert.match(bottom.objective, bottomTask[i], row.gameId)
+    assert.doesNotMatch(top.objective, bottomTask[i], row.gameId)
+    assert.doesNotMatch(top.objective, /same as/i, row.gameId)
+  })
+})
+
+test('no game in the library gives a player a stock task that does not fit the game', () => {
+  const stock = /^(Defend the leg entanglement; work to free legs|Escape the pin or coverage; work back to guard|Defend against top player's objectives;)/
+  const shown = buildEconautIndex(mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES, [])).families.flatMap(family => family.versions.map(version => version.game))
+  assert.ok(shown.length > 400)
+  assert.deepEqual(shown.filter(game => game.players.some(player => stock.test(player.objective))).map(game => game.id), [])
 })

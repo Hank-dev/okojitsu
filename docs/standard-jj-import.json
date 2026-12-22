@@ -2606,6 +2606,7 @@
       "sourcePosition": "Leg Entanglement / Standing",
       "gameId": "standard-jj-0253-weighed-foot-standing-entanglement-kajim-s-kid",
       "disposition": "added",
+      "taskCorrection": "The workbook's bottom-player task here is a stock sentence that does not fit the game; the library takes the task from the win condition and the other player's task.",
       "displayTitle": "Weighed-Foot Standing Entanglement"
     },
     {
@@ -2628,6 +2629,7 @@
       "sourcePosition": "Leg Entanglement / Neutral",
       "gameId": "standard-jj-0255-mutual-inside-position-fight-kevin",
       "disposition": "added",
+      "taskCorrection": "The workbook's bottom-player task here is a stock sentence that does not fit the game; the library takes the task from the win condition and the other player's task.",
       "displayTitle": "Mutual Inside-Position Fight"
     },
     {
@@ -2705,6 +2707,7 @@
       "sourcePosition": "Half Guard / Lockdown",
       "gameId": "standard-jj-0262-lockdown-feet-first-game-talia",
       "disposition": "added",
+      "taskCorrection": "The workbook's bottom-player task here is a stock sentence that does not fit the game; the library takes the task from the win condition and the other player's task.",
       "displayTitle": "Lockdown Feet-First Game"
     },
     {
@@ -2826,7 +2829,8 @@
       "sourceDifficulty": "🔴 Advanced",
       "sourcePosition": "Leg Entanglement",
       "gameId": "standard-jj-0273-both-feet-inside-before-break-entanglement-unnamed",
-      "disposition": "added"
+      "disposition": "added",
+      "taskCorrection": "The workbook's bottom-player task here is a stock sentence that does not fit the game; the library takes the task from the win condition and the other player's task."
     },
     {
       "row": 275,
@@ -2837,6 +2841,7 @@
       "sourcePosition": "Standing / Neutral",
       "gameId": "standard-jj-0274-uneven-handfighting-continuous-taylor-2",
       "disposition": "added",
+      "taskCorrection": "The workbook's bottom-player task here is a stock sentence that does not fit the game; the library takes the task from the win condition and the other player's task.",
       "displayTitle": "Uneven Handfighting Continuous"
     },
     {
@@ -2871,6 +2876,7 @@
       "sourcePosition": "50-50 / Leg Entanglement",
       "gameId": "standard-jj-0277-50-50-hide-feet-first-meal-game-2",
       "disposition": "added",
+      "taskCorrection": "The workbook's bottom-player task here is a stock sentence that does not fit the game; the library takes the task from the win condition and the other player's task.",
       "displayTitle": "50-50 Hide-Feet-First"
     },
     {
@@ -3979,7 +3985,8 @@
       "sourceDifficulty": "Beginner",
       "sourcePosition": "Open Guard",
       "gameId": "standard-jj-0387-entanglement-introduction-extract-vs-re-entangle",
-      "disposition": "added"
+      "disposition": "added",
+      "taskCorrection": "The workbook has the two player-task columns the wrong way round here; its own description and win condition name the roles as the library does."
     },
     {
       "row": 389,
@@ -3989,7 +3996,8 @@
       "sourceDifficulty": "Beginner",
       "sourcePosition": "Open Guard",
       "gameId": "standard-jj-0388-entanglement-with-destabilization-disentangle-put-down-re-entangle",
-      "disposition": "added"
+      "disposition": "added",
+      "taskCorrection": "The workbook has the two player-task columns the wrong way round here; its own description and win condition name the roles as the library does."
     },
     {
       "row": 390,
@@ -4049,7 +4057,8 @@
       "sourceDifficulty": "Intermediate",
       "sourcePosition": "Half Guard",
       "gameId": "standard-jj-0394-knee-shield-half-guard-closed-guard-shoulder-connection-and-entanglement-switching",
-      "disposition": "added"
+      "disposition": "added",
+      "taskCorrection": "The workbook has the two player-task columns the wrong way round here; its own description and win condition name the roles as the library does."
     },
     {
       "row": 396,
@@ -4059,7 +4068,8 @@
       "sourceDifficulty": "Intermediate",
       "sourcePosition": "Open Guard",
       "gameId": "standard-jj-0395-seated-open-guard-vs-double-knees-mixed-shoulder-and-entanglement-connection-game",
-      "disposition": "added"
+      "disposition": "added",
+      "taskCorrection": "The workbook has the two player-task columns the wrong way round here; its own description and win condition name the roles as the library does."
     },
     {
       "row": 397,
@@ -4099,7 +4109,8 @@
       "sourceDifficulty": "Intermediate",
       "sourcePosition": "Leg Entanglement",
       "gameId": "standard-jj-0399-holding-down-while-entangling-inside-position-and-ankle-control",
-      "disposition": "added"
+      "disposition": "added",
+      "taskCorrection": "The workbook has the two player-task columns the wrong way round here; its own description and win condition name the roles as the library does."
     },
     {
       "row": 401,
@@ -4139,7 +4150,8 @@
       "sourceDifficulty": "Intermediate",
       "sourcePosition": "Closed Guard",
       "gameId": "standard-jj-0403-closed-guard-continuous-shoulder-connection-switching-under-pressure",
-      "disposition": "added"
+      "disposition": "added",
+      "taskCorrection": "The workbook has the two player-task columns the wrong way round here; its own description and win condition name the roles as the library does."
     },
     {
       "row": 405,
@@ -4189,7 +4201,8 @@
       "sourceDifficulty": "Intermediate",
       "sourcePosition": "Closed Guard",
       "gameId": "standard-jj-0408-closed-guard-first-to-shoulders-first-to-hips",
-      "disposition": "added"
+      "disposition": "added",
+      "taskCorrection": "The workbook has the two player-task columns the wrong way round here; its own description and win condition name the roles as the library does."
     },
     {
       "row": 410,
@@ -4209,7 +4222,8 @@
       "sourceDifficulty": "Beginner",
       "sourcePosition": "Open Guard",
       "gameId": "standard-jj-0410-playing-the-whole-space-ground-entry-with-three-win-conditions",
-      "disposition": "added"
+      "disposition": "added",
+      "taskCorrection": "The workbook has the two player-task columns the wrong way round here; its own description and win condition name the roles as the library does."
     },
     {
       "row": 412,
