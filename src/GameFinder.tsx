@@ -163,7 +163,6 @@ function singleGameFamily(game: Game, position: FinderPositionId, side: FinderSi
     side,
     problem: label,
     thread,
-    mirror: false,
     versions: [{ game, starts: [], roundShape: 'terminal', scope: 'general' }],
     representative: game.id,
     cohesion: 1,
@@ -354,7 +353,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     const idsByAlignment = new Map<string, Set<string>>()
     for (const item of rawProblems) {
       for (const family of item.families) {
-        if (family.mirror) continue
         for (const version of family.versions) {
           if (!version.alignment) continue
           const set = idsByAlignment.get(version.alignment) ?? new Set<string>()
@@ -415,7 +413,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
   const activePool: FinderFamily[] = mode === 'thread'
     ? threadGroups.flatMap(group => group.families)
     : isAllProblems
-      ? problems.flatMap(item => item.families.filter(family => !family.mirror))
+      ? problems.flatMap(item => item.families)
       : problem?.families ?? []
 
   const subfocusOptions = useMemo(() => {
@@ -575,7 +573,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
   const renderSimplifiedGame = (entry: SimplifiedGameEntry, positionId: FinderPositionId, side: FinderSide, sectionLabel: string) => {
     const { game } = entry
     const goalRows = playerGoalRows(game, side)
-    const hasCardMeta = Boolean(entry.mirrored || entry.promotedToSimplified || entry.autoFromSession)
+    const hasCardMeta = Boolean(entry.promotedToSimplified || entry.autoFromSession)
 
     return (
       <article className="finder-card" key={entry.key}>
@@ -584,7 +582,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
             <span className="finder-card-title">{game.title}</span>
             {hasCardMeta && (
               <span className="finder-card-meta">
-                {entry.mirrored && <span>Mirrored</span>}
                 {entry.promotedToSimplified && <span>From Econaut</span>}
                 {entry.autoFromSession && <span>From sessions</span>}
               </span>
@@ -733,18 +730,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
           {singles.map(family => <div key={family.key}>{renderVersions(family)}</div>)}
         </section>
       )}
-    </>
-  }
-
-  const renderFamilies = (families: FinderFamily[], forceList = false) => {
-    const own = families.filter(family => !family.mirror)
-    const borrowed = families.filter(family => family.mirror)
-    if (!own.length || !borrowed.length) return renderFamilySet(families, forceList)
-    const other = positionMeta?.sides.find(side => side.id !== borrowed[0].side)?.label ?? 'Other player'
-    return <>
-      {renderFamilySet(own, forceList)}
-      <h3 className="finder-borrowed">{other}&apos;s games <span>{sideLabel(borrowed[0].side).toLowerCase()} task first</span></h3>
-      {renderFamilySet(borrowed, forceList)}
     </>
   }
 
@@ -1020,7 +1005,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
         .map(section => ({
           position: item,
           section,
-          items: section.items.filter(entry => entry.kind === 'series' || !entry.mirrored),
+          items: section.items,
         }))
         .filter(entry => entry.items.length))
       const total = countSimplifiedGames(hits.flatMap(hit => hit.items))
@@ -1060,7 +1045,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     }
 
     const hits = FINDER_POSITIONS.flatMap(item => (visibleProblems.get(item.id) ?? [])
-      .map(entry => ({ position: item, problem: entry, families: entry.families.filter(family => !family.mirror) }))
+      .map(entry => ({ position: item, problem: entry, families: entry.families }))
       .filter(entry => entry.families.length))
     const hitIds = new Set<string>()
     for (const { families } of hits) {
@@ -1083,7 +1068,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
               <button type="button" onClick={() => jumpToEconautProblem(hit.position.id, hit.problem.key)}>{hit.position.label}</button>
               <span aria-hidden="true">›</span> {hit.problem.label}
             </h2>
-            {renderFamilies(hit.families, true)}
+            {renderFamilySet(hit.families, true)}
           </section>
         ))}
         {renderDepthFooter()}
@@ -1488,7 +1473,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                 .map(item => ({
                   problem: item,
                   families: item.families
-                    .filter(family => !family.mirror)
                     .flatMap(family => filterFamily(family, matchesPracticeFilters) ?? []),
                 }))
                 .filter(entry => entry.families.length > 0)
@@ -1532,7 +1516,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                 </header>
                 {renderActivePracticeChips()}
                 {renderPracticeControls()}
-                {families.length > 0 ? renderFamilies(families) : (
+                {families.length > 0 ? renderFamilySet(families) : (
                   <p className="finder-summary">No games in this problem match those practice filters.</p>
                 )}
               </>

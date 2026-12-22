@@ -3034,6 +3034,20 @@ html, body, #root {
 }
 .finder-tabs .finder-tab-home:hover { color: var(--text-primary); }
 
+/* Library categories act as the page heading, so they don't read as a second copy of the site menu above.
+   On mobile the site menu is behind the hamburger and the compact tabs stay. */
+@media (min-width: 769px) {
+  .atlas-head-bar.has-tabs nav.finder-tabs { gap: 10px; }
+  .atlas-head-bar.has-tabs nav.finder-tabs button {
+    border-bottom: 0;
+    color: var(--text-muted);
+    font: 600 18px var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .atlas-head-bar.has-tabs nav.finder-tabs button:hover:not(:disabled) { color: var(--text-secondary); }
+  .atlas-head-bar.has-tabs nav.finder-tabs button[aria-pressed="true"] { color: var(--text-primary); font-weight: 700; }
+}
+
 /* Active search summary bar */
 .finder-search-bar {
   display: flex;
@@ -3581,8 +3595,6 @@ html, body, #root {
 }
 .finder-list-family .finder-ladder { margin-top: 2px; }
 
-.finder-borrowed { margin: 24px 0 10px; padding-bottom: 7px; border-bottom: 1px solid var(--border); color: var(--accent); font: 700 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
-.finder-borrowed span { margin-left: 8px; color: var(--text-muted); font-weight: 400; letter-spacing: 0.03em; text-transform: none; }
 
 /* Flattened document-style search hits */
 .finder-hit {

@@ -81,7 +81,9 @@ test('places all six games in sensible ecological Finder engagements, problems a
     assert.ok(placements.some(p => p.position === position && p.problem === problem), `${id}: got ${JSON.stringify(placements)}`)
     const placement = placements.find(p => p.position === position && p.problem === problem)!
     assert.deepEqual(placement.starts, starts)
-    const problemEntry = index.problems.get(position)?.find(p => p.label === problem)
+    // Curated home: this game is won with a false grip, so Econaut lists it with the finishing grips.
+    const home = id === ids[0] ? 'Secure a finishing grip' : problem
+    const problemEntry = index.problems.get(position)?.find(p => p.label === home)
     assert.ok(problemEntry?.families.some(f => f.versions.some(v => v.game.id === id)), `${id} missing from index`)
   }
 })

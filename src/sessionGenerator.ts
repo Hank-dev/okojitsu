@@ -269,13 +269,12 @@ function buildEcologicalContext(
     byPosition.set(pos.id, [])
   }
 
-  // Track best primary candidate per (position, gameId) preferring non-mirror families.
+  // Track the first candidate per (position, gameId).
   const seenByPos = new Map<string, IndexedCandidate>()
   for (const family of finder.families) {
     familiesByPosition.get(family.position)?.push(family)
     family.versions.forEach((version, idx) => {
       const key = `${family.position}|${version.game.id}`
-      if (seenByPos.has(key) && family.mirror) return
       const sInfo = seriesStepInfo.get(key)
       const candidate: IndexedCandidate = {
         game: version.game,
@@ -302,7 +301,9 @@ function buildEcologicalContext(
   }
 
   // Include any clean or promoted Savant games that weren't placed into an Advanced family.
+  const placedIds = new Set(finder.families.flatMap(family => family.versions.map(version => version.game.id)))
   for (const game of poolGames) {
+    if (placedIds.has(game.id)) continue
     const placements = getFinderPlacements(game)
     const primary = placements[0]
     if (!primary) continue

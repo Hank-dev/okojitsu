@@ -153,8 +153,6 @@ export interface FinderFamily {
   side: FinderSide
   problem: string
   thread: CommonThreadId
-  /** A mirrored family lists the same games for the other player's problem. */
-  mirror: boolean
   versions: FinderVersion[]
   /** The one game to run by default: the curated default, else the most typical version. */
   representative: string
@@ -190,7 +188,6 @@ export interface FinderProblem {
   key: string
   side: FinderSide
   label: string
-  mirror: boolean
   families: FinderFamily[]
 }
 
@@ -200,10 +197,10 @@ export interface FinderThreadGroup {
 }
 
 export interface FinderIndex {
-  /** Every family once (mirrored copies live only in `problems`). */
+  /** Every family once. */
   families: FinderFamily[]
   problems: Map<FinderPositionId, FinderProblem[]>
-  /** Non-mirrored families grouped by Common Thread, ordered Standing → Guarded → Pinning & Finishing → Legs → Whole Space. */
+  /** Families grouped by Common Thread, ordered Standing → Guarded → Pinning & Finishing → Legs → Whole Space. */
   threads: Map<CommonThreadId, FinderThreadGroup[]>
 }
 
@@ -336,11 +333,9 @@ const GUARDED_BOTTOM_PROBLEMS = [
   'Destabilize the passer',
   'Build height & wrestle up',
   'Attach to upper body & attack',
-  'Enter an entanglement',
 ] as const
 
 const GUARDED_TOP_PROBLEMS = [
-  'Stay on top & keep them down',
   'Clear feet & hold the knee line',
   'Advance past legs to hips',
   'Beat frames & complete the pass',
@@ -352,7 +347,6 @@ const LEG_PROBLEMS = [
   'Come up or take the back',
   'Secure a finishing grip',
   'Finish a leg break',
-  'Defend & clear legs',
 ] as const
 
 /** Games with no category, or one the finder does not know. Only shown when there are any. */
@@ -368,8 +362,7 @@ const PINNING_PROBLEMS = [
   'Break down base & ride',
   'Complete & hold the pin',
   'Isolate & trap limbs',
-  'Finish strangles',
-  'Finish joint breaks',
+  'Finish strangles & breaks',
   'Base up & stand up',
 ] as const
 
@@ -464,13 +457,6 @@ function pinStarts(game: Game) {
   return getPinningStarts(game.category === 'pinning' ? game : { ...game, category: 'pinning' })
 }
 
-function isStrangleGame(game: Game): boolean {
-  const text = `${game.title} ${game.subcategory ?? ''} ${(game.subcategories ?? []).join(' ')} ${game.players.map(player => player.objective).join(' ')}`
-  const hasStrangle = /\b(?:strangle|choke|rnc|guillotine|darce|d'arce|anaconda|triangle|head[- ]and[- ]arm|neck)\b/i.test(text)
-  const hasBreak = /\b(?:arm[- ]?lock|armbar|kimura|americana|heel hook|ankle lock|kneebar|toe hold|wrist lock|joint lock|straighten|twist)\b/i.test(text)
-  return hasStrangle && !hasBreak
-}
-
 function classifyStanding(game: Game, legacyProb: string, family: string | undefined, starts: readonly string[]): FinderPlacement {
   const text = `${game.title} ${game.startingPosition} ${game.players.map(player => player.objective).join(' ')}`
   switch (legacyProb) {
@@ -549,7 +535,6 @@ function classifyGuardBottom(legacyProb: string, family: string | undefined, sta
 function classifyGuardTop(legacyProb: string, family: string | undefined, starts: readonly string[], alignment: string): FinderPlacement {
   switch (legacyProb) {
     case 'Stay on top and keep them down':
-      return { position: 'guarded', side: 'top', problem: 'Stay on top & keep them down', family, starts, alignment, thread: 'immobilization' }
     case 'Deny the feet or hold the knee line':
     case 'Score passing touches':
     case 'Open guard or free a trapped leg':
@@ -645,7 +630,7 @@ function classifyLegLock(game: Game): FinderPlacement {
     case 'Switch or upgrade the entanglement':
       return { position: 'legs', side: 'any', problem: 'Keep & upgrade the entanglement', family, starts, thread: 'isolation-finishing' }
     case 'Keep them down':
-      return { position: 'legs', side: 'any', problem: 'Defend & clear legs', family, starts, thread: 'immobilization' }
+      return { position: 'legs', side: 'any', problem: 'Keep & upgrade the entanglement', family, starts, thread: 'immobilization' }
     case 'Secure a finishing grip':
       return { position: 'legs', side: 'any', problem: 'Secure a finishing grip', family, starts, thread: 'isolation-finishing' }
     case 'Finish a submission':
@@ -653,7 +638,7 @@ function classifyLegLock(game: Game): FinderPlacement {
     case 'Come up or take the back':
       return { position: 'legs', side: 'any', problem: 'Come up or take the back', family, starts, thread: 'immobilization' }
     case 'Escape or defend the leg':
-      return { position: 'legs', side: 'any', problem: 'Defend & clear legs', family, starts, thread: 'regain-states' }
+      return { position: 'legs', side: 'any', problem: 'Keep & upgrade the entanglement', family, starts, thread: 'regain-states' }
     default: {
       if (/whole space/i.test(game.title)) {
         return { position: 'whole-space', side: 'any', problem: 'Control across heights', family: 'Play the whole space', starts, thread: 'destabilization' }
@@ -686,8 +671,7 @@ function classifyReviewed(game: Game, entry: { position: LegacyPos; side: Legacy
       return { position: 'pinning-finishing', side: 'any', problem: 'Base up & stand up', family, starts, alignment: 'Chest-to-chest', thread: 'regain-states' }
     }
     if (problem === 'Finish a submission') {
-      const strangle = isStrangleGame(game)
-      return { position: 'pinning-finishing', side: 'any', problem: strangle ? 'Finish strangles' : 'Finish joint breaks', family, starts, alignment: 'Chest-to-chest', thread: 'isolation-finishing' }
+      return { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles & breaks', family, starts, alignment: 'Chest-to-chest', thread: 'isolation-finishing' }
     }
     return { position: 'pinning-finishing', side: 'any', problem: 'Isolate & trap limbs', family, starts, alignment: 'Chest-to-chest', subfocus: isolateSubfocus(`${family} ${game.title}`), thread: 'isolation-finishing' }
   }
@@ -699,7 +683,7 @@ function classifyReviewed(game: Game, entry: { position: LegacyPos; side: Legacy
       return { position: 'pinning-finishing', side: 'any', problem: 'Complete & hold the pin', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'immobilization' }
     }
     if (problem === 'Finish from the front headlock') {
-      return { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'isolation-finishing' }
+      return { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles & breaks', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'isolation-finishing' }
     }
     return { position: 'pinning-finishing', side: 'any', problem: 'Break down base & ride', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'destabilization' }
   }
@@ -708,7 +692,7 @@ function classifyReviewed(game: Game, entry: { position: LegacyPos; side: Legacy
       return { position: 'pinning-finishing', side: 'any', problem: 'Isolate & trap limbs', family, starts: [], alignment: 'Chest-to-back & Back', subfocus: 'Arm traps & rear setup', thread: problem === 'Trap an arm' ? 'isolation-finishing' : 'immobilization' }
     }
     if (problem === 'Finish the rear strangle') {
-      return { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles', family, starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
+      return { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles & breaks', family, starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
     }
     return { position: 'pinning-finishing', side: 'any', problem: 'Complete & hold the pin', family, starts: [], alignment: 'Chest-to-back & Back', thread: 'immobilization' }
   }
@@ -727,23 +711,23 @@ function fallbackPlacement(game: Game): FinderPlacement {
       return { position: 'pinning-finishing', side: 'any', problem: 'Break down base & ride', starts: [], alignment: 'Turtle & Front headlock', thread: 'destabilization' }
     case 'back-control':
       return /strangle|choke|rnc/i.test(sub)
-        ? { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
+        ? { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles & breaks', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
         : /arm[ -]?trap/i.test(sub)
           ? { position: 'pinning-finishing', side: 'any', problem: 'Isolate & trap limbs', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
           : { position: 'pinning-finishing', side: 'any', problem: 'Complete & hold the pin', starts: [], alignment: 'Chest-to-back & Back', thread: 'immobilization' }
     case 'submissions':
       if (/front head ?lock/i.test(text)) {
-        return { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles', starts: [], alignment: 'Turtle & Front headlock', thread: 'isolation-finishing' }
+        return { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles & breaks', starts: [], alignment: 'Turtle & Front headlock', thread: 'isolation-finishing' }
       }
       if (/\btriangle\b|\bclosed guard\b/i.test(text)) {
         return { position: 'guarded', side: 'bottom', problem: 'Attach to upper body & attack', starts: [], alignment: 'Closed guard', thread: 'isolation-finishing' }
       }
       if (/\b(?:back control|chest[ -]to[ -]back|rear naked|seatbelt)\b/i.test(text)) {
-        return { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
+        return { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles & breaks', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
       }
       return {
         position: 'pinning-finishing', side: 'any',
-        problem: isStrangleGame(game) ? 'Finish strangles' : 'Finish joint breaks',
+        problem: 'Finish strangles & breaks',
         starts: pinStarts(game), alignment: 'Chest-to-chest', thread: 'isolation-finishing',
       }
     case 'whole-space':
@@ -818,7 +802,7 @@ function computeFinderPlacements(game: Game): FinderPlacement[] {
           ? 'Turtle & Front headlock'
           : 'Chest-to-chest'
       if (objective === 'Finish a submission') {
-        return [{ position: 'pinning-finishing', side: 'any', problem: isStrangleGame(game) ? 'Finish strangles' : 'Finish joint breaks', family, starts, alignment, thread: 'isolation-finishing' }]
+        return [{ position: 'pinning-finishing', side: 'any', problem: 'Finish strangles & breaks', family, starts, alignment, thread: 'isolation-finishing' }]
       }
       if (objective === 'Build or hold a submission setup') {
         return [{ position: 'pinning-finishing', side: 'any', problem: 'Isolate & trap limbs', family, starts, alignment, subfocus: isolateSubfocus(`${family ?? ''} ${game.title}`), thread: 'isolation-finishing' }]
@@ -1064,12 +1048,13 @@ export function pickRepresentative(versions: readonly FinderVersion[], preferred
   return pool.find(version => version.game.level === level)!.game.id
 }
 
-const STAY_ON_TOP_SOURCES = new Set(['Destabilize the passer', 'Build height & wrestle up'])
-
 const curatedBundlesByGameId = new Map<string, CuratedAdvancedBundle[]>()
 const curatedBundleByTitle = new Map<string, CuratedAdvancedBundle>()
+/** Page order of curated families: their order in ADVANCED_CURATED_BUNDLES. */
+const curatedRank = new Map<string, number>()
 for (const bundle of ADVANCED_CURATED_BUNDLES) {
   curatedBundleByTitle.set(bundle.title, bundle)
+  curatedRank.set(bundle.title, curatedRank.size)
   for (const id of bundle.gameIds) {
     const bundles = curatedBundlesByGameId.get(id) ?? []
     bundles.push(bundle)
@@ -1084,7 +1069,7 @@ for (const spec of ECO_SAVANT_EXTRAS) {
   const targetBundles = spec.bundleTitle
     ? (curatedBundleByTitle.has(spec.bundleTitle) ? [curatedBundleByTitle.get(spec.bundleTitle)!] : undefined)
     : Object.hasOwn(RETIRED_SEED_GAMES, spec.gameId)
-      ? curatedBundlesByGameId.get(RETIRED_SEED_GAMES[spec.gameId])
+      ? curatedBundlesByGameId.get(RETIRED_SEED_GAMES[spec.gameId])?.slice(0, 1) // the twin's main home only
       : undefined
   if (targetBundles?.length) {
     curatedBundlesByGameId.set(spec.gameId, targetBundles)
@@ -1095,6 +1080,15 @@ for (const spec of ECO_SAVANT_EXTRAS) {
 export function getPrimaryFinderPosition(game: Game): FinderPosition | undefined {
   const id = curatedBundlesByGameId.get(game.id)?.[0]?.position ?? getFinderPlacements(game)[0]?.position
   return FINDER_POSITIONS.find(position => position.id === id)
+}
+
+/** Alignments differ per engagement, so an inferred one only counts when the game was not moved to another engagement. */
+function curatedAlignment(game: Game, bundle: CuratedAdvancedBundle, inferred: readonly FinderPlacement[]): string | undefined {
+  const own = inferred.find(placement => placement.position === bundle.position && placement.alignment)?.alignment
+  if (own) return own
+  if (bundle.position !== 'guarded') return bundle.alignment
+  const starts = getGuardStarts({ ...game, category: 'guard' })
+  return [...guardAlignments(starts, guardAlignmentByStart).keys()][0] ?? bundle.alignment
 }
 
 function buildProblemIndex(games: readonly Game[]): FinderIndex {
@@ -1122,7 +1116,7 @@ function buildProblemIndex(games: readonly Game[]): FinderIndex {
           problem: curatedBundle.problem,
           family: curatedBundle.title,
           starts: fallback.flatMap(p => p.starts).filter((s, i, arr) => arr.indexOf(s) === i),
-          alignment: fallback.find(p => p.alignment)?.alignment ?? curatedBundle.alignment,
+          alignment: curatedAlignment(game, curatedBundle, fallback),
           subfocus: fallback.find(p => p.subfocus)?.subfocus,
           thread: curatedBundle.thread,
           curatedRep: curatedBundle.representative,
@@ -1170,7 +1164,6 @@ function buildProblemIndex(games: readonly Game[]): FinderIndex {
         side: bucket.side,
         problem: bucket.problem,
         thread: group.thread,
-        mirror: false,
         versions,
         representative: pickRepresentative(versions, group.curated),
         cohesion: versions.length < 2 ? 1 : meanSimilarity(versions.map(version => getVector(version.game))),
@@ -1178,34 +1171,15 @@ function buildProblemIndex(games: readonly Game[]): FinderIndex {
     })
     families.push(...bucketFamilies)
     const list = problems.get(bucket.position) ?? []
-    list.push({ key: `${bucket.side}|${bucket.problem}`, side: bucket.side, label: bucket.problem, mirror: false, families: sortFamilies(bucketFamilies) })
+    list.push({ key: `${bucket.side}|${bucket.problem}`, side: bucket.side, label: bucket.problem, families: sortFamilies(bucketFamilies) })
     problems.set(bucket.position, list)
   }
-
-  // Guarded mirror: Passer's "Stay on top & keep them down" includes guard player's Destabilize & Wrestle-up families.
-  const guardedList = problems.get('guarded') ?? []
-  const stayMirrors = guardedList
-    .filter(item => item.side === 'bottom' && STAY_ON_TOP_SOURCES.has(item.label))
-    .flatMap(item => item.families)
-    .map(family => ({
-      ...family,
-      key: `guarded|top|Stay on top & keep them down|${family.problem} › ${family.title}`,
-      side: 'top' as const,
-      problem: 'Stay on top & keep them down',
-      mirror: true,
-    }))
-  const stayOwn = guardedList.find(item => item.side === 'top' && item.label === 'Stay on top & keep them down')
-  if (stayOwn) stayOwn.families = [...stayOwn.families, ...sortFamilies(stayMirrors)]
-  else if (stayMirrors.length) {
-    guardedList.push({ key: 'top|Stay on top & keep them down', side: 'top', label: 'Stay on top & keep them down', mirror: true, families: sortFamilies(stayMirrors) })
-  }
-  problems.set('guarded', guardedList)
 
   for (const position of FINDER_POSITIONS) {
     problems.set(position.id, sortProblems(problems.get(position.id) ?? [], position))
   }
 
-  // Common Thread index: group non-mirrored families across engagements in Standard JJ class order.
+  // Common Thread index: group families across engagements in Standard JJ class order.
   const threads = new Map<CommonThreadId, FinderThreadGroup[]>()
   for (const threadMeta of COMMON_THREADS) {
     const groups: FinderThreadGroup[] = []
@@ -1251,8 +1225,11 @@ function splitByStart(versions: FinderVersion[]): { suffix: string; versions: Fi
   return parts
 }
 
+/** Curated families in their hand-set order, then the rest beginner first. */
 function sortFamilies(families: FinderFamily[]) {
-  return [...families].sort((a, b) => levelRank(a.versions[0]?.game.level ?? '') - levelRank(b.versions[0]?.game.level ?? '')
+  const rank = (family: FinderFamily) => curatedRank.get(family.title) ?? Number.MAX_SAFE_INTEGER
+  return [...families].sort((a, b) => rank(a) - rank(b)
+    || levelRank(a.versions[0]?.game.level ?? '') - levelRank(b.versions[0]?.game.level ?? '')
     || b.versions.length - a.versions.length
     || titleCollator.compare(a.title, b.title))
 }
@@ -1289,7 +1266,6 @@ export interface SimplifiedGameEntry {
   readonly game: Game
   readonly concept?: string
   readonly alignment?: string
-  readonly mirrored: boolean
   readonly usageCount: number
   readonly roundShape: RoundShape
   readonly scope: GameScope
@@ -1367,7 +1343,6 @@ export function simplifiedSeriesAsFamily(
     side,
     problem: sectionLabel,
     thread: series.thread,
-    mirror: false,
     versions,
     representative: versions[0]?.game.id ?? '',
     cohesion: 1,
@@ -1383,7 +1358,6 @@ function defaultSectionFor(position: FinderPositionId, side: FinderSide, problem
   }
   if (position === 'guarded') {
     if (side === 'top') {
-      if (problem === 'Stay on top & keep them down') return 'guarded-top-stay'
       if (problem === 'Clear feet & hold the knee line') return 'guarded-top-clear'
       return 'guarded-top-finish'
     }
@@ -1398,7 +1372,6 @@ function defaultSectionFor(position: FinderPositionId, side: FinderSide, problem
     return 'pinning-finish'
   }
   if (position === 'whole-space') return problem === 'Control across heights' ? 'ws-across' : problem === OTHER_GAMES ? 'ws-other' : 'ws-open'
-  if (problem === 'Defend & clear legs') return 'ws-defend'
   if (problem === 'Enter an entanglement') return 'ws-enter'
   if (problem === 'Secure a finishing grip' || problem === 'Finish a leg break') return 'ws-finish'
   return 'ws-control'
@@ -1421,7 +1394,7 @@ export function buildSimplifiedIndex(
   const byId = new Map(games.map(game => [game.id, game]))
   const savantById = new Map((savantGames ?? []).map(game => [game.id, game]))
 
-  // Map each game ID to its non-mirror Advanced (and optionally Savant) family and version metadata.
+  // Map each game ID to its Advanced (and optionally Savant) family and version metadata.
   const advFamilyByGameId = new Map<string, FinderFamily>()
   const advFamilyByPositionAndGameId = new Map<string, FinderFamily>()
   const advVersionByGameId = new Map<string, FinderVersion>()
@@ -1483,14 +1456,15 @@ export function buildSimplifiedIndex(
         const presentGames = item.stepIds.map(id => byId.get(id)).filter((game): game is Game => Boolean(game))
         if (!presentGames.length) continue
         const seriesStepSet = new Set(presentGames.map(game => game.id))
-        const firstFamily = advFamilyByGameId.get(presentGames[0].id)
+        const familyOf = (id: string) => advFamilyByPositionAndGameId.get(`${spec.position}|${id}`) ?? advFamilyByGameId.get(id)
+        const firstFamily = familyOf(presentGames[0].id)
         const firstPlacement = firstFamily ? undefined : getFinderPlacements(presentGames[0])[0]
         const thread: CommonThreadId = firstFamily?.thread ?? firstPlacement?.thread ?? 'connection'
         const alignment = item.alignment ?? advVersionByGameId.get(presentGames[0].id)?.alignment ?? firstPlacement?.alignment
         const steps: SimplifiedSeriesStep[] = presentGames.map((game, index) => {
           placedOwnIds.add(game.id)
           allSimplifiedIds.add(game.id)
-          const family = advFamilyByGameId.get(game.id) ?? null
+          const family = familyOf(game.id) ?? null
           const extraVariants = family
             ? family.versions.filter(version => !seriesStepSet.has(version.game.id))
             : []
@@ -1519,23 +1493,20 @@ export function buildSimplifiedIndex(
         const game = byId.get(chosenId)
         if (!game) continue
         allSimplifiedIds.add(game.id)
-        if (!item.mirrored) placedOwnIds.add(game.id)
+        placedOwnIds.add(game.id)
         const family = advFamilyByPositionAndGameId.get(`${spec.position}|${game.id}`) ?? advFamilyByGameId.get(game.id) ?? null
         const version = family?.versions.find(candidate => candidate.game.id === game.id)
         const fallbackPlacement = family ? undefined : getFinderPlacements(game).find(p => p.position === spec.position) ?? getFinderPlacements(game)[0]
-        const extraVariants = family && !item.mirrored
+        const extraVariants = family
           ? family.versions.filter(candidate => candidate.game.id !== game.id)
           : []
-        const thread: CommonThreadId = item.mirrored
-          ? 'regain-states'
-          : family?.thread ?? fallbackPlacement?.thread ?? 'connection'
+        const thread: CommonThreadId = family?.thread ?? fallbackPlacement?.thread ?? 'connection'
         items.push({
           kind: 'game',
-          key: `${spec.id}|game|${game.id}${item.mirrored ? '|mirror' : ''}`,
+          key: `${spec.id}|game|${game.id}`,
           game,
           concept: item.concept,
           alignment: item.alignment ?? version?.alignment ?? fallbackPlacement?.alignment,
-          mirrored: Boolean(item.mirrored),
           usageCount: rolledUsage[game.id] ?? 0,
           roundShape: version?.roundShape ?? getRoundShape(game),
           scope: version?.scope ?? getGameScope(game),
@@ -1573,7 +1544,6 @@ export function buildSimplifiedIndex(
         key: `${targetSectionId}|promoted|${game.id}`,
         game,
         alignment: placement.alignment,
-        mirrored: false,
         usageCount: rolledUsage[game.id] ?? 0,
         roundShape: version?.roundShape ?? getRoundShape(game),
         scope: version?.scope ?? getGameScope(game),
@@ -1613,7 +1583,6 @@ export function buildSimplifiedIndex(
       key: `${targetSectionId}|session|${game.id}`,
       game,
       alignment: placement.alignment,
-      mirrored: false,
       usageCount: rolledUsage[game.id] ?? 0,
       roundShape: getRoundShape(game),
       scope: getGameScope(game),
@@ -1639,7 +1608,7 @@ export function buildSimplifiedIndex(
     sections.set(spec.position, list)
   }
 
-  // Simplified Common Threads: group non-mirrored entries in class order across engagements.
+  // Simplified Common Threads: group entries in class order across engagements.
   const threads = new Map<CommonThreadId, SimplifiedThreadGroup[]>()
   for (const threadMeta of COMMON_THREADS) {
     const groups: SimplifiedThreadGroup[] = []
@@ -1647,7 +1616,6 @@ export function buildSimplifiedIndex(
       const matching: { side: FinderSide; entry: SimplifiedEntry }[] = []
       for (const section of sections.get(engagement.id) ?? []) {
         for (const entry of section.items) {
-          if (entry.kind === 'game' && entry.mirrored) continue
           if (entry.thread === threadMeta.id) matching.push({ side: section.side, entry })
         }
       }
