@@ -11,6 +11,8 @@ import type { Game, PlayerRole } from './types'
 const STORAGE_KEY = 'okojitsu:finder'
 const ALL_PROBLEMS_KEY = '__all__'
 const SHOW_COMMON_THREAD_MODE = false
+/** Econaut engagements with this few problems open on their games; a two-link problem map looks empty. */
+const SMALL_PROBLEM_MAP = 3
 const SHAPE_SHORT: Record<RoundShape, string> = { 'cont-term': 'Cont/Term', terminal: 'Terminal', 'cont-cont': 'Cont/Cont' }
 const SCOPE_SHORT: Record<GameScope, string> = { general: 'General', narrow: 'Narrow', expanded: 'Expanded', 'self-scaled': 'Scaled' }
 
@@ -379,8 +381,9 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     })
   }, [rawProblems, activeAlignment])
 
-  const isAllProblems = problemKey === ALL_PROBLEMS_KEY
-  const problem = !isAllProblems && problemKey ? problems.find(item => item.key === problemKey) ?? null : null
+  const problem = problemKey ? problems.find(item => item.key === problemKey) ?? null : null
+  const hasProblemMap = (position ? econautIndex.problems.get(position)?.length ?? 0 : 0) > SMALL_PROBLEM_MAP
+  const isAllProblems = problemKey === ALL_PROBLEMS_KEY || (!hasProblemMap && !problem && problems.length > 0)
 
   // Active Simplified side & sections
   const posSimpleSections = position ? visibleSimplifiedSections.get(position) ?? [] : []
@@ -1412,7 +1415,8 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
 
   // ---- Engagement lens: Econaut (problem map, sticky rail / mobile picker, Cards/List & practice filters) ----
   const activeProblemSelected = isAllProblems || Boolean(problem)
-  const currentKeyIndex = problemKey ? flatProblemKeys.indexOf(problemKey) : -1
+  const currentProblemKey = isAllProblems ? ALL_PROBLEMS_KEY : problemKey
+  const currentKeyIndex = currentProblemKey ? flatProblemKeys.indexOf(currentProblemKey) : -1
   const prevProblemKey = currentKeyIndex > 0 ? flatProblemKeys[currentKeyIndex - 1] : null
   const nextProblemKey = currentKeyIndex >= 0 && currentKeyIndex < flatProblemKeys.length - 1 ? flatProblemKeys[currentKeyIndex + 1] : null
 
@@ -1453,7 +1457,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
               <select
                 aria-label="Problem"
                 className="finder-mobile-problem-select"
-                value={problemKey ?? ALL_PROBLEMS_KEY}
+                value={currentProblemKey ?? ALL_PROBLEMS_KEY}
                 onChange={event => chooseProblem(event.target.value)}
               >
                 <option value={ALL_PROBLEMS_KEY}>All {positionMeta?.label.toLowerCase()}</option>
@@ -1498,7 +1502,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
               return <>
                 <header className="finder-results-head">
                   <div>
-                    <button type="button" className="finder-back" onClick={() => chooseProblem(null)}>Problem map</button>
+                    {hasProblemMap && <button type="button" className="finder-back" onClick={() => chooseProblem(null)}>Problem map</button>}
                     <h2>{activeAlignment !== 'all' ? `${positionMeta?.label} · ${activeAlignment}` : `All ${positionMeta?.label.toLowerCase()}`}</h2>
                   </div>
                   {renderViewAndFilterActions()}

@@ -89,5 +89,5 @@ export function getPrimaryPositionId(game: Game): PrimaryPositionId {
 }
 
 export function getPrimaryPositionLabel(game: Game): string {
-  return POSITION_LABELS[getPrimaryPositionId(game)]
+  return game.category ? POSITION_LABELS[getPrimaryPositionId(game)] : 'Other'
 }

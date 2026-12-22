@@ -76,7 +76,7 @@ export function isGame(value: unknown): value is Game {
 
   return isNonEmptyString(value.id)
     && isNonEmptyString(value.title)
-    && isNonEmptyString(value.category)
+    && isBoundedString(value.category, MAX_SHORT_TEXT) // '' = no category
     && (value.subcategory === undefined || isBoundedString(value.subcategory, MAX_SHORT_TEXT))
     && (value.subcategories === undefined || isStringArray(value.subcategories, MAX_LIST_ITEMS, MAX_SHORT_TEXT))
     && isBoundedString(value.source, MAX_SHORT_TEXT)
@@ -104,7 +104,6 @@ export function isGame(value: unknown): value is Game {
 export function getIncompleteGameFields(game: Game): string[] {
   const fields: string[] = []
   if (!game.title.trim()) fields.push('Title')
-  if (!game.category.trim()) fields.push('Category')
   if (!game.startingPosition.trim()) fields.push('Starting position')
   if (!game.players.length) fields.push('At least one player task')
   game.players.forEach((player, index) => {

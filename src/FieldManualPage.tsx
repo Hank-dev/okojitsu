@@ -6,7 +6,6 @@ import {
   getRenderableBlocks,
   manualSectionId,
   presentBlocks,
-  searchManualArticles,
   type ManualArticle,
   type ManualBlock,
   type ManualMode,
@@ -24,8 +23,6 @@ export default function FieldManualPage({ articles, mode, initialArticleId, onSe
   const [activeId, setActiveId] = useState(
     articles.some(article => article.id === initialArticleId) ? initialArticleId! : (articles[0]?.id ?? ''),
   )
-  const [query, setQuery] = useState('')
-  const [pendingSectionId, setPendingSectionId] = useState<string | null>(null)
   useEffect(() => {
     const target = articles.some(article => article.id === initialArticleId) ? initialArticleId! : (articles[0]?.id ?? '')
     setActiveId(current => current === target ? current : target)
@@ -36,79 +33,24 @@ export default function FieldManualPage({ articles, mode, initialArticleId, onSe
     () => active ? presentBlocks(getRenderableBlocks(active), mode) : [],
     [active, mode],
   )
-  const searchResults = useMemo(
-    () => query.trim() ? searchManualArticles(articles, mode, query) : [],
-    [articles, mode, query],
-  )
-  const searchChapterCount = useMemo(
-    () => new Set(searchResults.map(hit => hit.articleId)).size,
-    [searchResults],
-  )
 
   useEffect(() => {
     if (!active || typeof window === 'undefined') return
-    const targetId = pendingSectionId || (window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : '')
+    const targetId = window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : ''
     if (!targetId) return
     const frame = window.requestAnimationFrame(() => {
       document.getElementById(targetId)?.scrollIntoView({ block: 'start' })
-      if (pendingSectionId) setPendingSectionId(null)
     })
     return () => window.cancelAnimationFrame(frame)
-  }, [active, pendingSectionId])
+  }, [active])
 
   if (!active) return <div className="field-manual-empty"><h1>No articles available</h1></div>
 
-  const selectArticle = (id: string, targetSection?: string) => {
+  const selectArticle = (id: string) => {
     setActiveId(id)
     onSelectArticle?.(id)
-    if (targetSection) {
-      setPendingSectionId(targetSection)
-    } else {
-      setPendingSectionId(null)
-      window.scrollTo({ top: 0 })
-    }
+    window.scrollTo({ top: 0 })
   }
-
-  // Theory keeps its search; Coaching is a short list of guides and has none.
-  const hasSearch = mode === 'theory'
-  const hasQuery = hasSearch && query.trim().length > 0
-
-  const renderSearchInput = () => (
-    <label className="field-manual-search">
-      <span>Search theory</span>
-      <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search theory chapters…" />
-    </label>
-  )
-
-  const renderSearchResults = () => (
-    <div className="field-manual-search-results" aria-live="polite">
-      <div className="field-manual-search-summary">
-        <span>
-          {searchResults.length > 0
-            ? `${searchResults.length} ${searchResults.length === 1 ? 'match' : 'matches'} across ${searchChapterCount} ${searchChapterCount === 1 ? 'chapter' : 'chapters'}`
-            : `No matches for “${query.trim()}”`}
-        </span>
-        <button type="button" onClick={() => setQuery('')}>Clear</button>
-      </div>
-      {searchResults.length > 0 && (
-        <ul className="field-manual-search-list">
-          {searchResults.map((hit, index) => (
-            <li key={`${hit.articleId}-${hit.sectionId ?? 'top'}-${index}`}>
-              <button
-                type="button"
-                className="field-manual-search-hit"
-                onClick={() => selectArticle(hit.articleId, hit.sectionId)}
-              >
-                <strong>{hit.articleTitle}</strong>
-                {hit.sectionTitle && <span className="field-manual-search-section">{hit.sectionTitle}</span>}
-                <span className="field-manual-search-snippet">{hit.snippet}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
 
   return (
     <div className={`field-manual field-manual-${mode}`} id="field-manual-top">
@@ -116,13 +58,10 @@ export default function FieldManualPage({ articles, mode, initialArticleId, onSe
         <select aria-label="Choose article" value={active.id} onChange={event => selectArticle(event.target.value)}>
           {articles.map(article => <option key={article.id} value={article.id}>{article.title}</option>)}
         </select>
-        {hasSearch && renderSearchInput()}
-        {hasQuery && renderSearchResults()}
       </div>
 
       <aside className="field-manual-rail" aria-label={`${mode === 'coaching' ? 'Coaching' : 'Theory'} articles`}>
-        {hasSearch && renderSearchInput()}
-        {hasQuery ? renderSearchResults() : articles.map(article => (
+        {articles.map(article => (
           <button
             type="button"
             key={article.id}

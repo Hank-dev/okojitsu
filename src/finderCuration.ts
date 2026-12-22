@@ -2777,6 +2777,14 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         "concept": "Score, then finish cleanly"
       }
     ]
+  },
+  {
+    "id": "ws-other",
+    "position": "whole-space",
+    "side": "any",
+    "label": "Other games",
+    "hint": "Games saved without a category",
+    "items": []
   }
 ]
 

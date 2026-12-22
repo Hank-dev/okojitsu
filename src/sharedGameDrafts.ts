@@ -246,7 +246,7 @@ export function createBlankGameDraft(id: string): GameDraft {
     game: {
       id: `custom-${crypto.randomUUID()}`,
       title: '',
-      category: 'guard-passing',
+      category: '',
       subcategory: '',
       subcategories: [],
       source: '',
@@ -276,7 +276,7 @@ export function isEmptyGameDraft(draft: GameDraft): boolean {
     && draft.sourceGameId === null
     && draft.pendingCategory === null
     && game.title.trim() === ''
-    && game.category === 'guard-passing'
+    && (game.category === '' || game.category === 'guard-passing') // drafts used to start as Passing
     && !(game.subcategory ?? '').trim()
     && !(game.subcategories ?? []).length
     && game.source.trim() === ''

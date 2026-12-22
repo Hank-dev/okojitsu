@@ -10,6 +10,7 @@ import {
   COMMON_THREADS, DEFAULT_GAME_COHESION, FINDER_POSITIONS, buildFinderIndex, buildSavantIndex, buildSimplifiedIndex, familyNeighbours, filterFamily,
   getFinderPlacements, getGameScope, getPrimaryFinderPosition, getRoundShape, hasDefaultGame, levelRank, pickRepresentative, simplifiedSeriesAsFamily, type FinderVersion,
 } from '../src/gameFinder.ts'
+import { getPrimaryPositionLabel } from '../src/primaryPosition.ts'
 import type { Game } from '../src/types.ts'
 
 const index = buildFinderIndex(SEED_GAMES)
@@ -126,6 +127,18 @@ test('primary Finder positions use curated engagements and classify uncurated ga
   assert.equal(getPrimaryFinderPosition(game({ category: 'turtle' }))?.label, 'Pinning & Finishing')
 })
 
+test('games without a category get their own Other games group, never Constrained sparring', () => {
+  const uncategorised = game({ id: 'custom-no-category', category: '' })
+  assert.deepEqual(getFinderPlacements(uncategorised).map(item => [item.position, item.problem]), [['whole-space', 'Other games']])
+  assert.equal(getPrimaryPositionLabel(uncategorised), 'Other')
+
+  const games = [...SEED_GAMES, uncategorised]
+  const withOther = buildFinderIndex(games)
+  assert.deepEqual(withOther.problems.get('whole-space')!.map(problem => problem.label), ['Control across heights', 'Constrained sparring', 'Other games'])
+  const sections = buildSimplifiedIndex(games, withOther, { 'custom-no-category': 1 }).sections.get('whole-space')!
+  assert.deepEqual(sections.map(section => section.id), ['ws-across', 'ws-open', 'ws-other'])
+})
+
 test('pinning & finishing, legs and whole space are flat single-side engagements with zero mirrored duplicates', () => {
   const pinning = index.problems.get('pinning-finishing')!
   assert.deepEqual(pinning.map(problem => problem.label), [
@@ -180,7 +193,7 @@ test('new custom games without a review still land in a sensible ecological enga
   assert.deepEqual(getFinderPlacements(game({ id: 'custom-y', category: 'submissions', startingPosition: 'Front headlock, defender on all fours.' }))
     .map(place => [place.position, place.alignment]), [['pinning-finishing', 'Turtle & Front headlock']])
   assert.deepEqual(getFinderPlacements(game({ id: 'custom-z', category: 'my-new-category' }))
-    .map(place => [place.position, place.problem]), [['whole-space', 'Constrained sparring']])
+    .map(place => [place.position, place.problem]), [['whole-space', 'Other games']])
 })
 
 test('filtering keeps family order, re-picks a filtered-out default, and stepping moves through the ladder', () => {

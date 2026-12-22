@@ -132,7 +132,7 @@ Each game follows the `Game` interface in `src/types.ts`:
 - `players[]` with role, objective, win condition, and constraints
 - `skills[]` mapped to the six CLA invariants
 - `progression` chain linking related games in a sequence
-- `category`, `level` (beginner, intermediate, advanced, all-levels), and `type` (continuous, terminal, mixed)
+- `category` (may be empty: listed under Whole Space → Other games), `level` (beginner, intermediate, advanced, all-levels), and `type` (continuous, terminal, mixed)
 - `roundOutcome` for shared win/reset rules and `progressionNotes` for coaching and scaling
 
 ## Standard JJ workbook import

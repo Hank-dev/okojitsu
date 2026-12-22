@@ -13,12 +13,12 @@ import type { RegisterDraftExitGuard } from './draftNavigation'
 
 const CATEGORY_CREATE_VALUE = '__create-category__'
 
-const CATEGORY_GROUPS: readonly { label: string; keys: readonly string[] }[] = [
-  { label: 'Standing', keys: ['standing'] },
-  { label: 'Guarded', keys: ['guard', 'guard-passing', 'stand-up'] },
-  { label: 'Pinning & Finishing', keys: ['pinning', 'turtle', 'back-control', 'submissions'] },
-  { label: 'Legs', keys: ['leg-locks'] },
-  { label: 'Whole Space', keys: ['whole-space'] },
+/** Category choices in library order, named as the library names them. */
+const CATEGORY_GROUPS: readonly { label: string | null; options: readonly (readonly [key: string, label: string])[] }[] = [
+  { label: null, options: [['standing', 'Standing']] },
+  { label: 'Guarded', options: [['guard', 'Guard player'], ['guard-passing', 'Passer'], ['stand-up', 'Wrestle up']] },
+  { label: 'Pinning & Finishing', options: [['pinning', 'Pins'], ['turtle', 'Turtle'], ['back-control', 'Back control'], ['submissions', 'Submissions']] },
+  { label: null, options: [['leg-locks', 'Legs'], ['whole-space', 'Whole Space']] },
 ]
 
 const POSITION_LABEL_BY_ID = new Map(FINDER_POSITIONS.map(position => [position.id, position.label]))
@@ -83,23 +83,13 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
     liveDraft.update({ path, value })
   }
 
-  const groupedCategories = useMemo(() => {
-    const groupedKeys = new Set<string>()
-    const groups = CATEGORY_GROUPS
-      .map(group => {
-        const items = group.keys
-          .filter(key => Object.hasOwn(categoryMeta, key))
-          .map(key => {
-            groupedKeys.add(key)
-            return [key, categoryMeta[key]] as const
-          })
-        return { label: group.label, items }
-      })
-      .filter(group => group.items.length > 0)
-    const other = Object.entries(categoryMeta).filter(([key]) => !groupedKeys.has(key))
-    if (other.length > 0) groups.push({ label: 'Other', items: other })
-    return groups
-  }, [categoryMeta])
+  const customCategories = useMemo(() => {
+    const listed = new Set(CATEGORY_GROUPS.flatMap(group => group.options.map(([key]) => key)))
+    const custom = Object.entries(categoryMeta).filter(([key]) => !listed.has(key)).map(([key, meta]) => [key, meta.label] as const)
+    // An edited game keeps showing its category even after that category was removed.
+    if (game.category && !listed.has(game.category) && !Object.hasOwn(categoryMeta, game.category)) custom.push([game.category, game.category])
+    return custom
+  }, [categoryMeta, game.category])
 
   const placementPreview = useMemo(() => {
     if (isCreatingCategory) return null
@@ -260,7 +250,7 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
                 <input id="game-title" autoFocus value={game.title} onFocus={() => liveDraft.beginField('title')} onBlur={() => liveDraft.endField('title')} onChange={e => updateField('title', e.target.value)} placeholder="e.g. Chest-to-back pin & retain" required />
               </div>
               <div className="gf-field">
-                <label htmlFor="game-category">Category</label>
+                <label htmlFor="game-category">Category (optional)</label>
                 <select id="game-category" value={isCreatingCategory ? CATEGORY_CREATE_VALUE : game.category} onFocus={() => liveDraft.beginField('category')} onBlur={() => liveDraft.endField('category')} onChange={e => {
                   if (e.target.value === CATEGORY_CREATE_VALUE) {
                     setIsCreatingCategory(true)
@@ -272,12 +262,13 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
                   updateField('category', e.target.value)
                   setCategoryError('')
                 }}>
-                  {groupedCategories.map(group => (
-                    <optgroup key={group.label} label={group.label}>
-                      {group.items.map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
-                    </optgroup>
-                  ))}
+                  <option value="">No category</option>
+                  {CATEGORY_GROUPS.map((group, index) => {
+                    const options = group.options.map(([key, label]) => <option key={key} value={key}>{label}</option>)
+                    return group.label ? <optgroup key={index} label={group.label}>{options}</optgroup> : options
+                  })}
                   <optgroup label="Custom">
+                    {customCategories.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                     <option value={CATEGORY_CREATE_VALUE}>＋ Create new category…</option>
                   </optgroup>
                 </select>

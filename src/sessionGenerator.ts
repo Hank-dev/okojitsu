@@ -33,6 +33,7 @@ import {
   getGameScope,
   getRoundShape,
   levelRank,
+  OTHER_GAMES,
   type CommonThreadId,
   type FinderFamily,
   type FinderIndex,
@@ -321,6 +322,8 @@ function buildEcologicalContext(
     seenByPos.set(key, candidate)
     byPosition.get(primary.position)?.push(candidate)
   }
+  // Games without a category are listed under Whole Space but are not whole-space rounds.
+  byPosition.set('whole-space', (byPosition.get('whole-space') ?? []).filter(candidate => candidate.problem !== OTHER_GAMES))
 
   return {
     cleanGames: poolGames,

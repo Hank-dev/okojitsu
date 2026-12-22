@@ -224,14 +224,6 @@ export type ManualTocItem = {
   stepNumber?: number
 }
 
-export type ManualSearchMatch = {
-  articleId: string
-  articleTitle: string
-  sectionId?: string
-  sectionTitle?: string
-  snippet: string
-}
-
 export function extractArticleToc(blocks: readonly PresentedBlock[]): ManualTocItem[] {
   const items: ManualTocItem[] = []
   blocks.forEach((presented, index) => {
@@ -256,109 +248,6 @@ export function extractArticleToc(blocks: readonly PresentedBlock[]): ManualTocI
     }
   })
   return items
-}
-
-function stripInlineMarkdown(text: string): string {
-  return text
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/\*\*\*([^*]+)\*\*\*/g, '$1')
-    .replace(/\*\*([^*]+)\*\*/g, '$1')
-    .replace(/\*([^*]+)\*/g, '$1')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-function normalizeManualSearchText(value: string): string {
-  return value.toLowerCase().replace(/[-–—]/g, ' ')
-}
-
-function searchableBlockText(presented: PresentedBlock): string {
-  const { block } = presented
-  if (!isRecord(block)) return ''
-  const parts: string[] = []
-  if (typeof block.text === 'string') parts.push(block.text)
-  if (typeof block.quote === 'string') parts.push(block.quote)
-  if (typeof block.source === 'string') parts.push(block.source)
-  if (Array.isArray(block.items)) {
-    for (const item of block.items) if (typeof item === 'string') parts.push(item)
-  }
-  if (Array.isArray(block.headers)) {
-    for (const cell of block.headers) if (typeof cell === 'string') parts.push(cell)
-  }
-  if (Array.isArray(block.rows)) {
-    for (const row of block.rows) {
-      if (Array.isArray(row)) {
-        for (const cell of row) if (typeof cell === 'string') parts.push(cell)
-      }
-    }
-  }
-  return stripInlineMarkdown(parts.join(' '))
-}
-
-function makeSnippet(text: string, firstToken: string, maxLength = 150): string {
-  if (text.length <= maxLength) return text
-  const lower = normalizeManualSearchText(text)
-  const hitIndex = lower.indexOf(firstToken)
-  if (hitIndex < 0) return `${text.slice(0, maxLength - 1).trimEnd()}…`
-  const start = Math.max(0, hitIndex - 42)
-  const end = Math.min(text.length, start + maxLength)
-  const prefix = start > 0 ? '…' : ''
-  const suffix = end < text.length ? '…' : ''
-  return `${prefix}${text.slice(start, end).trim()}${suffix}`
-}
-
-export function searchManualArticles(
-  articles: readonly ManualArticle[],
-  mode: ManualMode,
-  query: string,
-): ManualSearchMatch[] {
-  const tokens = normalizeManualSearchText(query).trim().split(/\s+/).filter(Boolean)
-  if (!tokens.length) return []
-
-  const results: ManualSearchMatch[] = []
-  for (const article of articles) {
-    const blocks = presentBlocks(getRenderableBlocks(article), mode)
-    const normalizedTitle = normalizeManualSearchText(article.title)
-    let currentSection: { id: string; title: string } | undefined
-    const seenSections = new Set<string>()
-    let matchedInArticle = 0
-
-    blocks.forEach((presented, index) => {
-      const { block, kind } = presented
-      if (kind === 'step' && typeof presented.title === 'string' && presented.title.trim()) {
-        currentSection = { id: manualSectionId(presented.title, index), title: presented.title.trim() }
-      } else if (kind === 'heading' && block.type === 'heading' && typeof block.text === 'string' && block.text.trim()) {
-        currentSection = { id: manualSectionId(block.text.trim(), index), title: block.text.trim() }
-      }
-
-      const rawText = searchableBlockText(presented)
-      if (!rawText) return
-      const combined = `${normalizedTitle} ${currentSection ? normalizeManualSearchText(currentSection.title) : ''} ${normalizeManualSearchText(rawText)}`
-      if (!tokens.every(token => combined.includes(token))) return
-
-      const sectionKey = currentSection?.id ?? '__top__'
-      if (seenSections.has(sectionKey) || matchedInArticle >= 3) return
-      seenSections.add(sectionKey)
-      matchedInArticle += 1
-
-      results.push({
-        articleId: article.id,
-        articleTitle: article.title,
-        sectionId: currentSection?.id,
-        sectionTitle: currentSection?.title,
-        snippet: makeSnippet(rawText, tokens[0]),
-      })
-    })
-
-    if (matchedInArticle === 0 && tokens.every(token => normalizedTitle.includes(token))) {
-      results.push({
-        articleId: article.id,
-        articleTitle: article.title,
-        snippet: article.title,
-      })
-    }
-  }
-  return results
 }
 
 export function getArticleNavigation(articles: ManualArticle[], activeId: string) {

@@ -355,9 +355,13 @@ const LEG_PROBLEMS = [
   'Defend & clear legs',
 ] as const
 
+/** Games with no category, or one the finder does not know. Only shown when there are any. */
+export const OTHER_GAMES = 'Other games'
+
 const WHOLE_SPACE_PROBLEMS = [
   'Control across heights',
   'Constrained sparring',
+  OTHER_GAMES,
 ] as const
 
 const PINNING_PROBLEMS = [
@@ -747,7 +751,7 @@ function fallbackPlacement(game: Game): FinderPlacement {
     case 'stand-up':
       return { position: 'guarded', side: 'bottom', problem: 'Build height & wrestle up', starts: [], alignment: 'Open / Supine & Seated', thread: 'destabilization' }
     default:
-      return { position: 'whole-space', side: 'any', problem: 'Constrained sparring', starts: [], thread: 'immobilization' }
+      return { position: 'whole-space', side: 'any', problem: OTHER_GAMES, starts: [], thread: 'connection' }
   }
 }
 
@@ -1395,7 +1399,7 @@ function defaultSectionFor(position: FinderPositionId, side: FinderSide, problem
     if (problem === 'Isolate & trap limbs') return 'pinning-isolate'
     return 'pinning-finish'
   }
-  if (position === 'whole-space') return problem === 'Control across heights' ? 'ws-across' : 'ws-open'
+  if (position === 'whole-space') return problem === 'Control across heights' ? 'ws-across' : problem === OTHER_GAMES ? 'ws-other' : 'ws-open'
   if (problem === 'Defend & clear legs') return 'ws-defend'
   if (problem === 'Enter an entanglement') return 'ws-enter'
   if (problem === 'Secure a finishing grip' || problem === 'Finish a leg break') return 'ws-finish'

@@ -436,6 +436,17 @@ test('publishes a complete draft with a pending category, preserves difficulty, 
   assert.deepEqual(await listDrafts(worker), [])
 })
 
+test('publishes a complete game without a category', async () => {
+  const { worker, draftStore, gameStore } = makeWorker()
+  const draft = await createDraft(worker, createGameDraftFromGame('draft-no-category', { ...customGame, category: '' }, 'create'))
+
+  const response = await worker.fetch(request(`/api/game-drafts/${draft.id}/publish`, { method: 'POST' }))
+
+  assert.equal(response.status, 201)
+  assert.equal(gameStore.games.get(customGame.id)?.category, '')
+  assert.equal(await draftStore.get(draft.id), null)
+})
+
 test('publishes a complete game with one shared player task and preserves task focus', async () => {
   const { worker, draftStore, gameStore } = makeWorker()
   const draft = await createDraft(worker, createGameDraftFromGame('draft-one-player', onePlayerGame, 'create'))

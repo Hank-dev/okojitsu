@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 import seminarsData from '../src/data/seminars.json' with { type: 'json' }
-import theoryData from '../src/data/theory-full.json' with { type: 'json' }
 import coachingData from '../src/data/coaching-full.json' with { type: 'json' }
 import { SEED_GAMES } from '../src/gameCatalogue.ts'
 import { filterGames, gameMatchesSearch } from '../src/library.ts'
@@ -17,14 +16,12 @@ import {
   extractArticleToc,
   getRenderableBlocks,
   presentBlocks,
-  searchManualArticles,
   type ManualArticle,
 } from '../src/fieldManual.ts'
 import { selectLaunchpadSession } from '../src/sessions.ts'
 import type { SessionPlan } from '../src/types.ts'
 
 const seminars = seminarsData as Seminar[]
-const theoryArticles = (theoryData as ManualArticle[]).filter(article => article.id !== 'hidden-logic')
 const coachingArticles = coachingData as ManualArticle[]
 const gameById = new Map(SEED_GAMES.map(game => [game.id, game]))
 
@@ -85,18 +82,11 @@ test('cross-seminar search finds games, cues, notes, and Q&A across all nine sem
   assert.ok(notesOnly.every(group => group.blocks.every(block => block.kind !== 'game')))
 })
 
-test('Field Manual extracts section TOC and searches across all chapters with section anchors', () => {
+test('Field Manual extracts section TOC with step numbers', () => {
   const designGames = coachingArticles.find(article => article.id === 'design-games')!
   const toc = extractArticleToc(presentBlocks(getRenderableBlocks(designGames), 'coaching'))
   assert.ok(toc.length >= 15, `expected >= 15 TOC entries for design-games, got ${toc.length}`)
   assert.ok(toc.some(item => item.stepNumber === 1 && /invariant/i.test(item.title)))
-
-  const coachingHits = searchManualArticles(coachingArticles, 'coaching', 'win condition')
-  assert.ok(coachingHits.length >= 2)
-  assert.ok(coachingHits.some(hit => hit.articleId === 'design-games' && Boolean(hit.sectionId)))
-
-  const theoryHits = searchManualArticles(theoryArticles, 'theory', 'periphery center mass')
-  assert.ok(theoryHits.some(hit => hit.articleId === 'invariants'))
 
   const reader = readFileSync(new URL('../src/FieldManualPage.tsx', import.meta.url), 'utf8')
   assert.doesNotMatch(reader, /field-manual-toc/)

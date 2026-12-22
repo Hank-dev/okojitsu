@@ -35,7 +35,7 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
   }, [game.id, seminarAppearances])
 
   const appearances = loadedAppearances ?? []
-  const cat = categoryMeta[game.category] || categoryMeta['submissions']
+  const cat = game.category ? categoryMeta[game.category] || categoryMeta['submissions'] : null
   const subcategories = gameDetailSubcategories(game)
   const sourceRationale = getSourceDocumentRationale(game)
   const sharedConstraints = getPresentedSharedConstraints(game)
@@ -50,7 +50,7 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
         <div className="detail-header-text">
           <div className="detail-title">{game.title}</div>
           <div className="detail-badges">
-            <span className="detail-cat-label">{cat.label}</span>
+            {cat && <span className="detail-cat-label">{cat.label}</span>}
             <span className={`badge badge-level-${game.level}`}>{LEVEL_META[game.level]?.label ?? game.level}</span>
             {game.tags.includes('source-review') && <span className="badge badge-level-intermediate">Source needs review</span>}
             {subcategories.map(value => <span key={value} className="detail-subcategory-label">{value}</span>)}
