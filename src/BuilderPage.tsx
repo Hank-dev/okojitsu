@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MutableRefObject } from 'react'
 import type { CategoryMetaMap, Game, SessionGame, SessionPlan } from './types'
 import { LEVEL_META } from './types'
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
@@ -19,6 +19,7 @@ import { GameSuggestions, SessionGenerator } from './PlanningTools'
 import { ECO_SAVANT_RETIRED_SEED_GAMES } from './data/fallbackSavantGames'
 import { buildFinderIndex, buildSimplifiedIndex, familyNeighbours, getSavantExtraNote, getSavantReplacedById, hasDefaultGame, isSavantExtra, type FinderFamily } from './gameFinder'
 import { countRealSessionUsage, mergeSavantGames } from './library'
+import { getPrimaryPositionLabel } from './primaryPosition'
 import type { RegisterDraftExitGuard } from './draftNavigation'
 
 const SESSION_DRAFT_MODEL: LiveDraftModel<SessionDraft, SessionDraftPatchPath, SessionDraftPatch, SessionPlan> = {
@@ -32,67 +33,107 @@ function initialTargetMinutes(duration: number): number {
   return TARGET_DURATIONS.find(preset => preset >= duration) ?? 120
 }
 
+/** From this width the session and the game list sit side by side; below it they are tabs. Keep in step with index.css. */
+const WIDE_QUERY = '(min-width: 1000px)'
+const subscribeToWide = (onChange: () => void) => {
+  const query = window.matchMedia(WIDE_QUERY)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+const isWide = () => window.matchMedia(WIDE_QUERY).matches
+
+type BuilderView = 'session' | 'games' | 'generate'
+const BUILDER_VIEWS: readonly { id: BuilderView; label: string }[] = [
+  { id: 'session', label: 'Session' },
+  { id: 'games', label: 'Add games' },
+  { id: 'generate', label: 'Generate' },
+]
+
 const DRAG_DOTS = <span className="session-slot-drag-dots" aria-hidden="true"><span /><span /><span /><span /><span /><span /></span>
+
+/** For one-line texts that wrap: Enter finishes the edit instead of adding a line. */
+const blurOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+  if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+  event.preventDefault()
+  event.currentTarget.blur()
+}
+
+function SlotEnd({ title, duration, onDurationChange, onFocus, onBlur, onRemove }: { title: string; duration: number; onDurationChange: (duration: number) => void; onFocus: () => void; onBlur: () => void; onRemove: () => void }) {
+  return <div className="session-slot-end">
+    <label className="session-slot-duration">
+      <input aria-label={`Duration for ${title} in minutes`} type="number" inputMode="numeric" min={0} value={duration} onFocus={onFocus} onBlur={onBlur} onChange={event => onDurationChange(Math.max(0, parseInt(event.target.value) || 0))} /><span>min</span>
+    </label>
+    <button type="button" className="session-slot-remove" aria-label={`Remove ${title}`} title="Remove" onClick={onRemove}>×</button>
+  </div>
+}
 
 function SortableTechniqueSlot({ slot, index, onChange, onRemove, onFocus, onBlur }: { slot: SessionGame; index: number; onChange: (field: 'title' | 'text' | 'duration', value: string | number) => void; onRemove: () => void; onFocus: () => void; onBlur: () => void }) {
   const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({ id: slot.gameId })
   return <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={`session-slot technique-slot${isDragging ? ' is-dragging' : ''}`}>
-    <button ref={setActivatorNodeRef} type="button" className="session-slot-drag-handle" aria-label={`Drag technique block ${index + 1} to reorder`} title="Drag to reorder" {...attributes} {...listeners}>{DRAG_DOTS}</button>
-    <div className="session-slot-num">{index + 1}</div>
-    <div className="technique-slot-fields"><span className="session-slot-cat">Technique / instruction</span>
-      <label>Title<input value={slot.title ?? ''} onFocus={onFocus} onBlur={onBlur} onChange={event => onChange('title', event.target.value)} placeholder="e.g. Armbar from guard" /></label>
-      <label>Instructions<textarea value={slot.text ?? ''} onFocus={onFocus} onBlur={onBlur} onChange={event => onChange('text', event.target.value)} placeholder="Describe what you will teach" rows={4} /></label>
+    <button ref={setActivatorNodeRef} type="button" className="session-slot-drag-handle" aria-label={`Drag text block ${index + 1} to reorder`} title="Drag to reorder" {...attributes} {...listeners}>{DRAG_DOTS}</button>
+    <div className="session-slot-games">
+      <div className="session-slot-game">
+        <div className="session-slot-line">
+          <textarea className="technique-slot-title" aria-label="Text block title" rows={1} value={slot.title ?? ''} onFocus={onFocus} onBlur={onBlur} onChange={event => onChange('title', event.target.value.replace(/\n/g, ' '))} onKeyDown={blurOnEnter} placeholder="Technique or text title" />
+          <SlotEnd title={slot.title?.trim() || 'text block'} duration={slot.duration} onDurationChange={duration => onChange('duration', duration)} onFocus={onFocus} onBlur={onBlur} onRemove={onRemove} />
+        </div>
+        <textarea className="technique-slot-text" aria-label="Text block instructions" value={slot.text ?? ''} onFocus={onFocus} onBlur={onBlur} onChange={event => onChange('text', event.target.value)} placeholder="What you will teach" rows={2} />
+      </div>
     </div>
-    <label className="session-slot-duration"><input aria-label="Technique duration in minutes" type="number" min={0} value={slot.duration} onFocus={onFocus} onBlur={onBlur} onChange={event => onChange('duration', Math.max(0, parseInt(event.target.value) || 0))} /><span>min</span></label>
-    <button type="button" className="session-slot-remove" aria-label="Remove technique block" onClick={onRemove}>✕</button>
   </div>
 }
 
-function SortableSessionSlot({ block, index, gameById, categoryMeta, onOpen, onAdjust, onDurationChange, onNotesChange, onFieldFocus, onFieldBlur, onRemove, onPair }: {
-  block: SessionBlock; index: number; gameById: ReadonlyMap<string, Game>; categoryMeta: CategoryMetaMap
+function SessionSlotGame({ slot, game, onOpen, onAdjust, onDurationChange, onNotesChange, onFieldFocus, onFieldBlur, onRemove, onPair }: {
+  slot: SessionGame; game: Game | undefined
   onOpen: (slot: SessionGame, game: Game) => void; onAdjust: (slot: SessionGame, game: Game) => void
   onDurationChange: (id: string, duration: number) => void; onNotesChange: (id: string, notes: string) => void
   onFieldFocus: () => void; onFieldBlur: () => void
   onRemove: (id: string) => void; onPair?: () => void
 }) {
+  const [cueOpen, setCueOpen] = useState(false)
+  const title = game?.title ?? 'Unavailable game'
+  const showCue = cueOpen || Boolean(slot.notes)
+  return <div className="session-slot-game">
+    <div className="session-slot-line">
+      {game ? <button type="button" className="session-slot-title" onClick={() => onOpen(slot, game)}>{title}</button> : <strong className="session-slot-title">{title}</strong>}
+      <SlotEnd title={title} duration={slot.duration} onDurationChange={duration => onDurationChange(slot.gameId, duration)} onFocus={onFieldFocus} onBlur={onFieldBlur} onRemove={() => onRemove(slot.gameId)} />
+    </div>
+    <div className="session-slot-actions">
+      {game && <span className="session-slot-cat">{getPrimaryPositionLabel(game)}</span>}
+      {game && <button type="button" className={slot.variation ? 'is-adjusted' : undefined} aria-label={slot.variation ? `Adjusted: edit ${title} for this session` : `Adjust ${title} for this session`} onClick={() => onAdjust(slot, game)}>{slot.variation ? 'Adjusted' : 'Adjust'}</button>}
+      {!showCue && <button type="button" aria-label={`Add cue for ${title}`} onClick={() => setCueOpen(true)}>Add cue</button>}
+      {onPair && <button type="button" onClick={onPair}>Pair with next</button>}
+    </div>
+    {showCue && <textarea
+      className="session-slot-cue"
+      aria-label={`Coach cue for ${title}`}
+      rows={1}
+      autoFocus={cueOpen && !slot.notes}
+      value={slot.notes ?? ''}
+      onFocus={() => { setCueOpen(true); onFieldFocus() }}
+      onBlur={() => { setCueOpen(false); onFieldBlur() }}
+      onChange={event => onNotesChange(slot.gameId, event.target.value)}
+      onKeyDown={blurOnEnter}
+      placeholder="Coach cue, shown in Run class"
+    />}
+  </div>
+}
+
+function SortableSessionSlot({ block, index, gameById, onPair, ...slotActions }: {
+  block: SessionBlock; index: number; gameById: ReadonlyMap<string, Game>
+  onPair?: () => void
+} & Omit<Parameters<typeof SessionSlotGame>[0], 'slot' | 'game' | 'onPair'>) {
   const { game: first, parallelGame } = block
   const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({ id: first.gameId })
   return (
-    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={`session-slot${parallelGame ? ' session-slot-paired' : ''}${isDragging ? ' is-dragging' : ''}`}>
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={`session-slot${isDragging ? ' is-dragging' : ''}`}>
       <button ref={setActivatorNodeRef} type="button" className="session-slot-drag-handle" aria-label={`Drag block ${index + 1} to reorder`} title="Drag to reorder" {...attributes} {...listeners}>{DRAG_DOTS}</button>
-      <div className="session-slot-num">{index + 1}</div>
       <div className="session-slot-games">
-        {(parallelGame ? [first, parallelGame] : [first]).map((slot, gameIndex) => {
-          const game = resolveSessionGame(slot, gameById)
-          const title = game?.title ?? 'Unavailable game'
-          return <div className="session-slot-game" key={slot.gameId}>
-            <div className="session-slot-info">
-              {parallelGame && <div className="session-slot-cat">Game {gameIndex + 1}</div>}
-              {game ? <button type="button" className="session-slot-title" onClick={() => onOpen(slot, game)}>{title}</button> : <strong>{title}</strong>}
-              {game && <div className="session-slot-cat">{categoryMeta[game.category]?.label}{slot.variation && <span className="session-variation-badge">Adjusted</span>}</div>}
-              <input
-                className="session-slot-cue"
-                aria-label={`Coach cue for ${title}`}
-                value={slot.notes ?? ''}
-                onFocus={onFieldFocus}
-                onBlur={onFieldBlur}
-                onChange={event => onNotesChange(slot.gameId, event.target.value)}
-                placeholder="Coach cue (optional, shown in Run class)"
-              />
-              {!parallelGame && onPair && <button type="button" className="session-slot-pair-action" onClick={onPair}>Pair with next game</button>}
-            </div>
-            {game && <>
-              {!parallelGame && <button type="button" className="session-slot-view" onClick={() => onOpen(slot, game)} aria-label={`View details for ${title}`}>View game</button>}
-              <button type="button" className="session-slot-view" onClick={() => onAdjust(slot, game)} aria-label={`Adjust ${title} for this session`}>Adjust game</button>
-            </>}
-            <label className="session-slot-duration">
-              <input aria-label={`Duration for ${title} in minutes`} type="number" value={slot.duration} onFocus={onFieldFocus} onBlur={onFieldBlur} onChange={event => onDurationChange(slot.gameId, Math.max(0, parseInt(event.target.value) || 0))} min={0} /><span>min</span>
-            </label>
-            <button type="button" className="session-slot-remove" aria-label={`Remove ${title}`} onClick={() => onRemove(slot.gameId)}>✕</button>
-          </div>
-        })}
+        {parallelGame && <div className="session-slot-pair"><span>At the same time</span><button type="button" onClick={onPair}>Run separately</button></div>}
+        {(parallelGame ? [first, parallelGame] : [first]).map(slot => (
+          <SessionSlotGame key={slot.gameId} slot={slot} game={resolveSessionGame(slot, gameById)} onPair={parallelGame ? undefined : onPair} {...slotActions} />
+        ))}
       </div>
-      {parallelGame && <button type="button" className="session-slot-pair-action session-slot-unpair" onClick={onPair}>Run separately</button>}
     </div>
   )
 }
@@ -131,9 +172,19 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
   const { title, date, focus, notes, games: slots } = session
   const terminalHandledRef = useRef(false)
   const slotsRef = useRef(slots)
-  const [automaticToolsOpen, setAutomaticToolsOpen] = useState(false)
+  const slotListRef = useRef<HTMLDivElement>(null)
+  const revealLastSlotRef = useRef(false)
+  const wide = useSyncExternalStore(subscribeToWide, isWide)
+  const [chosenView, setChosenView] = useState<BuilderView>('session')
+  // Side by side, the session is always on screen and only the right-hand column switches.
+  const view: BuilderView = wide && chosenView === 'session' ? 'games' : chosenView
+  const tabsRef = useRef<HTMLDivElement>(null)
+  const viewScrollRef = useRef<Partial<Record<BuilderView, number>>>({})
+  const showView = (next: BuilderView) => {
+    viewScrollRef.current[view] = window.scrollY
+    setChosenView(next)
+  }
   const [targetMinutes, setTargetMinutes] = useState(() => initialTargetMinutes(sessionDuration(draft.session.games)))
-  const [stickyLineupOpen, setStickyLineupOpen] = useState(false)
   const [isSavingSession, setIsSavingSession] = useState(false)
   const [saveSessionError, setSaveSessionError] = useState('')
   const [activeDraft, setActiveDraft] = useState<GameDraft | null>(null)
@@ -169,8 +220,6 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
   }, [games, categoryMeta])
   const blocks = groupSessionGames(slots)
   const totalDuration = sessionDuration(slots)
-  const budgetRatio = targetMinutes > 0 ? Math.min(100, Math.round((totalDuration / targetMinutes) * 100)) : 0
-  const isOverBudget = totalDuration > targetMinutes
   const remainingMinutes = targetMinutes - totalDuration
   const locked = Boolean(activeDraft) || Boolean(adjustingGame) || isSavingSession
 
@@ -181,6 +230,22 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
   }, [liveDraft.terminalState, onDiscarded])
 
   useEffect(() => { slotsRef.current = slots }, [slots])
+
+  // As tabs, each view keeps its own place, so checking the session does not lose your spot in the game list.
+  useLayoutEffect(() => {
+    const head = tabsRef.current?.previousElementSibling
+    if (wide || !head) return
+    const tabsStickAt = head.getBoundingClientRect().bottom + window.scrollY - 60
+    if (window.scrollY >= tabsStickAt - 1) window.scrollTo(0, Math.max(tabsStickAt, viewScrollRef.current[view] ?? 0))
+  }, [view, wide])
+
+  // The session list scrolls on its own beside the game list, so bring a block you just added into view.
+  useEffect(() => {
+    if (!revealLastSlotRef.current) return
+    revealLastSlotRef.current = false
+    const list = slotListRef.current
+    list?.scrollTo({ top: list.scrollHeight })
+  }, [slots])
 
   const updateSlots = (next: SessionGame[] | ((current: SessionGame[]) => SessionGame[])) => {
     const value = typeof next === 'function' ? next(slotsRef.current) : next
@@ -216,9 +281,14 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
   }
 
   const addGame = (game: Game) => {
-    updateSlots(current => current.some(slot => sessionCatalogueGameId(slot.gameId) === game.id) ? current : [...current, { gameId: game.id, duration: 6 }])
+    if (slotsRef.current.some(slot => sessionCatalogueGameId(slot.gameId) === game.id)) return
+    revealLastSlotRef.current = true
+    updateSlots(current => [...current, { gameId: game.id, duration: 6 }])
   }
-  const addTechnique = () => updateSlots(current => [...current, { gameId: `technique-${crypto.randomUUID()}`, kind: 'technique', title: '', text: '', duration: 5 }])
+  const addTechnique = () => {
+    revealLastSlotRef.current = true
+    updateSlots(current => [...current, { gameId: `technique-${crypto.randomUUID()}`, kind: 'technique', title: '', text: '', duration: 5 }])
+  }
   const openNewGameDraft = async () => {
     setDraftError('')
     gameDraftSourceRef.current = null
@@ -326,6 +396,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
     updateSlots(generated)
     liveDraft.update({ path: 'level', value: level })
     liveDraft.update({ path: 'focus', value: generatedFocus })
+    showView('session')
   }
 
   const field = (path: 'title' | 'date' | 'level' | 'focus' | 'notes') => ({
@@ -335,28 +406,27 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
   })
 
   return (
-    <div className="builder-layout">
+    <div className="builder-layout builder-workspace" data-view={view}>
       <div className="builder-main" inert={locked}>
-        <div className="card session-header-card">
-          <div className="builder-header">
-            <div><p className="sessions-eyebrow">{isReplaceDraft ? 'Editing published session' : 'Live session draft'}</p><h2>Class Builder</h2><p className={`builder-sync is-${liveDraft.status}`}>{liveDraft.status === 'saving' ? 'Saving draft…' : liveDraft.status === 'error' ? 'Sync needs attention' : isReplaceDraft ? 'Unpublished edits · click Publish changes to update live session' : 'Draft saved · not published yet'}</p></div>
-            <div className="builder-header-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => {
-                if (isEmptySessionDraft(liveDraft.getDraft())) {
-                  void liveDraft.discard({ onlyIfEmpty: true }).finally(onClose)
+        <header className="builder-head">
+          <h1 className="sr-only">Class Builder</h1>
+          <div className="builder-head-bar">
+            <button type="button" className="builder-quiet-btn" onClick={() => {
+              if (isEmptySessionDraft(liveDraft.getDraft())) {
+                void liveDraft.discard({ onlyIfEmpty: true }).finally(onClose)
+                return
+              }
+              void liveDraft.close().then(saved => {
+                if (!saved) return
+                if (isUnchangedSessionEditDraft(liveDraft.getDraft(), sessionsRef.current)) {
+                  void liveDraft.discard().finally(onClose)
                   return
                 }
-                void liveDraft.close().then(saved => {
-                  if (!saved) return
-                  if (isUnchangedSessionEditDraft(liveDraft.getDraft(), sessionsRef.current)) {
-                    void liveDraft.discard().finally(onClose)
-                    return
-                  }
-                  onClose()
-                })
-              }}>Back to drafts</button>
-              <button type="button" className="btn btn-secondary" onClick={() => { if (window.confirm('Discard this live session draft?')) void liveDraft.discard() }}>Discard</button>
-            </div>
+                onClose()
+              })
+            }}>← Drafts</button>
+            <span className={`builder-sync is-${liveDraft.status}`} role="status">{liveDraft.status === 'saving' ? 'Saving…' : liveDraft.status === 'error' ? 'Not saved' : isReplaceDraft ? 'Changes saved, not published' : 'Draft saved'}</span>
+            <button type="button" className="builder-quiet-btn builder-discard" onClick={() => { if (window.confirm('Discard this live session draft?')) void liveDraft.discard() }}>Discard</button>
           </div>
           {liveDraft.status === 'error' && (
             <div className="live-draft-error" role="alert">
@@ -365,151 +435,72 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
               <button className="live-draft-action" type="button" onClick={onClose}>Leave without saving</button>
             </div>
           )}
+          <input className="builder-title-input" aria-label="Session title" value={title} {...field('title')} placeholder="Session title" />
           <div className="session-form">
-            <div className="session-form-field"><label>Title</label><input value={title} {...field('title')} placeholder="e.g. Guard passing fundamentals" /></div>
             <div className="session-form-field"><label htmlFor="session-date">Date</label><input id="session-date" type="date" required value={date.slice(0, 10)} {...field('date')} /></div>
-            <div className="session-form-field"><label>Level</label><select value={session.level} {...field('level')}>
+            <div className="session-form-field"><label htmlFor="session-level">Level</label><select id="session-level" value={session.level} {...field('level')}>
               {Object.entries(LEVEL_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
             </select></div>
-            <div className="session-form-field"><label>Focus</label><input value={focus} {...field('focus')} placeholder="e.g. Guard passing" /></div>
-            <div className="session-form-field"><label>Total</label><input className="session-total" value={`${totalDuration} min`} readOnly /></div>
-            <div className="session-form-field session-form-field-full"><label>Notes</label><textarea value={notes} {...field('notes')} placeholder="e.g. Pair by size; change partners between games" /></div>
+            <div className="session-form-field"><label htmlFor="session-focus">Focus</label><input id="session-focus" value={focus} {...field('focus')} placeholder="e.g. Guard passing" /></div>
+            <div className="session-form-field session-form-notes"><label htmlFor="session-notes">Notes</label><textarea id="session-notes" rows={1} value={notes} {...field('notes')} placeholder="e.g. Pair by size" /></div>
           </div>
+        </header>
+        <div className="builder-tabs" ref={tabsRef} role="group" aria-label="Class Builder view">
+          {BUILDER_VIEWS.filter(item => !wide || item.id !== 'session').map(item => (
+            <button key={item.id} type="button" aria-pressed={view === item.id} onClick={() => showView(item.id)}>
+              {item.label}{item.id === 'session' && view !== 'session' && blocks.length > 0 && <span> {totalDuration} min</span>}
+            </button>
+          ))}
         </div>
-        <button type="button" className="builder-automatic-tools-toggle" aria-expanded={automaticToolsOpen} aria-controls="builder-session-generator builder-game-suggestions" onClick={() => setAutomaticToolsOpen(open => !open)}>
-          <span><strong>Automatic planning tools</strong></span>
-          <b aria-hidden="true">{automaticToolsOpen ? '−' : '+'}</b>
-        </button>
-        {automaticToolsOpen && <SessionGenerator games={games} savantGames={allSavantGames} promotedSimplifiedIds={promotedSimplifiedIds} categoryMeta={categoryMeta} categories={builderCategories} onUse={useGeneratedSession} onPreviewGame={game => onSelect(game)} />}
-        <div className="builder-sticky-bar" role="region" aria-label="Session budget and lineup">
-          <div className="builder-sticky-row">
-            <div className="builder-sticky-summary">
-              <strong className="builder-sticky-title">{title.trim() || 'Untitled session'}</strong>
-              <span className={`builder-sticky-budget${isOverBudget ? ' is-over' : ''}`}>
-                {blocks.length} {blocks.length === 1 ? 'block' : 'blocks'} · <b>{totalDuration}</b> / {targetMinutes} min
-                {isOverBudget
-                  ? ` (+${totalDuration - targetMinutes}m over)`
-                  : remainingMinutes > 0 && blocks.length > 0
-                    ? ` (${remainingMinutes}m left)`
-                    : ''}
-              </span>
-              <span className={`builder-sticky-sync is-${liveDraft.status}`}>
-                {liveDraft.status === 'saving' ? 'Saving…' : liveDraft.status === 'error' ? 'Sync error' : 'Unpublished'}
-              </span>
-            </div>
-            <div className="builder-sticky-actions">
-              <label className="builder-sticky-target">
-                <span>Target</span>
-                <select
-                  aria-label="Target class duration"
-                  value={targetMinutes}
-                  onChange={event => setTargetMinutes(Number(event.target.value))}
-                >
-                  {TARGET_DURATIONS.map(minutes => <option key={minutes} value={minutes}>{minutes} min</option>)}
-                </select>
-              </label>
-              <button
-                type="button"
-                className="btn btn-secondary builder-sticky-btn"
-                aria-expanded={stickyLineupOpen}
-                aria-controls="builder-sticky-lineup"
-                onClick={() => setStickyLineupOpen(open => !open)}
-              >
-                Lineup ({blocks.length})
-              </button>
-              <a className="btn btn-secondary builder-sticky-btn" href="#builder-add-games">
-                Add games
-              </a>
-              <button
-                type="button"
-                className="btn btn-primary builder-sticky-btn"
-                disabled={slots.length === 0 || isSavingSession}
-                onClick={() => { void saveSession() }}
-              >
-                {isSavingSession ? 'Publishing…' : isReplaceDraft ? 'Publish changes' : 'Publish'}
-              </button>
-            </div>
+        <section className="builder-plan" aria-label="Session">
+          <div className="builder-plan-head">
+            <h2>Session</h2>
+            <span className={`builder-budget${remainingMinutes < 0 ? ' is-over' : ''}`}>
+              <b>{totalDuration}</b> of
+              <select aria-label="Target class duration" value={targetMinutes} onChange={event => setTargetMinutes(Number(event.target.value))}>
+                {TARGET_DURATIONS.map(minutes => <option key={minutes} value={minutes}>{minutes} min</option>)}
+              </select>
+              {remainingMinutes < 0 && <span>{-remainingMinutes} over</span>}
+            </span>
           </div>
-          {stickyLineupOpen && (
-            <div className="builder-sticky-lineup" id="builder-sticky-lineup">
-              <div className="builder-sticky-lineup-head">
-                <span>Current session order ({blocks.length} {blocks.length === 1 ? 'block' : 'blocks'} · {totalDuration} min)</span>
-                <a href="#builder-session-flow" onClick={() => setStickyLineupOpen(false)}>Jump to flow ↑</a>
+          <DndContext sensors={dragSensors} collisionDetection={closestCenter} onDragEnd={reorderSlot}>
+            <SortableContext items={blocks.map(block => block.game.gameId)} strategy={verticalListSortingStrategy}>
+              <div className="session-slots" ref={slotListRef} role="group" aria-label="Session content order">
+                {slots.length === 0 ? (
+                  <div className="builder-plan-empty">
+                    <p>No games yet.</p>
+                    {!wide && <button type="button" className="btn btn-secondary" onClick={() => showView('games')}>Add games</button>}
+                    <button type="button" className="btn btn-secondary" onClick={() => showView('generate')}>Generate a class</button>
+                  </div>
+                ) : blocks.map((block, index) => {
+                  const { game: slot, parallelGame } = block
+                  if (slot.kind === 'technique') return <SortableTechniqueSlot key={slot.gameId} slot={slot} index={index} onChange={(name, value) => updateSlot(slot.gameId, name, value)} onRemove={() => removeSlot(slot.gameId)} onFocus={() => liveDraft.beginField('games')} onBlur={() => liveDraft.endField('games')} />
+                  const nextBlock = blocks[index + 1]
+                  const partner = parallelGame ?? (canPairSessionGames(slot, nextBlock?.game, nextBlock?.parallelGame) ? nextBlock.game : undefined)
+                  return <SortableSessionSlot key={slot.gameId} block={block} index={index} gameById={gameById}
+                    onOpen={(entry, game) => onSelect(game, { games: slots.map(other => resolveSessionGame(other, gameById)), index: slots.indexOf(entry) })}
+                    onAdjust={(entry, game) => setAdjustingGame({ sourceId: entry.gameId, source: activeGameById.get(sessionCatalogueGameId(entry.gameId)), game: entry.variation ? structuredClone(game) : createSessionGameVariation(game) })}
+                    onDurationChange={(id, duration) => updateSlot(id, 'duration', duration)}
+                    onNotesChange={(id, nextNotes) => updateSlot(id, 'notes', nextNotes)}
+                    onFieldFocus={() => liveDraft.beginField('games')}
+                    onFieldBlur={() => liveDraft.endField('games')}
+                    onRemove={removeSlot}
+                    onPair={partner ? () => togglePair(slot.gameId, partner.gameId, Boolean(parallelGame)) : undefined} />
+                })}
               </div>
-              {blocks.length === 0 ? (
-                <p className="builder-sticky-empty">No blocks added yet. Click + Add on any game below.</p>
-              ) : (
-                <ol className="builder-sticky-list">
-                  {blocks.map((block, index) => {
-                    const { game: first, parallelGame } = block
-                    const blockMinutes = Math.max(first.duration, parallelGame?.duration ?? 0)
-                    const label = first.kind === 'technique'
-                      ? (first.title?.trim() || 'Technique block')
-                      : parallelGame
-                        ? `${resolveSessionGame(first, gameById)?.title ?? 'Unavailable game'} + ${resolveSessionGame(parallelGame, gameById)?.title ?? 'Unavailable game'}`
-                        : (resolveSessionGame(first, gameById)?.title ?? 'Unavailable game')
-                    return (
-                      <li key={first.gameId} className="builder-sticky-item">
-                        <span className="builder-sticky-item-num">{index + 1}</span>
-                        <span className="builder-sticky-item-title">{label}</span>
-                        <span className="builder-sticky-item-dur">{blockMinutes} min</span>
-                        <button
-                          type="button"
-                          className="builder-sticky-item-remove"
-                          aria-label={`Remove ${label} from lineup`}
-                          onClick={() => removeSlot(first.gameId)}
-                        >
-                          ✕
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ol>
-              )}
-            </div>
-          )}
-          <div className={`builder-sticky-meter${isOverBudget ? ' is-over' : ''}`} aria-hidden="true">
-            <span style={{ width: `${budgetRatio}%` }} />
+            </SortableContext>
+          </DndContext>
+          <div className="builder-plan-foot">
+            {saveSessionError && <p className="builder-session-error" role="alert">{saveSessionError}</p>}
+            {gameUpdateMessage && <p className="gf-help" role="status">{gameUpdateMessage}</p>}
+            <button type="button" className="btn btn-secondary technique-add" onClick={addTechnique}>Add text block</button>
+            <button type="button" className="btn btn-primary builder-publish-session" onClick={() => { void saveSession() }} disabled={slots.length === 0 || isSavingSession}>{isSavingSession ? 'Publishing…' : isReplaceDraft ? 'Publish changes' : 'Publish session'}</button>
           </div>
-        </div>
-        <DndContext sensors={dragSensors} collisionDetection={closestCenter} onDragEnd={reorderSlot}>
-          <SortableContext items={blocks.map(block => block.game.gameId)} strategy={verticalListSortingStrategy}>
-            <div className="session-slots" id="builder-session-flow" aria-label="Session content order">
-              <div className="session-slots-heading">
-                <h3>Session flow</h3>
-                <span>{blocks.length} {blocks.length === 1 ? 'block' : 'blocks'} · {totalDuration} min</span>
-              </div>
-              <button type="button" className="btn btn-secondary technique-add" onClick={addTechnique}>Add technique / text block</button>
-              {slots.length === 0 ? (
-                <div className="planning-placeholder"><h3>No games selected</h3><p>Choose games in Add Games below to build your class. Each game’s duration and order can be adjusted afterward.</p><a className="btn btn-secondary" href="#builder-add-games">Browse games</a></div>
-              ) : blocks.map((block, index) => {
-                const { game: slot, parallelGame } = block
-                if (slot.kind === 'technique') return <SortableTechniqueSlot key={slot.gameId} slot={slot} index={index} onChange={(name, value) => updateSlot(slot.gameId, name, value)} onRemove={() => removeSlot(slot.gameId)} onFocus={() => liveDraft.beginField('games')} onBlur={() => liveDraft.endField('games')} />
-                const nextBlock = blocks[index + 1]
-                const partner = parallelGame ?? (canPairSessionGames(slot, nextBlock?.game, nextBlock?.parallelGame) ? nextBlock.game : undefined)
-                return <SortableSessionSlot key={slot.gameId} block={block} index={index} gameById={gameById} categoryMeta={categoryMeta}
-                  onOpen={(entry, game) => onSelect(game, { games: slots.map(other => resolveSessionGame(other, gameById)), index: slots.indexOf(entry) })}
-                  onAdjust={(entry, game) => setAdjustingGame({ sourceId: entry.gameId, source: activeGameById.get(sessionCatalogueGameId(entry.gameId)), game: entry.variation ? structuredClone(game) : createSessionGameVariation(game) })}
-                  onDurationChange={(id, duration) => updateSlot(id, 'duration', duration)}
-                  onNotesChange={(id, nextNotes) => updateSlot(id, 'notes', nextNotes)}
-                  onFieldFocus={() => liveDraft.beginField('games')}
-                  onFieldBlur={() => liveDraft.endField('games')}
-                  onRemove={removeSlot}
-                  onPair={partner ? () => togglePair(slot.gameId, partner.gameId, Boolean(parallelGame)) : undefined} />
-              })}
-            </div>
-          </SortableContext>
-        </DndContext>
-        {slots.length > 0 && (<div className="session-summary">
-          <div className="summary-row"><span>Games</span><span>{slots.filter(slot => slot.kind !== 'technique').length}</span></div>
-          <div className="summary-row"><span>Technique blocks</span><span>{slots.filter(slot => slot.kind === 'technique').length}</span></div>
-          <div className="summary-row"><span>Duration</span><span>{totalDuration} min</span></div>
-          <div className="summary-row"><span>Categories</span><span>{new Set(slots.map(slot => resolveSessionGame(slot, gameById)?.category).filter(Boolean)).size}</span></div>
-        </div>)}
-        {automaticToolsOpen && <GameSuggestions slots={slots} games={games} savantGames={allSavantGames} categoryMeta={categoryMeta} onAdd={addGame} />}
-        {slots.length > 0 && <button className="btn btn-primary builder-publish-session" onClick={() => { void saveSession() }} disabled={isSavingSession}>{isSavingSession ? 'Publishing session…' : `${isReplaceDraft ? 'Publish changes' : 'Publish session'} — ${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}, ${totalDuration} min`}</button>}
-        {saveSessionError && <p className="builder-session-error" role="alert">{saveSessionError}</p>}
-        {gameUpdateMessage && <p className="gf-help" role="status">{gameUpdateMessage}</p>}
+        </section>
+        <section className="builder-generate" aria-label="Generate a class" hidden={view !== 'generate'}>
+          <SessionGenerator games={games} savantGames={allSavantGames} promotedSimplifiedIds={promotedSimplifiedIds} categoryMeta={categoryMeta} categories={builderCategories} duration={targetMinutes} level={session.level} replacesSession={slots.length > 0} onUse={useGeneratedSession} onPreviewGame={game => onSelect(game)} />
+          {view === 'generate' && <GameSuggestions slots={slots} games={games} savantGames={allSavantGames} onAdd={addGame} />}
+        </section>
       </div>
       <GamePicker games={games} savantGames={allSavantGames} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={onEnsureSeminarSearch} addedGameIds={addedGameIds} isAdmin={isAdmin} promotedSimplifiedIds={promotedSimplifiedIds} draftError={draftError} inert={locked}
         onSelect={(game, family = null) => setPickerDetail({ gameId: game.id, family })} onAdd={addGame} onCreateGame={() => void openNewGameDraft()} />

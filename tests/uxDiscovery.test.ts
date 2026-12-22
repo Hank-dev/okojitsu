@@ -128,7 +128,7 @@ test('selectLaunchpadSession prioritizes today, then soonest upcoming, then late
   assert.equal(selectLaunchpadSession(seedsOnly, '2026-12-15')?.session.id, 'seed-b')
 })
 
-test('wires Sticky Session Bar, Coach Launchpad, GameDetail seminar cues, and Resources Memes cleanly', () => {
+test('wires the Class Builder workspace, Coach Launchpad, GameDetail seminar cues, and Resources Memes cleanly', () => {
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
   const builder = readFileSync(new URL('../src/BuilderPage.tsx', import.meta.url), 'utf8')
   const detail = readFileSync(new URL('../src/GameDetail.tsx', import.meta.url), 'utf8')
@@ -143,10 +143,14 @@ test('wires Sticky Session Bar, Coach Launchpad, GameDetail seminar cues, and Re
   assert.match(resources, /Open Seminar Breakdowns →/)
   assert.match(resources, /id="resources-memes-heading">Memes<\/h2>/)
 
-  // Builder sticky session bar & expandable lineup
-  assert.match(builder, /className="builder-sticky-bar"/)
-  assert.match(builder, /aria-controls="builder-sticky-lineup"/)
-  assert.match(builder, /aria-label="Target class duration"/)
+  // Builder: session beside the game list on wide screens, tabs below that; one budget, one publish button
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
+  assert.match(builder, /const WIDE_QUERY = '\(min-width: 1000px\)'/)
+  assert.match(css, /@media \(min-width: 1000px\) \{\s*\.builder-layout\.builder-workspace \{[^}]*"plan tabs" "plan pane"/)
+  assert.match(builder, /className="builder-tabs"/)
+  assert.equal(builder.match(/aria-label="Target class duration"/g)?.length, 1)
+  assert.equal(builder.match(/void saveSession\(\)/g)?.length, 1)
+  assert.doesNotMatch(builder, /builder-sticky|session-summary/)
 
   // GameDetail seminar cues & seminar jump
   assert.match(detail, /Seminar notes & coach cues/)

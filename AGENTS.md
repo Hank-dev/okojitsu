@@ -40,7 +40,7 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 |---|---|
 | `src/App.tsx` | Navigation, account, shared games/sessions state and polling; Home, Memes and the draft start panel. |
 | `src/LibraryPage.tsx` | Game Library: finder, game dialog and admin game drafts. |
-| `src/BuilderPage.tsx`, `src/GamePicker.tsx`, `src/PlanningTools.tsx` | Class Builder: session form and slots; "Add Games" sidebar; session generator and suggestions. |
+| `src/BuilderPage.tsx`, `src/GamePicker.tsx`, `src/PlanningTools.tsx` | Class Builder: session form and slots; "Add games" list; session generator and suggestions. |
 | `src/GameForm.tsx`, `src/GameDetail.tsx` | Live game-draft editor and game details. |
 | `src/library.ts`, `src/gameObjectives.ts` | Catalogue filters, session usage and objective labels used by game details and the editor. |
 | `src/api.ts` | The only client for the Worker API (`api()` plus typed helpers, `gameDrafts`, `sessionDrafts`). |
@@ -95,6 +95,7 @@ Four themes, set with `data-theme` and listed in `src/theme.ts`: `nordic-cobalt`
 - **Create game**: category choices use the library's names and order, and category is optional.
 - **Game text**: every player objective must say how that player wins.
 - **Theory and Coaching**: chapter rail on desktop, chapter picker on mobile. One plain column: no search, article numbers, boxes or block labels. Quotes are set in “quotation marks”.
+- **Class Builder**: from 1000px the session stays on the left with Add games | Generate on the right; below that, Session | Add games | Generate are tabs that keep their scroll position. Show each fact and action once (one total, one Publish). The generator takes its level and length from the session.
 - **Sessions**: saved-session browser beside the timeline on desktop, collapsible browser on mobile. Search and new session are icon buttons; the search field opens on demand.
 
 ### Mobile responsive

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { CategoryMetaMap, Game, SessionGame } from './types'
 import { LEVEL_META } from './types'
 import { COMMON_THREADS, FINDER_POSITIONS, getGameScope, getRoundShape, type CommonThreadId, type GameScope, type RoundShape } from './gameFinder'
@@ -12,16 +12,14 @@ import {
 import { sessionCatalogueGameId } from './sessionGameVariations'
 import { getSuggestions, type SuggestionType } from './suggestionEngine'
 
-const PHASES: readonly { id: SessionPhase; label: string; color: string }[] = [
-  { id: 'standing', label: 'Standing', color: '#f59e0b' },
-  { id: 'guarded', label: 'Guarded', color: 'var(--accent)' },
-  { id: 'pinning-finishing', label: 'Pinning & Finishing', color: '#a855f7' },
-  { id: 'legs', label: 'Legs', color: '#ef4444' },
-  { id: 'whole-space', label: 'Whole Space', color: '#3b82f6' },
-  { id: 'focus', label: '', color: 'var(--accent)' },
+const PHASES: readonly { id: SessionPhase; label: string }[] = [
+  { id: 'standing', label: 'Standing' },
+  { id: 'guarded', label: 'Guarded' },
+  { id: 'pinning-finishing', label: 'Pinning & Finishing' },
+  { id: 'legs', label: 'Legs' },
+  { id: 'whole-space', label: 'Whole Space' },
+  { id: 'focus', label: '' },
 ]
-
-const DURATION_OPTIONS = [45, 60, 75, 90, 120] as const
 
 const SHAPE_SHORT: Record<RoundShape, string> = {
   'cont-term': 'Cont/Term',
@@ -36,11 +34,11 @@ const SCOPE_SHORT: Record<GameScope, string> = {
   'self-scaled': 'Scaled',
 }
 
-const SUGGESTION_BADGES: Record<SuggestionType, { label: string; color: string }> = {
-  progression: { label: 'Next step', color: 'var(--accent)' },
-  balance: { label: 'Balance', color: '#3b82f6' },
-  skill: { label: 'Shared skill', color: '#a855f7' },
-  'role-flip': { label: 'Other side', color: '#f59e0b' },
+const SUGGESTION_LABELS: Record<SuggestionType, string> = {
+  progression: 'Next step',
+  balance: 'Balance',
+  skill: 'Shared skill',
+  'role-flip': 'Other side',
 }
 
 const STANDARD_CATEGORIES = new Set([
@@ -57,18 +55,19 @@ type Generated = GeneratedSession & {
   includeWholeSpace: boolean
 }
 
-/** Builds an ecological 2-2-2 session automatically; "Use this" replaces the session's games, level and focus. */
-export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, categoryMeta, categories, onUse, onPreviewGame }: {
+/** Builds an ecological 2-2-2 session for the session's own level and target time; using the plan replaces its games and focus. */
+export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, categoryMeta, categories, duration, level, replacesSession, onUse, onPreviewGame }: {
   games: Game[]
   savantGames?: Game[]
   promotedSimplifiedIds?: readonly string[]
   categoryMeta: CategoryMetaMap
   categories: [string, CategoryMetaMap[string]][]
+  duration: number
+  level: string
+  replacesSession: boolean
   onUse: (slots: SessionGame[], level: string, focus: string) => void
   onPreviewGame?: (game: Game) => void
 }) {
-  const [duration, setDuration] = useState(60)
-  const [level, setLevel] = useState('all-levels')
   const [focus, setFocus] = useState('balanced')
   const [thread, setThread] = useState<CommonThreadId | 'auto' | 'none'>('auto')
   const [pool, setPool] = useState<GeneratorPool>('simplified')
@@ -142,119 +141,74 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, ca
     setResult(null)
   }
 
+  // Balanced classes this long always end with a Whole Space round (see generateSession).
+  const alwaysWholeSpace = focus === 'whole-space' || (duration >= 75 && focus === 'balanced')
   const activeThreadMeta = result?.thread ? COMMON_THREADS.find(item => item.id === result.thread) : undefined
 
   return (
-    <div className="generator-panel" id="builder-session-generator">
-      <div className="generator-header">
-        <span className="generator-header-title">Ecological Session Generator</span>
-      </div>
-
-      <div className="generator-form generator-form-eco">
+    <div className="generator-panel">
+      <div className="generator-form">
         <div className="gen-field">
-          <label htmlFor="gen-duration">Duration</label>
-          <select id="gen-duration" value={duration} onChange={event => setDuration(parseInt(event.target.value, 10) || 60)}>
-            {DURATION_OPTIONS.map(minutes => <option key={minutes} value={minutes}>{minutes} min</option>)}
-          </select>
-        </div>
-        <div className="gen-field">
-          <label htmlFor="gen-level">Room level</label>
-          <select id="gen-level" value={level} onChange={event => setLevel(event.target.value)}>
-            {Object.entries(LEVEL_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
-          </select>
-        </div>
-        <div className="gen-field">
-          <label htmlFor="gen-focus">Template &amp; focus</label>
+          <label htmlFor="gen-focus">Focus</label>
           <select id="gen-focus" value={focus} onChange={event => setFocus(event.target.value)}>
-            <option value="balanced">2-2-2 Balanced (Standing · Guarded · Pinning/Sub)</option>
-            {FINDER_POSITIONS.map(pos => (
-              <option key={pos.id} value={pos.id}>2-2-2 · {pos.label} focus</option>
-            ))}
-            {customCategories.map(([key, meta]) => (
-              <option key={key} value={key}>2-2-2 + {meta.label}</option>
-            ))}
+            <option value="balanced">Balanced 2-2-2</option>
+            {FINDER_POSITIONS.map(pos => <option key={pos.id} value={pos.id}>{pos.label}</option>)}
+            {customCategories.map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
           </select>
         </div>
         <div className="gen-field">
           <label htmlFor="gen-thread">Common thread</label>
           <select id="gen-thread" value={thread} onChange={event => setThread(event.target.value as CommonThreadId | 'auto' | 'none')}>
-            <option value="auto">Auto-weave invariant</option>
-            <option value="none">No fixed thread</option>
+            <option value="auto">Pick one for me</option>
+            <option value="none">None</option>
             {COMMON_THREADS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </div>
         <div className="gen-field">
-          <label htmlFor="gen-pool">Game pool</label>
+          <label htmlFor="gen-pool">Games from</label>
           <select id="gen-pool" value={pool} onChange={event => setPool(event.target.value as GeneratorPool)}>
-            <option value="simplified">Simplified (Go-to games)</option>
-            <option value="advanced">Econaut (Full library)</option>
+            <option value="simplified">Simplified</option>
+            <option value="advanced">Full archive (Econaut)</option>
           </select>
         </div>
-        <div className="gen-field gen-field-check">
-          <label className="gen-checkbox">
-            <input
-              type="checkbox"
-              checked={includeWholeSpace || focus === 'whole-space' || (duration >= 75 && focus === 'balanced')}
-              disabled={focus === 'whole-space'}
-              onChange={event => setIncludeWholeSpace(event.target.checked)}
-            />
-            <span>Add Whole Space closer</span>
-          </label>
-        </div>
+      </div>
+      <div className="gen-run-row">
+        <label className="gen-checkbox">
+          <input type="checkbox" checked={includeWholeSpace || alwaysWholeSpace} disabled={alwaysWholeSpace} onChange={event => setIncludeWholeSpace(event.target.checked)} />
+          <span>End with Whole Space</span>
+        </label>
+        <button type="button" className={`btn ${result ? 'btn-secondary' : 'btn-primary'} gen-run`} onClick={run}>{result ? 'Generate again' : 'Generate'}: {duration} min, {LEVEL_META[level]?.label ?? level}</button>
       </div>
 
-      <button type="button" className="btn btn-primary gen-run" onClick={run}>Generate ecological class</button>
-
-      {result ? (
+      {result && (
         <div className="gen-result">
           <div className="gen-result-header">
             <div className="gen-result-header-left">
               <span className="gen-result-title">{result.focusLabel}</span>
-              <span className="gen-result-time">
-                {result.totalDuration} min live{result.bufferMinutes > 0 ? ` + ${result.bufferMinutes} min transitions/debrief` : ''} · {result.games.length} {result.games.length === 1 ? 'game' : 'games'}
-              </span>
-              {activeThreadMeta && (
-                <span className="gen-result-thread">
-                  Invariant: <strong>{activeThreadMeta.label}</strong> — {activeThreadMeta.hint}
-                </span>
-              )}
+              <span className="gen-result-time">{result.totalDuration} min of games{result.bufferMinutes > 0 ? `, ${result.bufferMinutes} min for transitions` : ''}</span>
+              {activeThreadMeta && <span className="gen-result-thread">{activeThreadMeta.hint}</span>}
             </div>
-            <div className="gen-result-actions">
-              <button type="button" className="btn btn-secondary" onClick={run}>Regenerate</button>
-              <button type="button" className="btn btn-primary" onClick={use}>Use this plan →</button>
-            </div>
+            <button type="button" className="btn btn-primary" disabled={!result.games.length} onClick={use}>{replacesSession ? 'Replace session with this' : 'Use this class'}</button>
           </div>
 
           {PHASES.map(phase => {
             const slots = result.games.map((slot, index) => ({ ...slot, index })).filter(slot => slot.phase === phase.id)
             if (!slots.length) return null
             return (
-              <div key={phase.id} className="gen-phase" style={{ '--phase-color': phase.color } as React.CSSProperties}>
-                <div className="gen-phase-label">
-                  <span>{phase.label || (categoryMeta[result.focus]?.label ?? result.focus)}</span>
-                  <small>{slots.length} {slots.length === 1 ? 'game' : 'games'} · {slots.reduce((sum, s) => sum + s.duration, 0)} min</small>
-                </div>
+              <div key={phase.id} className="gen-phase">
+                <h3 className="gen-phase-label">{phase.label || (categoryMeta[result.focus]?.label ?? result.focus)}</h3>
                 {slots.map(slot => {
                   const game = gameById.get(slot.gameId)
                   const shape = slot.roundShape ?? (game ? getRoundShape(game) : undefined)
-                  const scope = slot.scope ?? (game ? getGameScope(game) : undefined)
+                  const title = game?.title ?? slot.gameId
                   return (
-                    <div key={`${slot.index}-${slot.gameId}`} className="gen-slot-block">
-                      <div className="gen-game-row">
-                        <span className="gen-game-duration">{slot.duration}m</span>
-                        {game && onPreviewGame ? (
-                          <button type="button" className="gen-game-title gen-game-title-btn" onClick={() => onPreviewGame(game)}>
-                            {game.title}
-                          </button>
-                        ) : (
-                          <span className="gen-game-title">{game?.title || slot.gameId}</span>
-                        )}
-                        <span className="gen-game-tags">
-                          {shape && <span className={`finder-tag${shape !== 'terminal' ? ' finder-tag-shape' : ''}`}>{SHAPE_SHORT[shape]}</span>}
-                          {scope && <span className="finder-tag">{SCOPE_SHORT[scope]}</span>}
-                        </span>
-                        <button type="button" className="gen-swap-btn" onClick={() => swap(slot.index)}>Swap</button>
-                      </div>
+                    <div key={`${slot.index}-${slot.gameId}`} className="gen-game-row">
+                      {game && onPreviewGame
+                        ? <button type="button" className="gen-game-title gen-game-title-btn" onClick={() => onPreviewGame(game)}>{title}</button>
+                        : <span className="gen-game-title">{title}</span>}
+                      {shape && shape !== 'terminal' && <span className="finder-tag finder-tag-shape">{SHAPE_SHORT[shape]}</span>}
+                      <span className="gen-game-duration">{slot.duration} min</span>
+                      <button type="button" className="gen-swap-btn" aria-label={`Swap ${title}`} onClick={() => swap(slot.index)}>Swap</button>
                     </div>
                   )
                 })}
@@ -268,21 +222,16 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, ca
             </div>
           )}
         </div>
-      ) : (
-        <div className="gen-empty planning-placeholder">
-          <h3>No generated plan yet</h3>
-        </div>
       )}
     </div>
   )
 }
 
 /** Games that complement the ones already in the session. */
-export function GameSuggestions({ slots, games, savantGames, categoryMeta: _categoryMeta, onAdd }: {
+export function GameSuggestions({ slots, games, savantGames, onAdd }: {
   slots: SessionGame[]
   games: Game[]
   savantGames?: Game[]
-  categoryMeta?: CategoryMetaMap
   onAdd: (game: Game) => void
 }) {
   const pool = savantGames ?? games
@@ -290,24 +239,19 @@ export function GameSuggestions({ slots, games, savantGames, categoryMeta: _cate
   const suggestions = useMemo(() => slots.length ? getSuggestions(slots.map(slot => sessionCatalogueGameId(slot.gameId)), pool) : [], [pool, slots])
   if (!suggestions.length) return null
   return (
-    <div className="suggest-panel" id="builder-game-suggestions">
-      <div className="suggest-header"><span>Suggested Games</span></div>
-      <div className="suggest-list">
-        {suggestions.map(suggestion => {
-          const game = gameById.get(suggestion.gameId)
-          if (!game) return null
-          const badge = SUGGESTION_BADGES[suggestion.type]
-          return (
-            <div key={suggestion.gameId} className="suggest-card">
-              <span className={`suggest-type-badge ${suggestion.type}`} style={{ '--badge-color': badge.color } as React.CSSProperties}>{badge.label}</span>
-              <div className="suggest-info">
-                <div className="suggest-title">{game.title}</div>
-              </div>
-              <button type="button" className="suggest-add-btn" onClick={() => onAdd(game)}>+ Add</button>
-            </div>
-          )
-        })}
-      </div>
+    <div className="suggest-panel">
+      <h3 className="suggest-header">Goes well with this session</h3>
+      {suggestions.map(suggestion => {
+        const game = gameById.get(suggestion.gameId)
+        if (!game) return null
+        return (
+          <div key={suggestion.gameId} className="gen-game-row">
+            <span className="gen-game-title">{game.title}</span>
+            <span className="suggest-reason">{SUGGESTION_LABELS[suggestion.type]}</span>
+            <button type="button" className="builder-add-btn" aria-label={`Add ${game.title}`} onClick={() => onAdd(game)}>+ Add</button>
+          </div>
+        )
+      })}
     </div>
   )
 }

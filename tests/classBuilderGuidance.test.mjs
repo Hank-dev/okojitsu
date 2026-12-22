@@ -11,11 +11,13 @@ test('keeps the Session Plan article in Coaching and omits the superfluous build
   assert.doesNotMatch(builder, /builder-setup-guide|Set up a class around a clear problem\./)
 })
 
-test('keeps automatic planning tools available in a closed-by-default disclosure', () => {
-  assert.match(builder, /const \[automaticToolsOpen, setAutomaticToolsOpen\] = useState\(false\)/)
-  assert.match(builder, /aria-expanded=\{automaticToolsOpen\}/)
-  assert.match(builder, /\{automaticToolsOpen && <SessionGenerator /)
-  assert.match(builder, /\{automaticToolsOpen && <GameSuggestions /)
+test('keeps the generator and suggestions in their own view, set by the session level and target time', () => {
+  assert.match(builder, /useState<BuilderView>\('session'\)/)
+  assert.match(builder, /className="builder-generate" aria-label="Generate a class" hidden=\{view !== 'generate'\}/)
+  assert.match(builder, /<SessionGenerator [^>]*duration=\{targetMinutes\} level=\{session\.level\} replacesSession=\{slots\.length > 0\}/)
+  assert.match(builder, /\{view === 'generate' && <GameSuggestions /)
+  assert.match(tools, /replacesSession \? 'Replace session with this' : 'Use this class'/)
+  assert.doesNotMatch(tools, /gen-duration|gen-level/)
   assert.match(tools, /generateSession\(games,/)
   assert.match(tools, /getSuggestions\(slots\.map/)
 })
