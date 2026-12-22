@@ -163,6 +163,25 @@ function GameSupportingDetails({ game, gameById }: { game: Game; gameById: Reado
   </>
 }
 
+function NewSessionButton({ className, onClick }: { className: string; onClick: () => void }) {
+  return (
+    <button type="button" className={`sessions-icon-btn ${className}`} aria-label="Create new session" title="Create new session" onClick={onClick}>
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M8 2.5v11M2.5 8h11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    </button>
+  )
+}
+
+function SearchIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M10.75 10.75L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 function SharedSessionNotice({ syncStatus, syncError, onRetry }: Pick<Props, 'syncStatus' | 'syncError' | 'onRetry'>) {
   if (syncStatus === 'ready') return null
   return (
@@ -408,6 +427,9 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
     if (initialSessionId) setActiveId(current => current === initialSessionId ? current : initialSessionId)
   }, [initialSessionId])
   const [query, setQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const searchTriggerRef = useRef<HTMLButtonElement>(null)
   const [browserOpen, setBrowserOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [editChoiceOpen, setEditChoiceOpen] = useState(false)
@@ -911,6 +933,17 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
     }
   }, [changeRunGame, closeRun, runGameIndex, timeline.length])
 
+  const openSearch = () => {
+    setSearchOpen(true)
+    window.requestAnimationFrame(() => searchInputRef.current?.focus())
+  }
+
+  const closeSearch = () => {
+    setQuery('')
+    setSearchOpen(false)
+    window.requestAnimationFrame(() => searchTriggerRef.current?.focus())
+  }
+
   const selectSession = (session: SessionPlan) => {
     setActiveId(session.id)
     setBrowserOpen(false)
@@ -922,9 +955,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
       <div className="sessions-empty-header">
         <h1>My Sessions</h1>
         {canPlan && (
-          <button type="button" className="btn btn-secondary sessions-new-btn" aria-label="Create new session" title="Create new session" onClick={onStartLiveSessionDraft}>
-            + New
-          </button>
+          <NewSessionButton className="sessions-new-btn" onClick={onStartLiveSessionDraft} />
         )}
       </div>
       <SharedSessionNotice syncStatus={syncStatus} syncError={syncError} onRetry={onRetry} />
@@ -967,25 +998,37 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
           <span><small>{visibleSessions.length} saved {visibleSessions.length === 1 ? 'session' : 'sessions'} · tap to browse</small><strong>{active.title}</strong></span><span className="sessions-browser-toggle-icon" aria-hidden="true">{browserOpen ? '▲' : '▼'}</span>
         </button>
         {canPlan && (
-          <button type="button" className="btn btn-secondary sessions-mobile-new-btn" aria-label="Create new session" title="Create new session" onClick={onStartLiveSessionDraft}>
-            + New
-          </button>
+          <NewSessionButton className="sessions-mobile-new-btn" onClick={onStartLiveSessionDraft} />
         )}
       </div>
       <div className="sessions-workspace">
         <aside id="sessions-browser-panel" className={`sessions-browser ${browserOpen ? 'is-open' : ''}`}>
           <div className="sessions-browser-heading">
-            <h2>Sessions</h2>
-            {canPlan && (
-              <button type="button" className="btn btn-secondary sessions-new-btn" aria-label="Create new session" title="Create new session" onClick={onStartLiveSessionDraft}>
-                + New
-              </button>
-            )}
+            {searchOpen ? (
+              <div className="sessions-search-wrap">
+                <SearchIcon />
+                <input
+                  ref={searchInputRef}
+                  aria-label="Search saved sessions"
+                  value={query}
+                  onChange={event => setQuery(event.target.value)}
+                  onBlur={() => { if (query === '') setSearchOpen(false) }}
+                  onKeyDown={event => {
+                    if (event.key !== 'Escape') return
+                    event.preventDefault()
+                    closeSearch()
+                  }}
+                />
+                <button type="button" className="sessions-search-close" aria-label="Close search" onMouseDown={event => event.preventDefault()} onClick={closeSearch}>×</button>
+              </div>
+            ) : <>
+              <h2>Sessions</h2>
+              <button ref={searchTriggerRef} type="button" className="sessions-icon-btn" aria-label="Search saved sessions" aria-expanded={false} title="Search saved sessions" onClick={openSearch}><SearchIcon /></button>
+              {canPlan && <NewSessionButton className="sessions-new-btn" onClick={onStartLiveSessionDraft} />}
+            </>}
           </div>
           {userId && <div className="session-scope" aria-label="Session filter"><button className="btn btn-secondary" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>All sessions</button><button className="btn btn-secondary" aria-pressed={scope === 'mine'} onClick={() => setScope('mine')}>My sessions</button></div>}
-          <label className="sessions-search-label" htmlFor="sessions-search">Search saved sessions</label>
-          <div className="sessions-search-wrap"><span aria-hidden="true">⌕</span><input id="sessions-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Title, focus, game…" /></div>
-          <div className="sessions-result-count" aria-live="polite">{visibleSessions.length} {visibleSessions.length === 1 ? 'session' : 'sessions'}</div>
+          <div className="sessions-result-count" aria-live="polite">{query.trim() !== '' && `${visibleSessions.length} ${visibleSessions.length === 1 ? 'session' : 'sessions'}`}</div>
           {visibleSessions.length ? (
             <div className="sessions-browser-list">{visibleSessions.map(session => (
               <button type="button" key={session.id} className="sessions-browser-item" aria-pressed={active.id === session.id} onClick={() => selectSession(session)}>
@@ -994,7 +1037,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
               </button>
             ))}</div>
           ) : (
-            <div className="sessions-search-empty"><strong>No sessions match</strong><p>Try a title, focus, level, note, or game name.</p><button type="button" onClick={() => setQuery('')}>Clear search</button></div>
+            <div className="sessions-search-empty"><strong>No sessions match</strong><p>Try a title, focus, level, note, or game name.</p><button type="button" onClick={closeSearch}>Clear search</button></div>
           )}
         </aside>
 

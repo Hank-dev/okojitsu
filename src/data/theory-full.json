@@ -6,7 +6,7 @@
     "blocks": [
       {
         "type": "image",
-        "src": "/img/enter-real-game.jpg"
+        "src": "/img/enter-real-game-hd.jpg"
       },
       {
         "type": "paragraph",
@@ -357,7 +357,7 @@
     "blocks": [
       {
         "type": "image",
-        "src": "/img/cla-for-bjj.jpg"
+        "src": "/img/cla-for-bjj-hd.jpg"
       },
       {
         "type": "heading",

@@ -3041,11 +3041,11 @@ html, body, #root {
   .atlas-head-bar.has-tabs nav.finder-tabs button {
     border-bottom: 0;
     color: var(--text-muted);
-    font: 600 18px var(--font-display);
-    letter-spacing: -0.02em;
+    font: 500 15.5px var(--font-sans);
+    letter-spacing: 0;
   }
   .atlas-head-bar.has-tabs nav.finder-tabs button:hover:not(:disabled) { color: var(--text-secondary); }
-  .atlas-head-bar.has-tabs nav.finder-tabs button[aria-pressed="true"] { color: var(--text-primary); font-weight: 700; }
+  .atlas-head-bar.has-tabs nav.finder-tabs button[aria-pressed="true"] { color: var(--text-primary); font-weight: 600; }
 }
 
 /* Active search summary bar */

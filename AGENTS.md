@@ -95,7 +95,7 @@ Four themes, set with `data-theme` and listed in `src/theme.ts`: `nordic-cobalt`
 - **Create game**: category choices use the library's names and order, and category is optional.
 - **Game text**: every player objective must say how that player wins.
 - **Theory and Coaching**: chapter rail on desktop, chapter picker on mobile. One plain column: no search, article numbers, boxes or block labels. Quotes are set in “quotation marks”.
-- **Sessions**: saved-session browser beside the timeline on desktop, collapsible browser on mobile.
+- **Sessions**: saved-session browser beside the timeline on desktop, collapsible browser on mobile. Search and new session are icon buttons; the search field opens on demand.
 
 ### Mobile responsive
 
