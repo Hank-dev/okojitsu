@@ -9,11 +9,6 @@
         "src": "/img/enter-real-game.jpg"
       },
       {
-        "type": "heading",
-        "level": "1",
-        "text": "💊 Enter the real game"
-      },
-      {
         "type": "paragraph",
         "text": "*Morpheus sits down in front of you.*"
       },
@@ -23,11 +18,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Are you willing to consider that everything you think you know about training is wrong?"
-      },
-      {
-        "type": "paragraph",
-        "text": "Not some of it. *Everything.*"
+        "text": "Are you willing to consider that everything you think you know about training is wrong? Not some of it. *Everything.*"
       },
       {
         "type": "paragraph",
@@ -35,11 +26,7 @@
       },
       {
         "type": "paragraph",
-        "text": "You've been telling yourself it's you. That you just need more repetitions. More footage. A better instructional."
-      },
-      {
-        "type": "paragraph",
-        "text": "But the splinter remains."
+        "text": "You've been telling yourself it's you. That you just need more repetitions. More footage. A better instructional. But the splinter remains."
       },
       {
         "type": "paragraph",
@@ -51,7 +38,8 @@
       },
       {
         "type": "paragraph",
-        "text": "**What if the map was never the territory. And what if every instructional ever sold to you was just someone else's map.**"
+        "variant": "principle",
+        "text": "What if the map was never the territory — and every instructional ever sold to you was just someone else's map?"
       },
       {
         "type": "paragraph",
@@ -75,11 +63,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Or take the red pill."
-      },
-      {
-        "type": "paragraph",
-        "text": "And I will show you how deep the rabbit hole goes."
+        "text": "Or take the red pill. And I will show you how deep the rabbit hole goes."
       }
     ]
   },
@@ -90,13 +74,8 @@
     "blocks": [
       {
         "type": "heading",
-        "level": "1",
-        "text": "📖 Does Theory Matter in Jiu-Jitsu?"
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "For the coach: theory is non-negotiable"
+        "level": "2",
+        "text": "For the Coach: Theory Is Non-Negotiable"
       },
       {
         "type": "paragraph",
@@ -116,8 +95,8 @@
       },
       {
         "type": "heading",
-        "level": "3",
-        "text": "For the athlete/student: not strictly required"
+        "level": "2",
+        "text": "For the Athlete / Student: Not Strictly Required"
       },
       {
         "type": "paragraph",
@@ -129,8 +108,8 @@
       },
       {
         "type": "heading",
-        "level": "3",
-        "text": "When theory does help the student"
+        "level": "2",
+        "text": "When Theory Does Help the Student"
       },
       {
         "type": "paragraph",
@@ -142,12 +121,13 @@
       },
       {
         "type": "heading",
-        "level": "3",
-        "text": "The bottom line"
+        "level": "2",
+        "text": "The Bottom Line"
       },
       {
         "type": "paragraph",
-        "text": "Theory is for the coach. It's the thing that lets you design practice instead of just copying drills. For students, the practice itself is the teacher — they don't need the vocabulary, they need rich problems to solve. Offer the theory to those who want it, but never assume understanding the framework is what produces the skill. The skill comes from interacting with the live environment."
+        "variant": "principle",
+        "text": "Theory is for the coach — it lets you design practice instead of copying drills. For students, the practice itself is the teacher: offer theory to those who want it, but skill comes from interacting with a live environment."
       }
     ]
   },
@@ -157,41 +137,37 @@
     "emoji": "🤼",
     "blocks": [
       {
-        "type": "heading",
-        "level": "1",
-        "text": "🤼The Game of Immobilization"
+        "type": "paragraph",
+        "variant": "principle",
+        "text": "BJJ is fundamentally *the game of immobilization as it leads to strangulation and breaking.*"
       },
       {
-        "type": "paragraph",
-        "text": "BJJ is fundamentally *the game of immobilization as it leads to strangulation and breaking.*"
+        "type": "heading",
+        "level": "2",
+        "text": "Periphery to Center Mass"
       },
       {
         "type": "paragraph",
         "text": "To immobilize an opponent, you must first attack the **periphery** — the head, arms, and legs — in order to gain access to **center mass** (hips, chest, shoulders, and back). Once you control center mass, you immobilize it, which then allows you to isolate, immobilize, and reattach the periphery to finish."
       },
       {
-        "type": "paragraph",
-        "text": "The foundational skills required to begin this process are:"
+        "type": "heading",
+        "level": "2",
+        "text": "The Five Foundational Skills"
       },
       {
         "type": "paragraph",
-        "text": "**Connection** — making and maintaining physical contact"
+        "text": "The foundational skills required to drive this process are:"
       },
       {
-        "type": "paragraph",
-        "text": "**Distance management** — controlling space through segmentation"
-      },
-      {
-        "type": "paragraph",
-        "text": "**Destabilization** — breaking your opponent's base and structure"
-      },
-      {
-        "type": "paragraph",
-        "text": "**Immobilization** — pinning and controlling your opponent's body"
-      },
-      {
-        "type": "paragraph",
-        "text": "**Isolation** — separating the target limb from everything that can defend it"
+        "type": "list",
+        "items": [
+          "**Connection** — making and maintaining physical contact",
+          "**Distance management** — controlling space through segmentation",
+          "**Destabilization** — breaking your opponent's base and structure",
+          "**Immobilization** — pinning and controlling your opponent's body",
+          "**Isolation** — separating the target limb from everything that can defend it"
+        ]
       }
     ]
   },
@@ -210,24 +186,14 @@
         "text": "The ecological approach to skill acquisition is built on the idea that skillful movement is not about storing techniques in the brain, but about developing a relationship between the athlete and their environment. Key principles include:"
       },
       {
-        "type": "paragraph",
-        "text": "**Athlete-environment symmetry**: Skill emerges from the interaction between the athlete and their surroundings, not from mental models or motor programs stored in the head."
-      },
-      {
-        "type": "paragraph",
-        "text": "**Information-movement coupling**: Athletes learn to attach their movement to powerful, specifying information from the environment (e.g. tau – the optical variable that tells you when an object will arrive)."
-      },
-      {
-        "type": "paragraph",
-        "text": "**Self-organization**: Rather than prescribing one correct technique, the approach allows the body to find its own movement solutions within given constraints."
-      },
-      {
-        "type": "paragraph",
-        "text": "**Repetition without repetition** (Bernstein): The goal is to repeat a good *outcome* without repeating the same *movement*. Variability in movement is necessary to handle the variability of real performance environments."
-      },
-      {
-        "type": "paragraph",
-        "text": "**Affordances**: Athletes perceive opportunities for action directly from the environment – not abstract physical parameters."
+        "type": "list",
+        "items": [
+          "**Athlete-environment symmetry:** Skill emerges from the interaction between the athlete and their surroundings, not from mental models or motor programs stored in the head.",
+          "**Information-movement coupling:** Athletes learn to attach their movement to powerful, specifying information from the environment (e.g. tau — the optical variable that tells you when an object will arrive).",
+          "**Self-organization:** Rather than prescribing one correct technique, the approach allows the body to find its own movement solutions within given constraints.",
+          "**Repetition without repetition (Bernstein):** The goal is to repeat a good *outcome* without repeating the same *movement*. Variability in movement is necessary to handle the variability of real performance environments.",
+          "**Affordances:** Athletes perceive opportunities for action directly from the environment — not abstract physical parameters."
+        ]
       },
       {
         "type": "heading",
@@ -290,7 +256,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The CLA is the primary coaching methodology within ecological dynamics. A constraint is defined as *a feature of the individual, task, or environment that reduces the number of possible movement solutions*. All coaching involves constraint manipulation – the difference lies in the *purpose*."
+        "text": "The CLA is the primary coaching methodology within ecological dynamics. A constraint is defined as *a feature of the individual, task, or environment that reduces the number of possible movement solutions*. All coaching involves constraint manipulation — the difference lies in the *purpose*."
       },
       {
         "type": "paragraph",
@@ -302,20 +268,14 @@
         "text": "Four Key Goals of the CLA"
       },
       {
-        "type": "paragraph",
-        "text": "**Destabilize** the existing non-optimal movement pattern"
-      },
-      {
-        "type": "paragraph",
-        "text": "**Encourage exploration and self-organization**"
-      },
-      {
-        "type": "paragraph",
-        "text": "**Amplify information and invite affordances** – make the better solution obvious through the environment"
-      },
-      {
-        "type": "paragraph",
-        "text": "**Provide transition feedback** – feedback about whether the athlete's *search* for a new solution is going in the right direction (not just about outcome or technique)"
+        "type": "list",
+        "ordered": true,
+        "items": [
+          "**Destabilize** the existing non-optimal movement pattern.",
+          "**Encourage exploration and self-organization.**",
+          "**Amplify information and invite affordances** — make the better solution obvious through the environment.",
+          "**Provide transition feedback** — feedback about whether the athlete's *search* for a new solution is going in the right direction (not just about outcome or technique)."
+        ]
       },
       {
         "type": "heading",
@@ -329,7 +289,7 @@
       },
       {
         "type": "paragraph",
-        "text": "A player had low bat speed due to poor hip-shoulder separation. Instead of telling him to \"rotate his hips more,\" coaches gave him a longer bat and asked him to hit to the opposite field – a task nearly impossible with his current swing. The constraint forced him to self-organize a new solution."
+        "text": "A player had low bat speed due to poor hip-shoulder separation. Instead of telling him to \"rotate his hips more,\" coaches gave him a longer bat and asked him to hit to the opposite field — a task nearly impossible with his current swing. The constraint forced him to self-organize a new solution."
       },
       {
         "type": "heading",
@@ -338,7 +298,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Pitchers who \"fly out\" the arm lose velocity and risk injury. A small rubber ball is placed under the pitching arm. The instruction: \"make the ball fall forward when it drops.\" If the arm separates too early, the ball falls backward – giving immediate transition feedback. The pitcher self-organizes a more connected delivery."
+        "text": "Pitchers who \"fly out\" the arm lose velocity and risk injury. A small rubber ball is placed under the pitching arm. The instruction: \"make the ball fall forward when it drops.\" If the arm separates too early, the ball falls backward — giving immediate transition feedback. The pitcher self-organizes a more connected delivery."
       },
       {
         "type": "heading",
@@ -373,36 +333,24 @@
         "text": "Key Implications for Practice Design"
       },
       {
-        "type": "paragraph",
-        "text": "Use **guided self-organization** – manipulate constraints, not technique cues"
+        "type": "list",
+        "items": [
+          "Use **guided self-organization** — manipulate constraints, not technique cues.",
+          "Prioritize **representative learning design** — practice should reflect the information structure of competition.",
+          "Add **variability early**, not after fundamentals are established.",
+          "Favor **simplification** (scaling equipment, speed, or distance) over **decomposition** (breaking skills apart).",
+          "Keep perception and action **coupled** at all times.",
+          "Allow athletes **autonomy** — constrained choice promotes intrinsic motivation."
+        ]
       },
       {
         "type": "paragraph",
-        "text": "Prioritize **representative learning design** – practice should reflect the information structure of competition"
-      },
-      {
-        "type": "paragraph",
-        "text": "Add **variability early**, not after fundamentals are established"
-      },
-      {
-        "type": "paragraph",
-        "text": "Favor **simplification** (scaling equipment/speed/distance) over **decomposition** (breaking skills apart)"
-      },
-      {
-        "type": "paragraph",
-        "text": "Keep perception and action **coupled** at all times"
-      },
-      {
-        "type": "paragraph",
-        "text": "Allow athletes **autonomy** – constrained choice promotes intrinsic motivation"
-      },
-      {
-        "type": "paragraph",
+        "variant": "principle",
         "text": "Ask: *\"What can I add to practice that makes their current solution no longer work?\"*"
       },
       {
-        "type": "paragraph",
-        "text": "*Sources: Rob Gray, Perception Action Podcast – \"The Constraints-Led Approach\" (Netherlands Olympic Team Presentation), \"Two Approaches to Skill Acquisition,\" \"CLA and Tactical Behavior,\" and \"Evidence Supporting the Ecological Approach.\"*"
+        "type": "callout",
+        "text": "Sources: Rob Gray, Perception Action Podcast — \"The Constraints-Led Approach\" (Netherlands Olympic Team Presentation), \"Two Approaches to Skill Acquisition,\" \"CLA and Tactical Behavior,\" and \"Evidence Supporting the Ecological Approach.\""
       }
     ]
   },
@@ -417,33 +365,20 @@
       },
       {
         "type": "heading",
-        "level": "1",
-        "text": "🍃The CLA Approach for BJJ"
-      },
-      {
-        "type": "paragraph",
-        "text": "*As explained by Greg Souders*"
-      },
-      {
-        "type": "heading",
         "level": "2",
-        "text": "What is it?"
+        "text": "What Is It?"
       },
       {
         "type": "paragraph",
         "text": "CLA stands for **Constraints-Led Approach**, rooted in **Ecological Dynamics** — a framework for understanding how behavior emerges from the interaction between three things:"
       },
       {
-        "type": "paragraph",
-        "text": "**The individual** (their body, psychology, experience)"
-      },
-      {
-        "type": "paragraph",
-        "text": "**The task** (what they're trying to do)"
-      },
-      {
-        "type": "paragraph",
-        "text": "**The environment** (who they're with, the space, the rules)"
+        "type": "list",
+        "items": [
+          "**The individual** — their body, psychology, and experience",
+          "**The task** — what they're trying to do",
+          "**The environment** — who they're with, the space, and the rules"
+        ]
       },
       {
         "type": "paragraph",
@@ -452,90 +387,76 @@
       {
         "type": "heading",
         "level": "2",
-        "text": "What are \"constraints\"?"
+        "text": "What Are Constraints?"
       },
       {
         "type": "paragraph",
-        "text": "Constraints are simply **things that limit options**. Greg's example: tie one hand behind your back and you can only reach for a cup one way. Constraints aren't special tricks — they're always present (your height, experience, strength are all constraints). The CLA just uses them deliberately to shape behavior."
+        "text": "Constraints are simply **things that limit options**. Greg's example: tie one hand behind your back and you can only reach for a cup one way. Constraints aren't special tricks — they're always present (your height, experience, and strength are all constraints). The CLA just uses them deliberately to shape behavior."
       },
       {
         "type": "paragraph",
-        "text": "A BJJ example he gives: instead of teaching guard passing as a technique, you set up a live drill where the bottom player tries to put their feet on the top player, and the top player tries to keep the feet off. Both players are now solving a real, live problem that is *embedded inside* guard passing — without being told \"here's the technique.\""
+        "text": "A BJJ example: instead of teaching guard passing as a technique, you set up a live game where the bottom player tries to put their feet on the top player, and the top player tries to keep the feet off. Both players are solving a real, live problem embedded inside guard passing — without being told \"here's the technique.\""
       },
       {
         "type": "heading",
         "level": "2",
-        "text": "How is this different from traditional BJJ teaching?"
+        "text": "How Is This Different From Traditional BJJ Teaching?"
+      },
+      {
+        "type": "table",
+        "headers": [
+          "Approach",
+          "Typical Session Flow"
+        ],
+        "rows": [
+          [
+            "Traditional",
+            "Show technique → drill statically → optional situational sparring → a few rounds at the end"
+          ],
+          [
+            "CLA",
+            "Live work almost exclusively → constraints built around **invariant features** → students find their own solutions"
+          ]
+        ]
       },
       {
         "type": "paragraph",
-        "text": "Traditional approach:"
-      },
-      {
-        "type": "paragraph",
-        "text": "Show technique → drill it statically → maybe some situational sparring → a few rounds at the end"
-      },
-      {
-        "type": "paragraph",
-        "text": "CLA approach:"
-      },
-      {
-        "type": "paragraph",
-        "text": "Live work almost exclusively → constraints designed around **invariant features** of the skill → student finds their own solution within that space"
-      },
-      {
-        "type": "paragraph",
-        "text": "Greg's gym does **no drilling, no explicit technique instruction** as the primary method. All work is live and unscripted from day one."
+        "text": "Greg's gym does **no static drilling and no explicit technique instruction** as the primary method. All work is live and unscripted from day one."
       },
       {
         "type": "heading",
         "level": "2",
-        "text": "What are \"invariant features\" and why do they matter?"
+        "text": "What Are Invariant Features and Why Do They Matter?"
       },
       {
         "type": "paragraph",
-        "text": "This is the key practical concept. An invariant feature is **something that never changes**, no matter who performs the skill or how."
-      },
-      {
-        "type": "paragraph",
-        "text": "His armlock example: no matter *how* you get an armlock from mount, you always have to move the opponent's **elbow** to transition from parallel (on their hips) to perpendicular (on their shoulders). The elbow is the invariant. So instead of teaching \"the armlock technique,\" you design a drill where the top player's job is simply: *get your partner's elbow to touch their head*. The student discovers solutions within that space on their own."
+        "text": "An invariant feature is **something that never changes**, no matter who performs the skill or how. In an armlock from mount, you always have to move the opponent's **elbow** to transition from parallel (on their hips) to perpendicular (on their shoulders). The elbow is the invariant — so instead of teaching \"the armlock technique,\" you design a game where the top player's job is simply: *get your partner's elbow to touch their head.*"
       },
       {
         "type": "paragraph",
         "text": "This matters because:"
       },
       {
-        "type": "paragraph",
-        "text": "A specific technique detail (like \"walk your fingers up\") works for some body types and not others"
-      },
-      {
-        "type": "paragraph",
-        "text": "The invariant works for everyone, because it's the physical reality of what *must* happen"
-      },
-      {
-        "type": "paragraph",
-        "text": "Students develop **their own** movement solutions, which fit their own body"
+        "type": "list",
+        "items": [
+          "A specific technique detail (like \"walk your fingers up\") works for some body types and not others.",
+          "The invariant works for everyone, because it's the physical reality of what *must* happen.",
+          "Students develop **their own** movement solutions, fitted to their own body."
+        ]
       },
       {
         "type": "heading",
         "level": "2",
-        "text": "What does a session actually look like?"
+        "text": "What Does a Session Actually Look Like?"
       },
       {
-        "type": "paragraph",
-        "text": "Mostly or entirely live rolling/sparring"
-      },
-      {
-        "type": "paragraph",
-        "text": "Coach sets up a **scenario with a task** (e.g. \"top player: keep feet off you, bottom player: get feet on top player\")"
-      },
-      {
-        "type": "paragraph",
-        "text": "Coach observes and gives **feedback in real time** — not a script, but guided by what's happening"
-      },
-      {
-        "type": "paragraph",
-        "text": "No curriculum, no template — just a way of looking at what's happening and adjusting"
+        "type": "list",
+        "items": [
+          "Mostly or entirely live rolling and constrained games.",
+          "Coach sets up a **scenario with a task** (e.g. *\"top player: keep feet off you; bottom player: get feet on top player\"*).",
+          "Coach observes and gives **feedback in real time** — not a script, but guided by what's happening.",
+          "No curriculum, no template — just a way of reading the room and adjusting."
+        ]
       },
       {
         "type": "paragraph",
@@ -544,89 +465,58 @@
       {
         "type": "heading",
         "level": "2",
-        "text": "What about showing techniques at all?"
+        "text": "What About Showing Techniques at All?"
       },
       {
         "type": "paragraph",
-        "text": "Greg isn't saying never show anything. His points are:"
+        "text": "Greg isn't saying never show anything:"
       },
       {
-        "type": "paragraph",
-        "text": "Showing a technique is fine as **context** — students need to know *what* they're working toward"
-      },
-      {
-        "type": "paragraph",
-        "text": "The problem is using showing + drilling as a substitute for live development of skill"
-      },
-      {
-        "type": "paragraph",
-        "text": "Conversations, watching grappling, discussing what you see — all healthy and part of the process"
-      },
-      {
-        "type": "paragraph",
-        "text": "The issue is the **ratio**: most gyms do 80% drilling, 20% rolling. He argues it should be the opposite or more extreme"
+        "type": "list",
+        "items": [
+          "Showing a technique is fine as **context** — students need to know *what* they're working toward.",
+          "The problem is using showing + drilling as a substitute for live skill development.",
+          "Conversations, watching grappling, and discussing what you see are all healthy parts of the process.",
+          "The issue is the **ratio**: most gyms do 80% drilling and 20% rolling. It should be the opposite or more extreme."
+        ]
       },
       {
         "type": "heading",
         "level": "2",
-        "text": "The \"invariance\" practical takeaway for coaches"
+        "text": "Practical Takeaway for Coaches"
       },
       {
-        "type": "paragraph",
-        "text": "If you want to build a game or drill:"
-      },
-      {
-        "type": "paragraph",
-        "text": "Pick a skill (e.g. passing guard, armlocking from mount)"
-      },
-      {
-        "type": "paragraph",
-        "text": "Ask: **what is the one thing that ALWAYS has to happen** for this skill to work, regardless of body type or technique variation?"
-      },
-      {
-        "type": "paragraph",
-        "text": "Build a live task around that invariant — give both players a job"
-      },
-      {
-        "type": "paragraph",
-        "text": "Let them figure it out, observe, then adjust the constraint if needed"
+        "type": "list",
+        "ordered": true,
+        "items": [
+          "Pick a skill (e.g. passing guard, armlocking from mount).",
+          "Ask: **what is the one thing that ALWAYS has to happen** for this skill to work, regardless of body type or variation?",
+          "Build a live task around that invariant — give both players a job.",
+          "Let them figure it out, observe, then adjust the constraint if needed."
+        ]
       },
       {
         "type": "heading",
         "level": "2",
-        "text": "Why do people resist this?"
+        "text": "Why Do People Resist This?"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**It's not sellable** — you can't package \"go roll more\" into a $400 instructional.",
+          "**Drilling feels productive** — the intellect loves being told answers because it *feels* like learning.",
+          "**Coaches built identities** around technique instruction and would have to reinvent themselves.",
+          "**It takes deep knowledge to do well** — designing good constraints requires truly understanding grappling, which is harder than showing a move."
+        ]
       },
       {
         "type": "paragraph",
-        "text": "Greg gives a few reasons:"
+        "variant": "principle",
+        "text": "The shortcuts being sold (instructionals, drilling systems) are a lie. The people selling them got good through live mat time and trial and error — then packaged that up differently."
       },
       {
-        "type": "paragraph",
-        "text": "**It's not sellable** — you can't package \"go roll more\" into a $400 instructional"
-      },
-      {
-        "type": "paragraph",
-        "text": "**Drilling feels productive** — the intellect loves being told answers because it *feels* like learning"
-      },
-      {
-        "type": "paragraph",
-        "text": "**Coaches built identities** around technique instruction and would have to reinvent themselves"
-      },
-      {
-        "type": "paragraph",
-        "text": "**It takes deep knowledge to do well** — you need to truly understand grappling to design good constraints, which is harder than just showing a move"
-      },
-      {
-        "type": "paragraph",
-        "text": "His bottom line: the shortcuts being sold (instructionals, drilling systems) are a lie. The people selling them actually got good through live mat time and trial and error — then packaged that up differently."
-      },
-      {
-        "type": "paragraph",
-        "text": "Source:"
-      },
-      {
-        "type": "paragraph",
-        "text": "BJJ Instructional Shortcuts Are A Lie, All You Need Is Live Work - Greg Souders | #54"
+        "type": "callout",
+        "text": "Source: Greg Souders — \"BJJ Instructional Shortcuts Are A Lie, All You Need Is Live Work\" (#54)."
       }
     ]
   },
@@ -641,11 +531,6 @@
       },
       {
         "type": "heading",
-        "level": "1",
-        "text": "🦉Addressing Common Arguments Against CLA"
-      },
-      {
-        "type": "heading",
         "level": "2",
         "text": "\"Students need to be shown techniques first — they need knowledge to start learning\""
       },
@@ -655,23 +540,19 @@
       },
       {
         "type": "paragraph",
-        "text": "**The response:**"
-      },
-      {
-        "type": "paragraph",
         "text": "This assumes knowledge must be delivered *before* experience, but the opposite is true — experience makes knowledge meaningful. When you tell someone what to do before they've felt the problem, the information has no context to attach to. After they've struggled with the problem, the same information lands completely differently."
       },
       {
         "type": "paragraph",
-        "text": "The deeper issue: if knowledge were required to *start* learning, who learned the first thing? The first person to ever grab two legs and take someone down had no instructor. They learned through interaction with the live environment. Everything we now call \"technique\" is just the historical record of what worked."
+        "text": "If knowledge were required to *start* learning, who learned the first thing? The first person to grab two legs and take someone down had no instructor — they learned through interaction with a live environment. Everything we call \"technique\" is just the historical record of what worked."
       },
       {
         "type": "paragraph",
-        "text": "What Greg does: Show the student *what* the outcome is (e.g. what an arm lock looks like), then immediately put them in a situation where they have to start working towards it. The outcome provides context. The live struggle provides learning."
+        "text": "**What Greg does:** Show the student *what* the outcome is (e.g. what an arm lock looks like), then immediately put them in a situation where they have to start working towards it. The outcome provides context; the live struggle provides learning."
       },
       {
-        "type": "paragraph",
-        "text": "\"A person needs knowledge to start learning? That's the craziest thing I've ever heard in my life.\""
+        "type": "quote",
+        "quote": "A person needs knowledge to start learning? That's the craziest thing I've ever heard in my life."
       },
       {
         "type": "heading",
@@ -683,27 +564,20 @@
         "text": "**The concern:** Some moves are genuinely complex. Without being shown the exact grip or the specific angle, students will waste time doing it wrong or never find it at all."
       },
       {
-        "type": "paragraph",
-        "text": "**The response:**"
-      },
-      {
-        "type": "paragraph",
-        "text": "Two things are worth separating here:"
-      },
-      {
         "type": "list",
+        "ordered": true,
         "items": [
-          "**1. Specific details are only useful when the student has context for them.** If you show someone a specific C-grip before they understand why the arm needs to be isolated in the first place, the grip is meaningless. They'll remember it as a shape, not as a solution to a problem.",
-          "**2. Specific solutions don't transfer universally.** A 145 lb person and a 200 lb person will not solve the same problem the same way. If you give the small person a specific grip to \"walk their fingers up,\" it won't work against someone stronger. But if you give both players the general task — *get your partner's elbow to move away from their body* — each person will find a solution scaled to their own capacity. That solution will actually work for them."
+          "**Specific details only land when the student has context.** Show a C-grip before someone understands why the arm must be isolated, and they remember a shape rather than a solution.",
+          "**Specific solutions don't transfer universally.** A 145 lb grappler and a 200 lb grappler will not solve the same problem the same way. Give both the general task — *move your partner's elbow away from their body* — and each finds a solution scaled to their own capacity."
         ]
       },
       {
         "type": "paragraph",
-        "text": "What Greg does: Start with the invariant (the thing that must happen), not the specific method. Let the student find *a* solution. Then refine from there."
+        "text": "**What Greg does:** Start with the invariant (what must happen), not the specific method. Let the student find *a* solution, then refine from there."
       },
       {
-        "type": "paragraph",
-        "text": "\"We don't start with the specifics. We start with the general. Any way that you can — this gives you the freedom to experience it for you.\""
+        "type": "quote",
+        "quote": "We don't start with the specifics. We start with the general. Any way that you can — this gives you the freedom to experience it for you."
       },
       {
         "type": "heading",
@@ -716,23 +590,15 @@
       },
       {
         "type": "paragraph",
-        "text": "**The response:**"
+        "text": "CLA is not the absence of structure — it requires *more* structure from the coach, not less. In traditional drilling, structure lives in choreography (step 1, step 2, step 3). In CLA, structure lives in game design: the starting position, win conditions, constraints, and progression of complexity."
       },
       {
         "type": "paragraph",
-        "text": "CLA is not the absence of structure — it requires *more* structure from the coach, not less. The difference is where the structure lives. In traditional drilling, the structure is in the choreography (do this, then this, then this). In CLA, the structure is in the game design — the starting position, the win conditions, the constraints, and the progression of complexity."
+        "text": "Drilling feels systematic because it is visible and countable. Performing a move in a cooperative drill does not mean you can perform it under resistance, because the problems of live rolling are completely different from the problems of cooperative drilling."
       },
       {
-        "type": "paragraph",
-        "text": "The coach must understand the invariants of jiu-jitsu deeply enough to design situations that expose students to the right problems at the right time. That's a much harder job than running a technique class."
-      },
-      {
-        "type": "paragraph",
-        "text": "Drilling feels systematic because it's visible and countable. But performing a technique correctly in a cooperative drill does not mean you can perform it in a live, resisted situation — because the problems you face in live rolling are completely different from the problems you practice in drilling."
-      },
-      {
-        "type": "paragraph",
-        "text": "\"This method requires a deep understanding of what you're doing. It's not a plug-and-play. It is not just press start and go.\""
+        "type": "quote",
+        "quote": "This method requires a deep understanding of what you're doing. It's not a plug-and-play. It is not just press start and go."
       },
       {
         "type": "heading",
@@ -745,23 +611,15 @@
       },
       {
         "type": "paragraph",
-        "text": "**The response:**"
+        "text": "Beginners do need guidance — through game design, not technique explanation. You guide them by choosing the right starting position, opponent, and task without ever saying \"put your hand here.\""
       },
       {
         "type": "paragraph",
-        "text": "Beginners do need guidance — but the guidance should come through game design, not technique explanation. The mistake is thinking that guidance = instruction. You can guide someone by choosing the right starting position, the right opponent, and the right task without ever saying \"put your hand here.\""
+        "text": "In traditional beginner classes, students watch technique for 20 minutes, drill cooperatively, then roll two rounds where none of it appears. With CLA, beginners start immediately with simple, achievable live tasks — like *\"keep your partner's feet off you while staying in front of them.\"* Anyone can engage with that on day one."
       },
       {
-        "type": "paragraph",
-        "text": "What actually happens with beginners in traditional classes: they watch a technique for 20 minutes, try to replicate it with a cooperative partner, and then do two rounds of live rolling at the end where none of the technique appears. The technique felt like learning. The live rolling was the learning."
-      },
-      {
-        "type": "paragraph",
-        "text": "With CLA, beginners start with simple, achievable tasks in live situations immediately. The first game might be: *\"keep your partner's feet off you while staying in front of them.\"* Any human being can engage with that on day one — no prior knowledge required."
-      },
-      {
-        "type": "paragraph",
-        "text": "\"We're not teaching techniques — we're teaching the competitive struggle. This is what it feels like to perform this game.\""
+        "type": "quote",
+        "quote": "We're not teaching techniques — we're teaching the competitive struggle. This is what it feels like to perform this game."
       },
       {
         "type": "heading",
@@ -774,23 +632,15 @@
       },
       {
         "type": "paragraph",
-        "text": "**The response:**"
+        "text": "Look at *how* they describe acquiring their skills, not what they sell. Gordon Ryan has described his training as: start in a position, find where you struggle, go back to that spot, struggle there until you figure it out, move on. That's trial and error in a live environment — not choreographed drilling."
       },
       {
         "type": "paragraph",
-        "text": "Look at *how* they describe acquiring their skills, not what they sell. Gordon Ryan has described his training as: start in a position, find where you struggle, go back to that spot, struggle there until you figure it out, move on. That's trial and error in a live environment — not drilling a choreographed sequence."
+        "text": "John Danaher's instructionals follow the same pattern: the first 5–20 minutes contain the principles, and the remaining hours are variations applied to different situations. Elite athletes get good through massive live mat time and solving real problems; drilling exists around that core, not as the cause of it."
       },
       {
-        "type": "paragraph",
-        "text": "John Danaher's instructionals follow the same pattern: the first 5–20 minutes contain the entire framework as principles. The remaining hours are just variations of those same principles applied in different situations. If you understood the principles, you wouldn't need the eight hours."
-      },
-      {
-        "type": "paragraph",
-        "text": "Elite athletes get good because they accumulate massive amounts of live mat time and genuinely care about solving the problems they encounter. The drilling and instructionals exist around that core, not as the cause of it."
-      },
-      {
-        "type": "paragraph",
-        "text": "\"He's admitting that the way he acquired the skill he's now selling you on his DVD was done through trial and error and interaction with the live environment. And nobody flinches.\""
+        "type": "quote",
+        "quote": "He's admitting that the way he acquired the skill he's now selling you on his DVD was done through trial and error and interaction with the live environment. And nobody flinches."
       },
       {
         "type": "heading",
@@ -803,39 +653,24 @@
       },
       {
         "type": "paragraph",
-        "text": "**The response:**"
+        "text": "Unstructured rolling is not CLA — that's the absence of coaching. CLA requires the coach to:"
+      },
+      {
+        "type": "list",
+        "items": [
+          "Identify the invariant of what they're trying to develop",
+          "Design a game with a specific starting position and clear win conditions",
+          "Choose constraints that direct attention to the right problem",
+          "Observe what's happening and adjust the game in real time"
+        ]
       },
       {
         "type": "paragraph",
-        "text": "Unstructured rolling is not the same as CLA. Telling students to \"just roll\" and hoping skill emerges is not the approach — that's the absence of coaching, not an alternative to it."
+        "text": "If students keep repeating the same habits in rolling, that's feedback about the game design — redesign the constraints rather than reverting to static drilling."
       },
       {
-        "type": "paragraph",
-        "text": "CLA requires the coach to:"
-      },
-      {
-        "type": "paragraph",
-        "text": "Identify the invariant of what they're trying to develop"
-      },
-      {
-        "type": "paragraph",
-        "text": "Design a game with a specific starting position and clear win conditions"
-      },
-      {
-        "type": "paragraph",
-        "text": "Choose constraints that direct attention to the right problem"
-      },
-      {
-        "type": "paragraph",
-        "text": "Observe what's happening and adjust the game in real time"
-      },
-      {
-        "type": "paragraph",
-        "text": "If students keep doing the same things in rolling, that's feedback about the game design — the constraints aren't redirecting behavior, or the win condition isn't connected to the skill you want to develop. The answer is to redesign the game, not to go back to drilling."
-      },
-      {
-        "type": "paragraph",
-        "text": "\"There is no curriculum. There is no template. There's only a way to look at what's happening and filter it.\""
+        "type": "quote",
+        "quote": "There is no curriculum. There is no template. There's only a way to look at what's happening and filter it."
       },
       {
         "type": "heading",
@@ -848,23 +683,15 @@
       },
       {
         "type": "paragraph",
-        "text": "**The response:**"
+        "text": "Efficient at what? If the measure is reproducing a technique in a cooperative drill, drilling wins. If the measure is applying skill under pressure against a resisting opponent, live work wins."
       },
       {
         "type": "paragraph",
-        "text": "What's being measured as \"efficient\" here? If the measure is how quickly students can reproduce a technique in a cooperative drill — drilling wins. If the measure is how quickly students can apply that skill under pressure against a resisting opponent — live work wins."
+        "text": "The illusion of efficiency comes from how satisfying it feels to be shown an answer. Students who mostly drill accumulate choreographed patterns that collapse the moment their partner stops cooperating."
       },
       {
-        "type": "paragraph",
-        "text": "The illusion of efficiency in technique instruction comes from how satisfying it feels to be shown something. The intellect loves a clear answer. But feeling like you know something and actually being able to use it under pressure are completely different things."
-      },
-      {
-        "type": "paragraph",
-        "text": "Students who only drill also often accumulate what they think are skills but are actually choreographed responses — patterns that collapse the moment the other person doesn't cooperate."
-      },
-      {
-        "type": "paragraph",
-        "text": "\"The intellect loves to hear answers because it makes you feel like you know it all. But if you just remember what they said, do you really know anything?\""
+        "type": "quote",
+        "quote": "The intellect loves to hear answers because it makes you feel like you know it all. But if you just remember what they said, do you really know anything?"
       },
       {
         "type": "heading",
@@ -876,27 +703,20 @@
         "text": "**The concern:** When students struggle without explicit guidance, they feel lost and frustrated. That damages retention and enjoyment."
       },
       {
-        "type": "paragraph",
-        "text": "**The response:**"
-      },
-      {
-        "type": "paragraph",
-        "text": "Two things worth unpacking here:"
-      },
-      {
         "type": "list",
+        "ordered": true,
         "items": [
-          "**1. Struggling is the learning.** The discomfort of not knowing what to do is not a sign that the method is failing — it's a sign that the student is encountering real problems. That discomfort, when managed well by the coach (appropriate partners, achievable tasks, enough safety), builds resilience and genuine competence.",
-          "**2. The alternative has its own confidence problem.** Students who learn primarily through drilling often feel confident until they hit live rolling — and then discover their technique doesn't work. That collapse of confidence is arguably more damaging than struggling in live work from the start."
+          "**Struggling is the learning.** Discomfort isn't failure — it's encountering real problems. Managed well with appropriate partners and achievable tasks, it builds genuine competence.",
+          "**Drilling has a sharper confidence cliff.** Students who feel confident in drills often have that confidence collapse the moment they hit live rolling and nothing works."
         ]
       },
       {
         "type": "paragraph",
-        "text": "The coach's job is to design games that are challenging but winnable, and to pair students appropriately. A new player should be playing with other new players, not the comp team."
+        "text": "The coach's job is to design challenging but winnable games and pair students appropriately — new players with new players, not the comp team."
       },
       {
-        "type": "paragraph",
-        "text": "\"If it's too uncomfortable, you're probably not going to enjoy the learning process.\""
+        "type": "quote",
+        "quote": "If it's too uncomfortable, you're probably not going to enjoy the learning process."
       },
       {
         "type": "heading",
@@ -909,27 +729,15 @@
       },
       {
         "type": "paragraph",
-        "text": "**The response:**"
+        "text": "You don't throw it away — you use it differently. Your technical knowledge is exactly what informs great game design. Instead of prescribing *\"step 1, step 2, step 3\"*, use what you know to identify the invariant (*\"the arm must move away from the body\"*) and build a live game around it."
       },
       {
         "type": "paragraph",
-        "text": "You don't throw it away — you use it differently. Your technical knowledge is exactly what informs good game design. The question isn't *whether* to use what you know. It's *how* to use it."
+        "text": "Twenty years of experience helps you spot invariants faster, pick better starting positions, and recognize breakthroughs. You give up needing to deliver every answer — and gain students who actually solve problems on their own."
       },
       {
-        "type": "paragraph",
-        "text": "Instead of: \"Here's how to do an arm lock — step 1, step 2, step 3...\" Use it as: \"I know the arm must move away from the body. So I'll design a game where the student's task is to move the arm, and see what solutions they find.\""
-      },
-      {
-        "type": "paragraph",
-        "text": "Your 20 years of experience lets you identify the invariants faster, design better starting positions, and recognize when a student is close to a breakthrough. That knowledge is more valuable in game design than in technique instruction."
-      },
-      {
-        "type": "paragraph",
-        "text": "What you're giving up: the need to have all the answers in the room. What you're gaining: students who actually solve problems on their own."
-      },
-      {
-        "type": "paragraph",
-        "text": "\"Coach takes knowledge, makes practice, athlete engages in practice, they become better over time.\""
+        "type": "quote",
+        "quote": "Coach takes knowledge, makes practice, athlete engages in practice, they become better over time."
       },
       {
         "type": "heading",
@@ -942,39 +750,26 @@
       },
       {
         "type": "paragraph",
-        "text": "**The response:**"
+        "text": "You don't need the academic language. The practical version is five steps:"
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          "Pick one thing you want to get better at.",
+          "Find the thing that always has to happen for it to work (the invariant).",
+          "Create a live game where both players fight over that thing.",
+          "Give clear win conditions.",
+          "Watch what happens and adjust."
+        ]
       },
       {
         "type": "paragraph",
-        "text": "You don't need the academic language. The practical version is simple:"
+        "text": "The theory explains *why* it works, but you don't need the theory to run it. Greg's framework — connection, distance, destabilize, segment, isolate, immobilize — is a lens, not a rulebook."
       },
       {
-        "type": "paragraph",
-        "text": "Pick one thing you want to get better at"
-      },
-      {
-        "type": "paragraph",
-        "text": "Find the thing that always has to happen for it to work (the invariant)"
-      },
-      {
-        "type": "paragraph",
-        "text": "Create a live game where both players are fighting over that thing"
-      },
-      {
-        "type": "paragraph",
-        "text": "Give clear win conditions"
-      },
-      {
-        "type": "paragraph",
-        "text": "Watch what happens and adjust"
-      },
-      {
-        "type": "paragraph",
-        "text": "That's it. The theory exists to explain *why* this works. But you don't need the theory to do it. Greg's framework — make and maintain connection, manage distance, destabilize, segment, isolate, immobilize — is a lens, not a rulebook."
-      },
-      {
-        "type": "paragraph",
-        "text": "\"If you understand what problem you're having, you need to expose yourself to the problem. And whatever game you create needs to give you an opportunity to solve it. Exposure and opportunity. That's it.\""
+        "type": "quote",
+        "quote": "If you understand what problem you're having, you need to expose yourself to the problem. And whatever game you create needs to give you an opportunity to solve it. Exposure and opportunity. That's it."
       },
       {
         "type": "heading",
@@ -987,23 +782,15 @@
       },
       {
         "type": "paragraph",
-        "text": "**The response:**"
+        "text": "Watching, discussing, and thinking about jiu-jitsu all have real value. The issue is using *talking about* technique as a substitute for *experiencing* it live. Watching someone cook a Michelin-star meal doesn't make you a better cook — but if it inspires you to get in the kitchen and try something, it's useful."
       },
       {
         "type": "paragraph",
-        "text": "Watching, discussing, and thinking about jiu-jitsu all have real value — they're part of how humans learn from their environment and culture. There's nothing wrong with watching Gordon Ryan or John Danaher. There's nothing wrong with talking about what you saw."
+        "text": "The same applies to instructionals: if they give you a starting point or problem to explore in live work, they're useful. Consumed passively and never tested under resistance, they aren't."
       },
       {
-        "type": "paragraph",
-        "text": "The issue is using *talking about* technique as a substitute for *experiencing* it in a live situation. Watching someone cook a Michelin-star meal doesn't make you a better cook. But if it inspires you to go into the kitchen and try something, it's useful."
-      },
-      {
-        "type": "paragraph",
-        "text": "The same applies to instructionals. If they give you a starting point — a position to explore, a problem to investigate in live work — they're useful. If they're consumed passively and never tested under resistance, they're not."
-      },
-      {
-        "type": "paragraph",
-        "text": "\"You could put him on mute and you'll probably learn more. There's nothing wrong with hearing people's opinions. I think it's all healthy. All I'm saying is that when we train, it should be all live.\""
+        "type": "quote",
+        "quote": "You could put him on mute and you'll probably learn more. There's nothing wrong with hearing people's opinions. I think it's all healthy. All I'm saying is that when we train, it should be all live."
       },
       {
         "type": "heading",
@@ -1011,8 +798,61 @@
         "text": "Quick Reference: The One-Sentence Answers"
       },
       {
-        "type": "paragraph",
-        "text": "*Based on the work of Greg Souders, Standard Jiu-Jitsu. Instagram: @GD_STS*"
+        "type": "table",
+        "headers": [
+          "Objection",
+          "One-sentence response"
+        ],
+        "rows": [
+          [
+            "\"They need to see the technique first\"",
+            "Experience makes instruction meaningful — not the other way around."
+          ],
+          [
+            "\"What about specific grips and details?\"",
+            "Start with what must happen (the invariant), not how it should look."
+          ],
+          [
+            "\"This isn't structured\"",
+            "The structure is in the game design, not the choreography."
+          ],
+          [
+            "\"Beginners need more guidance\"",
+            "Guidance comes through game design, not technique explanation."
+          ],
+          [
+            "\"Elite athletes drill, so drilling works\"",
+            "They got good from live mat time — the drilling came after, or around it."
+          ],
+          [
+            "\"We already roll and nothing improves\"",
+            "Unstructured rolling is not CLA. The game design is the coaching."
+          ],
+          [
+            "\"Traditional instruction is more efficient\"",
+            "Efficient at what? Performing in drills, or applying skill under pressure?"
+          ],
+          [
+            "\"Students lose confidence without guidance\"",
+            "Students lose more confidence when their drilled technique fails in live rolling."
+          ],
+          [
+            "\"I can't throw away 20 years of knowledge\"",
+            "You don't — you use it to design better games instead of better explanations."
+          ],
+          [
+            "\"The theory is too complicated\"",
+            "Ignore the theory. Find the invariant, make a live game, give win conditions."
+          ],
+          [
+            "\"Are instructionals useless?\"",
+            "Useful as inspiration for what to explore in live work — not as a substitute for it."
+          ]
+        ]
+      },
+      {
+        "type": "callout",
+        "text": "Based on the work of Greg Souders, Standard Jiu-Jitsu (@GD_STS)."
       }
     ]
   },
@@ -1023,22 +863,12 @@
     "blocks": [
       {
         "type": "heading",
-        "level": "1",
-        "text": "🌞The Invariant Framework"
-      },
-      {
-        "type": "heading",
         "level": "2",
-        "text": "Invariant Framework - Standard Jiu-Jitsu's Coach Greg Souders"
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "What is an invariant?"
+        "text": "What Is an Invariant?"
       },
       {
         "type": "paragraph",
-        "text": "An invariant is something that is *always* happening in jiu-jitsu, regardless of position, tactic, or move. The framework exists to describe the game at every level — standing, on the ground, in guard, in pins, everywhere."
+        "text": "An invariant is something that is *always* happening in jiu-jitsu, regardless of position, tactic, or move. The framework describes the game at every level — standing, on the ground, in guard, in pins, everywhere."
       },
       {
         "type": "heading",
@@ -1047,27 +877,16 @@
       },
       {
         "type": "paragraph",
-        "text": "The first invariant concept is: **attack the periphery to gain access to center mass.**"
+        "text": "The periphery is whatever is sticking out from your partner that controls the gap between you — arms, legs, frames. You must interact with these — remove them, change angle relative to them, or threaten them with pressure — to reach **center mass**: the hips, chest, shoulders, and back."
       },
       {
         "type": "paragraph",
-        "text": "The periphery is whatever is sticking out from your partner that controls the gap between you — arms, legs, frames. You must interact with these things — remove them, change angle relative to them, or threaten them with pressure — in order to get to **center mass**: the hips, chest, shoulders, and back."
+        "variant": "principle",
+        "text": "Attack the periphery → Gain access to center mass → Immobilize center mass → Isolate and reattack the periphery"
       },
       {
         "type": "paragraph",
-        "text": "Once you gain access to center mass, the full sequence is:"
-      },
-      {
-        "type": "paragraph",
-        "text": "**Attack the periphery → Gain access to center mass → Immobilize center mass → Isolate and reattack the periphery**"
-      },
-      {
-        "type": "paragraph",
-        "text": "This is not a one-time linear process. It is a loop. You can enter it at any point. When passing guard, for example, you may already be at center mass and in the process of isolating a limb, then the legs come back in and you redirect — you are still operating within the same framework."
-      },
-      {
-        "type": "paragraph",
-        "text": "Pick any technique in jiu-jitsu. This pattern is present."
+        "text": "This is a loop, not a one-time linear sequence — you can enter it at any point. When passing guard, you may already be at center mass and isolating a limb when the legs come back in and you redirect. Pick any technique in jiu-jitsu; this pattern is present."
       },
       {
         "type": "heading",
@@ -1085,11 +904,7 @@
       },
       {
         "type": "paragraph",
-        "text": "You cannot fight unless you can grip your partner and *hold* that connection long enough to create an effect. There is a direct relationship between **time in condition** and **time for effect**. If the connection breaks before anything can be done with it, everything that depended on that connection is lost."
-      },
-      {
-        "type": "paragraph",
-        "text": "This is why connection quality matters — not just making contact, but maintaining it."
+        "text": "You cannot fight unless you can grip your partner and *hold* that connection long enough to create an effect. There is a direct relationship between **time in condition** and **time for effect**. If the connection breaks before anything can be done with it, everything that depended on it is lost."
       },
       {
         "type": "heading",
@@ -1098,7 +913,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Distance is not something you simply close or create. It is a continuous, complex event that is always changing. Sometimes you use your connections to close distance, sometimes to create it, and sometimes distance is being forced on you and you have to manage it indirectly. The word \"manage\" reflects this — it accounts for all the different ways distance functions in a match."
+        "text": "Distance is not simply closed or created — it is a continuous event that is always changing. Sometimes you use connections to close distance, sometimes to create it, and sometimes distance is forced on you and must be managed indirectly."
       },
       {
         "type": "heading",
@@ -1107,7 +922,7 @@
       },
       {
         "type": "paragraph",
-        "text": "As you make and maintain connections, you are doing so to your partner's **segments**. In the legs: knee, ankle, hip are segments. In the arms: hands, elbows, shoulders. Moving through these segments is an invariant pattern of progression. Clearing the feet to reach the knees, the knees to the hips — this happens regardless of the path taken. Segmentation describes *how* we use connection to navigate toward our objective."
+        "text": "As you make and maintain connections, you connect to your partner's **segments** — ankle, knee, hip in the legs; hand, elbow, shoulder in the arms. Moving through these segments (clearing feet to knees, knees to hips) is an invariant pattern of progression regardless of the path taken."
       },
       {
         "type": "heading",
@@ -1116,7 +931,7 @@
       },
       {
         "type": "paragraph",
-        "text": "If your partner is stable, they control the distance. If you are destabilizing them — taking their structure away — you take control of the distance. Whether standing, holding a single leg, working from guard, or being pinned: if your partner cannot stabilize, they cannot manage the space between you. Destabilization is not a separate step — it is happening continuously alongside everything else."
+        "text": "If your partner is stable, they control the distance. If you take their structure away, you control the distance. Standing, holding a single leg, playing guard, or pinned: if they cannot stabilize, they cannot manage the space between you. Destabilization happens continuously alongside everything else."
       },
       {
         "type": "heading",
@@ -1125,11 +940,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Isolation means separating one of your partner's limbs from the rest of their body. Once a limb is isolated, your partner must recover it to regain meaningful function. Until they do, you can use that isolated position to manage distance and threaten everything connected to it. This applies to arms in hand-fighting, legs in entanglements, and limbs being set up for submission."
-      },
-      {
-        "type": "paragraph",
-        "text": "Isolation is what allows the final step — it starts at one point and ends with a submission at another."
+        "text": "Isolation means separating one of your partner's limbs from the rest of their body. Until they recover it, you can use that isolated limb to manage distance and threaten everything connected to it — in hand-fighting, leg entanglements, and submission setups."
       },
       {
         "type": "heading",
@@ -1138,11 +949,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Immobilization is the overarching concept that begins the moment engagement starts. Even walking toward your partner takes space away from them — they can no longer occupy that space. That is already a form of immobilization."
-      },
-      {
-        "type": "paragraph",
-        "text": "It progresses: proximity reduces movement options, connections reduce them further, pins reduce them even more. Full immobilization is when your partner is covered at hips and shoulders, pressed to the floor, connected at all points, with a limb isolated and under threat. All other elements of the framework must be present for immobilization to be expressed maximally."
+        "text": "Immobilization begins the moment engagement starts — even stepping forward removes space your partner can occupy. Proximity reduces options, connections reduce them further, pins reduce them more. Full immobilization is covering hips and shoulders on the floor with a limb isolated and under threat."
       },
       {
         "type": "heading",
@@ -1151,7 +958,7 @@
       },
       {
         "type": "paragraph",
-        "text": "These concepts — segmentation, destabilization, isolation, immobilization — are not steps you cycle through one at a time. They are happening **at the same time**, continuously. When you grip a wrist with the intention of isolating a limb, you are simultaneously segmenting it, immobilizing it, and destabilizing it. The words are separate; the process is not."
+        "text": "Segmentation, destabilization, isolation, and immobilization are not steps you cycle through one at a time — they happen **at the same time**, continuously. Gripping a wrist to isolate a limb simultaneously segments, immobilizes, and destabilizes. The words are separate; the process is not."
       },
       {
         "type": "heading",
@@ -1160,15 +967,15 @@
       },
       {
         "type": "paragraph",
-        "text": "To maximize **direct control** over your partner, you need them on the floor, covered at hips and shoulders, with your arms and legs involved. Mount and rear mount are the clearest expressions of this."
+        "text": "To maximize **direct control**, you need your partner on the floor covered at hips and shoulders — mount and rear mount are the clearest expressions. Yet when you transition to isolate and finish, you give up full coverage: **direct control decreases in the transition to submission.**"
       },
       {
         "type": "paragraph",
-        "text": "But here is the paradox: when you go to isolate and attack the periphery — when you go for the submission — you give up that full coverage. You move from full control to partial coverage. **Direct control decreases in the transition to submission.**"
+        "text": "What replaces it is **indirect control** — threat. The threat of the break, the angle, and the joint under pressure take over and remaximize immobilization right when you need it most."
       },
       {
-        "type": "paragraph",
-        "text": "What replaces it is **indirect control** — threat. The threat of the break, the angle, the feeling of the joint under pressure. These indirect measures take over and increase immobilization at the moment you need it most. You maximized your control in order to minimize it, and then use the threat of submission to try to remaximize it through indirect means."
+        "type": "callout",
+        "text": "Based on the Invariant Framework by Greg Souders, Standard Jiu-Jitsu."
       }
     ]
   },

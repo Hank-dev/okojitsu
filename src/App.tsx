@@ -699,7 +699,6 @@ export default function App() {
               onRefreshGames={refreshSharedGames}
               onRefreshSessions={refreshSharedSessions}
               onSelect={selectGame}
-              onOpenClassSetupGuide={() => { void navTo('coaching', 'session-structure') }}
               onOpenSeminar={openSeminarBlock}
               registerExitGuard={navigation.register}
               onDraftSaved={setActiveSessionDraft}
@@ -789,22 +788,24 @@ function SessionDraftStartPanel({ drafts, error, loading, busyDraftId, onStart, 
   onPublish?: (draft: SessionDraftSummary) => void
   onDiscard?: (draft: SessionDraftSummary) => void
 }) {
+  const showDraftsCard = drafts.length > 0 || Boolean(error)
+
   return (
     <section className="builder-layout builder-start-layout" aria-labelledby="shared-session-drafts-heading">
       <div className="builder-main">
         <div className="card builder-start-card">
-          <p className="sessions-eyebrow">Session planning</p>
           <h1 id="shared-session-drafts-heading">Plan a session</h1>
-          <p className="builder-start-description">Choose a date and focus, add games, then publish your plan. Your draft saves automatically and stays visible to you and the admins until you publish.</p>
           <button type="button" className="btn btn-primary" onClick={onStart}>Start a session</button>
         </div>
-        <div className="card builder-start-card">
-          <div className="builder-start-heading">
-            <div><p className="sessions-eyebrow">Live session drafts</p><h2>Continue planning</h2></div>
-            {(!loading || drafts.length > 0) && !error && <span>{drafts.length} {drafts.length === 1 ? 'draft' : 'drafts'}</span>}
+        {showDraftsCard && (
+          <div className="card builder-start-card">
+            <div className="builder-start-heading">
+              <div><p className="sessions-eyebrow">Live session drafts</p><h2>Continue planning</h2></div>
+              {drafts.length > 0 && !error && <span>{drafts.length} {drafts.length === 1 ? 'draft' : 'drafts'}</span>}
+            </div>
+            <SessionDraftList drafts={drafts} error={error} loading={loading} busyDraftId={busyDraftId} onOpen={onOpen} onPublish={onPublish} onDiscard={onDiscard} />
           </div>
-          <SessionDraftList drafts={drafts} error={error} loading={loading} busyDraftId={busyDraftId} onOpen={onOpen} onPublish={onPublish} onDiscard={onDiscard} />
-        </div>
+        )}
       </div>
     </section>
   )

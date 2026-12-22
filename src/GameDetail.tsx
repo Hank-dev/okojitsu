@@ -57,11 +57,7 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
           </div>
         </div>
         <div className="detail-header-actions">
-          {simplifiedStatus && (simplifiedStatus === 'built-in' ? (
-            <button type="button" className="detail-simplify-btn is-in-simplified" disabled aria-label={`${game.title} is already in Simplified`}>
-              In Simplified
-            </button>
-          ) : onToggleSimplified && (
+          {simplifiedStatus && simplifiedStatus !== 'built-in' && onToggleSimplified && (
             <button
               type="button"
               className={simplifiedStatus === 'promoted' ? 'detail-simplify-btn is-promoted' : 'detail-simplify-btn'}
@@ -72,7 +68,7 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
             >
               {simplifiedPending ? 'Saving…' : simplifiedStatus === 'promoted' ? <>In Simplified <span aria-hidden="true">×</span></> : '+ Simplified'}
             </button>
-          ))}
+          )}
           {onEdit && <button className="detail-edit-btn" onClick={onEdit}>Edit</button>}
           <button className="detail-close-btn" onClick={onClose} aria-label="Close details">Close</button>
         </div>

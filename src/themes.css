@@ -268,11 +268,6 @@
   color: var(--text-primary);
 }
 
-:root[data-theme="vercel-dark"] .finder-level,
-:root[data-theme="vercel-light"] .finder-level {
-  color: var(--text-secondary) !important;
-}
-
 :root[data-theme="vercel-dark"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .seminar-scope-switch button[aria-pressed="true"],
@@ -296,7 +291,6 @@
   color: var(--text-primary);
 }
 
-:root[data-theme="vercel-light"] .finder-depth-switch button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .finder-view-switch button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .finder-simple-sides button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .finder-mobile-sides button[aria-pressed="true"] {
@@ -392,10 +386,6 @@
 
 :root[data-theme="nordic-cobalt"] .finder-sticky-chrome {
   background: rgba(25, 31, 44, 0.94);
-}
-
-:root[data-theme="nordic-cobalt"] .finder-level {
-  color: var(--text-secondary) !important;
 }
 
 :root[data-theme="nordic-cobalt"] .hero h1,
@@ -534,10 +524,6 @@
   background: rgba(255, 255, 255, 0.06);
   color: #cfd4dc;
   border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-:root[data-theme="leica-vermilion"] .finder-level {
-  color: var(--text-secondary) !important;
 }
 
 :root[data-theme="leica-vermilion"] .seminar-filter-tabs button[aria-pressed="true"],
@@ -764,7 +750,6 @@
 :root[data-theme="eco-autism"] .atlas-toolbar-actions > button,
 :root[data-theme="eco-autism"] .atlas-head-actions > button,
 :root[data-theme="eco-autism"] .finder-tabs button,
-:root[data-theme="eco-autism"] .finder-depth-switch button,
 :root[data-theme="eco-autism"] .finder-view-switch button,
 :root[data-theme="eco-autism"] .finder-econaut-alignments button,
 :root[data-theme="eco-autism"] .finder-position-jumps button,
@@ -827,7 +812,7 @@
 :root[data-theme="eco-autism"] .finder-card,
 :root[data-theme="eco-autism"] .finder-series,
 :root[data-theme="eco-autism"] .finder-step-num,
-:root[data-theme="eco-autism"] .finder-depth-switch,
+:root[data-theme="eco-autism"] .finder-econaut-exit,
 :root[data-theme="eco-autism"] .finder-view-switch,
 :root[data-theme="eco-autism"] .finder-refine-toggle,
 :root[data-theme="eco-autism"] .finder-pills button,
@@ -841,13 +826,10 @@
 :root[data-theme="eco-autism"] .builder-picker-search .atlas-search-clear,
 :root[data-theme="eco-autism"] .finder-mobile-problem-select,
 :root[data-theme="eco-autism"] .finder-mobile-step,
-:root[data-theme="eco-autism"] .finder-depth-help-toggle,
-:root[data-theme="eco-autism"] .finder-depth-guide-item,
 :root[data-theme="eco-autism"] .finder-simple-rail,
 :root[data-theme="eco-autism"] .finder-simple-sides,
 :root[data-theme="eco-autism"] .finder-mobile-sides,
 :root[data-theme="eco-autism"] .finder-spillover,
-:root[data-theme="eco-autism"] .finder-savant-callout,
 :root[data-theme="eco-autism"] .finder-savant-banner,
 :root[data-theme="eco-autism"] .session-timeline-item,
 :root[data-theme="eco-autism"] .session-workspace-header,
@@ -931,10 +913,6 @@
   border: 1px solid var(--border-light);
 }
 
-:root[data-theme="eco-autism"] .finder-level {
-  color: var(--text-secondary) !important;
-}
-
 :root[data-theme="eco-autism"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .seminar-scope-switch button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .seminar-coach-filter button[aria-pressed="true"] {
@@ -967,7 +945,6 @@
   border-radius: 0;
 }
 
-:root[data-theme="eco-autism"] .finder-savant-callout,
 :root[data-theme="eco-autism"] .finder-savant-banner {
   border-left-color: var(--accent);
 }

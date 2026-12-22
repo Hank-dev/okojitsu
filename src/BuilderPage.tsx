@@ -103,7 +103,7 @@ export type BuilderDraftActions = {
   discard: () => Promise<boolean>
 }
 
-export default function BuilderPage({ draft, games, savantGames: providedSavantGames, sessions, seminarSearchText, onEnsureSeminarSearch, categoryMeta, isAdmin, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onGamePublished, onOpenClassSetupGuide, onOpenSeminar, registerExitGuard, onDraftSaved, builderActionsRef }: { draft: SessionDraft; games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void; categoryMeta: CategoryMetaMap; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onRefreshSessions: () => Promise<void>; onSelect: (g: Game, context?: SessionGameContext) => void; onGamePublished?: () => void; onOpenClassSetupGuide: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; onDraftSaved: (draft: SessionDraft) => void; builderActionsRef?: MutableRefObject<BuilderDraftActions | null> }) {
+export default function BuilderPage({ draft, games, savantGames: providedSavantGames, sessions, seminarSearchText, onEnsureSeminarSearch, categoryMeta, isAdmin, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onGamePublished, onOpenSeminar, registerExitGuard, onDraftSaved, builderActionsRef }: { draft: SessionDraft; games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void; categoryMeta: CategoryMetaMap; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onRefreshSessions: () => Promise<void>; onSelect: (g: Game, context?: SessionGameContext) => void; onGamePublished?: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; onDraftSaved: (draft: SessionDraft) => void; builderActionsRef?: MutableRefObject<BuilderDraftActions | null> }) {
   const liveDraft = useLiveDraft(draft, onPublished, SESSION_DRAFT_MODEL)
   const latestLiveDraft = useRef(liveDraft)
   latestLiveDraft.current = liveDraft
@@ -376,16 +376,8 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
             <div className="session-form-field session-form-field-full"><label>Notes</label><textarea value={notes} {...field('notes')} placeholder="e.g. Pair by size; change partners between games" /></div>
           </div>
         </div>
-        <section className="builder-setup-guide" aria-labelledby="builder-setup-guide-title">
-          <div>
-            <p className="sessions-eyebrow">Need help planning?</p>
-            <h3 id="builder-setup-guide-title">Set up a class around a clear problem.</h3>
-            <p>Choose a starting condition, give each player a goal, then order a few games that let the class revisit the problem with increasing freedom.</p>
-          </div>
-          <a href="#coaching/session-structure" onClick={event => { event.preventDefault(); onOpenClassSetupGuide() }}>Read the Session Plan guide <span aria-hidden="true">→</span></a>
-        </section>
         <button type="button" className="builder-automatic-tools-toggle" aria-expanded={automaticToolsOpen} aria-controls="builder-session-generator builder-game-suggestions" onClick={() => setAutomaticToolsOpen(open => !open)}>
-          <span><strong>Automatic planning tools</strong><small>Session generator and game suggestions</small></span>
+          <span><strong>Automatic planning tools</strong></span>
           <b aria-hidden="true">{automaticToolsOpen ? '−' : '+'}</b>
         </button>
         {automaticToolsOpen && <SessionGenerator games={games} savantGames={allSavantGames} promotedSimplifiedIds={promotedSimplifiedIds} categoryMeta={categoryMeta} categories={builderCategories} onUse={useGeneratedSession} onPreviewGame={game => onSelect(game)} />}
@@ -484,7 +476,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
           <SortableContext items={blocks.map(block => block.game.gameId)} strategy={verticalListSortingStrategy}>
             <div className="session-slots" id="builder-session-flow" aria-label="Session content order">
               <div className="session-slots-heading">
-                <div><p className="sessions-eyebrow">Class content</p><h3>Session flow</h3></div>
+                <h3>Session flow</h3>
                 <span>{blocks.length} {blocks.length === 1 ? 'block' : 'blocks'} · {totalDuration} min</span>
               </div>
               <button type="button" className="btn btn-secondary technique-add" onClick={addTechnique}>Add technique / text block</button>

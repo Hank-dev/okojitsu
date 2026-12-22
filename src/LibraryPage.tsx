@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { CategoryMetaMap, Game, SessionPlan, Skill } from './types'
-import { LEVEL_META, SKILL_META, SKILL_ORDER, TYPE_META } from './types'
+import type { CategoryMetaMap, Game, SessionPlan } from './types'
 import { ECO_SAVANT_RETIRED_SEED_GAMES } from './data/fallbackSavantGames'
 import GameDetailDialog from './GameDetailDialog'
 import GameFinder from './GameFinder'
@@ -29,7 +28,6 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
       return next
     })
   }, [initialGameId])
-  const [filtersOpen, setFiltersOpen] = useState(false)
   const [gameDraftsOpen, setGameDraftsOpen] = useState(false)
   const [liveDrafts, setLiveDrafts] = useState<GameDraftSummary[] | null>(null)
   const [activeDraft, setActiveDraft] = useState<GameDraft | null>(null)
@@ -250,63 +248,56 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
   }
 
   const hasLiveDrafts = (liveDrafts?.length ?? 0) > 0
-  const activeFilterCount = Number(filters.level !== 'all') + Number(filters.type !== 'all') + Number(filters.skill !== 'all')
 
   const libraryActions = isAdmin ? (
     <>
       {isAdmin && (hasLiveDrafts || gameDraftsOpen) && <button id="game-drafts-toggle" type="button" aria-expanded={gameDraftsOpen} aria-controls="game-drafts-panel" onClick={() => setGameDraftsOpen(open => !open)}>Game drafts{hasLiveDrafts ? ` (${liveDrafts!.length})` : ''}</button>}
-      {isAdmin && <button className="atlas-create" type="button" onClick={() => void openNewDraft()}>+ Create game</button>}
+      {isAdmin && <button className="atlas-create" type="button" aria-label="Create game" title="Create game" onClick={() => void openNewDraft()}>+</button>}
     </>
   ) : null
 
   const librarySearch = (
-    <>
-      <div className="atlas-search">
-        <svg className="atlas-search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M10.75 10.75L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-        <input
-          ref={searchInputRef}
-          aria-label="Search games"
-          value={search}
-          onFocus={() => { onEnsureFullCatalogue?.(); onEnsureSeminarSearch?.() }}
-          onChange={event => { onEnsureFullCatalogue?.(); onEnsureSeminarSearch?.(); update({ query: event.target.value }) }}
-          onKeyDown={event => {
-            if (event.key === 'Escape') {
-              event.preventDefault()
-              if (search !== '') update({ query: '' })
-              event.currentTarget.blur()
-            }
+    <div className="atlas-search">
+      <svg className="atlas-search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M10.75 10.75L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+      <input
+        ref={searchInputRef}
+        aria-label="Search games"
+        value={search}
+        onFocus={() => { onEnsureFullCatalogue?.(); onEnsureSeminarSearch?.() }}
+        onChange={event => { onEnsureFullCatalogue?.(); onEnsureSeminarSearch?.(); update({ query: event.target.value }) }}
+        onKeyDown={event => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            if (search !== '') update({ query: '' })
+            event.currentTarget.blur()
+          }
+        }}
+      />
+      {search !== '' ? (
+        <button
+          type="button"
+          className="atlas-clear-all"
+          aria-label="Clear search"
+          onClick={() => {
+            clearFilters()
+            searchInputRef.current?.focus()
           }}
-          placeholder="Search games, positions, cues…"
-        />
-        {search !== '' ? (
-          <button
-            type="button"
-            className={activeFilterCount === 0 ? 'atlas-clear-all' : 'atlas-search-clear'}
-            aria-label="Clear search"
-            onClick={() => {
-              if (activeFilterCount === 0) clearFilters()
-              else update({ query: '' })
-              searchInputRef.current?.focus()
-            }}
-          >
-            ×
-          </button>
-        ) : (
-          <kbd className="atlas-search-kbd" aria-hidden="true">/</kbd>
-        )}
-      </div>
-      <button className={activeFilterCount > 0 ? 'atlas-filter-toggle has-active' : 'atlas-filter-toggle'} type="button" aria-expanded={filtersOpen} aria-controls="atlas-filter-panel" onClick={() => setFiltersOpen(open => !open)}>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</button>
-    </>
+        >
+          ×
+        </button>
+      ) : (
+        <kbd className="atlas-search-kbd" aria-hidden="true">/</kbd>
+      )}
+    </div>
   )
 
-  const libraryDrawers = (
+  const libraryDrawers = isAdmin ? (
     <>
-      {isAdmin && liveDraftError && <p className="live-drafts-error" role="alert">{liveDraftError}</p>}
-      {isAdmin && (
-        <section className="live-drafts" id="game-drafts-panel" aria-labelledby="game-drafts-toggle" hidden={!gameDraftsOpen}>
+      {liveDraftError && <p className="live-drafts-error" role="alert">{liveDraftError}</p>}
+      <section className="live-drafts" id="game-drafts-panel" aria-labelledby="game-drafts-toggle" hidden={!gameDraftsOpen}>
           {liveDrafts?.some(draft => draft.isEmpty) && <button className="live-draft-action live-draft-discard" type="button" disabled={discardingDraftIds.length > 0} onClick={() => void discardEmptyLiveDrafts()}>Discard empty drafts</button>}
           {draftListError && (
             <div className="live-drafts-error" role="alert">
@@ -341,32 +332,9 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
           ) : !draftListError && (
             <p className="live-drafts-empty" role="status">Loading drafts…</p>
           )}
-        </section>
-      )}
-      {filtersOpen && (
-        <div className="atlas-filter-panel" id="atlas-filter-panel">
-          <label>Level <select value={filters.level} onChange={event => update({ level: event.target.value })}>
-            <option value="all">Any difficulty</option>
-            {Object.entries(LEVEL_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
-          </select></label>
-          <label>Game type <select value={filters.type} onChange={event => update({ type: event.target.value })}>
-            <option value="all">All game types</option>
-            {Object.entries(TYPE_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
-          </select></label>
-          <label>Skill <select value={filters.skill} onChange={event => update({ skill: event.target.value })}>
-            <option value="all">All skills</option>
-            {SKILL_ORDER.map(skill => <option key={skill} value={skill}>{SKILL_META[skill].label}</option>)}
-          </select></label>
-        </div>
-      )}
-      <div className="atlas-active-filters">
-        {filters.level !== 'all' && <button type="button" aria-label={`Clear level: ${LEVEL_META[filters.level]?.label}`} onClick={() => update({ level: 'all' })}>{LEVEL_META[filters.level]?.label} <span aria-hidden="true">×</span></button>}
-        {filters.type !== 'all' && <button type="button" aria-label={`Clear game type: ${TYPE_META[filters.type]?.label}`} onClick={() => update({ type: 'all' })}>{TYPE_META[filters.type]?.label} <span aria-hidden="true">×</span></button>}
-        {filters.skill !== 'all' && <button type="button" aria-label={`Clear skill: ${SKILL_META[filters.skill as Skill]?.label}`} onClick={() => update({ skill: 'all' })}>{SKILL_META[filters.skill as Skill]?.label} <span aria-hidden="true">×</span></button>}
-        {activeFilterCount > 0 && <button className="atlas-clear-all" type="button" onClick={clearFilters}>Clear all</button>}
-      </div>
+      </section>
     </>
-  )
+  ) : null
 
   return (<>
     <div className="atlas-page">

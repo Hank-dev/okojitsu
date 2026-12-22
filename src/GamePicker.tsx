@@ -53,7 +53,6 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
           <input
             className="search-input builder-search"
             aria-label="Search games"
-            placeholder="Search games, positions, cues…"
             value={search}
             onFocus={() => onEnsureSeminarSearch?.()}
             onChange={event => { onEnsureSeminarSearch?.(); update({ query: event.target.value }) }}
@@ -89,7 +88,7 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
           <option value="terminal">Terminal</option>
           <option value="mixed">Mixed</option>
         </select>
-        {isAdmin && <button type="button" className="btn btn-secondary builder-create-game" onClick={onCreateGame}>Create game</button>}
+        {isAdmin && <button type="button" className="btn btn-secondary builder-create-game" aria-label="Create game" title="Create game" onClick={onCreateGame}>+</button>}
       </div>
       {draftError && <p className="builder-draft-error" role="alert">{draftError}</p>}
       <GameFinder

@@ -120,7 +120,6 @@ function GameBlockCard({
       </header>
 
       <h2 className="seminar-block-title">{displayTitle}</h2>
-      {block.setupNote && <p className="seminar-game-setup">{block.setupNote}</p>}
 
       {game ? (
         <>

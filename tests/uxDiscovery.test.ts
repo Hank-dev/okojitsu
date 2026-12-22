@@ -162,9 +162,9 @@ test('wires Sticky Session Bar, Coach Launchpad, GameDetail seminar cues, and Re
   assert.match(detail, /Seminar notes & coach cues/)
   assert.match(detail, /Open in seminar →/)
 
-  // GameFinder explains Simplified vs Econaut inline + Compare modes panel
+  // GameFinder keeps Econaut tucked in the footer without prominent depth toggle, hint copy, or mode guide
   const finder = readFileSync(new URL('../src/GameFinder.tsx', import.meta.url), 'utf8')
-  assert.match(finder, /className="finder-depth-hint"/)
-  assert.match(finder, /Compare modes/)
-  assert.match(finder, /id="finder-depth-guide"/)
+  assert.doesNotMatch(finder, /finder-depth-switch|finder-depth-hint|finder-depth-guide|Compare modes/)
+  assert.match(finder, /className="finder-depth-footer"/)
+  assert.match(finder, /Full archive \(Econaut\)/)
 })

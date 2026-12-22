@@ -146,10 +146,7 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, ca
   return (
     <div className="generator-panel" id="builder-session-generator">
       <div className="generator-header">
-        <div>
-          <span className="generator-header-title">Ecological Session Generator</span>
-          <p className="generator-subtitle">2 Standing · 2 Guarded · 2 Pinning &amp; Finishing — scaled simple → complex around a common thread.</p>
-        </div>
+        <span className="generator-header-title">Ecological Session Generator</span>
       </div>
 
       <div className="generator-form generator-form-eco">
@@ -257,7 +254,6 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, ca
                         </span>
                         <button type="button" className="gen-swap-btn" onClick={() => swap(slot.index)}>Swap</button>
                       </div>
-                      <div className="gen-game-reason">{slot.reason}</div>
                     </div>
                   )
                 })}
@@ -274,7 +270,6 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, ca
       ) : (
         <div className="gen-empty planning-placeholder">
           <h3>No generated plan yet</h3>
-          <p>Pick a duration, room level, focus, and optional common thread to generate a scaled 2-2-2 class plan. Review or swap any slot before adding it to your session.</p>
         </div>
       )}
     </div>
@@ -306,7 +301,6 @@ export function GameSuggestions({ slots, games, savantGames, categoryMeta: _cate
               <span className={`suggest-type-badge ${suggestion.type}`} style={{ '--badge-color': badge.color } as React.CSSProperties}>{badge.label}</span>
               <div className="suggest-info">
                 <div className="suggest-title">{game.title}</div>
-                <div className="suggest-reason">{suggestion.reason}</div>
               </div>
               <button type="button" className="suggest-add-btn" onClick={() => onAdd(game)}>+ Add</button>
             </div>

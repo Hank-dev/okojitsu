@@ -125,7 +125,7 @@ export default function FieldManualPage({ articles, mode, initialArticleId, onSe
       </div>
 
       <aside className="field-manual-rail" aria-label={`${mode} chapters`}>
-        <p className="field-manual-rail-title">{mode === 'coaching' ? 'The Field Manual' : 'Theory'}</p>
+        <p className="field-manual-rail-title">{mode === 'coaching' ? 'Coaching' : 'Theory'}</p>
         <label className="field-manual-search">
           <span>{searchLabel}</span>
           <input
@@ -167,12 +167,11 @@ export default function FieldManualPage({ articles, mode, initialArticleId, onSe
       <article className="field-manual-article" key={active.id}>
         <header className="manual-header">
           <div>
-            {mode === 'coaching' && <p className="manual-eyebrow">Coaching Field Manual</p>}
             <h1>{active.title}</h1>
           </div>
           <p className="manual-article-index">
             <strong>{String(navigation.index + 1).padStart(2, '0')}</strong>
-            {mode === 'coaching' ? 'Manual / coaching' : 'Theory'}
+            {mode === 'coaching' ? 'Coaching' : 'Theory'}
           </p>
         </header>
 
@@ -258,16 +257,16 @@ function TableBlock({ block }: { block: ManualBlock }) {
 
   return (
     <div className="manual-table-wrap" tabIndex={0}>
-      <table className="manual-table">
+      <table className={`manual-table${headers.length === 2 ? ' manual-table-cols-2' : ''}`}>
         <thead>
-          <tr>{headers.map(header => <th key={header} scope="col">{header}</th>)}</tr>
+          <tr>{headers.map((header, index) => <th key={`${index}-${header}`} scope="col">{header}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map((row, rowIndex) => (
             <tr key={rowIndex}>
               {row.map((cell, cellIndex) => cellIndex === 0
-                ? <th key={cell} scope="row">{parseInlineMd(cell)}</th>
-                : <td key={cell}>{parseInlineMd(cell)}</td>)}
+                ? <th key={`${rowIndex}-${cellIndex}`} scope="row">{parseInlineMd(cell)}</th>
+                : <td key={`${rowIndex}-${cellIndex}`}>{parseInlineMd(cell)}</td>)}
             </tr>
           ))}
         </tbody>

@@ -1,18 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   COMMON_THREADS, EMPTY_FINDER_INDEX, FINDER_POSITIONS, GAME_SCOPES, ROUND_SHAPES,
-  buildFinderIndex, buildSimplifiedIndex, filterFamily, hasDefaultGame, levelRank, levelSpan, mainStart, simplifiedSeriesAsFamily,
+  buildFinderIndex, buildSimplifiedIndex, filterFamily, hasDefaultGame, levelRank, mainStart, simplifiedSeriesAsFamily,
   type CommonThreadId, type FinderFamily, type FinderIndex, type FinderPositionId,
   type FinderProblem, type FinderSide, type FinderVersion, type GameScope, type RoundShape,
   type SimplifiedEntry, type SimplifiedGameEntry, type SimplifiedIndex, type SimplifiedSection, type SimplifiedSeriesEntry,
 } from './gameFinder'
 import type { Game, PlayerRole } from './types'
-import { LEVEL_META } from './types'
 
 const STORAGE_KEY = 'okojitsu:finder'
 const ALL_PROBLEMS_KEY = '__all__'
 const SHOW_COMMON_THREAD_MODE = false
-const LEVEL_SHORT: Record<string, string> = { beginner: 'Beg', intermediate: 'Int', advanced: 'Adv', 'all-levels': 'All' }
 const SHAPE_SHORT: Record<RoundShape, string> = { 'cont-term': 'Cont/Term', terminal: 'Terminal', 'cont-cont': 'Cont/Cont' }
 const SCOPE_SHORT: Record<GameScope, string> = { general: 'General', narrow: 'Narrow', expanded: 'Expanded', 'self-scaled': 'Scaled' }
 
@@ -125,44 +123,12 @@ function playerGoalRows(game: Game, side: FinderSide): { label: string; text: st
   return rows
 }
 
-function versionNote(game: Game, side: FinderSide) {
-  const player = playersFor(game, side)[0]
-  return player ? goal(player) : game.roundOutcome ?? ''
-}
-
 /** " (easier and harder)", " (harder)", " (easier)" or nothing, from the levels around the default game. */
 function spread(family: FinderFamily, pick: Game) {
   const rank = levelRank(pick.level)
   const easier = family.versions.some(version => levelRank(version.game.level) < rank)
   const harder = family.versions.some(version => levelRank(version.game.level) > rank)
   return easier && harder ? ' (easier and harder)' : harder ? ' (harder)' : easier ? ' (easier)' : ''
-}
-
-function uniqueGameCount(families: readonly FinderFamily[], excludeMirrors = false): number {
-  const ids = new Set<string>()
-  for (const family of families) {
-    if (excludeMirrors && family.mirror) continue
-    for (const version of family.versions) ids.add(version.game.id)
-  }
-  return ids.size
-}
-
-function uniqueGamesInProblems(problems: readonly FinderProblem[]): number {
-  const ownIds = new Set<string>()
-  const allIds = new Set<string>()
-  for (const problem of problems) {
-    for (const family of problem.families) {
-      for (const version of family.versions) {
-        allIds.add(version.game.id)
-        if (!family.mirror) ownIds.add(version.game.id)
-      }
-    }
-  }
-  return ownIds.size > 0 ? ownIds.size : allIds.size
-}
-
-function LevelTag({ level }: { level: string }) {
-  return <span className="finder-level" style={{ '--finder-level': LEVEL_META[level]?.color ?? 'var(--text-muted)' } as React.CSSProperties}>{LEVEL_SHORT[level] ?? level}</span>
 }
 
 function PracticeTags({ version }: { version: FinderVersion }) {
@@ -212,17 +178,6 @@ function filterSimplifiedEntry(entry: SimplifiedEntry, matchingIds: ReadonlySet<
   return { ...entry, steps }
 }
 
-function describeSimplifiedItems(items: readonly SimplifiedEntry[]): string {
-  const totalGames = countSimplifiedGames(items)
-  let progressions = 0
-  for (const item of items) {
-    if (item.kind === 'series') progressions += 1
-  }
-  const parts = [`${totalGames} ${totalGames === 1 ? 'game' : 'games'}`]
-  if (progressions > 0) parts.push(`${progressions} ${progressions === 1 ? 'progression' : 'progressions'}`)
-  return parts.join(' · ')
-}
-
 const EMPTY_PROBLEMS = new Map<FinderPositionId, FinderProblem[]>()
 const EMPTY_THREADS = new Map<CommonThreadId, { engagement: typeof FINDER_POSITIONS[number]; families: FinderFamily[] }[]>()
 const EMPTY_SIMPLIFIED_SECTIONS = new Map<FinderPositionId, SimplifiedSection[]>()
@@ -266,9 +221,8 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
   const [distinctOnly, setDistinctOnly] = useState(false)
   const [practiceFiltersOpen, setPracticeFiltersOpen] = useState(false)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
-  const [depthGuideOpen, setDepthGuideOpen] = useState(false)
 
-  const needsEconautIndex = depth === 'econaut' || searching || depthGuideOpen
+  const needsEconautIndex = depth === 'econaut' || searching
   useEffect(() => {
     if (needsEconautIndex) onEnsureFullCatalogue?.()
   }, [needsEconautIndex, onEnsureFullCatalogue])
@@ -311,27 +265,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     }
     return combined
   }, [matchingIds, econautMatchingIds, simplified])
-
-  const depthCounts = useMemo(() => {
-    if (!depthGuideOpen) return { simplified: 0, econaut: 0 }
-    const simpleIds = new Set<string>()
-    for (const sections of simplified.sections.values()) {
-      for (const section of sections) {
-        for (const item of section.items) {
-          if (item.kind === 'series') {
-            for (const step of item.steps) simpleIds.add(step.game.id)
-          } else {
-            simpleIds.add(item.game.id)
-          }
-        }
-      }
-    }
-    const econautIds = new Set<string>()
-    for (const family of econautIndex.families) {
-      for (const version of family.versions) econautIds.add(version.game.id)
-    }
-    return { simplified: simpleIds.size, econaut: econautIds.size }
-  }, [depthGuideOpen, simplified, econautIndex])
 
   useEffect(
     () => writeSaved(storageKey, { depth, mode, position, problem: problemKey, thread: threadId, simpleSide, econautView }),
@@ -449,7 +382,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
 
   const isAllProblems = problemKey === ALL_PROBLEMS_KEY
   const problem = !isAllProblems && problemKey ? problems.find(item => item.key === problemKey) ?? null : null
-  const engagementGameCount = useMemo(() => uniqueGamesInProblems(problems), [problems])
 
   // Active Simplified side & sections
   const posSimpleSections = position ? visibleSimplifiedSections.get(position) ?? [] : []
@@ -656,7 +588,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
   const renderSimplifiedGame = (entry: SimplifiedGameEntry, positionId: FinderPositionId, side: FinderSide, sectionLabel: string) => {
     const { game } = entry
     const goalRows = playerGoalRows(game, side)
-    const hasCardMeta = Boolean(entry.concept || entry.mirrored || entry.promotedToSimplified || entry.autoFromSession)
+    const hasCardMeta = Boolean(entry.mirrored || entry.promotedToSimplified || entry.autoFromSession)
 
     return (
       <article className="finder-card" key={entry.key}>
@@ -664,12 +596,10 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
           <button type="button" className="finder-card-open" aria-label={game.title} onClick={event => openSimplifiedGame(entry, positionId, side, sectionLabel, event.currentTarget)}>
             <span className="finder-card-title">{game.title}</span>
             <span className="finder-card-trail">
-              <LevelTag level={game.level} />
               <span className="game-card-arrow" aria-hidden="true">→</span>
             </span>
             {hasCardMeta && (
               <span className="finder-card-meta">
-                {entry.concept && <span>{entry.concept}</span>}
                 {entry.mirrored && <span>Mirrored</span>}
                 {entry.promotedToSimplified && <span>From Econaut</span>}
                 {entry.autoFromSession && <span>From sessions</span>}
@@ -694,7 +624,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
       <article className="finder-series" key={series.key}>
         <header className="finder-series-head">
           <h4>{series.label}</h4>
-          <span className="finder-series-label">{series.steps.length} {series.steps.length === 1 ? 'step' : 'steps'}</span>
         </header>
         <ol className="finder-series-steps">
           {series.steps.map(step => (
@@ -702,7 +631,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
               <button type="button" className="finder-step-open" aria-label={step.game.title} onClick={event => onOpen(step.game, seriesFamily, event.currentTarget)}>
                 <span className="finder-step-num" aria-hidden="true">{step.stepNumber}</span>
                 <span className="finder-step-title">{step.game.title}</span>
-                <LevelTag level={step.game.level} />
                 <span className="game-card-arrow" aria-hidden="true">→</span>
               </button>
               {renderAddButton(step.game)}
@@ -747,11 +675,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
       {versions.map(version => (
         <li key={version.game.id} className={onAdd ? 'finder-ladder-row' : undefined}>
           <button type="button" className="finder-ladder-open" onClick={event => onOpen(version.game, family, event.currentTarget)}>
-            <LevelTag level={version.game.level} />
             <span className="finder-ladder-title">{version.game.title}</span>
-            <span className="finder-ladder-note">
-              {version.savantNote ? version.savantNote : versionNote(version.game, family.side)}
-            </span>
             <span className="finder-ladder-meta">
               {version.savantExtra && <span className="finder-tag finder-tag-savant">Distinct</span>}
               {version.roundShape !== 'terminal' && <span className="finder-tag finder-tag-shape">{SHAPE_SHORT[version.roundShape]}</span>}
@@ -768,28 +692,19 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     </ol>
   }
 
-  const renderListFamily = (family: FinderFamily) => {
-    const [low, high] = levelSpan(family)
-    return (
-      <section className="finder-list-family" key={family.key}>
-        <header className="finder-list-family-head">
-          <h4>{family.title}</h4>
-          <span>
-            {family.versions.length} {family.versions.length === 1 ? 'game' : 'games'}
-            {' · '}
-            {LEVEL_META[low]?.label ?? low}{high !== low && <> → {LEVEL_META[high]?.label ?? high}</>}
-          </span>
-        </header>
-        {renderVersions(family)}
-      </section>
-    )
-  }
+  const renderListFamily = (family: FinderFamily) => (
+    <section className="finder-list-family" key={family.key}>
+      <header className="finder-list-family-head">
+        <h4>{family.title}</h4>
+      </header>
+      {renderVersions(family)}
+    </section>
+  )
 
   const renderFamily = (family: FinderFamily) => {
     const choice = family.versions.length > 1 && !hasDefaultGame(family)
     const pickVersion = family.versions.find(version => version.game.id === family.representative) ?? family.versions[0]
     const pick = pickVersion.game
-    const [low, high] = levelSpan(family)
     const open = expanded.has(family.key)
     const otherVersions = family.versions.filter(version => version.game.id !== pick.id)
     const others = otherVersions.length
@@ -799,7 +714,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
         <span className="finder-pick-title">{pick.title}</span>
         <span className="game-card-arrow" aria-hidden="true">→</span>
         {others > 0 && <span className="finder-default">Default game</span>}
-        <LevelTag level={pick.level} />
         <PracticeTags version={pickVersion} />
       </button>
     )
@@ -807,21 +721,9 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
       <article className="finder-family" key={family.key}>
         <header className="finder-family-head">
           <h3>{family.title}</h3>
-          <span>
-            {family.versions.length > 1 && <>{family.versions.length} games · </>}
-            {LEVEL_META[low]?.label ?? low}{high !== low && <> → {LEVEL_META[high]?.label ?? high}</>}
-          </span>
         </header>
-        {choice ? <>
-          <p className="finder-choice-note">Pick one: these games share a goal but play differently.</p>
-          {renderVersions(family)}
-        </> : <>
+        {choice ? renderVersions(family) : <>
           {onAdd ? <div className="finder-pick-row">{pickButton}{renderAddButton(pick)}</div> : pickButton}
-          {pickVersion.savantExtra && pickVersion.savantNote && (
-            <p className="finder-savant-callout">
-              <strong>Distinct constraint:</strong> {pickVersion.savantNote}
-            </p>
-          )}
           <dl className="finder-rules">
             {pick.startingPosition && <div className="finder-rule-start"><dt>Start</dt><dd>{pick.startingPosition}</dd></div>}
             {playerGoalRows(pick, family.side).map((row, rowIndex) => (
@@ -852,7 +754,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
       {grouped.map(renderFamily)}
       {singles.length > 0 && (
         <section className="finder-singles" aria-label="Single games">
-          <h3>{grouped.length ? 'More single games' : 'Single games'} <span>{singles.length}</span></h3>
+          <h3>{grouped.length ? 'More single games' : 'Single games'}</h3>
           {singles.map(family => <div key={family.key}>{renderVersions(family)}</div>)}
         </section>
       )}
@@ -866,7 +768,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     const other = positionMeta?.sides.find(side => side.id !== borrowed[0].side)?.label ?? 'Other player'
     return <>
       {renderFamilySet(own, forceList)}
-      <h3 className="finder-borrowed">{other}&apos;s games <span>{sideLabel(borrowed[0].side).toLowerCase()} task first · {borrowed.length}</span></h3>
+      <h3 className="finder-borrowed">{other}&apos;s games <span>{sideLabel(borrowed[0].side).toLowerCase()} task first</span></h3>
       {renderFamilySet(borrowed, forceList)}
     </>
   }
@@ -985,77 +887,35 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     ? (visibleSimplifiedThreads.get(id) ?? []).length > 0
     : (visibleThreads.get(id) ?? []).length > 0
 
-  const depthDescriptions: Record<FinderDepth, string> = {
-    simplified: 'A shorter, hand-picked set of go-to games and progressions — start here for quick class planning.',
-    econaut: 'The complete library of every game and variation, organized by specific grappling problem.',
-  }
-
   const hasUnifiedHeader = Boolean(headerTitle || headerActions || headerSearch)
 
-  const depthGuidePanel = depthGuideOpen ? (
-    <div className="finder-depth-guide" id="finder-depth-guide" role="region" aria-label="Finder depth comparison">
-      <button
-        type="button"
-        className="finder-depth-guide-item"
-        aria-current={depth === 'simplified' ? 'true' : undefined}
-        onClick={() => chooseDepth('simplified')}
-      >
-        <span className="finder-depth-guide-head">
-          <strong>Simplified</strong>
-          <small>{depthCounts.simplified} games</small>
-        </span>
-        <span>A smaller, hand-picked set of go-to games and step-by-step progressions. Best for quick, everyday class planning without extra noise.</span>
-      </button>
-      <button
-        type="button"
-        className="finder-depth-guide-item"
-        aria-current={depth === 'econaut' ? 'true' : undefined}
-        onClick={() => chooseDepth('econaut')}
-      >
-        <span className="finder-depth-guide-head">
-          <strong>Econaut</strong>
-          <small>{depthCounts.econaut} games</small>
-        </span>
-        <span>The complete library of every game and rule variation, grouped by the exact problem you want to train. Best when you want to dig deeper or find new twists.</span>
-      </button>
-    </div>
+  const econautExit = depth === 'econaut' ? (
+    <button type="button" className="finder-econaut-exit" onClick={() => chooseDepth('simplified')}>
+      Econaut · Back to Simplified
+    </button>
   ) : null
 
-  const depthSwitch = (
-    <div className="finder-depth-switch" role="group" aria-label="Finder depth">
-      <button type="button" aria-pressed={depth === 'simplified'} onClick={() => chooseDepth('simplified')}>Simplified</button>
-      <button type="button" aria-pressed={depth === 'econaut'} onClick={() => chooseDepth('econaut')}>Econaut</button>
-    </div>
+  const renderDepthFooter = () => (
+    <footer className="finder-depth-footer">
+      {depth === 'simplified' ? (
+        <button type="button" className="finder-depth-link" onClick={() => chooseDepth('econaut')}>
+          Full archive (Econaut)
+        </button>
+      ) : (
+        <button type="button" className="finder-depth-link" onClick={() => chooseDepth('simplified')}>
+          ← Back to Simplified
+        </button>
+      )}
+    </footer>
   )
 
-  const depthHelpIconButton = (
-    <button
-      type="button"
-      className="finder-depth-help-toggle finder-depth-help-icon"
-      aria-expanded={depthGuideOpen}
-      aria-controls="finder-depth-guide"
-      aria-label={depthGuideOpen ? 'Hide mode guide' : 'Compare modes'}
-      title={depthGuideOpen ? 'Hide mode guide' : 'Compare Simplified and Econaut modes'}
-      onClick={() => setDepthGuideOpen(open => !open)}
-    >
-      ?
-    </button>
-  )
-
-  const modeControl = (
-    <div className="atlas-head-mode">
-      {depthSwitch}
-      {depthHelpIconButton}
-    </div>
-  )
-
-  // Row 1: Page identity + mode switch on the left, Search/Filters + admin actions on the right.
+  // Row 1: Page identity on the left, Search + admin actions on the right.
   const renderLibraryTopChrome = () => (
     <div className="finder-top-chrome">
       <div className="atlas-head-bar">
         <div className="atlas-head-lead">
           {headerTitle && <header className="atlas-hero">{headerTitle}</header>}
-          {modeControl}
+          {econautExit}
         </div>
         {(headerSearch || headerActions) && (
           <div className="atlas-head-controls">
@@ -1064,7 +924,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
           </div>
         )}
       </div>
-      {depthGuidePanel}
       {headerDrawers}
     </div>
   )
@@ -1082,97 +941,51 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     </div>
   )
 
-  // Quiet right-hand context summary for the horizontal engagement tab bar.
-  const renderEngagementMeta = () => {
-    if (!position) return null
-    if (depth === 'simplified') {
-      const total = countSimplifiedGames(filteredSideSections.flatMap(section => section.items))
-      if (!total) return null
-      const focusCount = filteredSideSections.length
-      return (
-        <span className="finder-header-meta">
-          {total} {total === 1 ? 'game' : 'games'}
-          {focusCount > 1 ? ` · ${focusCount} focus areas` : ''}
-        </span>
-      )
-    }
-    if (!engagementGameCount) return null
-    return (
-      <span className="finder-header-meta">
-        {engagementGameCount} {engagementGameCount === 1 ? 'game' : 'games'}
-        {problems.length > 0 ? ` · ${problems.length} ${problems.length === 1 ? 'problem' : 'problems'}` : ''}
-      </span>
-    )
-  }
-
   // Unified sticky command chrome in Library; compact merged header bar in Class Builder.
-  const renderUnifiedHeader = (showEngagementTabs: boolean, hideLandingHead = false) => {
+  const renderUnifiedHeader = (showEngagementTabs: boolean) => {
     if (hasUnifiedHeader) {
       return (
-        <>
-          <div className="finder-sticky-chrome">
-            {renderLibraryTopChrome()}
-            {showEngagementTabs && (
-              <div className="finder-header-bar atlas-toolbar atlas-toolbar-nav">
-                <nav className="finder-tabs" aria-label="Engagement">
-                  <button type="button" className="finder-tab-home" aria-label="All engagements" onClick={() => choosePosition(null)}>← All</button>
-                  {FINDER_POSITIONS.map(item => (
-                    <button key={item.id} type="button" aria-pressed={item.id === position} disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>
-                      {item.label}
-                    </button>
-                  ))}
-                </nav>
-                {renderEngagementMeta()}
-                {SHOW_COMMON_THREAD_MODE && threadToggle}
-              </div>
-            )}
-          </div>
-          {!showEngagementTabs && !hideLandingHead && (
-            <div className="finder-landing-head">
-              <span className="finder-header-lead">
-                {mode === 'thread' ? 'Pick a common thread across all engagements' : 'Choose an engagement'}
-              </span>
-              <p className="finder-depth-hint">{depthDescriptions[depth]}</p>
+        <div className="finder-sticky-chrome">
+          {renderLibraryTopChrome()}
+          {showEngagementTabs && (
+            <div className="finder-header-bar atlas-toolbar atlas-toolbar-nav">
+              <nav className="finder-tabs" aria-label="Engagement">
+                {FINDER_POSITIONS.map(item => (
+                  <button key={item.id} type="button" aria-pressed={item.id === position} disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>
+                    {item.label}
+                  </button>
+                ))}
+              </nav>
+              {SHOW_COMMON_THREAD_MODE && threadToggle}
             </div>
           )}
-        </>
+        </div>
       )
     }
 
     if (showEngagementTabs) {
       return (
-        <>
-          <div className="finder-header-bar">
-            <nav className="finder-tabs" aria-label="Engagement">
-              <button type="button" className="finder-tab-home" aria-label="All engagements" onClick={() => choosePosition(null)}>← All</button>
-              {FINDER_POSITIONS.map(item => (
-                <button key={item.id} type="button" aria-pressed={item.id === position} disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>
-                  {item.label}
-                </button>
-              ))}
-            </nav>
-            {modeControl}
-            {SHOW_COMMON_THREAD_MODE && threadToggle}
-          </div>
-          {depthGuidePanel}
-        </>
+        <div className="finder-header-bar">
+          <nav className="finder-tabs" aria-label="Engagement">
+            {FINDER_POSITIONS.map(item => (
+              <button key={item.id} type="button" aria-pressed={item.id === position} disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>
+                {item.label}
+              </button>
+            ))}
+          </nav>
+          {econautExit}
+          {SHOW_COMMON_THREAD_MODE && threadToggle}
+        </div>
       )
     }
 
-    if (hideLandingHead) return null
+    if (!econautExit && !SHOW_COMMON_THREAD_MODE) return null
 
     return (
-      <>
-        <div className="finder-landing-head">
-          <span className="finder-header-lead">
-            {mode === 'thread' ? 'Pick a common thread across all engagements' : 'Choose an engagement'}
-          </span>
-          <p className="finder-depth-hint">{depthDescriptions[depth]}</p>
-          {modeControl}
-          {SHOW_COMMON_THREAD_MODE && threadToggle}
-        </div>
-        {depthGuidePanel}
-      </>
+      <div className="finder-landing-bar">
+        {econautExit}
+        {SHOW_COMMON_THREAD_MODE && threadToggle}
+      </div>
     )
   }
 
@@ -1205,27 +1018,27 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
             >
               All alignments
             </button>
-            {engagementAlignmentOptions.map(([label, count]) => (
+            {engagementAlignmentOptions.map(([label]) => (
               <button
                 key={label}
                 type="button"
                 aria-pressed={activeAlignment === label}
                 onClick={() => { setAlignment(activeAlignment === label ? 'all' : label); setStart('all') }}
               >
-                {label} <span className="finder-pill-count">{count}</span>
+                {label}
               </button>
             ))}
           </div>
         )}
-        {showBrowseAllAction && engagementGameCount > 0 && (
+        {showBrowseAllAction && problems.length > 0 && (
           <button
             type="button"
             className="finder-browse-all"
             onClick={() => chooseProblem(ALL_PROBLEMS_KEY)}
           >
             {activeAlignment !== 'all'
-              ? `View all ${engagementGameCount} ${activeAlignment} games →`
-              : `Browse all ${engagementGameCount} games →`}
+              ? `View all ${activeAlignment} games →`
+              : 'Browse all games →'}
           </button>
         )}
       </div>
@@ -1245,23 +1058,19 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
       const total = countSimplifiedGames(hits.flatMap(hit => hit.items))
       return (
         <section className="finder" aria-label="Find a game">
-          {renderUnifiedHeader(false, true)}
+          {renderUnifiedHeader(false)}
           <div className="finder-search-bar">
             <p className="finder-summary">
               {total ? `${total} ${total === 1 ? 'game matches' : 'games match'} in Simplified.` : 'No games match in Simplified.'}
             </p>
-            {(extraEconautMatches > 0 || !hasUnifiedHeader) && (
+            {extraEconautMatches > 0 && (
               <div className="finder-search-actions">
-                {extraEconautMatches > 0 && (
-                  <button type="button" className="finder-search-spillover" onClick={() => chooseDepth('econaut')}>
-                    Show {extraEconautMatches} more in Econaut →
-                  </button>
-                )}
-                {!hasUnifiedHeader && modeControl}
+                <button type="button" className="finder-search-spillover" onClick={() => chooseDepth('econaut')}>
+                  Show {extraEconautMatches} more in Econaut →
+                </button>
               </div>
             )}
           </div>
-          {!hasUnifiedHeader && depthGuidePanel}
           {hits.map(hit => (
             <section className="finder-hit" key={hit.section.id}>
               <h2 className="finder-hit-head">
@@ -1277,6 +1086,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
               <button type="button" onClick={() => chooseDepth('econaut')}>Show in Econaut →</button>
             </div>
           )}
+          {renderDepthFooter()}
         </section>
       )
     }
@@ -1291,20 +1101,14 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     const total = hitIds.size
     return (
       <section className="finder" aria-label="Find a game">
-        {renderUnifiedHeader(false, true)}
+        {renderUnifiedHeader(false)}
         <div className="finder-search-bar">
           <p className="finder-summary">
             {total
               ? `${total} ${total === 1 ? 'game matches' : 'games match'} the search.`
               : 'No games match the search.'}
           </p>
-          {!hasUnifiedHeader && (
-            <div className="finder-search-actions">
-              {modeControl}
-            </div>
-          )}
         </div>
-        {!hasUnifiedHeader && depthGuidePanel}
         {hits.map(hit => (
           <section className="finder-hit" key={`${hit.position.id}|${hit.problem.key}`}>
             <h2 className="finder-hit-head">
@@ -1314,6 +1118,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
             {renderFamilies(hit.families, true)}
           </section>
         ))}
+        {renderDepthFooter()}
       </section>
     )
   }
@@ -1327,20 +1132,13 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
           <>
             {renderUnifiedHeader(false)}
             <div className="finder-positions finder-threads">
-              {COMMON_THREADS.map(item => {
-                const count = depth === 'econaut'
-                  ? uniqueGameCount((visibleThreads.get(item.id) ?? []).flatMap(group => group.families))
-                  : countSimplifiedGames((visibleSimplifiedThreads.get(item.id) ?? []).flatMap(group => group.items.map(entry => entry.entry)))
-                return (
-                  <button key={item.id} type="button" className="finder-position" disabled={!hasThreadGames(item.id)} onClick={() => chooseThread(item.id)}>
-                    <span className="finder-position-head">
-                      <strong>{item.label}</strong>
-                      {count > 0 && <span className="finder-position-count">{count} {count === 1 ? 'game' : 'games'}</span>}
-                    </span>
-                    <span>{item.hint}</span>
-                  </button>
-                )
-              })}
+              {COMMON_THREADS.map(item => (
+                <button key={item.id} type="button" className="finder-position" disabled={!hasThreadGames(item.id)} onClick={() => chooseThread(item.id)}>
+                  <span className="finder-position-head">
+                    <strong>{item.label}</strong>
+                  </span>
+                </button>
+              ))}
             </div>
           </>
         ) : (
@@ -1359,37 +1157,29 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                 </div>
               </div>
             ) : (
-              <>
-                <div className="finder-header-bar">
-                  <nav className="finder-tabs" aria-label="Common thread">
-                    <button type="button" className="finder-tab-home" onClick={() => chooseThread(null)}>← Threads</button>
-                    {COMMON_THREADS.map(item => (
-                      <button key={item.id} type="button" aria-pressed={item.id === threadId} disabled={!hasThreadGames(item.id)} onClick={() => chooseThread(item.id)}>{item.label}</button>
-                    ))}
-                  </nav>
-                  {modeControl}
-                  {SHOW_COMMON_THREAD_MODE && threadToggle}
-                </div>
-                {depthGuidePanel}
-              </>
+              <div className="finder-header-bar">
+                <nav className="finder-tabs" aria-label="Common thread">
+                  <button type="button" className="finder-tab-home" onClick={() => chooseThread(null)}>← Threads</button>
+                  {COMMON_THREADS.map(item => (
+                    <button key={item.id} type="button" aria-pressed={item.id === threadId} disabled={!hasThreadGames(item.id)} onClick={() => chooseThread(item.id)}>{item.label}</button>
+                  ))}
+                </nav>
+                {econautExit}
+                {SHOW_COMMON_THREAD_MODE && threadToggle}
+              </div>
             )}
             <div className="finder-results finder-thread-results" id={resultsId}>
-              {depth === 'simplified' ? (() => {
-                const countInGroup = (items: readonly { entry: SimplifiedEntry }[]) =>
-                  countSimplifiedGames(items.map(({ entry }) => entry))
-                const total = countSimplifiedGames(simpleThreadGroups.flatMap(group => group.items.map(({ entry }) => entry)))
-                return <>
+              {depth === 'simplified' ? (
+                <>
                   <header className="finder-results-head">
                     <div>
                       <h2>{threadMeta?.label}</h2>
-                      <p>{threadMeta?.hint} · {total} {total === 1 ? 'game' : 'games'}</p>
                     </div>
                   </header>
                   {simpleThreadGroups.length > 0 ? simpleThreadGroups.map(group => (
                     <section className="finder-thread-group" key={group.engagement.id}>
                       <h3 className="finder-thread-heading">
                         <button type="button" onClick={() => choosePosition(group.engagement.id)}>{group.engagement.label}</button>
-                        <span>{countInGroup(group.items)} {countInGroup(group.items) === 1 ? 'game' : 'games'}</span>
                       </h3>
                       {renderSimplifiedItems(group.items.map(({ entry }) => entry), group.engagement.id, group.items[0]?.side ?? 'any', threadMeta?.label ?? group.engagement.label)}
                     </section>
@@ -1397,34 +1187,28 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                     <p className="finder-summary">No simplified games in this thread match the current filters.</p>
                   )}
                 </>
-              })() : (() => {
+              ) : (() => {
                 const filteredGroups = threadGroups.map(group => ({
                   engagement: group.engagement,
                   families: group.families.flatMap(family => filterFamily(family, matchesPracticeFilters) ?? []),
                 })).filter(group => group.families.length > 0)
-                const total = uniqueGameCount(filteredGroups.flatMap(group => group.families))
                 return <>
                   <header className="finder-results-head">
                     <div>
                       <h2>{threadMeta?.label}</h2>
-                      <p>{threadMeta?.hint} · {total} {total === 1 ? 'game' : 'games'}</p>
                     </div>
                     {renderViewAndFilterActions()}
                   </header>
                   {renderActivePracticeChips()}
                   {renderPracticeControls()}
-                  {filteredGroups.length > 0 ? filteredGroups.map(group => {
-                    const groupTotal = uniqueGameCount(group.families)
-                    return (
-                      <section className="finder-thread-group" key={group.engagement.id}>
-                        <h3 className="finder-thread-heading">
-                          <button type="button" onClick={() => choosePosition(group.engagement.id)}>{group.engagement.label}</button>
-                          <span>{groupTotal} {groupTotal === 1 ? 'game' : 'games'}</span>
-                        </h3>
-                        {renderFamilySet(group.families)}
-                      </section>
-                    )
-                  }) : (
+                  {filteredGroups.length > 0 ? filteredGroups.map(group => (
+                    <section className="finder-thread-group" key={group.engagement.id}>
+                      <h3 className="finder-thread-heading">
+                        <button type="button" onClick={() => choosePosition(group.engagement.id)}>{group.engagement.label}</button>
+                      </h3>
+                      {renderFamilySet(group.families)}
+                    </section>
+                  )) : (
                     <p className="finder-summary">No games in this thread match those practice filters.</p>
                   )}
                 </>
@@ -1432,6 +1216,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
             </div>
           </>
         )}
+        {renderDepthFooter()}
       </section>
     )
   }
@@ -1444,11 +1229,9 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
         <div className="finder-positions finder-engagements">
           {FINDER_POSITIONS.map(item => {
             const jumps: { key: string; label: string; onClick: () => void }[] = []
-            let gameCount = 0
 
             if (depth === 'simplified') {
               const simpleSections = visibleSimplifiedSections.get(item.id) ?? []
-              gameCount = countSimplifiedGames(simpleSections.flatMap(sec => sec.items))
               if (item.sides.length > 1) {
                 const activeSides = item.sides.filter(side => simpleSections.some(sec => sec.side === side.id))
                 for (const side of activeSides) {
@@ -1485,7 +1268,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
               }
             } else {
               const posProblems = visibleProblems.get(item.id) ?? []
-              gameCount = uniqueGamesInProblems(posProblems)
               if (item.sides.length > 1) {
                 const perSide = item.sides.map(side => posProblems.filter(prob => prob.side === side.id))
                 for (let idx = 0; jumps.length < 5; idx++) {
@@ -1520,13 +1302,9 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                   <span className="finder-position-head">
                     <strong>{item.label}</strong>
                     <span className="finder-position-meta">
-                      {gameCount > 0 && (
-                        <span className="finder-position-count">{gameCount} {gameCount === 1 ? 'game' : 'games'}</span>
-                      )}
                       <span className="game-card-arrow" aria-hidden="true">→</span>
                     </span>
                   </span>
-                  <span>{item.hint}</span>
                 </button>
                 {jumps.length > 0 && (
                   <div className="finder-position-jumps" role="group" aria-label={`${item.label} focus areas`}>
@@ -1541,6 +1319,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
             )
           })}
         </div>
+        {renderDepthFooter()}
       </section>
     )
   }
@@ -1555,9 +1334,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
       section => resolvedSimpleSectionId === 'all' || section.id === resolvedSimpleSectionId,
     )
 
-    const hasMirroredInView = displayedSections.some(section => section.items.some(entry => entry.kind === 'game' && entry.mirrored))
     const showRail = availableSimpleSides.length > 1 || filteredSideSections.length > 1 || simpleAlignmentOptions.length > 1
-    const totalSideGames = countSimplifiedGames(filteredSideSections.flatMap(section => section.items))
     const allFocusLabel = availableSimpleSides.length > 1 && activeSimpleSide
       ? `All ${sideLabel(activeSimpleSide).toLowerCase()}`
       : `All ${positionMeta?.label.toLowerCase() ?? 'games'}`
@@ -1570,7 +1347,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
         <div className={showRail ? 'finder-simple-body' : 'finder-simple-body finder-simple-body-single'}>
           {showRail && (
             <aside className="finder-simple-rail" aria-label={`${positionMeta?.label ?? ''} focus navigation`}>
-              {positionMeta && availableSimpleSides.length > 1 ? (
+              {positionMeta && availableSimpleSides.length > 1 && (
                 <div className="finder-simple-sides" role="group" aria-label="Player side">
                   {availableSimpleSides.map(side => (
                     <button
@@ -1583,47 +1360,30 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                     </button>
                   ))}
                 </div>
-              ) : (
-                <div className="finder-rail-eyebrow">{positionMeta?.label} focus</div>
               )}
 
               {filteredSideSections.length > 1 && (
                 <nav className="finder-section-links" aria-label="Focus sections">
-                  <button
-                    type="button"
-                    className="finder-rail-all"
-                    aria-pressed={resolvedSimpleSectionId === 'all'}
-                    onClick={() => setSimpleSection('all')}
-                  >
-                    <span>{allFocusLabel}</span>
-                    <span className="finder-side-count">{totalSideGames}</span>
-                  </button>
-                  <span className="finder-rail-divider" aria-hidden="true" />
                   {filteredSideSections.map(section => (
                     <button
                       key={section.id}
                       type="button"
                       aria-pressed={resolvedSimpleSectionId === section.id}
-                      onClick={() => setSimpleSection(section.id)}
+                      onClick={() => setSimpleSection(current => current === section.id ? 'all' : section.id)}
                     >
                       <span>{section.label}</span>
-                      <span className="finder-side-count">{countSimplifiedGames(section.items)}</span>
                     </button>
                   ))}
                 </nav>
               )}
 
               {simpleAlignmentOptions.length > 1 && (
-                <>
-                  <span className="finder-rail-divider" aria-hidden="true" />
-                  <label className="finder-alignment-select">
-                    <span className="finder-rail-eyebrow">Alignment</span>
-                    <select aria-label="Alignment" value={activeSimpleAlignment} onChange={event => setAlignment(event.target.value)}>
-                      <option value="all">All alignments</option>
-                      {simpleAlignmentOptions.map(label => <option key={label} value={label}>{label}</option>)}
-                    </select>
-                  </label>
-                </>
+                <div className="finder-alignment-select">
+                  <select aria-label="Alignment" value={activeSimpleAlignment} onChange={event => setAlignment(event.target.value)}>
+                    <option value="all">All alignments</option>
+                    {simpleAlignmentOptions.map(label => <option key={label} value={label}>{label}</option>)}
+                  </select>
+                </div>
               )}
             </aside>
           )}
@@ -1654,10 +1414,10 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                         value={resolvedSimpleSectionId}
                         onChange={event => setSimpleSection(event.target.value)}
                       >
-                        <option value="all">{allFocusLabel} ({totalSideGames})</option>
+                        <option value="all">{allFocusLabel}</option>
                         {filteredSideSections.map(section => (
                           <option key={section.id} value={section.id}>
-                            {section.label} ({countSimplifiedGames(section.items)})
+                            {section.label}
                           </option>
                         ))}
                       </select>
@@ -1678,22 +1438,12 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
               </div>
             )}
 
-            {hasMirroredInView && activeSimpleSide && (
-              <p className="finder-note">
-                Mirrored games come from the opposite side&apos;s playbook — here the {sideLabel(activeSimpleSide).toLowerCase()} task is listed first.
-              </p>
-            )}
             {displayedSections.length > 0 ? displayedSections.map(section => (
               <section className="finder-simple-section" key={section.id}>
                 <header className={isSingleFocused ? 'finder-simple-section-head is-focused' : 'finder-simple-section-head'}>
                   <div className="finder-simple-section-copy">
                     {isSingleFocused ? <h2>{section.label}</h2> : <h3>{section.label}</h3>}
-                    <p>
-                      {availableSimpleSides.length > 1 && activeSimpleSide ? `${sideLabel(activeSimpleSide)} · ` : ''}
-                      {section.hint}
-                    </p>
                   </div>
-                  <span className="finder-section-count">{describeSimplifiedItems(section.items)}</span>
                 </header>
                 {renderSimplifiedItems(section.items, position, section.side, section.label)}
               </section>
@@ -1708,6 +1458,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
             )}
           </div>
         </div>
+        {renderDepthFooter()}
       </section>
     )
   }
@@ -1725,35 +1476,17 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
       {activeProblemSelected ? (
         <div className="finder-body">
           <nav className="finder-problems" aria-label={`${positionMeta?.label} problems`}>
-            <div className="finder-side finder-side-all">
-              <ul>
-                <li>
-                  <button
-                    type="button"
-                    aria-pressed={isAllProblems}
-                    onClick={() => chooseProblem(isAllProblems ? null : ALL_PROBLEMS_KEY)}
-                  >
-                    <span>All {positionMeta?.label.toLowerCase()}</span>
-                    <span className="finder-side-count">{engagementGameCount}</span>
-                  </button>
-                </li>
-              </ul>
-            </div>
             {problemsBySide.map(({ side, items }) => (
               <div className="finder-side" key={side.id}>
                 {positionMeta && positionMeta.sides.length > 1 && <h2>{side.label}</h2>}
                 <ul>
-                  {items.map(item => {
-                    const count = uniqueGameCount(item.families)
-                    return (
-                      <li key={item.key}>
-                        <button type="button" aria-pressed={item.key === problemKey} onClick={() => chooseProblem(item.key === problemKey ? null : item.key)}>
-                          <span>{item.label}</span>
-                          <span className="finder-side-count">{count}</span>
-                        </button>
-                      </li>
-                    )
-                  })}
+                  {items.map(item => (
+                    <li key={item.key}>
+                      <button type="button" aria-pressed={item.key === problemKey} onClick={() => chooseProblem(item.key === problemKey ? null : item.key)}>
+                        <span>{item.label}</span>
+                      </button>
+                    </li>
+                  ))}
                 </ul>
               </div>
             ))}
@@ -1776,20 +1509,20 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                 value={problemKey ?? ALL_PROBLEMS_KEY}
                 onChange={event => chooseProblem(event.target.value)}
               >
-                <option value={ALL_PROBLEMS_KEY}>All {positionMeta?.label.toLowerCase()} ({engagementGameCount})</option>
+                <option value={ALL_PROBLEMS_KEY}>All {positionMeta?.label.toLowerCase()}</option>
                 {problemsBySide.map(({ side, items }) => (
                   positionMeta && positionMeta.sides.length > 1 ? (
                     <optgroup key={side.id} label={side.label}>
                       {items.map(item => (
                         <option key={item.key} value={item.key}>
-                          {item.label} ({uniqueGameCount(item.families)})
+                          {item.label}
                         </option>
                       ))}
                     </optgroup>
                   ) : (
                     items.map(item => (
                       <option key={item.key} value={item.key}>
-                        {item.label} ({uniqueGameCount(item.families)})
+                        {item.label}
                       </option>
                     ))
                   )
@@ -1815,39 +1548,31 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                     .flatMap(family => filterFamily(family, matchesPracticeFilters) ?? []),
                 }))
                 .filter(entry => entry.families.length > 0)
-              const totalGames = uniqueGameCount(filteredProblems.flatMap(entry => entry.families))
-              const totalFamilies = filteredProblems.reduce((sum, entry) => sum + entry.families.length, 0)
               return <>
                 <header className="finder-results-head">
                   <div>
                     <button type="button" className="finder-back" onClick={() => chooseProblem(null)}>Problem map</button>
                     <h2>{activeAlignment !== 'all' ? `${positionMeta?.label} · ${activeAlignment}` : `All ${positionMeta?.label.toLowerCase()}`}</h2>
-                    <p>{totalGames} {totalGames === 1 ? 'game' : 'games'} · {totalFamilies} {totalFamilies === 1 ? 'family' : 'families'}</p>
                   </div>
                   {renderViewAndFilterActions()}
                 </header>
                 {renderActivePracticeChips()}
                 {renderPracticeControls()}
-                {filteredProblems.length > 0 ? filteredProblems.map(({ problem: item, families }) => {
-                  const groupCount = uniqueGameCount(families)
-                  return (
-                    <section className="finder-thread-group" key={item.key}>
-                      <h3 className="finder-thread-heading">
-                        <button type="button" onClick={() => chooseProblem(item.key)}>
-                          {positionMeta && positionMeta.sides.length > 1 ? `${sideLabel(item.side)} · ${item.label}` : item.label}
-                        </button>
-                        <span>{groupCount} {groupCount === 1 ? 'game' : 'games'}</span>
-                      </h3>
-                      {renderFamilySet(families)}
-                    </section>
-                  )
-                }) : (
+                {filteredProblems.length > 0 ? filteredProblems.map(({ problem: item, families }) => (
+                  <section className="finder-thread-group" key={item.key}>
+                    <h3 className="finder-thread-heading">
+                      <button type="button" onClick={() => chooseProblem(item.key)}>
+                        {positionMeta && positionMeta.sides.length > 1 ? `${sideLabel(item.side)} · ${item.label}` : item.label}
+                      </button>
+                    </h3>
+                    {renderFamilySet(families)}
+                  </section>
+                )) : (
                   <p className="finder-summary">No games in {positionMeta?.label.toLowerCase()} match those practice filters.</p>
                 )}
               </>
             })() : problem && (() => {
               const families = problem.families.flatMap(family => filterFamily(family, matchesPracticeFilters) ?? [])
-              const gamesCount = uniqueGameCount(families)
               return <>
                 <header className="finder-results-head">
                   <div>
@@ -1857,15 +1582,12 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                       {positionMeta?.label}
                       {positionMeta && positionMeta.sides.length > 1 && <> · {sideLabel(problem.side)}</>}
                       {activeAlignment !== 'all' && <> · {activeAlignment}</>}
-                      {' · '}{gamesCount} {gamesCount === 1 ? 'game' : 'games'}
-                      {' · '}{families.length} {families.length === 1 ? 'family' : 'families'}
                     </p>
                   </div>
                   {renderViewAndFilterActions()}
                 </header>
                 {renderActivePracticeChips()}
                 {renderPracticeControls()}
-                {problem.families.some(family => family.mirror) && <p className="finder-note">{problem.mirror ? 'These games are' : 'Some of these games are'} written from the other player&apos;s task. Here you play the {sideLabel(problem.side).toLowerCase()}, so that player&apos;s task is listed first.</p>}
                 {families.length > 0 ? renderFamilies(families) : (
                   <p className="finder-summary">No games in this problem match those practice filters.</p>
                 )}
@@ -1881,18 +1603,13 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                 <section key={side.id}>
                   {positionMeta && positionMeta.sides.length > 1 && <h2>{side.label}</h2>}
                   <div className={problemsBySide.length === 1 ? 'finder-overview-grid' : undefined}>
-                    {items.map(item => {
-                      const count = uniqueGameCount(item.families)
-                      return (
-                        <button type="button" className="finder-overview-row" key={item.key} onClick={() => chooseProblem(item.key)}>
-                          <strong className="finder-overview-title">
-                            <span>{item.label}</span>
-                            <span className="finder-overview-count">{count} {count === 1 ? 'game' : 'games'}</span>
-                          </strong>
-                          <span className="finder-overview-preview">{item.families.slice(0, 4).map(family => family.title).join(' · ')}{item.families.length > 4 && ` · +${item.families.length - 4} more`}</span>
-                        </button>
-                      )
-                    })}
+                    {items.map(item => (
+                      <button type="button" className="finder-overview-row" key={item.key} onClick={() => chooseProblem(item.key)}>
+                        <strong className="finder-overview-title">
+                          <span>{item.label}</span>
+                        </strong>
+                      </button>
+                    ))}
                   </div>
                 </section>
               ))}
@@ -1902,6 +1619,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
           )}
         </div>
       )}
+      {renderDepthFooter()}
     </section>
   )
 }

@@ -49,11 +49,12 @@ test('locks mobile header controls to 44px touch targets', () => {
   assert.match(css, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.admin-control\s*\{[^}]*min-height:\s*44px/)
 })
 
-test('class-builder Add Games uses the two-depth Simplified / Econaut finder directly', () => {
+test('class-builder Add Games uses the Simplified finder with Econaut tucked into the footer', () => {
   const finderSource = source('GameFinder')
   assert.match(app, /<BuilderPage[\s\S]*?games=\{allGames\}/)
   assert.match(builder, /<GameFinder[\s\S]*?savantGames=\{allSavantGames\}/)
-  assert.match(finderSource, /aria-label="Finder depth"[\s\S]*?Simplified[\s\S]*?Econaut/)
+  assert.doesNotMatch(finderSource, /finder-depth-switch|finder-depth-guide|aria-label="Finder depth"/)
+  assert.match(finderSource, /className="finder-depth-footer"[\s\S]*?Full archive \(Econaut\)/)
   assert.doesNotMatch(finderSource, /Eco Savant/)
   assert.match(css, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.finder-mobile-problem-bar\s*\{\s*display:\s*flex;\s*\}/)
   assert.doesNotMatch(builder, /builder-browse-by/)
@@ -139,7 +140,8 @@ test('connects the class UI to the shared session service', () => {
 
 test('exposes the live session draft workbench to administrators', () => {
   assert.match(app, /Start a session/)
-  assert.match(app, /Live session drafts/)
+  assert.match(app, /const showDraftsCard = drafts\.length > 0 \|\| Boolean\(error\)/)
+  assert.match(app, /\{showDraftsCard && \([\s\S]*Live session drafts/)
   assert.match(builder, /useLiveDraft\(draft, onPublished, SESSION_DRAFT_MODEL\)/)
   assert.match(app, /createSessionDraftFromSession/)
   assert.match(builder, /Publish session/)
@@ -299,7 +301,7 @@ test('uses the canonical Signal token for legacy accent states', () => {
 test('keeps coaching articles free of bordered card surfaces', () => {
   for (const selector of ['manual-concept-pair > div', 'manual-field-note', 'manual-emphasis', 'manual-callout']) {
     const selectorPattern = selector.replaceAll(' ', '\\s*')
-    assert.match(css, new RegExp(`\\.field-manual-coaching \\.${selectorPattern}\\s*\\{[^}]*border:\\s*0[^}]*background:\\s*transparent`, 's'))
+    assert.match(css, new RegExp(`\\.field-manual-coaching \\.${selectorPattern}\\s*\\{[^}]*border:\\s*0[^}]*background:\\s*transparent[^}]*box-shadow:\\s*none`, 's'))
   }
 })
 
@@ -343,8 +345,10 @@ test('uses a louder, repeating gym completion alarm with patterned vibration and
   assert.match(timerAlerts, /navigator\.vibrate\(pattern\)/)
 })
 
-test('does not repeat default player role names in game cards', () => {
-  assert.match(sessionsPage, /player\.role\.trim\(\) !== `Player \$\{index \+ 1\}` && <h4>\{player\.role\}<\/h4>/)
+test('shows clean role headings without Partner A/B prefixes or role-switch chrome in Run class', () => {
+  assert.match(sessionsPage, /const roleLabel = player\.role\.trim\(\) \|\| `Player \$\{index \+ 1\}`/)
+  assert.match(sessionsPage, /<h4>\{roleLabel\}<\/h4>/)
+  assert.doesNotMatch(sessionsPage, /session-player-number|session-run-swap-btn|session-run-players-bar|Partner \$\{/)
 })
 
 test('places the game timer below the game description', () => {
@@ -406,7 +410,6 @@ test('uses a compact mobile coaching dock, expandable timer sheet, and block swi
   assert.match(sessionsPage, /className="session-run-block-pill"[\s\S]*?aria-controls="session-run-blocks-sheet"/)
   assert.match(sessionsPage, /id="session-run-blocks-sheet" className="session-run-blocks-sheet"/)
   assert.match(sessionsPage, /className="session-run-parallel-tabs" role="tablist"/)
-  assert.match(sessionsPage, /className="session-run-swap-btn"/)
   assert.match(sessionsPage, /className="session-run-dock-timer"/)
   assert.match(sessionsPage, /className=\{`session-run-dock-clock/)
   assert.match(sessionsPage, /className=\{`session-run-console\$\{isTimerSheetOpen \? ' is-sheet-open' : ''\}`\}/)

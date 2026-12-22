@@ -117,13 +117,13 @@ function formatSessionDate(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(parsed)
 }
 
-function PlayerTask({ game, player, index, partner }: { game: Game; player: PlayerRole; index: number; partner?: string }) {
+function PlayerTask({ game, player, index }: { game: Game; player: PlayerRole; index: number }) {
   const taskFocus = getPresentedTaskFocus(game, index)
+  const roleLabel = player.role.trim() || `Player ${index + 1}`
   return (
     <section className={`session-player session-player-${index + 1}`}>
       <div className="session-player-heading">
-        <span className="session-player-number">{partner ?? `Player ${index + 1}`}</span>
-        {player.role.trim() !== `Player ${index + 1}` && <h4>{player.role}</h4>}
+        <h4>{roleLabel}</h4>
       </div>
       <div className="session-task-block session-objective-block"><span className="session-detail-label">Task objective</span><p>{getPresentedTaskObjective(game, index) || 'Not provided.'}</p></div>
       {player.constraints.length > 0 && <div className="session-task-block session-constraints-block">
@@ -258,7 +258,6 @@ function RunStation({
   onTogglePref: (key: keyof TimerAlertPreferences) => void; onTestAlerts: () => void
   children?: ReactNode
 }) {
-  const [rolesSwapped, setRolesSwapped] = useState(false)
   const [timerAnnouncement, setTimerAnnouncement] = useState('')
   const prevStatusRef = useRef(timer.status)
   const runGame = resolveSessionGame(entry, gameById)
@@ -298,26 +297,7 @@ function RunStation({
       )}
       {entry.kind === 'technique' ? <p className="technique-text">{entry.text || 'No instructions added.'}</p> : runGame ? <>
         <div className="session-run-start"><span className="session-detail-label">Starting position</span><p>{runGame.startingPosition || 'Not provided.'}</p></div>
-        {runGame.players.length === 2 && (
-          <div className="session-run-players-bar">
-            <span className="session-detail-label" role="status">
-              {rolesSwapped ? 'Roles swapped · A ↔ B' : 'Partner tasks'}
-            </span>
-            <button
-              type="button"
-              className="session-run-swap-btn"
-              aria-pressed={rolesSwapped}
-              onClick={() => {
-                const nextSwapped = !rolesSwapped
-                setRolesSwapped(nextSwapped)
-                setTimerAnnouncement(`Switch roles. Partner A: ${runGame.players[nextSwapped ? 1 : 0].role}. Partner B: ${runGame.players[nextSwapped ? 0 : 1].role}.`)
-              }}
-            >
-              <span aria-hidden="true">⇄</span> Switch roles
-            </button>
-          </div>
-        )}
-        <div className="session-player-grid session-run-players">{runGame.players.map((player, i) => <PlayerTask key={i} game={runGame} player={player} index={i} partner={runGame.players.length === 2 ? `Partner ${((i === 0) !== rolesSwapped) ? 'A' : 'B'}` : undefined} />)}</div>
+        <div className="session-player-grid session-run-players">{runGame.players.map((player, i) => <PlayerTask key={i} game={runGame} player={player} index={i} />)}</div>
         {runGame.roundOutcome && <div className="session-shared-constraints"><span className="session-detail-label">Win &amp; reset</span><p>{runGame.roundOutcome}</p></div>}
         {runSharedConstraints.length > 0 && <div className="session-shared-constraints"><span className="session-detail-label">Shared constraints</span><ul className="session-constraint-list">{runSharedConstraints.map((constraint, index) => <li key={index}>{constraint}</li>)}</ul></div>}
         {runGame.progressionNotes && <div className="session-shared-constraints"><span className="session-detail-label">Source rules &amp; progression notes</span><p>{runGame.progressionNotes}</p></div>}
