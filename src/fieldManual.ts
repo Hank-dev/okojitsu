@@ -9,7 +9,6 @@ export type ManualBlock = {
   items?: string[]
   quote?: string
   source?: string
-  variant?: string
   [key: string]: unknown
 }
 
@@ -26,12 +25,8 @@ export type PresentationKind =
   | 'table'
   | 'paragraph'
   | 'list'
-  | 'field-note'
-  | 'principle'
+  | 'quote'
   | 'callout'
-  | 'constraint'
-  | 'win-condition'
-  | 'checklist'
   | 'step'
   | 'fallback'
 
@@ -44,14 +39,6 @@ export type PresentedBlock = {
 
 const quotedParagraph = /^"[\s\S]+"$/
 const stepHeading = /^Step\s+(\d+):\s+(.+)$/i
-const checklistHeading = /^Quick Reference:\s+.*Checklist\b/i
-const checklistLead = /^Before running any game, confirm:\s*$/i
-const checklistItem = /^(?:I know the invariant\b|The game exposes\b|There is a clear win condition\b|The game is live and resisted\b|The starting position\b|I can progress this game\b|I'm not explaining\b)/i
-
-export type PresentationContext = {
-  section?: 'checklist' | 'win-condition' | 'constraint'
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
@@ -66,21 +53,6 @@ function blockTextValue(block: ManualBlock): string | null {
   return readableString(block.text) ?? readableString(block.quote)
 }
 
-function explicitVariant(block: ManualBlock): PresentationKind | null {
-  if (typeof block.variant !== 'string') return null
-  const variant = block.variant.trim().toLowerCase()
-  if (variant === 'constraint') return 'constraint'
-  if (variant === 'win-condition' || variant === 'win condition') return 'win-condition'
-  if (variant === 'checklist' || variant === 'checklist-item') return 'checklist'
-  if (variant === 'principle') return 'principle'
-  return null
-}
-
-function classifyCoachingParagraph(text: string, context: PresentationContext): PresentationKind | null {
-  if (context.section === 'checklist' || checklistLead.test(text) || checklistItem.test(text)) return 'checklist'
-  return null
-}
-
 export function getRenderableBlocks(article: ManualArticle): ManualBlock[] {
   const blocks = Array.isArray(article?.blocks) ? article.blocks : []
   const firstTitle = blocks.findIndex(block => isRecord(block) && block.type === 'heading' && block.level === '1')
@@ -88,18 +60,16 @@ export function getRenderableBlocks(article: ManualArticle): ManualBlock[] {
   return blocks.filter((_, index) => index !== firstTitle)
 }
 
-export function presentBlock(block: ManualBlock, mode: ManualMode, context: PresentationContext = {}): PresentedBlock {
+export function presentBlock(block: ManualBlock, mode: ManualMode): PresentedBlock {
   if (!isRecord(block)) return { kind: 'fallback', block: block as ManualBlock }
 
   const type = typeof block.type === 'string' ? block.type.toLowerCase() : ''
-  const variant = explicitVariant(block)
   const text = readableString(block.text)
 
   if (type === 'heading') {
     if (!text) return { kind: 'fallback', block }
     const match = stepHeading.exec(text)
     if (match) return { kind: 'step', block, stepNumber: Number(match[1]), title: match[2] }
-    if (checklistHeading.test(text)) return { kind: 'checklist', block, title: text }
     return { kind: 'heading', block }
   }
 
@@ -112,17 +82,12 @@ export function presentBlock(block: ManualBlock, mode: ManualMode, context: Pres
   }
 
   if (type === 'quote') {
-    return blockTextValue(block) ? { kind: 'field-note', block } : { kind: 'fallback', block }
+    return blockTextValue(block) ? { kind: 'quote', block } : { kind: 'fallback', block }
   }
 
   if (type === 'paragraph') {
     if (!text) return { kind: 'fallback', block }
-    if (mode === 'theory' && quotedParagraph.test(text)) return { kind: 'field-note', block }
-    if (variant) return { kind: variant, block }
-    if (mode === 'coaching') {
-      const coachingKind = classifyCoachingParagraph(text, context)
-      if (coachingKind) return { kind: coachingKind, block }
-    }
+    if (mode === 'theory' && quotedParagraph.test(text)) return { kind: 'quote', block }
     return { kind: 'paragraph', block }
   }
 
@@ -130,38 +95,22 @@ export function presentBlock(block: ManualBlock, mode: ManualMode, context: Pres
     return readableString(block.src) ? { kind: 'image', block } : { kind: 'fallback', block }
   }
 
-  if (type === 'list' || type === 'checklist') {
+  if (type === 'list') {
     const items = block.items
     const validItems = Array.isArray(items) && items.length > 0 && items.every(item => readableString(item) !== null)
     if (!validItems) return { kind: 'fallback', block }
-    return { kind: type === 'checklist' || context.section === 'checklist' ? 'checklist' : 'list', block }
+    return { kind: 'list', block }
   }
 
   if (type === 'callout') {
     return text ? { kind: 'callout', block } : { kind: 'fallback', block }
   }
 
-  if (type === 'constraint' || type === 'win-condition' || type === 'win_condition' || type === 'checklist-item') {
-    if (!text) return { kind: 'fallback', block }
-    return { kind: type === 'constraint' ? 'constraint' : type === 'checklist-item' ? 'checklist' : 'win-condition', block }
-  }
-
   return { kind: 'fallback', block }
 }
 
-/** Present a sequence while carrying narrow local context for semantic sections. */
 export function presentBlocks(blocks: ManualBlock[], mode: ManualMode): PresentedBlock[] {
-  let section: PresentationContext['section']
-  return (Array.isArray(blocks) ? blocks : []).map(block => {
-    const presented = presentBlock(block, mode, { section })
-    const isHeading = isRecord(block) && block.type === 'heading'
-    if (presented.kind === 'checklist' && isHeading) {
-      section = 'checklist'
-    } else if (isHeading) {
-      section = undefined
-    }
-    return presented
-  })
+  return (Array.isArray(blocks) ? blocks : []).map(block => presentBlock(block, mode))
 }
 
 function primitiveEditorialText(value: unknown): string | null {
@@ -305,14 +254,6 @@ export function extractArticleToc(blocks: readonly PresentedBlock[]): ManualTocI
       })
       return
     }
-    if (kind === 'checklist' && block.type === 'heading' && typeof block.text === 'string' && block.text.trim()) {
-      const title = block.text.trim()
-      items.push({
-        id: manualSectionId(title, index),
-        title,
-        level: 2,
-      })
-    }
   })
   return items
 }
@@ -386,7 +327,7 @@ export function searchManualArticles(
       const { block, kind } = presented
       if (kind === 'step' && typeof presented.title === 'string' && presented.title.trim()) {
         currentSection = { id: manualSectionId(presented.title, index), title: presented.title.trim() }
-      } else if ((kind === 'heading' || kind === 'checklist') && block.type === 'heading' && typeof block.text === 'string' && block.text.trim()) {
+      } else if (kind === 'heading' && block.type === 'heading' && typeof block.text === 'string' && block.text.trim()) {
         currentSection = { id: manualSectionId(block.text.trim(), index), title: block.text.trim() }
       }
 

@@ -1,12 +1,13 @@
 import type { Game } from './types'
 
-export type PrimaryPositionId = 'standing' | 'guarded' | 'pinning-finishing' | 'whole-space'
+export type PrimaryPositionId = 'standing' | 'guarded' | 'pinning-finishing' | 'legs' | 'whole-space'
 
 const POSITION_LABELS: Readonly<Record<PrimaryPositionId, string>> = {
   standing: 'Standing',
   guarded: 'Guarded',
   'pinning-finishing': 'Pinning & Finishing',
-  'whole-space': 'Legs & Whole Space',
+  legs: 'Legs',
+  'whole-space': 'Whole Space',
 }
 
 // Games whose curated or inferred primary engagement differs from their category default.
@@ -14,8 +15,8 @@ const POSITION_OVERRIDES: Readonly<Record<string, PrimaryPositionId>> = {
   'pj-takedown-to-back-control': 'standing',
   'pj-adcc-simulation': 'whole-space',
   'pj-down-two-points': 'whole-space',
-  'supine-inside-vs-entanglement': 'whole-space',
-  'halfguard-knee-shield-entanglement': 'whole-space',
+  'supine-inside-vs-entanglement': 'legs',
+  'halfguard-knee-shield-entanglement': 'legs',
   'triangle-threat-lock': 'guarded',
   'triangle-full-finish': 'guarded',
   'just-stand-up-hand-denial': 'standing',
@@ -24,9 +25,10 @@ const POSITION_OVERRIDES: Readonly<Record<string, PrimaryPositionId>> = {
   'just-stand-up-chest-no-hands': 'pinning-finishing',
   'just-stand-up-chest-free-grip': 'pinning-finishing',
   'fundamentals-whole-game': 'whole-space',
+  'standard-jj-0346-playing-the-whole-space-ground-entanglement-game': 'whole-space',
   'standard-jj-0262-lockdown-feet-first-game-talia': 'whole-space',
   'standard-jj-0290-whole-game-round-open-guard-starting-position': 'whole-space',
-  'standard-jj-0309-cross-leg-and-inside-position-toggle-game': 'whole-space',
+  'standard-jj-0309-cross-leg-and-inside-position-toggle-game': 'legs',
   'standard-jj-0351-triangle-setup-game-1-lock-the-bend-guard': 'guarded',
   'standard-jj-0352-triangle-setup-game-2-fight-to-the-finish-guard': 'guarded',
   'standard-jj-0469-fleeing-game-get-out-drill': 'whole-space',
@@ -34,10 +36,10 @@ const POSITION_OVERRIDES: Readonly<Record<string, PrimaryPositionId>> = {
   'standard-jj-0498-upper-vs-lower-body-division-game-open-hand-connections': 'whole-space',
   'standard-jj-0499-three-touch-precursor-win-condition-game': 'whole-space',
   'standard-jj-0630-full-standing-round-all-connections-open': 'whole-space',
-  'standard-jj-0813-inside-position-and-cross-leg-toggling': 'whole-space',
+  'standard-jj-0813-inside-position-and-cross-leg-toggling': 'legs',
   'standard-jj-0850-continuous-guard-pass-disconnected-start': 'whole-space',
   'standard-jj-0851-continuous-guard-pass-connected-start-with-constraint-adaptation': 'whole-space',
-  'sjj-foundations-pt2-w3-knee-shield-lift-to-entangle': 'whole-space',
+  'sjj-foundations-pt2-w3-knee-shield-lift-to-entangle': 'legs',
   'custom-3a7aa615-bcf1-440a-8399-dac230d738d8': 'standing',
   'custom-1787506789109': 'standing',
   'custom-019899fa-6a7e-4e12-9cf2-31461733faa9': 'standing',
@@ -52,9 +54,9 @@ const POSITION_OVERRIDES: Readonly<Record<string, PrimaryPositionId>> = {
   'custom-1787602769475': 'pinning-finishing',
   'custom-variation-267cef02-3878-4588-8852-42e00423847d': 'pinning-finishing',
   'custom-359df540-2449-4dfa-b691-3e62203a6e8a': 'pinning-finishing',
-  'custom-8979da8d-b9cf-4642-b59b-ee45d50bf450': 'whole-space',
-  'custom-47391664-31a1-4b13-9b5e-173098fbbdbd': 'whole-space',
-  'custom-2857763a-9033-4a4e-a181-8feda1c9cf54': 'whole-space',
+  'custom-8979da8d-b9cf-4642-b59b-ee45d50bf450': 'legs',
+  'custom-47391664-31a1-4b13-9b5e-173098fbbdbd': 'legs',
+  'custom-2857763a-9033-4a4e-a181-8feda1c9cf54': 'legs',
 }
 
 /** Lightweight engagement label lookup for views (e.g. Sessions) that should not bundle the full Game Finder. */
@@ -79,6 +81,7 @@ export function getPrimaryPositionId(game: Game): PrimaryPositionId {
         ? 'guarded'
         : 'pinning-finishing'
     case 'leg-locks':
+      return 'legs'
     case 'whole-space':
     default:
       return 'whole-space'

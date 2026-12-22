@@ -166,6 +166,7 @@ function balanceSuggestions(
     standing: 0,
     guarded: 0,
     'pinning-finishing': 0,
+    legs: 0,
     'whole-space': 0,
   };
   for (const g of slotGames) {

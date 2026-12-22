@@ -7,7 +7,8 @@
  *   1. Standing            (2 games: live low-variability opener → scaled standing task)
  *   2. Guarded             (2 games: guard retention / passing / wrestle-up progression)
  *   3. Pinning & Finishing (2 games: pinning / rides / escapes → isolation & finishing)
- *   4. Legs & Whole Space  (optional integration closer on longer or whole-space classes)
+ *   4. Legs                (only when the class focuses on legs)
+ *   5. Whole Space         (optional integration closer on longer or whole-space classes)
  *
  * Within each engagement, pairs are scored for ecological coherence:
  *   - Intact curated Simplified progressions or version ladders (simple → complex)
@@ -53,6 +54,7 @@ export type SessionPhase =
   | 'standing'
   | 'guarded'
   | 'pinning-finishing'
+  | 'legs'
   | 'whole-space'
   | 'focus'
 
@@ -63,7 +65,7 @@ export interface GenerateOptions {
   level: string
   /**
    * 'balanced' (2-2-2), an ecological engagement ('standing' | 'guarded' |
-   * 'pinning-finishing' | 'whole-space'), a thread ('thread:<id>'), or a
+   * 'pinning-finishing' | 'legs' | 'whole-space'), a thread ('thread:<id>'), or a
    * catalogue/custom category key.
    */
   focus: string
@@ -71,7 +73,7 @@ export interface GenerateOptions {
   thread?: CommonThreadId | 'auto' | 'none'
   /** Catalogue pool preference: curated Simplified playbook (default) or full Advanced. */
   pool?: GeneratorPool
-  /** Add a Legs & Whole Space integration closer block at the end of the session. */
+  /** Add a Whole Space integration closer block at the end of the session. */
   includeWholeSpace?: boolean
   /** Admin-promoted game IDs included in the Simplified playbook. */
   promotedSimplifiedIds?: readonly string[]
@@ -411,7 +413,8 @@ function phaseDisplayName(phase: SessionPhase): string {
   if (phase === 'standing') return 'Standing'
   if (phase === 'guarded') return 'Guarded'
   if (phase === 'pinning-finishing') return 'Pinning & Finishing'
-  if (phase === 'whole-space') return 'Legs & Whole Space'
+  if (phase === 'legs') return 'Legs'
+  if (phase === 'whole-space') return 'Whole Space'
   return 'Focus'
 }
 
@@ -795,7 +798,7 @@ function assignRealisticDurations(
   const weights = slots.map((slot, index) => {
     if (index === 0 && slot.phase === 'standing') return 0.85
     if (focusPhase && slot.phase === focusPhase) return 1.15
-    if (slot.phase === 'pinning-finishing' || slot.phase === 'whole-space') return 1.05
+    if (slot.phase === 'pinning-finishing' || slot.phase === 'legs' || slot.phase === 'whole-space') return 1.05
     return 1.0
   })
   const weightSum = weights.reduce((sum, w) => sum + w, 0)
@@ -873,6 +876,10 @@ function resolveActiveThread(
     const pinningThreads: CommonThreadId[] = ['immobilization', 'isolation-finishing', 'destabilization']
     return pinningThreads[Math.floor(rng() * pinningThreads.length)]
   }
+  if (focus === 'legs') {
+    const legThreads: CommonThreadId[] = ['immobilization', 'isolation-finishing']
+    return legThreads[Math.floor(rng() * legThreads.length)]
+  }
   if (focus === 'whole-space') {
     const wsThreads: CommonThreadId[] = ['immobilization', 'isolation-finishing', 'destabilization']
     return wsThreads[Math.floor(rng() * wsThreads.length)]
@@ -908,7 +915,7 @@ function buildFocusLabel(
 /**
  * Generates an ecologically structured training session built on the 2-2-2
  * Standard Jiu-Jitsu template (2 Standing → 2 Guarded → 2 Pinning & Finishing,
- * plus optional Legs & Whole Space closer or custom focus block).
+ * plus an optional Legs block, Whole Space closer or custom focus block).
  */
 export function generateSession(
   games: Game[],
@@ -975,7 +982,7 @@ export function generateSession(
   // Determine slot counts per engagement based on the 2-2-2 core template + duration.
   const isExpress = duration < 40
   const basePerCore = isExpress ? 1 : 2
-  const extraSlotForFocus = duration >= 85 && mappedEngagement && mappedEngagement !== 'whole-space' ? 1 : 0
+  const extraSlotForFocus = duration >= 85 && mappedEngagement && CORE_ENGAGEMENTS.includes(mappedEngagement) ? 1 : 0
 
   const plan: Array<{ position: FinderPositionId; count: number; preferredCategory: string | null }> =
     CORE_ENGAGEMENTS.map(position => ({
@@ -983,6 +990,14 @@ export function generateSession(
       count: basePerCore + (mappedEngagement === position ? extraSlotForFocus : 0),
       preferredCategory: isCategoryFocus && mappedEngagement === position ? focus : null,
     }))
+
+  if (mappedEngagement === 'legs') {
+    plan.push({
+      position: 'legs',
+      count: isExpress ? 1 : 2,
+      preferredCategory: isCategoryFocus ? focus : null,
+    })
+  }
 
   if (wantsWholeSpace) {
     plan.push({
@@ -1022,7 +1037,7 @@ export function generateSession(
     }
   }
 
-  // Dedicated 'focus' block for custom club categories outside the 4 standard engagements.
+  // Dedicated 'focus' block for custom club categories outside the standard engagements.
   if (needsCustomFocusBlock) {
     const customPool = ctx.cleanGames.filter(
       game => game.category === focus && !usedIds.has(game.id) && isLevelAllowed(game.level, level),

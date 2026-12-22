@@ -42,7 +42,7 @@ test('preserves an article that has no duplicate level-one title', () => {
 
 test('keeps quoted coaching sentences in the article flow', () => {
   assert.equal(presentBlock({ type: 'paragraph', text: '"Observe before adjusting."' }, 'coaching').kind, 'paragraph')
-  assert.equal(presentBlock({ type: 'paragraph', text: '"Observe before adjusting."' }, 'theory').kind, 'field-note')
+  assert.equal(presentBlock({ type: 'paragraph', text: '"Observe before adjusting."' }, 'theory').kind, 'quote')
 })
 
 test('classifies explicit step headings as progression steps', () => {
@@ -66,7 +66,7 @@ test('keeps bold-only article sentences as ordinary paragraphs', () => {
 
 test('keeps coach cues as ordinary coaching prose', () => {
   assert.equal(presentBlock({ type: 'paragraph', variant: 'coach-cue', text: 'Watch the hips.' }, 'coaching').kind, 'paragraph')
-  assert.equal(presentBlock({ type: 'paragraph', variant: 'principle', text: 'Options shrink under control.' }, 'theory').kind, 'principle')
+  assert.equal(presentBlock({ type: 'paragraph', variant: 'principle', text: 'Options shrink under control.' }, 'theory').kind, 'paragraph')
 })
 
 test('keeps coaching questions and action prompts in the article flow', () => {
@@ -130,16 +130,16 @@ test('keeps win-condition copy in the article flow while preserving explicit con
   )
 })
 
-test('presents the quick-reference checklist as a scannable semantic section', () => {
+test('presents the quick-reference checklist as an ordinary heading, lead and list', () => {
   const presented = presentBlocks([
     { type: 'heading', level: '2', text: 'Quick Reference: Game Design Checklist' },
     { type: 'paragraph', text: 'Before running any game, confirm:' },
-    { type: 'paragraph', text: 'I know the invariant.' },
+    { type: 'list', items: ['I know the invariant.'] },
     { type: 'heading', level: '2', text: 'Next section' },
     { type: 'paragraph', text: 'Ordinary prose.' },
   ], 'coaching')
 
-  assert.deepEqual(presented.map(block => block.kind), ['checklist', 'checklist', 'checklist', 'heading', 'paragraph'])
+  assert.deepEqual(presented.map(block => block.kind), ['heading', 'paragraph', 'list', 'heading', 'paragraph'])
 })
 
 test('keeps grouped win-condition examples in the article flow', () => {

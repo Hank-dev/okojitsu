@@ -67,11 +67,11 @@ test('spells out win conditions and key constraints inside player objectives', (
 test('places all six games in sensible ecological Finder engagements, problems and starts', () => {
   const index = buildFinderIndex(SEED_GAMES)
   const expected = [
-    [ids[0], 'whole-space', 'Keep & upgrade the entanglement', ['SLX / standard ashi']],
-    [ids[1], 'whole-space', 'Finish a leg break', ['SLX / standard ashi']],
-    [ids[2], 'whole-space', 'Secure a finishing grip', ['Even / double seated']],
-    [ids[3], 'whole-space', 'Enter an entanglement', ['Inside position (no entanglement yet)']],
-    [ids[4], 'whole-space', 'Enter an entanglement', ['Knee-shield half guard']],
+    [ids[0], 'legs', 'Keep & upgrade the entanglement', ['SLX / standard ashi']],
+    [ids[1], 'legs', 'Finish a leg break', ['SLX / standard ashi']],
+    [ids[2], 'legs', 'Secure a finishing grip', ['Even / double seated']],
+    [ids[3], 'legs', 'Enter an entanglement', ['Inside position (no entanglement yet)']],
+    [ids[4], 'legs', 'Enter an entanglement', ['Knee-shield half guard']],
     [ids[5], 'whole-space', 'Constrained sparring', []],
   ] as const
 

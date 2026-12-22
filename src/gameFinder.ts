@@ -1,8 +1,8 @@
 // Pure logic for the ecological game finder. No React imports.
 //
 // Two ecological lenses over the same catalogue:
-// 1. By Engagement (Standing · Guarded · Pinning & Finishing · Whole Space) → Key Problem (by side) → Game Families
-// 2. By Common Thread (Greg Souders' invariant cycle across Standing → Guarded → Pinning & Finishing → Whole Space)
+// 1. By Engagement (Standing · Guarded · Pinning & Finishing · Legs · Whole Space) → Key Problem (by side) → Game Families
+// 2. By Common Thread (Greg Souders' invariant cycle across Standing → Guarded → Pinning & Finishing → Legs → Whole Space)
 //
 // Every game is also classified by practice-design Round Shape (Cont/Term, Terminal, Cont/Cont) and
 // Constraint Scope (General, Narrow, Expanded, Self-scaled) so coaches can sequence Game 1 → 2 → 3.
@@ -23,7 +23,7 @@ import { reviewedWrestlingGoals, wrestlingFamilies } from './wrestlingCatalogue'
 import { handLockFamilies } from './wrestlingHandLocks'
 import { LOCK_HANDS_OBJECTIVE, WRESTLING_START_GROUPS, getWrestlingObjectives, getWrestlingStarts, getWrestlingVariations } from './wrestlingObjectives'
 
-export type FinderPositionId = 'standing' | 'guarded' | 'pinning-finishing' | 'whole-space'
+export type FinderPositionId = 'standing' | 'guarded' | 'pinning-finishing' | 'legs' | 'whole-space'
 export type FinderSide = 'any' | 'bottom' | 'top'
 export type CommonThreadId =
   | 'connection'
@@ -72,9 +72,15 @@ export const FINDER_POSITIONS: readonly FinderPosition[] = [
     alignments: ['Chest-to-chest', 'Chest-to-back & Back', 'Turtle & Front headlock'],
   },
   {
+    id: 'legs',
+    label: 'Legs',
+    hint: 'Leg entanglements — entries, control, breaks & defense',
+    sides: [{ id: 'any', label: 'Either player' }],
+  },
+  {
     id: 'whole-space',
-    label: 'Legs & Whole Space',
-    hint: 'Leg entanglements, control, breaks & defense — plus full-space transitions and open rounds',
+    label: 'Whole Space',
+    hint: 'Play across standing, guard, pins & legs — transitions and open rounds',
     sides: [{ id: 'any', label: 'Either player' }],
   },
 ]
@@ -165,13 +171,13 @@ const DIFFERENT_GAMES = new Set([
   'guarded|Turn the partner over or get on top',
   'guarded|Choose a wrestle-up, leg entry or shoulder grip',
   'guarded|Reclose guard or find another guard',
-  'whole-space|Even / double seated',
-  'whole-space|Grounded vs standing',
-  'whole-space|Connect hands — other starts',
-  'whole-space|Entanglement or upper-body control',
-  'whole-space|Inside position (no entanglement yet)',
+  'legs|Even / double seated',
+  'legs|Grounded vs standing',
+  'legs|Connect hands — other starts',
+  'legs|Entanglement or upper-body control',
+  'legs|Inside position (no entanglement yet)',
 ])
-const SAME_GAME = new Set(['whole-space|Continuous round'])
+const SAME_GAME = new Set(['legs|Continuous round'])
 
 export function hasDefaultGame(family: FinderFamily) {
   if (family.versions.length < 2) return false
@@ -197,7 +203,7 @@ export interface FinderIndex {
   /** Every family once (mirrored copies live only in `problems`). */
   families: FinderFamily[]
   problems: Map<FinderPositionId, FinderProblem[]>
-  /** Non-mirrored families grouped by Common Thread, ordered Standing → Guarded → Pinning & Finishing → Whole Space. */
+  /** Non-mirrored families grouped by Common Thread, ordered Standing → Guarded → Pinning & Finishing → Legs → Whole Space. */
   threads: Map<CommonThreadId, FinderThreadGroup[]>
 }
 
@@ -340,13 +346,16 @@ const GUARDED_TOP_PROBLEMS = [
   'Beat frames & complete the pass',
 ] as const
 
-const WHOLE_SPACE_PROBLEMS = [
+const LEG_PROBLEMS = [
   'Enter an entanglement',
   'Keep & upgrade the entanglement',
   'Come up or take the back',
   'Secure a finishing grip',
   'Finish a leg break',
   'Defend & clear legs',
+] as const
+
+const WHOLE_SPACE_PROBLEMS = [
   'Control across heights',
   'Constrained sparring',
 ] as const
@@ -525,7 +534,7 @@ function classifyGuardBottom(legacyProb: string, family: string | undefined, sta
     case 'Trap an arm or attack a submission':
       return { position: 'guarded', side: 'bottom', problem: 'Attach to upper body & attack', family, starts, alignment, thread: 'isolation-finishing' }
     case 'Enter or switch leg entanglements':
-      return { position: 'whole-space', side: 'any', problem: 'Enter an entanglement', family: legSkillFamily({ title: family ?? '', players: [], constraints: [] } as unknown as Game, 'Enter an entanglement'), starts, thread: 'isolation-finishing' }
+      return { position: 'legs', side: 'any', problem: 'Enter an entanglement', family: legSkillFamily({ title: family ?? '', players: [], constraints: [] } as unknown as Game, 'Enter an entanglement'), starts, thread: 'isolation-finishing' }
     case 'Play open or transitional rounds':
       return { position: 'whole-space', side: 'any', problem: 'Control across heights', family, starts, thread: 'destabilization' }
     default:
@@ -627,20 +636,20 @@ function classifyLegLock(game: Game): FinderPlacement {
 
   switch (objective) {
     case 'Enter an entanglement':
-      return { position: 'whole-space', side: 'any', problem: 'Enter an entanglement', family, starts, thread: 'isolation-finishing' }
+      return { position: 'legs', side: 'any', problem: 'Enter an entanglement', family, starts, thread: 'isolation-finishing' }
     case 'Keep the entanglement':
     case 'Switch or upgrade the entanglement':
-      return { position: 'whole-space', side: 'any', problem: 'Keep & upgrade the entanglement', family, starts, thread: 'isolation-finishing' }
+      return { position: 'legs', side: 'any', problem: 'Keep & upgrade the entanglement', family, starts, thread: 'isolation-finishing' }
     case 'Keep them down':
-      return { position: 'whole-space', side: 'any', problem: 'Defend & clear legs', family, starts, thread: 'immobilization' }
+      return { position: 'legs', side: 'any', problem: 'Defend & clear legs', family, starts, thread: 'immobilization' }
     case 'Secure a finishing grip':
-      return { position: 'whole-space', side: 'any', problem: 'Secure a finishing grip', family, starts, thread: 'isolation-finishing' }
+      return { position: 'legs', side: 'any', problem: 'Secure a finishing grip', family, starts, thread: 'isolation-finishing' }
     case 'Finish a submission':
-      return { position: 'whole-space', side: 'any', problem: 'Finish a leg break', family, starts, thread: 'isolation-finishing' }
+      return { position: 'legs', side: 'any', problem: 'Finish a leg break', family, starts, thread: 'isolation-finishing' }
     case 'Come up or take the back':
-      return { position: 'whole-space', side: 'any', problem: 'Come up or take the back', family, starts, thread: 'immobilization' }
+      return { position: 'legs', side: 'any', problem: 'Come up or take the back', family, starts, thread: 'immobilization' }
     case 'Escape or defend the leg':
-      return { position: 'whole-space', side: 'any', problem: 'Defend & clear legs', family, starts, thread: 'regain-states' }
+      return { position: 'legs', side: 'any', problem: 'Defend & clear legs', family, starts, thread: 'regain-states' }
     default: {
       if (/whole space/i.test(game.title)) {
         return { position: 'whole-space', side: 'any', problem: 'Control across heights', family: 'Play the whole space', starts, thread: 'destabilization' }
@@ -648,7 +657,7 @@ function classifyLegLock(game: Game): FinderPlacement {
       if (/regular round/i.test(game.title)) {
         return { position: 'whole-space', side: 'any', problem: 'Constrained sparring', family: 'Full rounds with win conditions from class', starts, thread: 'isolation-finishing' }
       }
-      return { position: 'whole-space', side: 'any', problem: 'Enter an entanglement', family: legSkillFamily(game, 'Enter an entanglement'), starts, thread: 'isolation-finishing' }
+      return { position: 'legs', side: 'any', problem: 'Enter an entanglement', family: legSkillFamily(game, 'Enter an entanglement'), starts, thread: 'isolation-finishing' }
     }
   }
 }
@@ -949,6 +958,7 @@ function problemOrder(position: FinderPositionId, side: FinderSide): readonly st
     case 'standing': return STANDING_PROBLEMS
     case 'guarded': return side === 'bottom' ? GUARDED_BOTTOM_PROBLEMS : GUARDED_TOP_PROBLEMS
     case 'pinning-finishing': return PINNING_PROBLEMS
+    case 'legs': return LEG_PROBLEMS
     case 'whole-space': return WHOLE_SPACE_PROBLEMS
   }
 }
@@ -1380,14 +1390,13 @@ function defaultSectionFor(position: FinderPositionId, side: FinderSide, problem
     return 'guarded-bottom-destabilize'
   }
   if (position === 'pinning-finishing') {
-    if (problem === 'Base up & stand up') return 'pinning-getup'
-    if (problem === 'Break down base & ride') return 'pinning-ride'
+    if (problem === 'Break down base & ride' || problem === 'Base up & stand up') return 'pinning-ride'
     if (problem === 'Complete & hold the pin') return 'pinning-hold'
     if (problem === 'Isolate & trap limbs') return 'pinning-isolate'
     return 'pinning-finish'
   }
+  if (position === 'whole-space') return problem === 'Control across heights' ? 'ws-across' : 'ws-open'
   if (problem === 'Defend & clear legs') return 'ws-defend'
-  if (problem === 'Control across heights' || problem === 'Constrained sparring') return 'ws-open'
   if (problem === 'Enter an entanglement') return 'ws-enter'
   if (problem === 'Secure a finishing grip' || problem === 'Finish a leg break') return 'ws-finish'
   return 'ws-control'

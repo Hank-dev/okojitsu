@@ -1576,7 +1576,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "immobilization"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Enter an entanglement",
     "title": "Destabilize standing & enter from inside guard",
@@ -1591,7 +1591,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Enter an entanglement",
     "title": "Enter from K-guard, DLR, seated & disconnected",
@@ -1607,7 +1607,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Enter an entanglement",
     "title": "Win inside position & counter-entangle",
@@ -1624,7 +1624,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Enter an entanglement",
     "title": "Lift knees & enter from knee shield or double knees",
@@ -1639,7 +1639,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Enter an entanglement",
     "title": "Closed guard & shoulder-connection leg entries",
@@ -1654,7 +1654,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Enter an entanglement",
     "title": "Top-player leg entries & pass-or-entangle dilemmas",
@@ -1667,7 +1667,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Keep & upgrade the entanglement",
     "title": "Hold hip attachment & false grip (grounded)",
@@ -1681,7 +1681,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Keep & upgrade the entanglement",
     "title": "Keep partner grounded across the whole space",
@@ -1695,7 +1695,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Keep & upgrade the entanglement",
     "title": "Switch straight, cross & outside entanglements",
@@ -1711,7 +1711,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Keep & upgrade the entanglement",
     "title": "Transform entanglement to finishing-grip setup",
@@ -1725,7 +1725,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Keep & upgrade the entanglement",
     "title": "Control the secondary leg & three-condition battles",
@@ -1740,7 +1740,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Keep & upgrade the entanglement",
     "title": "Upgrade to dominant ashi (saddle, 90/10, 50/50 & Woj)",
@@ -1756,7 +1756,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Come up or take the back",
     "title": "Cross leg & hip control to the back",
@@ -1773,7 +1773,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "immobilization"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Come up or take the back",
     "title": "Cross-leg toggling & double-seated wrestle-ups",
@@ -1788,7 +1788,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "immobilization"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Come up or take the back",
     "title": "Guard vs standing: entangle or wrestle up to hips",
@@ -1802,7 +1802,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "immobilization"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Secure a finishing grip",
     "title": "Capture toes & build the false grip",
@@ -1818,7 +1818,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Secure a finishing grip",
     "title": "Even-start races to false grip or hip lock",
@@ -1832,7 +1832,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Secure a finishing grip",
     "title": "Connect hands & chain finishing grips",
@@ -1846,7 +1846,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Finish a leg break",
     "title": "Heel hooks & twisting leg breaks",
@@ -1863,7 +1863,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Finish a leg break",
     "title": "Ankle locks, kneebars & ankle-vs-heel dilemmas",
@@ -1879,7 +1879,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "isolation-finishing"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Defend & clear legs",
     "title": "Hide the heel & defend straight ankle locks",
@@ -1893,7 +1893,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "thread": "regain-states"
   },
   {
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "problem": "Defend & clear legs",
     "title": "Clear standing entanglements & get back to top",
@@ -2112,8 +2112,8 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
           "supine-guard-to-hip-control"
         ],
         "crossLink": {
-          "position": "whole-space",
-          "label": "Step 4 continues in Legs & Whole Space"
+          "position": "legs",
+          "label": "Step 4 continues in Legs"
         }
       },
       {
@@ -2160,8 +2160,8 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
           "halfguard-knee-shield-feet-inside"
         ],
         "crossLink": {
-          "position": "whole-space",
-          "label": "Step 3 continues in Legs & Whole Space"
+          "position": "legs",
+          "label": "Step 3 continues in Legs"
         }
       },
       {
@@ -2389,7 +2389,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "position": "pinning-finishing",
     "side": "any",
     "label": "Break down base & ride",
-    "hint": "Turtle rides, rear bodylocks, stopping stand-ups, and taking the back from scrambles",
+    "hint": "Turtle rides, rear bodylocks, back takes from scrambles, get-ups, and pin escapes",
     "items": [
       {
         "kind": "game",
@@ -2434,6 +2434,18 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
           "corbe-cebu-back-figure-four-back-take",
           "corbe-cebu-back-arm-or-leg-start",
           "corbe-cebu-back-even-scramble"
+        ]
+      },
+      {
+        "kind": "series",
+        "id": "just-stand-up-getup",
+        "label": "Grounded get-ups & breakdowns",
+        "alignment": "Chest-to-chest",
+        "stepIds": [
+          "just-stand-up-one-hand-knee",
+          "just-stand-up-turtle-breakdown",
+          "just-stand-up-chest-no-hands",
+          "just-stand-up-chest-free-grip"
         ]
       }
     ]
@@ -2576,29 +2588,8 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     ]
   },
   {
-    "id": "pinning-getup",
-    "position": "pinning-finishing",
-    "side": "any",
-    "label": "Get-ups & pin escapes",
-    "hint": "Unified 4-step grounded get-up and base-recovery progression",
-    "items": [
-      {
-        "kind": "series",
-        "id": "just-stand-up-getup",
-        "label": "Grounded get-ups & breakdowns",
-        "alignment": "Chest-to-chest",
-        "stepIds": [
-          "just-stand-up-one-hand-knee",
-          "just-stand-up-turtle-breakdown",
-          "just-stand-up-chest-no-hands",
-          "just-stand-up-chest-free-grip"
-        ]
-      }
-    ]
-  },
-  {
     "id": "ws-enter",
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "label": "Enter an entanglement",
     "hint": "Beginner leg entries, K-guard, DLR, and inside-position entries",
@@ -2632,7 +2623,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
   },
   {
     "id": "ws-control",
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "label": "Control, switch & come up / back",
     "hint": "Club SLX-to-ankle ladder, B-Team progressive leg control, Diego Pato cross-leg, and back takes",
@@ -2683,7 +2674,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
   },
   {
     "id": "ws-finish",
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "label": "Finishing grips & leg breaks",
     "hint": "Ankle-vs-heel dilemmas, false grip to connected hands, outside heel hook, and kneebar",
@@ -2717,7 +2708,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
   },
   {
     "id": "ws-defend",
-    "position": "whole-space",
+    "position": "legs",
     "side": "any",
     "label": "Defend & clear legs",
     "hint": "Hide the heel, straight ankle defense, clear standing entanglements, and convert leg starts to top control",
@@ -2745,11 +2736,11 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     ]
   },
   {
-    "id": "ws-open",
+    "id": "ws-across",
     "position": "whole-space",
     "side": "any",
-    "label": "Whole space & open rounds",
-    "hint": "Play across standing, guard, pins, and legs plus structured open rounds",
+    "label": "Across heights",
+    "hint": "Play across standing, guard, pins, and legs",
     "items": [
       {
         "kind": "series",
@@ -2760,7 +2751,16 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
           "whole-space-out-to-ankle",
           "whole-space-even-start"
         ]
-      },
+      }
+    ]
+  },
+  {
+    "id": "ws-open",
+    "position": "whole-space",
+    "side": "any",
+    "label": "Open rounds",
+    "hint": "Structured open rounds with clear win conditions",
+    "items": [
       {
         "kind": "game",
         "gameId": "fundamentals-whole-game",
@@ -3061,7 +3061,7 @@ export const ECO_SAVANT_EXTRAS: readonly EcoSavantExtraSpec[] = [
     bundleTitle: 'Hold Double Underhooks (Keep Elbows Away)',
   },
 
-  // ---- Legs & Whole Space (15) ----
+  // ---- Legs and Whole Space (15) ----
   {
     gameId: 'sjj-queretaro-day2-inside-entangle-both-legs',
     distinctConstraint: 'Beginner leg-switching game: entangle one leg, stay attached, and switch to entangle the other leg vs. stealing inside position.',

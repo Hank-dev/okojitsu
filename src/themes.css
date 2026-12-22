@@ -188,8 +188,8 @@
 :root[data-theme="vercel-light"] .session-title-group h1,
 :root[data-theme="vercel-dark"] .seminar-header h1,
 :root[data-theme="vercel-light"] .seminar-header h1,
-:root[data-theme="vercel-dark"] .manual-header h1,
-:root[data-theme="vercel-light"] .manual-header h1 {
+:root[data-theme="vercel-dark"] .manual-title,
+:root[data-theme="vercel-light"] .manual-title {
   font-weight: 700;
   letter-spacing: -0.045em;
 }
@@ -488,7 +488,7 @@
 :root[data-theme="leica-vermilion"] .atlas-hero h1,
 :root[data-theme="leica-vermilion"] .session-title-group h1,
 :root[data-theme="leica-vermilion"] .seminar-header h1,
-:root[data-theme="leica-vermilion"] .manual-header h1,
+:root[data-theme="leica-vermilion"] .manual-title,
 :root[data-theme="leica-vermilion"] .detail-title,
 :root[data-theme="leica-vermilion"] .finder-results-head h2,
 :root[data-theme="leica-vermilion"] .session-run-content h2 {
@@ -732,7 +732,7 @@
 :root[data-theme="eco-autism"] .atlas-hero h1,
 :root[data-theme="eco-autism"] .session-title-group h1,
 :root[data-theme="eco-autism"] .seminar-header h1,
-:root[data-theme="eco-autism"] .manual-header h1,
+:root[data-theme="eco-autism"] .manual-title,
 :root[data-theme="eco-autism"] .finder-results-head h2,
 :root[data-theme="eco-autism"] .session-run-content h2 {
   font-family: var(--font-mono);
@@ -755,8 +755,6 @@
 :root[data-theme="eco-autism"] .finder-simple-sides button,
 :root[data-theme="eco-autism"] .finder-mobile-sides button,
 :root[data-theme="eco-autism"] .finder-section-links button,
-:root[data-theme="eco-autism"] .finder-alignment-select select,
-:root[data-theme="eco-autism"] .finder-mobile-alignment-select,
 :root[data-theme="eco-autism"] .builder-picker-bar .builder-select {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -798,8 +796,7 @@
 :root[data-theme="eco-autism"] .theme-menu-popover,
 :root[data-theme="eco-autism"] .badge,
 :root[data-theme="eco-autism"] .prog-dot,
-:root[data-theme="eco-autism"] .live-draft-status-dot,
-:root[data-theme="eco-autism"] .field-manual-progress {
+:root[data-theme="eco-autism"] .live-draft-status-dot {
   border-radius: 0;
 }
 

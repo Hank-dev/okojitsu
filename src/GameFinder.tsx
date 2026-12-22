@@ -168,8 +168,7 @@ function singleGameFamily(game: Game, position: FinderPositionId, side: FinderSi
   }
 }
 
-function filterSimplifiedEntry(entry: SimplifiedEntry, matchingIds: ReadonlySet<string>, alignment: string): SimplifiedEntry | null {
-  if (alignment !== 'all' && entry.alignment && entry.alignment !== alignment) return null
+function filterSimplifiedEntry(entry: SimplifiedEntry, matchingIds: ReadonlySet<string>): SimplifiedEntry | null {
   if (entry.kind === 'game') {
     return matchingIds.has(entry.game.id) ? entry : null
   }
@@ -319,7 +318,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     const result = new Map<FinderPositionId, SimplifiedSection[]>()
     for (const [id, sections] of simplified.sections) {
       result.set(id, sections.flatMap(section => {
-        const items = section.items.flatMap(entry => filterSimplifiedEntry(entry, simplifiedMatchingIds, 'all') ?? [])
+        const items = section.items.flatMap(entry => filterSimplifiedEntry(entry, simplifiedMatchingIds) ?? [])
         return items.length ? [{ ...section, items }] : []
       }))
     }
@@ -332,7 +331,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     for (const [id, groups] of simplified.threads) {
       result.set(id, groups.flatMap(group => {
         const items = group.items.flatMap(item => {
-          const kept = filterSimplifiedEntry(item.entry, simplifiedMatchingIds, 'all')
+          const kept = filterSimplifiedEntry(item.entry, simplifiedMatchingIds)
           return kept ? [{ side: item.side, entry: kept }] : []
         })
         return items.length ? [{ engagement: group.engagement, items }] : []
@@ -398,31 +397,16 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     : posSimpleSections
   const activeSimpleSectionId = sideSimpleSections.some(section => section.id === simpleSection) ? simpleSection : 'all'
 
-  const simpleAlignmentOptions = useMemo(() => {
-    if (depth !== 'simplified' || mode !== 'engagement' || !positionMeta?.alignments) return []
-    const order = positionMeta.alignments
-    const present = new Set<string>()
-    for (const section of sideSimpleSections) {
-      if (activeSimpleSectionId !== 'all' && section.id !== activeSimpleSectionId) continue
-      for (const entry of section.items) {
-        if (entry.alignment) present.add(entry.alignment)
-      }
-    }
-    return order.filter(label => present.has(label))
-  }, [depth, mode, positionMeta, sideSimpleSections, activeSimpleSectionId])
-
-  const activeSimpleAlignment = simpleAlignmentOptions.includes(alignment) ? alignment : 'all'
-
   const filteredSideSections = useMemo(() => (
     depth === 'simplified' && mode === 'engagement'
       ? sideSimpleSections
           .map(section => ({
             ...section,
-            items: section.items.flatMap(entry => filterSimplifiedEntry(entry, simplifiedMatchingIds, activeSimpleAlignment) ?? []),
+            items: section.items.flatMap(entry => filterSimplifiedEntry(entry, simplifiedMatchingIds) ?? []),
           }))
           .filter(section => section.items.length > 0)
       : []
-  ), [depth, mode, sideSimpleSections, simplifiedMatchingIds, activeSimpleAlignment])
+  ), [depth, mode, sideSimpleSections, simplifiedMatchingIds])
 
   // Econaut practice controls (scoped to active problem, all problems in engagement, or active thread).
   const activePool: FinderFamily[] = mode === 'thread'
@@ -1319,7 +1303,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
       section => resolvedSimpleSectionId === 'all' || section.id === resolvedSimpleSectionId,
     )
 
-    const showRail = availableSimpleSides.length > 1 || filteredSideSections.length > 1 || simpleAlignmentOptions.length > 1
+    const showRail = availableSimpleSides.length > 1 || filteredSideSections.length > 1
     const allFocusLabel = availableSimpleSides.length > 1 && activeSimpleSide
       ? `All ${sideLabel(activeSimpleSide).toLowerCase()}`
       : `All ${positionMeta?.label.toLowerCase() ?? 'games'}`
@@ -1339,7 +1323,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                       key={side.id}
                       type="button"
                       aria-pressed={activeSimpleSide === side.id}
-                      onClick={() => { setSimpleSide(side.id); setSimpleSection('all'); setAlignment('all') }}
+                      onClick={() => { setSimpleSide(side.id); setSimpleSection('all') }}
                     >
                       {side.label}
                     </button>
@@ -1361,15 +1345,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                   ))}
                 </nav>
               )}
-
-              {simpleAlignmentOptions.length > 1 && (
-                <div className="finder-alignment-select">
-                  <select aria-label="Alignment" value={activeSimpleAlignment} onChange={event => setAlignment(event.target.value)}>
-                    <option value="all">All alignments</option>
-                    {simpleAlignmentOptions.map(label => <option key={label} value={label}>{label}</option>)}
-                  </select>
-                </div>
-              )}
             </aside>
           )}
 
@@ -1383,41 +1358,28 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                         key={side.id}
                         type="button"
                         aria-pressed={activeSimpleSide === side.id}
-                        onClick={() => { setSimpleSide(side.id); setSimpleSection('all'); setAlignment('all') }}
+                        onClick={() => { setSimpleSide(side.id); setSimpleSection('all') }}
                       >
                         {side.label}
                       </button>
                     ))}
                   </div>
                 )}
-                {(filteredSideSections.length > 1 || simpleAlignmentOptions.length > 1) && (
+                {filteredSideSections.length > 1 && (
                   <div className="finder-mobile-focus-row">
-                    {filteredSideSections.length > 1 && (
-                      <select
-                        aria-label="Focus section"
-                        className="finder-mobile-problem-select"
-                        value={resolvedSimpleSectionId}
-                        onChange={event => setSimpleSection(event.target.value)}
-                      >
-                        <option value="all">{allFocusLabel}</option>
-                        {filteredSideSections.map(section => (
-                          <option key={section.id} value={section.id}>
-                            {section.label}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                    {simpleAlignmentOptions.length > 1 && (
-                      <select
-                        aria-label="Alignment"
-                        className="finder-mobile-alignment-select"
-                        value={activeSimpleAlignment}
-                        onChange={event => setAlignment(event.target.value)}
-                      >
-                        <option value="all">All alignments</option>
-                        {simpleAlignmentOptions.map(label => <option key={label} value={label}>{label}</option>)}
-                      </select>
-                    )}
+                    <select
+                      aria-label="Focus section"
+                      className="finder-mobile-problem-select"
+                      value={resolvedSimpleSectionId}
+                      onChange={event => setSimpleSection(event.target.value)}
+                    >
+                      <option value="all">{allFocusLabel}</option>
+                      {filteredSideSections.map(section => (
+                        <option key={section.id} value={section.id}>
+                          {section.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 )}
               </div>

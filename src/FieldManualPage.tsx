@@ -69,9 +69,16 @@ export default function FieldManualPage({ articles, mode, initialArticleId, onSe
     }
   }
 
-  const searchLabel = mode === 'coaching' ? 'Search coaching manual' : 'Search theory manual'
-  const searchPlaceholder = mode === 'coaching' ? 'Search coaching guides…' : 'Search theory chapters…'
-  const hasQuery = query.trim().length > 0
+  // Theory keeps its search; Coaching is a short list of guides and has none.
+  const hasSearch = mode === 'theory'
+  const hasQuery = hasSearch && query.trim().length > 0
+
+  const renderSearchInput = () => (
+    <label className="field-manual-search">
+      <span>Search theory</span>
+      <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search theory chapters…" />
+    </label>
+  )
 
   const renderSearchResults = () => (
     <div className="field-manual-search-results" aria-live="polite">
@@ -106,83 +113,32 @@ export default function FieldManualPage({ articles, mode, initialArticleId, onSe
   return (
     <div className={`field-manual field-manual-${mode}`} id="field-manual-top">
       <div className="field-manual-mobile">
-        <label className="field-manual-mobile-picker">
-          <span>Choose chapter</span>
-          <select value={active.id} onChange={event => selectArticle(event.target.value)}>
-            {articles.map(article => <option key={article.id} value={article.id}>{article.title}</option>)}
-          </select>
-        </label>
-        <label className="field-manual-search">
-          <span>{searchLabel}</span>
-          <input
-            type="search"
-            value={query}
-            onChange={event => setQuery(event.target.value)}
-            placeholder={searchPlaceholder}
-          />
-        </label>
+        <select aria-label="Choose article" value={active.id} onChange={event => selectArticle(event.target.value)}>
+          {articles.map(article => <option key={article.id} value={article.id}>{article.title}</option>)}
+        </select>
+        {hasSearch && renderSearchInput()}
         {hasQuery && renderSearchResults()}
       </div>
 
-      <aside className="field-manual-rail" aria-label={`${mode} chapters`}>
-        <p className="field-manual-rail-title">{mode === 'coaching' ? 'Coaching' : 'Theory'}</p>
-        <label className="field-manual-search">
-          <span>{searchLabel}</span>
-          <input
-            type="search"
-            value={query}
-            onChange={event => setQuery(event.target.value)}
-            placeholder={searchPlaceholder}
-          />
-        </label>
-        {hasQuery ? renderSearchResults() : (
-          <>
-            {articles.map((article, index) => (
-              <button
-                type="button"
-                key={article.id}
-                className="field-manual-chapter"
-                aria-current={active.id === article.id ? 'page' : undefined}
-                onClick={() => selectArticle(article.id)}
-              >
-                <span className="field-manual-chapter-index">{String(index + 1).padStart(2, '0')}</span>
-                <span>{article.title}</span>
-              </button>
-            ))}
-            <div
-              className="field-manual-progress"
-              role="progressbar"
-              aria-label={`Chapter ${navigation.index + 1} of ${navigation.total}`}
-              aria-valuemin={0}
-              aria-valuemax={navigation.total}
-              aria-valuenow={navigation.index + 1}
-              aria-valuetext={`Chapter ${navigation.index + 1} of ${navigation.total}`}
-            >
-              <span style={{ width: `${((navigation.index + 1) / navigation.total) * 100}%` }} />
-            </div>
-          </>
-        )}
+      <aside className="field-manual-rail" aria-label={`${mode === 'coaching' ? 'Coaching' : 'Theory'} articles`}>
+        {hasSearch && renderSearchInput()}
+        {hasQuery ? renderSearchResults() : articles.map(article => (
+          <button
+            type="button"
+            key={article.id}
+            className="field-manual-chapter"
+            aria-current={active.id === article.id ? 'page' : undefined}
+            onClick={() => selectArticle(article.id)}
+          >
+            {article.title}
+          </button>
+        ))}
       </aside>
 
       <article className="field-manual-article" key={active.id}>
-        <header className="manual-header">
-          <div>
-            <h1>{active.title}</h1>
-          </div>
-          <p className="manual-article-index">
-            <strong>{String(navigation.index + 1).padStart(2, '0')}</strong>
-            {mode === 'coaching' ? 'Coaching' : 'Theory'}
-          </p>
-        </header>
+        <h1 className="manual-title">{active.title}</h1>
 
         <div className="manual-blocks">
-          {mode === 'coaching' && active.id === 'design-games' && (
-            <section className="manual-concept-pair" aria-label="Exposure and opportunity">
-              <div><span>Exposure</span><strong>Present the real problem</strong></div>
-              <b aria-hidden="true">→</b>
-              <div><span>Opportunity</span><strong>Make solutions possible</strong></div>
-            </section>
-          )}
           {blocks.map((presented, index) => <ManualBlockView key={`${active.id}-${index}`} presented={presented} articleTitle={active.title} blockIndex={index} />)}
         </div>
 
@@ -195,8 +151,14 @@ export default function FieldManualPage({ articles, mode, initialArticleId, onSe
   )
 }
 
+/** Turn straight double quotes into “curly” ones. */
+function smartQuotes(text: string) {
+  return text.replace(/(^|[\s([*—–/])"/g, '$1“').replace(/"/g, '”')
+}
+
 /** Parse inline markdown (**bold**, *italic*, ***bold+italic***, [link](url)) into React nodes. */
-function parseInlineMd(text: string): ReactNode[] {
+function parseInlineMd(rawText: string): ReactNode[] {
+  const text = smartQuotes(rawText)
   const nodes: ReactNode[] = []
   // Regex matches: markdown links, ***bold italic***, **bold**, *italic*
   const re = /(\[[^\]]+\]\([^)]+\)|\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*]+\*)/g
@@ -235,10 +197,6 @@ function parseInlineMd(text: string): ReactNode[] {
 
 function blockText(block: ManualBlock) {
   return typeof block.text === 'string' ? block.text : ''
-}
-
-function sectionId(text: string, blockIndex: number) {
-  return manualSectionId(text, blockIndex)
 }
 
 function EditorialFallback({ block }: { block: ManualBlock }) {
@@ -294,43 +252,23 @@ function ManualBlockView({ presented, articleTitle, blockIndex }: { presented: P
       </figure>
     )
   }
-  if (kind === 'step') {
-    const title = typeof presented.title === 'string' && presented.title.trim() ? presented.title : null
-    if (!title || typeof presented.stepNumber !== 'number') return <EditorialFallback block={block} />
-    const id = sectionId(title, blockIndex)
-    return <h2 className="manual-step" id={id}><span className="manual-step-number">{String(presented.stepNumber).padStart(2, '0')}</span><a href={`#${id}`}>{title}</a></h2>
-  }
-  if (kind === 'heading' && block.type === 'heading') {
-    const text = typeof block.text === 'string' && block.text.trim() ? block.text : null
-    if (!text) return <EditorialFallback block={block} />
-    const id = sectionId(text, blockIndex)
-    return block.level === '2'
-      ? <h2 className="manual-section-heading" id={id}><a href={`#${id}`}>{text}</a></h2>
-      : <h3 className="manual-subheading" id={id}><a href={`#${id}`}>{text}</a></h3>
+  if (kind === 'step' || kind === 'heading') {
+    const title = (kind === 'step' ? presented.title : blockText(block))?.trim()
+    if (!title) return <EditorialFallback block={block} />
+    const id = manualSectionId(title, blockIndex)
+    const label = smartQuotes(kind === 'step' ? `${presented.stepNumber}. ${title}` : title)
+    return kind === 'step' || block.level === '2'
+      ? <h2 className="manual-section-heading" id={id}><a href={`#${id}`}>{label}</a></h2>
+      : <h3 className="manual-subheading" id={id}><a href={`#${id}`}>{label}</a></h3>
   }
   if (kind === 'table') return <TableBlock block={block} />
-  if (kind === 'checklist') {
-    const text = typeof block.text === 'string' && block.text.trim() ? block.text : null
+  if (kind === 'quote') {
+    const text = (typeof block.quote === 'string' ? block.quote : blockText(block)).trim().replace(/^["“]|["”]$/g, '')
     if (!text) return <EditorialFallback block={block} />
-    const id = sectionId(text, blockIndex)
-    if (block.type === 'heading') {
-      return <h2 className="manual-checklist-heading" id={id}><a href={`#${id}`}>{text}</a></h2>
-    }
-    return <p className="manual-checklist-item"><span aria-hidden="true">—</span>{parseInlineMd(text)}</p>
-  }
-  if (kind === 'field-note') {
-    const sourceText = typeof block.quote === 'string' ? block.quote : blockText(block)
-    const text = block.type === 'paragraph' ? sourceText.replace(/^"|"$/g, '') : sourceText
-    if (!text.trim()) return <EditorialFallback block={block} />
     const source = typeof block.source === 'string' && block.source.trim() ? block.source : null
-    return <blockquote className="manual-field-note"><span>Quote</span>{parseInlineMd(text)}{block.type === 'quote' && source && <cite>{source}</cite>}</blockquote>
+    return <blockquote className="manual-quote"><p>“{parseInlineMd(text)}”</p>{source && <cite>{source}</cite>}</blockquote>
   }
-  if (kind === 'principle' || kind === 'constraint' || kind === 'win-condition') {
-    const text = blockText(block)
-    if (!text.trim()) return <EditorialFallback block={block} />
-    const label = kind === 'principle' ? 'Principle' : kind === 'constraint' ? 'Constraint' : 'Win condition'
-    return <aside className={`manual-emphasis manual-${kind}`}><span>{label}</span><p>{parseInlineMd(text)}</p></aside>
-  }
+  if (kind === 'paragraph') return <p className="manual-paragraph">{parseInlineMd(blockText(block))}</p>
   if (kind === 'list') {
     if (!Array.isArray(block.items) || !block.items.length || !block.items.every(item => typeof item === 'string')) return <EditorialFallback block={block} />
     const ListTag = block.ordered === true ? 'ol' : 'ul'
@@ -339,7 +277,7 @@ function ManualBlockView({ presented, articleTitle, blockIndex }: { presented: P
   if (kind === 'callout') {
     const text = blockText(block)
     if (!text.trim()) return <EditorialFallback block={block} />
-    return <aside className="manual-callout"><span>Reference</span><p>{parseInlineMd(text)}</p></aside>
+    return <p className="manual-source">{parseInlineMd(text)}</p>
   }
   return <EditorialFallback block={block} />
 }

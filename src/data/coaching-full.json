@@ -19,7 +19,6 @@
       },
       {
         "type": "paragraph",
-        "variant": "principle",
         "text": "The coach's job is to design the environment. The athlete's job is to solve the problem."
       },
       {
@@ -93,7 +92,6 @@
       },
       {
         "type": "paragraph",
-        "variant": "principle",
         "text": "Do not explain the solution first. Put them in the problem."
       },
       {
@@ -299,32 +297,16 @@
         "text": "Before running any game, confirm:"
       },
       {
-        "type": "paragraph",
-        "text": "I know the invariant (the thing that never changes)"
-      },
-      {
-        "type": "paragraph",
-        "text": "The game exposes the student to the real problem"
-      },
-      {
-        "type": "paragraph",
-        "text": "There is a clear win condition for both players"
-      },
-      {
-        "type": "paragraph",
-        "text": "The game is live and resisted"
-      },
-      {
-        "type": "paragraph",
-        "text": "The starting position makes sense relative to the skill I'm developing"
-      },
-      {
-        "type": "paragraph",
-        "text": "I can progress this game by adding conditions (not techniques)"
-      },
-      {
-        "type": "paragraph",
-        "text": "I'm not explaining the solution before they've felt the problem"
+        "type": "list",
+        "items": [
+          "I know the invariant (the thing that never changes)",
+          "The game exposes the student to the real problem",
+          "There is a clear win condition for both players",
+          "The game is live and resisted",
+          "The starting position makes sense relative to the skill I'm developing",
+          "I can progress this game by adding conditions (not techniques)",
+          "I'm not explaining the solution before they've felt the problem"
+        ]
       },
       {
         "type": "heading",
@@ -389,7 +371,6 @@
       },
       {
         "type": "paragraph",
-        "variant": "principle",
         "text": "Everything is live resistance. No static drilling. Expose the student to the problem, then give them the opportunity to solve it."
       },
       {
@@ -491,7 +472,6 @@
       },
       {
         "type": "paragraph",
-        "variant": "principle",
         "text": "Focus games around **invariant features** — the things that never change regardless of who's doing the technique or how. For guard passing, feet always have to come off the top player. For arm locks, the elbow always has to move. Build your tasks around those constants, not step-by-step sequences."
       }
     ]
@@ -521,7 +501,6 @@
       },
       {
         "type": "paragraph",
-        "variant": "principle",
         "text": "Keep talking to under 90 seconds. Get them working fast."
       },
       {
@@ -544,17 +523,17 @@
           ],
           [
             "Guard games",
-            "~24 min",
+            "~24 min",
             "2–3 games × 6 min each"
           ],
           [
             "Pinning games",
-            "~24 min",
+            "~24 min",
             "2–3 games × 6 min each"
           ],
           [
             "Buffer",
-            "~6 min",
+            "~6 min",
             "Transitions and brief explanations"
           ]
         ]
@@ -591,7 +570,6 @@
       },
       {
         "type": "paragraph",
-        "variant": "constraint",
         "text": "**Switch top to bottom every time someone wins.** Don't let one person stay on top for the whole 6 minutes."
       },
       {
@@ -773,7 +751,6 @@
       },
       {
         "type": "paragraph",
-        "variant": "principle",
         "text": "Define where you are → give them a task → let them struggle → let the resistance teach them."
       }
     ]
@@ -823,7 +800,6 @@
       },
       {
         "type": "paragraph",
-        "variant": "principle",
         "text": "**Talk to students like humans.** Technical vocabulary (invariance, constraints, focus of attention) is for you as a coach. In the room: push, rotate, squeeze, get your chest on theirs."
       }
     ]
@@ -844,7 +820,6 @@
       },
       {
         "type": "paragraph",
-        "variant": "principle",
         "text": "Give a game → watch what happens → adjust the next game based on what you saw."
       },
       {
@@ -913,7 +888,6 @@
       },
       {
         "type": "paragraph",
-        "variant": "principle",
         "text": "With beginners, give general opportunities for action to build general behaviors. With advanced students, give specific opportunities to build specific behaviors — and work individually with each athlete."
       }
     ]
@@ -1015,7 +989,6 @@
       },
       {
         "type": "paragraph",
-        "variant": "principle",
         "text": "The only question that matters: is this challenging enough to create a change?"
       },
       {

@@ -16,7 +16,8 @@ const PHASES: readonly { id: SessionPhase; label: string; color: string }[] = [
   { id: 'standing', label: 'Standing', color: '#f59e0b' },
   { id: 'guarded', label: 'Guarded', color: 'var(--accent)' },
   { id: 'pinning-finishing', label: 'Pinning & Finishing', color: '#a855f7' },
-  { id: 'whole-space', label: 'Legs & Whole Space', color: '#3b82f6' },
+  { id: 'legs', label: 'Legs', color: '#ef4444' },
+  { id: 'whole-space', label: 'Whole Space', color: '#3b82f6' },
   { id: 'focus', label: '', color: 'var(--accent)' },
 ]
 
