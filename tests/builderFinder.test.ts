@@ -275,10 +275,17 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   libraryFinder.all().find(node => node.type === 'button' && textOf(node) === 'Lock hands & clinch')!.props.onClick()
   assert.ok(!libraryFinder.all().some(node => node.type === 'h2' && textOf(node) === 'Lock hands & clinch'), 'Clicking the active focus section again clears the filter')
   libraryFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-depth-link' && textOf(node) === 'Full archive (Econaut)')!.props.onClick()
-  for (const label of ['Pinning & Finishing', 'Legs', 'Whole Space']) {
+  for (const label of ['Pinning & Finishing', 'Legs']) {
     libraryFinder.all().find(node => node.type === 'button' && textOf(node) === label)!.props.onClick()
     assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-overview-single'), `${label} uses flat single-grid overview in Econaut`)
   }
+  // Whole Space has only two problems, so Econaut opens straight on its games.
+  libraryFinder.all().find(node => node.type === 'button' && textOf(node) === 'Whole Space')!.props.onClick()
+  const wholeSpaceNodes = libraryFinder.all()
+  assert.ok(!wholeSpaceNodes.some(node => node.props.className === 'finder-overview'))
+  assert.ok(wholeSpaceNodes.some(node => node.type === 'h2' && textOf(node) === 'All whole space'))
+  assert.equal(wholeSpaceNodes.filter(node => node.props.className === 'finder-thread-group').length, 2)
+  assert.ok(wholeSpaceNodes.some(node => node.type === 'article'), 'Whole Space shows games without another click')
   libraryFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-depth-link' && textOf(node) === '← Back to Simplified')!.props.onClick()
 
   // By common thread toggle is hidden in the finder UI (underlying thread index stays intact).

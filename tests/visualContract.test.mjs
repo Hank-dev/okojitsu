@@ -38,11 +38,10 @@ test('sets quoted passages in quotation marks without labels', () => {
   assert.doesNotMatch(reader, /<span>(?:Quote|Field note|Reference|Principle|Constraint)<\/span>/)
 })
 
-test('keeps article navigation free of numbers, progress bars and a Coaching search', () => {
+test('keeps article navigation free of numbers, progress bars and search', () => {
   assert.doesNotMatch(reader, /padStart|field-manual-chapter-index|manual-article-index|progressbar/)
-  assert.match(reader, /const hasSearch = mode === 'theory'/)
-  assert.equal(reader.match(/\{hasSearch && renderSearchInput\(\)\}/g)?.length, 2)
-  assert.doesNotMatch(reader, /Search coaching/)
+  assert.doesNotMatch(reader, /search/i)
+  assert.doesNotMatch(css, /field-manual-search/)
 })
 
 test('includes responsive, focus, and reduced-motion contracts', () => {
