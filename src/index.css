@@ -50,7 +50,7 @@
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 8px clamp(16px, 4vw, 48px) 72px;
+  padding: 0 clamp(16px, 4vw, 48px) 72px;
 }
 
 .atlas-page {
@@ -129,9 +129,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
-  min-height: 54px;
-  padding: 8px 0;
+  gap: 8px 16px;
+  min-height: 44px;
+  padding: 4px 0;
 }
 
 .atlas-head-bar.has-tabs {
@@ -139,7 +139,7 @@
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 0 18px;
-  min-height: 54px;
+  min-height: 44px;
   padding: 0;
 }
 
@@ -149,8 +149,8 @@
 }
 
 .atlas-head-bar.has-tabs .finder-tabs button {
-  min-height: 54px;
-  padding: 14px 12px;
+  min-height: 44px;
+  padding: 10px 12px;
 }
 
 .atlas-head-bar.has-tabs .atlas-head-controls {
@@ -159,11 +159,12 @@
 }
 
 .atlas-head-bar.has-tabs .atlas-toolbar-actions {
-  flex: 0 1 240px;
+  flex: 0 1 auto;
   max-width: 240px;
 }
 
 .atlas-head-bar.has-tabs .atlas-search {
+  width: 240px;
   max-width: 240px;
 }
 
@@ -193,8 +194,8 @@
   flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px 10px;
-  flex: 1 1 380px;
+  gap: 8px;
+  margin-left: auto;
   min-width: 0;
 }
 
@@ -209,8 +210,6 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding-left: 10px;
-  border-left: 1px solid var(--border);
   flex-shrink: 0;
 }
 
@@ -238,19 +237,45 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 1 1 260px;
-  max-width: 340px;
   justify-content: flex-end;
   padding: 0;
   min-width: 0;
+}
+
+.atlas-search-trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 0.14s, background 0.14s, border-color 0.14s;
+}
+
+.atlas-search-trigger:hover,
+.atlas-search-trigger:focus-visible {
+  border-color: var(--border-light);
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.atlas-search-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .atlas-search {
   position: relative;
   display: flex;
   align-items: center;
-  flex: 1 1 320px;
-  max-width: 500px;
+  width: 260px;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -286,9 +311,9 @@
 
 .atlas-search input {
   width: 100%;
-  height: 36px;
-  min-height: 36px;
-  padding: 6px 34px 6px 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 5px 32px 5px 32px;
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-sm);
@@ -397,8 +422,10 @@
 .atlas-head-actions > .atlas-create {
   display: inline-grid;
   place-items: center;
-  width: 36px;
-  min-width: 36px;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
   padding: 0;
   border-color: var(--accent-border);
   background: transparent;
@@ -3266,7 +3293,7 @@ html, body, #root {
 .finder-thread-link[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
 
 /* Landing / Overview engagement cards */
-.finder-positions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 8px; }
+.finder-positions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
 .finder-positions.finder-engagements { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .finder-positions.finder-threads { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
@@ -3397,15 +3424,15 @@ html, body, #root {
 .finder-browse-all:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 /* Architectural left divider rail (Econaut + Simplified) */
-.finder-body { display: grid; grid-template-columns: 204px minmax(0, 1fr); gap: 28px; align-items: start; padding-top: 20px; }
+.finder-body { display: grid; grid-template-columns: 204px minmax(0, 1fr); gap: 28px; align-items: start; padding-top: 0; }
 .finder-problems {
   position: sticky;
-  top: 126px;
+  top: 105px;
   align-self: start;
-  max-height: calc(100vh - 144px);
+  max-height: calc(100vh - 115px);
   overflow-y: auto;
   scrollbar-width: thin;
-  padding: 0 18px 16px 0;
+  padding: 18px 18px 20px 0;
   background: transparent;
   border: 0;
   border-right: 1px solid var(--border);
@@ -3464,7 +3491,7 @@ html, body, #root {
 .finder-mobile-step:disabled { opacity: 0.35; cursor: default; }
 .finder-mobile-step:hover:not(:disabled) { border-color: var(--accent-border); color: var(--accent); }
 
-.finder-results { min-width: 0; scroll-margin-top: 168px; }
+.finder-results { min-width: 0; padding-top: 18px; scroll-margin-top: 120px; }
 .finder-overview { padding-top: 12px; }
 .finder-overview-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px; align-items: start; }
 .finder-overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 36px; align-items: start; }
@@ -3762,7 +3789,7 @@ html, body, #root {
   grid-template-columns: 204px minmax(0, 1fr);
   gap: 28px;
   align-items: start;
-  padding-top: 20px;
+  padding-top: 0;
 }
 .finder-simple-body-single {
   grid-template-columns: minmax(0, 1fr);
@@ -3770,12 +3797,12 @@ html, body, #root {
 
 .finder-simple-rail {
   position: sticky;
-  top: 126px;
+  top: 105px;
   align-self: start;
-  max-height: calc(100vh - 144px);
+  max-height: calc(100vh - 115px);
   overflow-y: auto;
   scrollbar-width: thin;
-  padding: 0 18px 16px 0;
+  padding: 18px 18px 20px 0;
   background: transparent;
   border: 0;
   border-right: 1px solid var(--border);
@@ -3949,7 +3976,7 @@ html, body, #root {
   font: 500 12.5px var(--font-sans);
 }
 
-.finder-simple-results { min-width: 0; padding-top: 0; scroll-margin-top: 168px; }
+.finder-simple-results { min-width: 0; padding-top: 18px; scroll-margin-top: 120px; }
 .finder-simple-section { margin-bottom: 32px; }
 .finder-simple-section:last-child { margin-bottom: 0; }
 .finder-simple-section-head {
@@ -4200,33 +4227,38 @@ html, body, #root {
 @media (max-width: 1100px) {
   .atlas-head-bar.has-tabs {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px 14px;
-    padding: 8px 0 0;
+    gap: 8px 12px;
+    padding: 0;
   }
+  .atlas-head-bar.has-tabs:has(.atlas-search) {
+    flex-wrap: wrap;
+    padding: 4px 0 0;
+  }
+  .atlas-head-bar.has-tabs .atlas-head-lead:empty { display: none; }
   .atlas-head-bar.has-tabs .finder-tabs {
+    justify-content: flex-start;
+  }
+  .atlas-head-bar.has-tabs:has(.atlas-search) .finder-tabs {
     order: 3;
     flex: 1 1 100%;
     border-top: 1px solid var(--border);
   }
   .atlas-head-bar.has-tabs .finder-tabs button {
-    min-height: 40px;
-    padding: 8px 12px;
+    min-height: 44px;
+    padding: 10px 11px;
   }
-  .atlas-head-bar.has-tabs .atlas-head-controls {
-    flex: 1 1 260px;
-  }
-  .atlas-head-bar.has-tabs .atlas-toolbar-actions {
+  .atlas-head-bar.has-tabs:has(.atlas-search) .atlas-head-controls {
     flex: 1 1 220px;
-    max-width: 320px;
   }
   .atlas-head-bar.has-tabs .atlas-search {
+    width: 100%;
     max-width: 320px;
   }
   .finder-simple-rail,
-  .finder-problems { top: 158px; max-height: calc(100vh - 176px); }
+  .finder-problems { top: 105px; max-height: calc(100vh - 115px); }
 }
 
 @media (max-width: 1120px) {
@@ -4234,7 +4266,7 @@ html, body, #root {
 }
 
 @media (max-width: 1040px) {
-  .atlas-head-controls { flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; }
+  .atlas-head-controls:has(.atlas-search) { flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; }
   .atlas-toolbar-actions { max-width: none; }
 }
 
@@ -4257,23 +4289,26 @@ html, body, #root {
     border-bottom: 0;
   }
   .finder-sticky-chrome .finder-header-bar { border-bottom: 1px solid var(--border); }
-  .atlas-head-bar { min-height: 0; padding: 0 0 3px; gap: 4px; }
-  .atlas-head-bar.has-tabs { padding: 0; gap: 4px; }
-  .atlas-head-bar.has-tabs .finder-tabs { justify-content: flex-start; border-bottom: 1px solid var(--border); margin-bottom: 0; }
-  .atlas-head-bar.has-tabs .finder-tabs button { min-height: 32px; padding: 5px 9px; }
+  .atlas-head-bar { min-height: 40px; padding: 3px 0; gap: 6px; border-bottom: 1px solid var(--border); }
+  .atlas-head-bar.has-tabs { padding: 0; gap: 6px; border-bottom: 1px solid var(--border); }
+  .atlas-head-bar.has-tabs .finder-tabs { justify-content: flex-start; border-bottom: 0; margin-bottom: -1px; }
+  .atlas-head-bar.has-tabs:has(.atlas-search) .finder-tabs { border-top: 1px solid var(--border); }
+  .atlas-head-bar.has-tabs .finder-tabs button { min-height: 38px; padding: 7px 9px; }
   .atlas-head-bar.has-tabs .atlas-toolbar-actions,
   .atlas-head-bar.has-tabs .atlas-search { max-width: none; }
-  .atlas-head-lead { width: 100%; justify-content: space-between; gap: 6px 10px; }
+  .atlas-head-lead:empty { display: none; }
   .atlas-head-bar .atlas-hero h1 { font-size: 18px; line-height: 1.1; }
-  .atlas-head-controls { width: 100%; flex: 1 1 100%; flex-wrap: wrap; justify-content: stretch; gap: 6px; }
-  .atlas-toolbar-actions { width: 100%; flex: 1 1 100%; max-width: none; gap: 6px; justify-content: stretch; }
-  .atlas-search { flex: 1 1 180px; max-width: none; }
+  .atlas-head-controls { flex: 0 0 auto; gap: 4px; }
+  .atlas-head-controls:has(.atlas-search) { width: 100%; flex: 1 1 100%; padding: 4px 0; }
+  .atlas-toolbar-actions { max-width: none; gap: 6px; }
+  .atlas-toolbar-actions:has(.atlas-search) { width: 100%; flex: 1 1 100%; }
+  .atlas-search { width: 100%; flex: 1 1 180px; max-width: none; }
   .atlas-search input { height: 34px; min-height: 34px; padding: 5px 30px 5px 30px; font-size: 13px; }
   .atlas-search-icon { left: 9px; }
-  .atlas-toolbar-actions > button { height: 34px; min-height: 34px; padding: 5px 11px; font-size: 12.5px; }
-  .atlas-head-actions { padding-left: 0; border-left: 0; width: 100%; gap: 6px; }
-  .atlas-head-actions > button { flex: 1 1 auto; height: 36px; min-height: 36px; }
-  .atlas-head-actions > .atlas-create { flex: 0 0 36px; width: 36px; min-width: 36px; }
+  .atlas-toolbar-actions > button { height: 34px; min-height: 34px; font-size: 12.5px; }
+  .atlas-head-actions { gap: 4px; }
+  .atlas-head-actions > button { height: 34px; min-height: 34px; }
+  .atlas-head-actions > .atlas-create { flex: 0 0 34px; width: 34px; min-width: 34px; }
 
   .builder-picker-bar { gap: 6px; min-height: 0; padding: 0 0 8px; }
   .builder-picker-bar h3 { margin-right: auto; }
@@ -4300,7 +4335,9 @@ html, body, #root {
   .finder-mobile-problem-bar .finder-mobile-problem-select { min-height: 32px; height: 32px; padding: 4px 8px; font-size: 12.5px; }
   .finder-mobile-step { flex: 0 0 32px; min-height: 32px; height: 32px; font-size: 15px; }
 
-  .finder-simple-body { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 3px; }
+  .finder-simple-results,
+  .finder-results { padding-top: 8px; }
+  .finder-simple-body { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 0; }
   .finder-simple-rail { display: none; }
   .finder-simple-mobile-bar { display: grid; gap: 4px; margin: 0 0 4px; }
   .finder-mobile-sides button { min-height: 24px; padding: 2px 8px; font-size: 12px; }

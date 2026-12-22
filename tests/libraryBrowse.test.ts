@@ -99,8 +99,11 @@ test('LibraryPage renders GameFinder directly without legacy Subcategories or Se
   assert.equal(finder.props.matchingIds.size, SEED_GAMES.length)
   assert.equal(finder.props.savantMatchingIds.size, SEED_GAMES.length + ECO_SAVANT_RETIRED_SEED_GAMES.length)
 
-  // Search narrows both matchingIds and savantMatchingIds, and finds retired Eco Savant games.
+  // Search starts collapsed as an icon button, expands when clicked, and finds retired Eco Savant games.
   assert.ok(!nodes.some(node => node.type === 'button' && textOf(node).startsWith('Filters')))
+  assert.ok(!nodes.some(node => node.type === 'input' && node.props['aria-label'] === 'Search games'), 'search input is collapsed until opened')
+  const searchTrigger = ui.find(node => node.type === 'button' && node.props.className === 'atlas-search-trigger' && node.props['aria-label'] === 'Search games')
+  searchTrigger.props.onClick()
   const searchInput = ui.find(node => node.type === 'input' && node.props['aria-label'] === 'Search games')
   assert.equal(searchInput.props.placeholder, undefined)
   searchInput.props.onChange({ target: { value: 'Back-to-Back Standing' } })

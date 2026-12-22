@@ -29,6 +29,7 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
     })
   }, [initialGameId])
   const [gameDraftsOpen, setGameDraftsOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const [liveDrafts, setLiveDrafts] = useState<GameDraftSummary[] | null>(null)
   const [activeDraft, setActiveDraft] = useState<GameDraft | null>(null)
   const [liveDraftError, setLiveDraftError] = useState('')
@@ -51,15 +52,20 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
         || target.isContentEditable
       )) return
       if (focused || activeDraft) return
-      const input = searchInputRef.current
-      if (!input) return
       event.preventDefault()
-      input.focus()
-      input.select()
+      onEnsureFullCatalogue?.()
+      onEnsureSeminarSearch?.()
+      setSearchOpen(true)
+      window.requestAnimationFrame(() => {
+        const input = searchInputRef.current
+        if (!input) return
+        input.focus()
+        input.select()
+      })
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [focused, activeDraft])
+  }, [focused, activeDraft, onEnsureFullCatalogue, onEnsureSeminarSearch])
 
   const { query: search } = filters
   const update = (patch: Partial<LibraryFilters>) => setFilters(current => ({ ...current, ...patch }))
@@ -256,7 +262,9 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
     </>
   ) : null
 
-  const librarySearch = (
+  const isSearchExpanded = searchOpen || search !== ''
+
+  const librarySearch = isSearchExpanded ? (
     <div className="atlas-search">
       <svg className="atlas-search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
@@ -267,29 +275,53 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
         aria-label="Search games"
         value={search}
         onFocus={() => { onEnsureFullCatalogue?.(); onEnsureSeminarSearch?.() }}
+        onBlur={() => { if (search === '') setSearchOpen(false) }}
         onChange={event => { onEnsureFullCatalogue?.(); onEnsureSeminarSearch?.(); update({ query: event.target.value }) }}
         onKeyDown={event => {
           if (event.key === 'Escape') {
             event.preventDefault()
             if (search !== '') update({ query: '' })
+            setSearchOpen(false)
             event.currentTarget.blur()
           }
         }}
       />
-      {search !== '' && (
-        <button
-          type="button"
-          className="atlas-clear-all"
-          aria-label="Clear search"
-          onClick={() => {
+      <button
+        type="button"
+        className="atlas-clear-all"
+        aria-label={search !== '' ? 'Clear search' : 'Close search'}
+        onMouseDown={event => event.preventDefault()}
+        onClick={() => {
+          if (search !== '') {
             clearFilters()
             searchInputRef.current?.focus()
-          }}
-        >
-          ×
-        </button>
-      )}
+          } else {
+            setSearchOpen(false)
+          }
+        }}
+      >
+        ×
+      </button>
     </div>
+  ) : (
+    <button
+      type="button"
+      className="atlas-search-trigger"
+      aria-label="Search games"
+      aria-expanded={false}
+      title="Search games (/)"
+      onClick={() => {
+        onEnsureFullCatalogue?.()
+        onEnsureSeminarSearch?.()
+        setSearchOpen(true)
+        window.requestAnimationFrame(() => searchInputRef.current?.focus())
+      }}
+    >
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M10.75 10.75L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    </button>
   )
 
   const libraryDrawers = isAdmin ? (
@@ -336,8 +368,8 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
 
   return (<>
     <div className="atlas-page">
+      <h1 className="sr-only">Game Library</h1>
       <GameFinder
-        headerTitle={<h1>Game Library</h1>}
         headerActions={libraryActions}
         headerSearch={librarySearch}
         headerDrawers={libraryDrawers}
