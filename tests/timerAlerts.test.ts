@@ -21,6 +21,7 @@ import {
   ALARM_VIBRATION_PATTERN,
   START_VIBRATION_PATTERN,
   TEST_VIBRATION_PATTERN,
+  TIMER_AUDIO_PATHS,
   WARNING_VIBRATION_PATTERN,
   createTimerAlertEngine,
   encodeMonoWav,
@@ -354,10 +355,22 @@ test('repeating alarm fires immediately, repeats every cycle, honors live toggle
   engine.dispose()
 })
 
-test('CSP headers allow offline blob WAV playback and same-origin timer worker', () => {
+test('CSP headers allow offline blob WAV playback, bundled FrankenSim audio caching, and same-origin timer worker', () => {
   const headers = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8')
   assert.match(headers, /media-src 'self' blob: data:/)
   assert.match(headers, /worker-src 'self'/)
   assert.match(headers, /object-src 'none'/)
   assert.match(headers, /frame-ancestors 'none'/)
+  assert.match(headers, /\/audio\/\*/)
+})
+
+test('ships all four FrankenSim physically modeled timer audio files under public/audio', () => {
+  for (const [key, relPath] of Object.entries(TIMER_AUDIO_PATHS)) {
+    assert.ok(relPath.startsWith('/audio/timer-') && relPath.endsWith('.mp3'), `${key} path should point to /audio/timer-*.mp3`)
+    const bytes = readFileSync(new URL(`../public${relPath}`, import.meta.url))
+    assert.ok(bytes.byteLength >= 8_000, `${relPath} should be a non-empty audio file (got ${bytes.byteLength} bytes)`)
+    const isId3 = bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33
+    const isMpegSync = bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0
+    assert.ok(isId3 || isMpegSync, `${relPath} should have a valid MP3/ID3 header`)
+  }
 })

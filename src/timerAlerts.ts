@@ -1,14 +1,54 @@
 export const ALARM_PEAK_GAIN = 0.88
 export const ALARM_DURATION_SECONDS = 3.0
 export const ALARM_TAIL_SILENCE_SECONDS = 0.25
-export const ALARM_BEEP_STARTS = [0, 0.36, 0.72, 1.18, 1.95] as const
-export const ALARM_BEEP_DURATIONS = [0.22, 0.22, 0.22, 0.62, 0.85] as const
+export const ALARM_BEEP_STARTS = [0, 0.42, 0.84] as const
+export const ALARM_BEEP_DURATIONS = [1.35, 1.55, 2.16] as const
 export const ALARM_REPEAT_INTERVAL_MS = 4_200
 export const ALARM_MAX_CYCLES = 12
 export const ALARM_VIBRATION_PATTERN = [350, 120, 350, 120, 700, 150, 700]
 export const WARNING_VIBRATION_PATTERN = [90, 70, 90]
 export const START_VIBRATION_PATTERN = [45]
 export const TEST_VIBRATION_PATTERN = [240, 100, 360]
+
+/**
+ * Physically modeled acoustic cues synthesized with FrankenSim
+ * (`fs-instruments`: 3D MITC3+ bronze bell FEM + 3D Burton-Miller BEM,
+ * Wyndorps aluminum vibraphone bars, and La Favre rosewood marimba bars).
+ * Each clip ends with a pure digital-zero silent tail for iOS Safari unlock priming.
+ */
+export const TIMER_AUDIO_PATHS = {
+  alarm: '/audio/timer-alarm.mp3',
+  test: '/audio/timer-test.mp3',
+  start: '/audio/timer-start.mp3',
+  warning: '/audio/timer-warning.mp3',
+} as const
+
+type ModalPartial = readonly [freqHz: number, weight: number, decayPerSec: number]
+
+/** Solved bronze dojo bell modes from FrankenSim `bell_strike` (taylor-d5-1983, scale 0.667). */
+const FRANKENSIM_DOJO_BELL_MODES: readonly ModalPartial[] = [
+  [341.03, 0.22, 0.85],  // hum (2,0)
+  [877.89, 0.56, 1.25],  // prime (2,1)
+  [929.27, 0.24, 1.45],  // tierce (3,0)
+  [1269.34, 0.22, 1.85], // quint (3,1)
+  [1712.82, 0.30, 2.25], // nominal (4,0)
+  [2722.47, 0.10, 3.8],  // superquint (5,0)
+]
+
+function vibraphoneModes(fundamentalHz: number): readonly ModalPartial[] {
+  return [
+    [fundamentalHz, 0.86, 1.75],
+    [fundamentalHz * 4, 0.18, 7.5],
+  ]
+}
+
+function marimbaModes(fundamentalHz: number): readonly ModalPartial[] {
+  return [
+    [fundamentalHz, 0.9, 3.4],
+    [fundamentalHz * 4, 0.22, 12.5],
+    [fundamentalHz * 8, 0.06, 24.0],
+  ]
+}
 
 export const TIMER_PREFS_STORAGE_KEY = 'okojitsu:timer-prefs'
 
@@ -128,69 +168,98 @@ export function encodeMonoWav(samples: Float32Array, sampleRate: number): Uint8A
   return new Uint8Array(buffer)
 }
 
-function addBellTone(
+function addModalStrike(
   target: Float32Array,
   sampleRate: number,
   startSeconds: number,
   durationSeconds: number,
-  baseHz: number,
+  modes: readonly ModalPartial[],
   gain: number,
+  attackSeconds = 0.004,
 ): void {
   const startSample = Math.max(0, Math.floor(startSeconds * sampleRate))
   const lengthSamples = Math.max(1, Math.floor(durationSeconds * sampleRate))
   const endSample = Math.min(target.length, startSample + lengthSamples)
-  const attackSamples = Math.max(1, Math.floor(0.012 * sampleRate))
-  const releaseSamples = Math.max(1, Math.floor(0.035 * sampleRate))
+  const attackSamples = Math.max(1, Math.floor(attackSeconds * sampleRate))
+  const releaseSamples = Math.max(1, Math.floor(Math.min(0.18, durationSeconds * 0.25) * sampleRate))
 
   for (let i = startSample; i < endSample; i += 1) {
     const local = i - startSample
     const t = local / sampleRate
     let env = 1
     if (local < attackSamples) {
-      env = local / attackSamples
+      env = 0.5 * (1 - Math.cos((Math.PI * local) / attackSamples))
     } else if (endSample - i < releaseSamples) {
-      env = (endSample - i) / releaseSamples
+      env = 0.5 * (1 - Math.cos((Math.PI * (endSample - i)) / releaseSamples))
     }
-    // Multi-harmonic gym bell/buzzer cuts through noisy mats on small phone speakers.
-    const raw =
-      Math.sin(2 * Math.PI * baseHz * t) * 0.56 +
-      Math.sin(2 * Math.PI * (baseHz * 1.5) * t) * 0.34 +
-      Math.sin(2 * Math.PI * (baseHz * 2.0) * t) * 0.26 +
-      Math.sin(2 * Math.PI * (baseHz * 3.0) * t) * 0.16
-    target[i] += Math.tanh(raw * 1.25) * env * gain
+    let sample = 0
+    for (let m = 0; m < modes.length; m += 1) {
+      const [freqHz, weight, decay] = modes[m]
+      sample += Math.sin(2 * Math.PI * freqHz * t) * weight * Math.exp(-decay * t)
+    }
+    target[i] += sample * env * gain
+  }
+}
+
+function normalizeActiveRegion(
+  samples: Float32Array,
+  activeSamples: number,
+  targetPeak: number,
+): void {
+  let peak = 0
+  const limit = Math.min(samples.length, activeSamples)
+  for (let i = 0; i < limit; i += 1) {
+    peak = Math.max(peak, Math.abs(samples[i]))
+  }
+  if (peak <= 0) return
+  const scale = targetPeak / peak
+  for (let i = 0; i < limit; i += 1) {
+    samples[i] *= scale
+  }
+  for (let i = limit; i < samples.length; i += 1) {
+    samples[i] = 0
   }
 }
 
 export function synthesizeGymAlarmSamples(sampleRate = 22_050): Float32Array {
+  const activeSamples = Math.floor(ALARM_DURATION_SECONDS * sampleRate)
   const totalSeconds = ALARM_DURATION_SECONDS + ALARM_TAIL_SILENCE_SECONDS
   const samples = new Float32Array(Math.ceil(totalSeconds * sampleRate))
+  const gains = [0.76, 0.86, 1.0]
   for (let i = 0; i < ALARM_BEEP_STARTS.length; i += 1) {
     const start = ALARM_BEEP_STARTS[i]
-    const duration = ALARM_BEEP_DURATIONS[i] ?? 0.25
-    const freq = i >= 3 ? 988 : 880 // Step up pitch on the final two long blasts
-    addBellTone(samples, sampleRate, start, duration, freq, ALARM_PEAK_GAIN)
+    const duration = Math.min(ALARM_BEEP_DURATIONS[i] ?? 1.5, ALARM_DURATION_SECONDS - start)
+    addModalStrike(samples, sampleRate, start, duration, FRANKENSIM_DOJO_BELL_MODES, gains[i] ?? 0.9)
   }
+  addModalStrike(samples, sampleRate, 0.84, ALARM_DURATION_SECONDS - 0.84, vibraphoneModes(442), 0.24, 0.008)
+  normalizeActiveRegion(samples, activeSamples, ALARM_PEAK_GAIN)
   return samples
 }
 
 export function synthesizeTestSamples(sampleRate = 22_050): Float32Array {
-  const samples = new Float32Array(Math.ceil(1.25 * sampleRate))
-  addBellTone(samples, sampleRate, 0, 0.2, 880, ALARM_PEAK_GAIN)
-  addBellTone(samples, sampleRate, 0.28, 0.2, 880, ALARM_PEAK_GAIN)
-  addBellTone(samples, sampleRate, 0.56, 0.48, 988, ALARM_PEAK_GAIN)
+  const activeSeconds = 1.7
+  const samples = new Float32Array(Math.ceil((activeSeconds + 0.2) * sampleRate))
+  addModalStrike(samples, sampleRate, 0, 0.68, vibraphoneModes(295), 0.56, 0.008)
+  addModalStrike(samples, sampleRate, 0.13, 0.78, vibraphoneModes(442), 0.7, 0.008)
+  addModalStrike(samples, sampleRate, 0.3, 1.4, FRANKENSIM_DOJO_BELL_MODES, 1.0, 0.004)
+  normalizeActiveRegion(samples, Math.floor(activeSeconds * sampleRate), ALARM_PEAK_GAIN)
   return samples
 }
 
 export function synthesizeCueSamples(kind: 'start' | 'warning', sampleRate = 22_050): Float32Array {
   if (kind === 'start') {
-    const samples = new Float32Array(Math.ceil(0.26 * sampleRate))
-    addBellTone(samples, sampleRate, 0, 0.07, 784, 0.45)
-    addBellTone(samples, sampleRate, 0.08, 0.09, 1046.5, 0.48)
+    const activeSeconds = 1.05
+    const samples = new Float32Array(Math.ceil((activeSeconds + 0.2) * sampleRate))
+    addModalStrike(samples, sampleRate, 0, 1.02, vibraphoneModes(295), 0.72, 0.008)
+    addModalStrike(samples, sampleRate, 0.12, 0.93, vibraphoneModes(442), 1.0, 0.008)
+    normalizeActiveRegion(samples, Math.floor(activeSeconds * sampleRate), 0.74)
     return samples
   }
-  const samples = new Float32Array(Math.ceil(0.5 * sampleRate))
-  addBellTone(samples, sampleRate, 0, 0.12, 1046.5, 0.65)
-  addBellTone(samples, sampleRate, 0.19, 0.15, 1046.5, 0.68)
+  const activeSeconds = 0.95
+  const samples = new Float32Array(Math.ceil((activeSeconds + 0.2) * sampleRate))
+  addModalStrike(samples, sampleRate, 0, 0.48, marimbaModes(392), 0.88, 0.004)
+  addModalStrike(samples, sampleRate, 0.21, 0.74, marimbaModes(523.25), 1.0, 0.004)
+  normalizeActiveRegion(samples, Math.floor(activeSeconds * sampleRate), 0.84)
   return samples
 }
 
@@ -273,6 +342,7 @@ export function createTimerAlertEngine(deps: TimerAlertEngineDeps = {}): TimerAl
     el: HTMLAudioElement
     token: number
     tailSeconds: number
+    failed: boolean
   }
 
   let alarmAudio: ManagedAudio | null = null
@@ -297,15 +367,17 @@ export function createTimerAlertEngine(deps: TimerAlertEngineDeps = {}): TimerAl
     return ok
   }
 
-  const makeManagedAudio = (samples: Float32Array, sampleRate: number, tailSeconds: number): ManagedAudio | null => {
+  const makeBundledAudio = (src: string, tailSeconds: number): ManagedAudio | null => {
     try {
-      const wav = encodeMonoWav(samples, sampleRate)
-      const blob = new Blob([wav.buffer as ArrayBuffer], { type: 'audio/wav' })
-      const url = createObjectUrl(blob)
-      blobUrls.push(url)
-      const el = createAudioEl(url)
+      const el = createAudioEl(src)
+      const managed: ManagedAudio = { el, token: 0, tailSeconds, failed: false }
+      if (typeof el.addEventListener === 'function') {
+        el.addEventListener('error', () => {
+          managed.failed = true
+        })
+      }
       el.load?.()
-      return { el, token: 0, tailSeconds }
+      return managed
     } catch {
       return null
     }
@@ -313,10 +385,10 @@ export function createTimerAlertEngine(deps: TimerAlertEngineDeps = {}): TimerAl
 
   const ensureAudioElements = () => {
     if (disposed) return
-    if (!alarmAudio) alarmAudio = makeManagedAudio(synthesizeGymAlarmSamples(22_050), 22_050, ALARM_TAIL_SILENCE_SECONDS)
-    if (!testAudio) testAudio = makeManagedAudio(synthesizeTestSamples(22_050), 22_050, 0.15)
-    if (!startCueAudio) startCueAudio = makeManagedAudio(synthesizeCueSamples('start', 22_050), 22_050, 0.08)
-    if (!warningCueAudio) warningCueAudio = makeManagedAudio(synthesizeCueSamples('warning', 22_050), 22_050, 0.1)
+    if (!alarmAudio) alarmAudio = makeBundledAudio(TIMER_AUDIO_PATHS.alarm, ALARM_TAIL_SILENCE_SECONDS)
+    if (!testAudio) testAudio = makeBundledAudio(TIMER_AUDIO_PATHS.test, 0.2)
+    if (!startCueAudio) startCueAudio = makeBundledAudio(TIMER_AUDIO_PATHS.start, 0.2)
+    if (!warningCueAudio) warningCueAudio = makeBundledAudio(TIMER_AUDIO_PATHS.warning, 0.2)
     if (!keepAliveAudio) {
       try {
         const wav = encodeMonoWav(synthesizeSilenceSamples(8_000, 1), 8_000)
@@ -364,7 +436,7 @@ export function createTimerAlertEngine(deps: TimerAlertEngineDeps = {}): TimerAl
   /**
    * Unlocks an HTMLAudioElement inside a user gesture without mutating `src`
    * (preserving iOS Safari's per-element whitelist) and without audible glitches
-   * by seeking into the WAV's silent tail when metadata is loaded.
+   * by seeking into the clip's silent tail when metadata is loaded.
    */
   const primeManagedAudio = (managed: ManagedAudio | null) => {
     if (!managed) return
@@ -427,11 +499,16 @@ export function createTimerAlertEngine(deps: TimerAlertEngineDeps = {}): TimerAl
     webAudioCleanup = null
   }
 
-  const playWebAudioPattern = (
-    starts: readonly number[],
-    durations: readonly number[],
-    frequencies: readonly number[],
-    peakGain: number,
+  type WebAudioModalStrike = {
+    startSeconds: number
+    durationSeconds: number
+    modes: readonly ModalPartial[]
+    gain: number
+  }
+
+  const playWebAudioModalStrikes = (
+    strikes: readonly WebAudioModalStrike[],
+    masterPeak: number,
   ): Promise<boolean> => {
     const ctx = ensureAudioContext()
     if (!ctx) return Promise.resolve(false)
@@ -458,37 +535,27 @@ export function createTimerAlertEngine(deps: TimerAlertEngineDeps = {}): TimerAl
       try {
         const now = ctx.currentTime
         const masterGain = ctx.createGain()
-        masterGain.gain.setValueAtTime(1, now)
+        masterGain.gain.setValueAtTime(Math.max(0.001, masterPeak), now)
         masterGain.connect(ctx.destination)
         nodes.push(masterGain)
 
-        const harmonics: readonly [number, number][] = [
-          [1, 0.56],
-          [1.5, 0.34],
-          [2, 0.24],
-        ]
-        for (let i = 0; i < starts.length; i += 1) {
-          const pulseStart = now + starts[i]
-          const duration = durations[i] ?? 0.25
-          const baseFreq = frequencies[i] ?? 880
-          const pulseGain = ctx.createGain()
-          pulseGain.gain.setValueAtTime(0.0001, pulseStart)
-          pulseGain.gain.exponentialRampToValueAtTime(Math.max(0.001, peakGain), pulseStart + 0.015)
-          pulseGain.gain.setValueAtTime(Math.max(0.001, peakGain), pulseStart + Math.max(0.02, duration - 0.04))
-          pulseGain.gain.exponentialRampToValueAtTime(0.0001, pulseStart + duration)
-          pulseGain.connect(masterGain)
-          nodes.push(pulseGain)
-
-          for (const [mult, weight] of harmonics) {
+        for (const strike of strikes) {
+          const strikeStart = now + strike.startSeconds
+          const strikeEnd = strikeStart + strike.durationSeconds
+          for (const [freqHz, weight, decay] of strike.modes) {
             const osc = ctx.createOscillator()
             const partialGain = ctx.createGain()
+            const peak = Math.max(0.0005, weight * strike.gain * 0.65)
+            const naturalEnd = Math.max(0.0001, peak * Math.exp(-decay * strike.durationSeconds))
             osc.type = 'sine'
-            osc.frequency.setValueAtTime(baseFreq * mult, pulseStart)
-            partialGain.gain.setValueAtTime(weight, pulseStart)
+            osc.frequency.setValueAtTime(freqHz, strikeStart)
+            partialGain.gain.setValueAtTime(0.0001, strikeStart)
+            partialGain.gain.exponentialRampToValueAtTime(peak, strikeStart + 0.006)
+            partialGain.gain.exponentialRampToValueAtTime(Math.min(peak, Math.max(0.0001, naturalEnd)), strikeEnd)
             osc.connect(partialGain)
-            partialGain.connect(pulseGain)
-            osc.start(pulseStart)
-            osc.stop(pulseStart + duration + 0.02)
+            partialGain.connect(masterGain)
+            osc.start(strikeStart)
+            osc.stop(strikeEnd + 0.03)
             oscillators.push(osc)
             nodes.push(partialGain)
           }
@@ -521,7 +588,7 @@ export function createTimerAlertEngine(deps: TimerAlertEngineDeps = {}): TimerAl
     fallback: () => Promise<boolean>,
   ): Promise<boolean> => {
     setPlaybackSession()
-    if (!managed) return fallback()
+    if (!managed || managed.failed) return fallback()
     const token = ++managed.token
     try {
       managed.el.muted = false
@@ -542,27 +609,49 @@ export function createTimerAlertEngine(deps: TimerAlertEngineDeps = {}): TimerAl
 
   const playAlarmBurst = (): Promise<boolean> =>
     playManagedWithFallback(alarmAudio, () =>
-      playWebAudioPattern(
-        ALARM_BEEP_STARTS,
-        ALARM_BEEP_DURATIONS,
-        [880, 880, 880, 988, 988],
+      playWebAudioModalStrikes(
+        [
+          { startSeconds: 0, durationSeconds: 1.35, modes: FRANKENSIM_DOJO_BELL_MODES, gain: 0.76 },
+          { startSeconds: 0.42, durationSeconds: 1.55, modes: FRANKENSIM_DOJO_BELL_MODES, gain: 0.86 },
+          { startSeconds: 0.84, durationSeconds: 2.16, modes: FRANKENSIM_DOJO_BELL_MODES, gain: 1.0 },
+          { startSeconds: 0.84, durationSeconds: 1.9, modes: vibraphoneModes(442), gain: 0.24 },
+        ],
         ALARM_PEAK_GAIN,
       ),
     )
 
   const playTestBurst = (): Promise<boolean> =>
     playManagedWithFallback(testAudio, () =>
-      playWebAudioPattern([0, 0.28, 0.56], [0.2, 0.2, 0.48], [880, 880, 988], ALARM_PEAK_GAIN),
+      playWebAudioModalStrikes(
+        [
+          { startSeconds: 0, durationSeconds: 0.68, modes: vibraphoneModes(295), gain: 0.56 },
+          { startSeconds: 0.13, durationSeconds: 0.78, modes: vibraphoneModes(442), gain: 0.7 },
+          { startSeconds: 0.3, durationSeconds: 1.4, modes: FRANKENSIM_DOJO_BELL_MODES, gain: 1.0 },
+        ],
+        ALARM_PEAK_GAIN,
+      ),
     )
 
   const playCueBurst = (kind: 'start' | 'warning'): Promise<boolean> => {
     if (kind === 'start') {
       return playManagedWithFallback(startCueAudio, () =>
-        playWebAudioPattern([0, 0.08], [0.07, 0.09], [784, 1046.5], 0.45),
+        playWebAudioModalStrikes(
+          [
+            { startSeconds: 0, durationSeconds: 1.02, modes: vibraphoneModes(295), gain: 0.72 },
+            { startSeconds: 0.12, durationSeconds: 0.93, modes: vibraphoneModes(442), gain: 1.0 },
+          ],
+          0.74,
+        ),
       )
     }
     return playManagedWithFallback(warningCueAudio, () =>
-      playWebAudioPattern([0, 0.19], [0.12, 0.15], [1046.5, 1046.5], 0.65),
+      playWebAudioModalStrikes(
+        [
+          { startSeconds: 0, durationSeconds: 0.48, modes: marimbaModes(392), gain: 0.88 },
+          { startSeconds: 0.21, durationSeconds: 0.74, modes: marimbaModes(523.25), gain: 1.0 },
+        ],
+        0.84,
+      ),
     )
   }
 
