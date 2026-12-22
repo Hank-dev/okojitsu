@@ -33,9 +33,16 @@ test('does not add generic field-reference text beneath manual images', () => {
   assert.doesNotMatch(reader, /<figcaption>Field reference<\/figcaption>/)
 })
 
-test('labels quoted theory passages as quotes instead of field notes', () => {
-  assert.match(reader, /<span>Quote<\/span>/)
-  assert.doesNotMatch(reader, /<span>Field note<\/span>/)
+test('sets quoted passages in quotation marks without labels', () => {
+  assert.match(reader, /<blockquote className="manual-quote"><p>“\{parseInlineMd\(text\)\}”<\/p>/)
+  assert.doesNotMatch(reader, /<span>(?:Quote|Field note|Reference|Principle|Constraint)<\/span>/)
+})
+
+test('keeps article navigation free of numbers, progress bars and a Coaching search', () => {
+  assert.doesNotMatch(reader, /padStart|field-manual-chapter-index|manual-article-index|progressbar/)
+  assert.match(reader, /const hasSearch = mode === 'theory'/)
+  assert.equal(reader.match(/\{hasSearch && renderSearchInput\(\)\}/g)?.length, 2)
+  assert.doesNotMatch(reader, /Search coaching/)
 })
 
 test('includes responsive, focus, and reduced-motion contracts', () => {
@@ -294,26 +301,20 @@ test('keeps reachable large surfaces on semantic tokens and free of gradients', 
 
 test('uses the canonical Signal token for legacy accent states', () => {
   assert.doesNotMatch(`${css}\n${sessionsCss}`, /#00ff88|rgba\(\s*0\s*,\s*255\s*,\s*136\b/i)
-  assert.match(css, /\.manual-principle > span\s*\{[^}]*color:\s*var\(--accent\)/s)
-  assert.doesNotMatch(css, /\.manual-article-index strong\s*\{[^}]*var\(--field-note\)/s)
 })
 
-test('keeps coaching articles free of bordered card surfaces', () => {
-  for (const selector of ['manual-concept-pair > div', 'manual-field-note', 'manual-emphasis', 'manual-callout']) {
-    const selectorPattern = selector.replaceAll(' ', '\\s*')
-    assert.match(css, new RegExp(`\\.field-manual-coaching \\.${selectorPattern}\\s*\\{[^}]*border:\\s*0[^}]*background:\\s*transparent[^}]*box-shadow:\\s*none`, 's'))
-  }
+test('keeps coaching and theory articles free of boxes, shadows and mono labels', () => {
+  const start = css.indexOf('/* Articles: one column')
+  const articleCss = css.slice(start, css.indexOf('@keyframes manual-enter', start))
+  assert.ok(start > 0 && articleCss.length > 500)
+  assert.doesNotMatch(articleCss, /box-shadow|--font-mono|text-transform|--bg-card|border:\s*1px/)
+  assert.doesNotMatch(css, /\.field-manual-(?:coaching|theory)\b/)
 })
 
-test('exposes progressbar semantics and anchored heading focus', () => {
-  assert.match(reader, /role="progressbar"/)
-  assert.match(reader, /aria-valuemin=\{0\}/)
-  assert.match(reader, /aria-valuemax=\{navigation\.total\}/)
-  assert.match(reader, /aria-valuenow=\{navigation\.index \+ 1\}/)
+test('exposes anchored heading focus', () => {
   assert.match(css, /\.manual-section-heading a:focus-visible/)
   assert.match(css, /\.manual-subheading a:focus-visible/)
-  assert.match(css, /\.manual-step a:focus-visible/)
-  assert.match(css, /\.manual-section-heading[^{,]*,\s*\.manual-subheading[^{,]*,\s*\.manual-step[^}]*scroll-margin-top:/s)
+  assert.match(css, /\.manual-section-heading,\s*\.manual-subheading\s*\{[^}]*scroll-margin-top:/s)
 })
 
 test('integrates accessible run-dialog timer controls and lifecycle guards', () => {

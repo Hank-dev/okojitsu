@@ -156,6 +156,15 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   assert.ok(!builderFinder.all().some(node => node.type === 'button' && textOf(node) === 'Rules'))
   assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-used'))
 
+  // Simplified has no alignment dropdown, and get-ups live under "Break down base & ride".
+  assert.ok(!builderFinder.all().some(node => node.type === 'select' && node.props['aria-label'] === 'Alignment'))
+  builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Pinning'))!.props.onClick()
+  assert.ok(!builderFinder.all().some(node => node.type === 'select' && node.props['aria-label'] === 'Alignment'))
+  assert.ok(!builderFinder.all().some(node => node.type === 'h3' && textOf(node) === 'Get-ups & pin escapes'))
+  const rideSection = simplifiedIndex.sections.get('pinning-finishing')!.find(section => section.id === 'pinning-ride')!
+  assert.ok(rideSection.items.some(entry => entry.kind === 'series' && entry.id === 'just-stand-up-getup'))
+  builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Guarded'))!.props.onClick()
+
   // Clicking a series step opens detail with the series family so ← Previous / Next → steps 1 → 2 → 3.
   const staySeated = SEED_GAMES.find(game => game.id === 'corbe-london-stay-seated')!
   const stepTitle = builderFinder.all().find(node => node.props.className === 'finder-step-open' && node.props['aria-label'] === staySeated.title)!
@@ -243,11 +252,11 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   libraryFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Guarded'))!.props.onClick()
   assert.ok(!libraryFinder.all().some(node => String(node.props.className ?? '').includes('finder-add-btn')))
 
-  // Guarded keeps its Guard player | Passer split in the left focus rail + mobile focus bar, while Pinning & Finishing and Legs & Whole Space omit side switchers.
+  // Guarded keeps its Guard player | Passer split in the left focus rail + mobile focus bar, while Pinning & Finishing, Legs and Whole Space omit side switchers.
   assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-simple-rail'), 'Simplified engagement renders left focus rail')
   assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-simple-mobile-bar'), 'Simplified engagement renders mobile/builder focus bar')
   assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-simple-sides'), 'Guarded shows Guard player | Passer switch')
-  for (const label of ['Pinning & Finishing', 'Legs & Whole Space']) {
+  for (const label of ['Pinning & Finishing', 'Legs', 'Whole Space']) {
     libraryFinder.all().find(node => node.type === 'button' && textOf(node) === label)!.props.onClick()
     assert.ok(!libraryFinder.all().some(node => node.props.className === 'finder-simple-sides'), `${label} omits side switch in Simplified`)
   }
@@ -266,7 +275,7 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   libraryFinder.all().find(node => node.type === 'button' && textOf(node) === 'Lock hands & clinch')!.props.onClick()
   assert.ok(!libraryFinder.all().some(node => node.type === 'h2' && textOf(node) === 'Lock hands & clinch'), 'Clicking the active focus section again clears the filter')
   libraryFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-depth-link' && textOf(node) === 'Full archive (Econaut)')!.props.onClick()
-  for (const label of ['Pinning & Finishing', 'Legs & Whole Space']) {
+  for (const label of ['Pinning & Finishing', 'Legs', 'Whole Space']) {
     libraryFinder.all().find(node => node.type === 'button' && textOf(node) === label)!.props.onClick()
     assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-overview-single'), `${label} uses flat single-grid overview in Econaut`)
   }
