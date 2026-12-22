@@ -258,7 +258,11 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
   const libraryActions = isAdmin ? (
     <>
       {isAdmin && (hasLiveDrafts || gameDraftsOpen) && <button id="game-drafts-toggle" type="button" aria-expanded={gameDraftsOpen} aria-controls="game-drafts-panel" onClick={() => setGameDraftsOpen(open => !open)}>Game drafts{hasLiveDrafts ? ` (${liveDrafts!.length})` : ''}</button>}
-      {isAdmin && <button className="atlas-create" type="button" aria-label="Create game" title="Create game" onClick={() => void openNewDraft()}>+</button>}
+      {isAdmin && <button className="atlas-create" type="button" aria-label="Create game" title="Create game" onClick={() => void openNewDraft()}>
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M8 2.5v11M2.5 8h11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      </button>}
     </>
   ) : null
 

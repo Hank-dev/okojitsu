@@ -6,7 +6,7 @@ import { normalizeGameTaxonomy } from './gameSubcategories'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
 import type { SessionDraftSummary } from './sharedSessionDrafts'
 import SessionDraftList from './SessionDraftList'
-import { buildSessionTimeline, filterSessions, groupSessionGames, resolveActiveSession, type SessionTimelineItem } from './sessions'
+import { buildSessionTimeline, filterSessions, resolveActiveSession, type SessionTimelineItem } from './sessions'
 import { resolveSessionGame, sessionCatalogueGameId } from './sessionGameVariations'
 import {
   addMinute,
@@ -989,7 +989,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
           {visibleSessions.length ? (
             <div className="sessions-browser-list">{visibleSessions.map(session => (
               <button type="button" key={session.id} className="sessions-browser-item" aria-pressed={active.id === session.id} onClick={() => selectSession(session)}>
-                <strong>{session.title}</strong><span>{formatSessionDate(session.date)} · {LEVEL_META[session.level]?.label ?? session.level} · {session.duration} min · {groupSessionGames(session.games).length} blocks</span>
+                <strong>{session.title}</strong><span>{formatSessionDate(session.date)} · {LEVEL_META[session.level]?.label ?? session.level}</span>
                 {session.focus && <span className="sessions-browser-focus">{session.focus}</span>}
               </button>
             ))}</div>
@@ -1002,7 +1002,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
           <header className="session-workspace-header">
             <div className="session-title-group">
               <h1>{active.title}</h1>
-              <div className="session-meta"><span>{formatSessionDate(active.date)}</span><span>{LEVEL_META[active.level]?.label ?? active.level}</span><span>{active.duration} min</span><span>{timeline.length} {timeline.length === 1 ? 'block' : 'blocks'}</span></div>
+              <div className="session-meta"><span>{formatSessionDate(active.date)}</span><span>{LEVEL_META[active.level]?.label ?? active.level}</span></div>
               <p className="session-workspace-focus">{active.ownerName || 'Shared collection'}</p>
               {active.focus && <p className="session-workspace-focus">{active.focus}</p>}
             </div>
@@ -1049,19 +1049,18 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
             {timeline.length ? <div className="session-timeline">{timeline.map(item => {
               const game = resolveSessionGame(item, gameById)
               if (item.kind === 'technique') return <article className="session-timeline-item technique-timeline" key={item.gameId}>
-                <span className="session-sequence">{String(item.index + 1).padStart(2, '0')}</span><span className="session-time-range">{item.startMinute}–{item.endMinute} min</span><div className="session-timeline-copy"><span className="session-category">Technique / instruction</span><strong>{item.title || 'Technique'}</strong>{item.text && <p className="technique-text">{item.text}</p>}</div>
+                <span className="session-sequence">{String(item.index + 1).padStart(2, '0')}</span><div className="session-timeline-copy"><span className="session-category">Technique / instruction</span><strong>{item.title || 'Technique'}</strong>{item.text && <p className="technique-text">{item.text}</p>}</div>
               </article>
               if (item.parallelGame) return (
                 <article className="session-timeline-item technique-timeline parallel-timeline" key={item.gameId}>
                   <span className="session-sequence">{String(item.index + 1).padStart(2, '0')}</span>
-                  <span className="session-time-range">{item.startMinute}–{item.endMinute} min</span>
                   <div className="session-timeline-copy">
                     <span className="session-category">Parallel games</span>
                     <div className="parallel-timeline-games">
                       {[item, item.parallelGame].map((slot, index) => {
                         const parallelGame = resolveSessionGame(slot, gameById)
                         return <button key={slot.gameId} className="parallel-timeline-game" type="button" disabled={!parallelGame} onClick={() => { if (parallelGame) onOpenGame(parallelGame, { games: sessionGames, index: item.gameIndex + index }) }}>
-                          <span className="session-category">{sessionGameCategory(slot, parallelGame, gameById)} · {slot.duration} min {slot.variation && <span className="session-variation-badge">Adjusted</span>}</span>
+                          <span className="session-category">{sessionGameCategory(slot, parallelGame, gameById)}{slot.variation && <span className="session-variation-badge">Adjusted</span>}</span>
                           <strong>{parallelGame?.title ?? 'Unavailable game'}</strong>
                           {slot.notes && <small>{slot.notes}</small>}
                         </button>
@@ -1074,7 +1073,6 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
                 <article className="session-timeline-item" key={`${item.gameId}-${item.index}`}>
                   <button type="button" className="session-timeline-trigger" onClick={() => { if (game) onOpenGame(game, { games: sessionGames, index: item.gameIndex }) }} disabled={!game}>
                     <span className="session-sequence">{String(item.index + 1).padStart(2, '0')}</span>
-                    <span className="session-time-range">{item.startMinute}–{item.endMinute} min</span>
                     <span className="session-timeline-copy"><span className="session-category">{sessionGameCategory(item, game, gameById)}{item.variation && <span className="session-variation-badge">Adjusted</span>}</span><strong>{game?.title ?? item.gameId}</strong>{item.notes && <small>{item.notes}</small>}</span>
                     <span className="session-expand-icon" aria-hidden="true">→</span>
                   </button>

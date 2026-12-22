@@ -4,7 +4,7 @@
  * Built around the Standard Jiu-Jitsu 2-2-2 class architecture documented in the
  * Coaching manuals (Session Plan, Beginner Session Guide, Scaling CLA Practice):
  *
- *   1. Standing            (2 games: live low-variability opener → scaled standing task)
+ *   1. Standing            (2 games: low-variability gripfight opener → scaled standing task)
  *   2. Guarded             (2 games: guard retention / passing / wrestle-up progression)
  *   3. Pinning & Finishing (2 games: pinning / rides / escapes → isolation & finishing)
  *   4. Legs                (only when the class focuses on legs)
@@ -22,7 +22,7 @@
  * the exact same `GeneratedSession`.
  */
 
-import { ADVANCED_EXCLUDED_IDS } from './finderCuration'
+import { ADVANCED_EXCLUDED_IDS, GRIPFIGHT_OPENER_IDS } from './finderCuration'
 import {
   buildFinderIndex,
   buildSavantIndex,
@@ -583,8 +583,8 @@ function buildReason(
   const stepTag = blockSize > 1 ? `Game ${stepIndex + 1}/${blockSize}` : phaseDisplayName(candidate.position)
   parts.push(`${stepTag} · ${SHAPE_LABEL[candidate.roundShape]} · ${SCOPE_LABEL[candidate.scope]}`)
 
-  if (stepIndex === 0 && candidate.position === 'standing' && isWarmupStandingCandidate(candidate)) {
-    parts.push('Live low-chaos opener')
+  if (stepIndex === 0 && candidate.position === 'standing' && GRIPFIGHT_OPENER_IDS.has(candidate.game.id)) {
+    parts.push('Low-variability gripfight opener')
   } else if (stepIndex === 0 && blockSize > 1) {
     parts.push(candidate.alignment ? `${candidate.alignment} exposure` : 'Low-chaos exposure')
   } else if (relationship) {
@@ -645,14 +645,24 @@ function pickEngagementSlots(
       : levelEligible
   const simplifiedBonusActive = preferSimplified && workingPool === simplifiedEligible
 
+  // A session always opens with a low-variability gripfight (from Simplified when that pool is chosen).
+  const gripfights = position === 'standing'
+    ? levelEligible.filter(c => GRIPFIGHT_OPENER_IDS.has(c.game.id))
+    : []
+  const simplifiedGripfights = preferSimplified ? gripfights.filter(c => c.inSimplified) : []
+  const openerPool = simplifiedGripfights.length ? simplifiedGripfights : gripfights
+  const opener = openerPool.length ? openerPool[Math.floor(rng() * openerPool.length)] : undefined
+
   // Ensure a requested category is represented whenever it exists in the eligible pool.
   const mustIncludeCategory =
     preferredCategory && workingPool.some(c => c.game.category === preferredCategory)
       ? preferredCategory
       : null
 
-  if (count === 1 || workingPool.length === 1) {
-    const candidates = mustIncludeCategory
+  if (count === 1 || (!opener && workingPool.length === 1)) {
+    const candidates = opener
+      ? [opener]
+      : mustIncludeCategory
       ? workingPool.filter(c => c.game.category === mustIncludeCategory)
       : workingPool
     const ranked = candidates
@@ -679,7 +689,8 @@ function pickEngagementSlots(
 
   // For 2-game blocks (the heart of 2-2-2): score ecological pairs (Game 1 → Game 2),
   // then sample among the top distinct high-coherence pairs so Regenerate offers real variety.
-  const topOpeners = workingPool
+  const followers = opener ? workingPool.filter(c => !GRIPFIGHT_OPENER_IDS.has(c.game.id)) : workingPool
+  const topOpeners = opener ? [opener] : workingPool
     .map(candidate => ({
       candidate,
       base: scoreOpener(candidate, level, thread, mustIncludeCategory, simplifiedBonusActive),
@@ -688,9 +699,9 @@ function pickEngagementSlots(
     .slice(0, 32)
     .map(item => item.candidate)
 
-  const candidateSecondPool = workingPool.length <= 50
-    ? workingPool
-    : workingPool
+  const candidateSecondPool = followers.length <= 50
+    ? followers
+    : followers
         .map(candidate => ({
           candidate,
           base:
@@ -726,11 +737,13 @@ function pickEngagementSlots(
 
   const bestScore = scoredPairs[0].score
   const topBand: typeof scoredPairs = []
-  const seenOpeners = new Set<string>()
+  // Vary whichever half of the pair is still open: the second game when the opener is already drawn.
+  const seenVaried = new Set<string>()
   for (const pair of scoredPairs) {
     if (pair.score < bestScore - 30) break
-    if (seenOpeners.has(pair.first.game.id)) continue
-    seenOpeners.add(pair.first.game.id)
+    const varied = opener ? pair.second.game.id : pair.first.game.id
+    if (seenVaried.has(varied)) continue
+    seenVaried.add(varied)
     topBand.push(pair)
     if (topBand.length >= 6) break
   }
@@ -752,7 +765,7 @@ function pickEngagementSlots(
   // If a focus block asks for a 3rd step (e.g. 90-min focused class), append step 3 of the series or next best fit.
   if (count >= 3) {
     const pickedIds = new Set(chosen.map(c => c.game.id))
-    const remaining = workingPool.filter(c => !pickedIds.has(c.game.id))
+    const remaining = followers.filter(c => !pickedIds.has(c.game.id))
     if (remaining.length > 0) {
       const last = chosen[chosen.length - 1]
       const thirdRanked = remaining
@@ -1117,6 +1130,13 @@ export function getSwapAlternatives(
     return ctx.cleanGames
       .filter(game => game.category === targetCategory && !usedIds.has(game.id) && isLevelAllowed(game.level, options.level))
       .sort((a, b) => levelFitScore(b.level, options.level) - levelFitScore(a.level, options.level) || a.id.localeCompare(b.id))
+  }
+
+  // Swapping the opener only offers other low-variability gripfights.
+  if (index === currentSlots.findIndex(item => item.phase === 'standing') && GRIPFIGHT_OPENER_IDS.has(slot.gameId)) {
+    return (ctx.byPosition.get('standing') ?? [])
+      .filter(c => GRIPFIGHT_OPENER_IDS.has(c.game.id) && !usedIds.has(c.game.id) && isLevelAllowed(c.game.level, options.level))
+      .map(c => c.game)
   }
 
   const siblingSlot = currentSlots.find((other, idx) => idx !== index && other.phase === slot.phase)

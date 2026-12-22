@@ -96,7 +96,7 @@ test('guarded games preserve alignment tags and side placement', () => {
 
 test('K-guard and De La Riva entries appear in Guarded and Legs', () => {
   const simplified = buildSimplifiedIndex(SEED_GAMES, index)
-  const section = simplified.sections.get('guarded')?.find(item => item.label === K_GUARD_ALIGNMENT)
+  const section = simplified.sections.get('guarded')?.find(item => item.id === 'guarded-bottom-destabilize')
   assert.ok(section)
   assert.equal(section.side, 'bottom')
 
@@ -321,5 +321,15 @@ test('Econaut index folds all 78 distinct-constraint variants into their parent 
       ),
     )
     assert.ok(extrasInThread.size >= 2, `${thread.id} has distinct-constraint variants`)
+  }
+})
+
+test('Simplified series list every step in place instead of sending the reader to another engagement', () => {
+  const sections = buildSimplifiedIndex(SEED_GAMES, index).sections.get('guarded') ?? []
+  const series = sections.flatMap(section => section.items).flatMap(item => item.kind === 'series' ? [item] : [])
+  for (const id of ['supine-guard-series', 'halfguard-knee-shield']) {
+    const entry = series.find(item => item.id === id)!
+    const chain = SEED_GAMES.filter(game => game.progression?.chain === id).sort((a, b) => a.progression!.step - b.progression!.step)
+    assert.deepEqual(entry.steps.map(step => step.game.id), chain.map(game => game.id), id)
   }
 })

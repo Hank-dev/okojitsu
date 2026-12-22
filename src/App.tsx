@@ -865,7 +865,7 @@ function HomePage({
               <div className="home-launchpad-meta">
                 <span className="home-launchpad-eyebrow">{launchpadEyebrow}</span>
                 <span>
-                  {formatLaunchpadDate(launchpad.session.date)} · {LEVEL_META[launchpad.session.level]?.label ?? launchpad.session.level} · {launchpad.session.duration} min · {launchpadBlocks} {launchpadBlocks === 1 ? 'block' : 'blocks'}
+                  {formatLaunchpadDate(launchpad.session.date)} · {LEVEL_META[launchpad.session.level]?.label ?? launchpad.session.level}
                 </span>
               </div>
               <strong className="home-launchpad-title">{launchpad.session.title}</strong>

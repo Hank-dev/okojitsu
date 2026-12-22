@@ -620,13 +620,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
             </li>
           ))}
         </ol>
-        {series.crossLink && (
-          <footer className="finder-series-foot">
-            <button type="button" className="finder-cross-link" onClick={() => choosePosition(series.crossLink!.position)}>
-              {series.crossLink.label} →
-            </button>
-          </footer>
-        )}
       </article>
     )
   }

@@ -1320,7 +1320,6 @@ export interface SimplifiedSeriesEntry {
   readonly alignment?: string
   readonly thread: CommonThreadId
   readonly steps: readonly SimplifiedSeriesStep[]
-  readonly crossLink?: { readonly position: FinderPositionId; readonly label: string }
 }
 
 export type SimplifiedEntry = SimplifiedGameEntry | SimplifiedSeriesEntry
@@ -1390,7 +1389,6 @@ function defaultSectionFor(position: FinderPositionId, side: FinderSide, problem
     }
     if (problem === 'Keep connection & inside space') return 'guarded-bottom-connection'
     if (problem === 'Attach to upper body & attack') return 'guarded-bottom-upper'
-    if (problem === 'Enter an entanglement') return 'guarded-bottom-k-guard-dlr'
     return 'guarded-bottom-destabilize'
   }
   if (position === 'pinning-finishing') {
@@ -1515,7 +1513,6 @@ export function buildSimplifiedIndex(
           alignment,
           thread,
           steps,
-          crossLink: item.crossLink,
         })
       } else {
         const chosenId = item.preferIds?.find(id => byId.has(id)) ?? item.gameId

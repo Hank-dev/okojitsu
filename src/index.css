@@ -194,7 +194,7 @@
   flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 4px;
   margin-left: auto;
   min-width: 0;
 }
@@ -240,34 +240,6 @@
   justify-content: flex-end;
   padding: 0;
   min-width: 0;
-}
-
-.atlas-search-trigger {
-  display: inline-grid;
-  place-items: center;
-  width: 34px;
-  min-width: 34px;
-  height: 34px;
-  min-height: 34px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: color 0.14s, background 0.14s, border-color 0.14s;
-}
-
-.atlas-search-trigger:hover,
-.atlas-search-trigger:focus-visible {
-  border-color: var(--border-light);
-  background: var(--bg-card);
-  color: var(--text-primary);
-}
-
-.atlas-search-trigger:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .atlas-search {
@@ -419,27 +391,29 @@
   outline-offset: 2px;
 }
 
-.atlas-head-actions > .atlas-create {
+/* Search and create are one pair of quiet icon buttons. */
+.atlas-toolbar-actions > button.atlas-search-trigger,
+.atlas-head-actions > button.atlas-create {
   display: inline-grid;
   place-items: center;
+  flex: 0 0 34px;
   width: 34px;
   min-width: 34px;
   height: 34px;
   min-height: 34px;
   padding: 0;
-  border-color: var(--accent-border);
+  border-color: transparent;
   background: transparent;
-  color: var(--text-primary);
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1;
+  color: var(--text-secondary);
 }
 
-.atlas-head-actions > .atlas-create:hover,
-.atlas-head-actions > .atlas-create:focus-visible {
-  background: var(--accent-glow);
-  border-color: var(--accent);
-  color: var(--accent);
+.atlas-toolbar-actions > button.atlas-search-trigger:hover,
+.atlas-toolbar-actions > button.atlas-search-trigger:focus-visible,
+.atlas-head-actions > button.atlas-create:hover,
+.atlas-head-actions > button.atlas-create:focus-visible {
+  border-color: var(--border-light);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
 }
 
 .atlas-filter-panel {
@@ -3998,16 +3972,6 @@ html, body, #root {
   text-underline-offset: 3px;
 }
 
-.finder-series-foot { margin-top: 0; padding: 9px 14px 10px; border-top: 1px solid var(--border); }
-.finder-cross-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: 600 11px var(--font-mono);
-}
-.finder-cross-link:hover { text-decoration: underline; }
-
 .finder-spillover {
   display: flex;
   flex-wrap: wrap;
@@ -4125,16 +4089,18 @@ html, body, #root {
   .atlas-head-lead:empty { display: none; }
   .atlas-head-bar .atlas-hero h1 { font-size: 18px; line-height: 1.1; }
   .atlas-head-controls { flex: 0 0 auto; gap: 4px; }
-  .atlas-head-controls:has(.atlas-search) { width: 100%; flex: 1 1 100%; padding: 4px 0; }
+  .atlas-head-controls:has(.atlas-search) { width: 100%; flex: 1 1 100%; flex-wrap: nowrap; padding: 4px 0; }
   .atlas-toolbar-actions { max-width: none; gap: 6px; }
-  .atlas-toolbar-actions:has(.atlas-search) { width: 100%; flex: 1 1 100%; }
+  .atlas-head-bar .atlas-toolbar-actions:has(.atlas-search),
+  .atlas-head-bar.has-tabs .atlas-toolbar-actions:has(.atlas-search) { flex: 1 1 0; }
+  /* Keep scrolled engagement tabs visually apart from the icon buttons. */
+  .atlas-head-bar.has-tabs:not(:has(.atlas-search)) .atlas-head-controls { padding-left: 4px; border-left: 1px solid var(--border); }
   .atlas-search { width: 100%; flex: 1 1 180px; max-width: none; }
   .atlas-search input { height: 34px; min-height: 34px; padding: 5px 30px 5px 30px; font-size: 13px; }
   .atlas-search-icon { left: 9px; }
   .atlas-toolbar-actions > button { height: 34px; min-height: 34px; font-size: 12.5px; }
   .atlas-head-actions { gap: 4px; }
   .atlas-head-actions > button { height: 34px; min-height: 34px; }
-  .atlas-head-actions > .atlas-create { flex: 0 0 34px; width: 34px; min-width: 34px; }
 
   .builder-picker-bar { gap: 6px; min-height: 0; padding: 0 0 8px; }
   .builder-picker-bar h3 { margin-right: auto; }

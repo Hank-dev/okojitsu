@@ -30,7 +30,6 @@ export type SimplifiedItemSpec =
       readonly label: string
       readonly stepIds: readonly string[]
       readonly alignment?: string
-      readonly crossLink?: { readonly position: FinderPositionId; readonly label: string }
     }
 
 export interface SimplifiedSectionSpec {
@@ -1908,6 +1907,17 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
   }
 ]
 
+/**
+ * Low-variability gripfighting games: narrow grip / inside-position contests with no takedowns
+ * or leg attacks. Every generated session opens with one of them.
+ */
+export const GRIPFIGHT_OPENER_IDS: ReadonlySet<string> = new Set([
+  'grip-fighting-more-grips',
+  'standard-jj-0621-hand-fight-inside-or-outside-with-head-continuous',
+  'pj-hand-fighting-inside-position',
+  'pj-hand-fighting-post-round',
+])
+
 /** Default Simplified playbook: one prototype per concept + intact & unified progressions + linked club custom games. */
 export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
   {
@@ -2109,12 +2119,9 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         "stepIds": [
           "supine-guard-retention",
           "supine-competing-destabilizations",
-          "supine-guard-to-hip-control"
-        ],
-        "crossLink": {
-          "position": "legs",
-          "label": "Step 4 continues in Legs"
-        }
+          "supine-guard-to-hip-control",
+          "supine-inside-vs-entanglement"
+        ]
       },
       {
         "kind": "game",
@@ -2135,7 +2142,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "position": "guarded",
     "side": "bottom",
     "label": "Destabilize & wrestle up",
-    "hint": "Seated guard to wrestle-ups, knee-shield off-balances, height cues, and closed-guard posts",
+    "hint": "Seated guard to wrestle-ups, knee-shield off-balances, height cues, closed-guard posts, and K-guard / De La Riva entries",
     "items": [
       {
         "kind": "series",
@@ -2157,12 +2164,9 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         "alignment": "Half & Knee shield",
         "stepIds": [
           "halfguard-knee-shield-destabilize",
-          "halfguard-knee-shield-feet-inside"
-        ],
-        "crossLink": {
-          "position": "legs",
-          "label": "Step 3 continues in Legs"
-        }
+          "halfguard-knee-shield-feet-inside",
+          "halfguard-knee-shield-entanglement"
+        ]
       },
       {
         "kind": "game",
@@ -2175,7 +2179,8 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         "gameId": "standard-jj-0756-closed-guard-cause-three-postings",
         "alignment": "Closed guard",
         "concept": "Closed guard: force three posts"
-      }
+      },
+      ...kGuardEntries.map(gameId => ({ kind: 'game' as const, gameId, alignment: K_GUARD_ALIGNMENT }))
     ]
   },
   {
@@ -2222,14 +2227,6 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         ]
       }
     ]
-  },
-  {
-    "id": "guarded-bottom-k-guard-dlr",
-    "position": "guarded",
-    "side": "bottom",
-    "label": K_GUARD_ALIGNMENT,
-    "hint": "Work inside position and enter leg entanglements from open guard",
-    "items": kGuardEntries.map(gameId => ({ kind: 'game', gameId, alignment: K_GUARD_ALIGNMENT }))
   },
   {
     "id": "guarded-top-stay",

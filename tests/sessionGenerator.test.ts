@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ADVANCED_EXCLUDED_IDS } from '../src/finderCuration.ts'
+import { ADVANCED_EXCLUDED_IDS, GRIPFIGHT_OPENER_IDS } from '../src/finderCuration.ts'
 import { SEED_GAMES, normalizeLegacyGame } from '../src/gameCatalogue.ts'
 import { COMMON_THREADS, FINDER_POSITIONS, getPrimaryFinderPosition } from '../src/gameFinder.ts'
 import { CORE_ENGAGEMENTS, generateSession, getSwapAlternatives } from '../src/sessionGenerator.ts'
@@ -73,7 +73,9 @@ test('getSwapAlternatives respects level ceilings, engagement boundaries, and ex
   for (let i = 0; i < beginnerSession.games.length; i += 1) {
     const slot = beginnerSession.games[i]
     const alts = getSwapAlternatives(SEED_GAMES, beginnerSession.games, i, { level: 'beginner', focus: 'balanced', pool: 'simplified' })
-    assert.ok(alts.length >= 5, `expected rich swap alternatives for ${slot.phase}, got ${alts.length}`)
+    // The opener only swaps among the other low-variability gripfights.
+    const expected = i === 0 ? GRIPFIGHT_OPENER_IDS.size - 1 : 5
+    assert.ok(alts.length >= expected, `expected rich swap alternatives for ${slot.phase}, got ${alts.length}`)
     for (const alt of alts) {
       assert.ok(!used.has(alt.id), `duplicate swap candidate: ${alt.id}`)
       assert.ok(['beginner', 'all-levels'].includes(alt.level), `swap exceeded beginner level: ${alt.level}`)
@@ -126,4 +128,31 @@ test('GameSuggestions balances across ecological engagements including guard gam
 
 test('legacy taxonomy migration is stable when already canonical records are imported', () => {
   for (const game of SEED_GAMES) assert.deepEqual(normalizeLegacyGame(game), game, game.id)
+})
+
+test('every generated session opens with a low-variability gripfight, and Swap keeps it one', () => {
+  const focuses = ['balanced', ...FINDER_POSITIONS.map(pos => pos.id), ...COMMON_THREADS.map(thread => `thread:${thread.id}`), ...new Set(SEED_GAMES.map(game => game.category))]
+  for (const level of ['beginner', 'intermediate', 'advanced', 'all-levels']) {
+    for (const focus of focuses) {
+      for (const pool of ['simplified', 'advanced'] as const) {
+        const result = generateSession(SEED_GAMES, { duration: 60, level, focus, pool, seed: 4 })
+        if (!result.games.length) continue
+        assert.equal(result.games[0].phase, 'standing', `${level} ${focus} ${pool}`)
+        assert.ok(GRIPFIGHT_OPENER_IDS.has(result.games[0].gameId), `${level} ${focus} ${pool}: ${result.games[0].gameId}`)
+        assert.ok(!GRIPFIGHT_OPENER_IDS.has(result.games[1].gameId), `${level} ${focus} ${pool}: two gripfights`)
+      }
+    }
+  }
+
+  const options = { level: 'beginner', focus: 'balanced', pool: 'advanced' as const }
+  const session = generateSession(SEED_GAMES, { duration: 60, seed: 1, ...options })
+  const alternatives = getSwapAlternatives(SEED_GAMES, session.games, 0, options)
+  assert.equal(alternatives.length, GRIPFIGHT_OPENER_IDS.size - 1)
+  assert.ok(alternatives.every(game => GRIPFIGHT_OPENER_IDS.has(game.id)))
+})
+
+test('regenerating varies both the gripfight opener and the standing game after it', () => {
+  const results = Array.from({ length: 24 }, (_, seed) => generateSession(SEED_GAMES, { duration: 60, level: 'all-levels', focus: 'balanced', pool: 'advanced', seed }))
+  assert.equal(new Set(results.map(result => result.games[0].gameId)).size, GRIPFIGHT_OPENER_IDS.size)
+  assert.ok(new Set(results.map(result => result.games[1].gameId)).size >= 4)
 })
