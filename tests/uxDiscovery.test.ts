@@ -148,6 +148,8 @@ test('wires the Class Builder workspace, Coach Launchpad, GameDetail seminar cue
   assert.match(builder, /draft\.session\.games\.length > 0 \? 'session' : 'games'/)
   assert.match(css, /\.builder-session, \.builder-generate \{[^}]*margin: 0 auto/)
   assert.match(builder, /className="builder-tabs"/)
+  assert.match(builder, /\{view === 'games' && <ClassLineup blocks=\{blocks\}/)
+  assert.match(css, /\.builder-lineup \{[^}]*position: sticky; bottom: 0;/)
   assert.doesNotMatch(builder, /Target class duration|placeholder="e\.g\./)
   assert.equal(builder.match(/void saveSession\(\)/g)?.length, 1)
   assert.doesNotMatch(builder, /builder-sticky|session-summary/)

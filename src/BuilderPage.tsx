@@ -47,6 +47,33 @@ function SlotEnd({ title, duration, onDurationChange, onFocus, onBlur, onRemove 
   </div>
 }
 
+/** The class so far, kept on screen under the game list so games are never added blind. */
+function ClassLineup({ blocks, gameById, inert, onOpen, onRemove }: { blocks: SessionBlock[]; gameById: ReadonlyMap<string, Game>; inert: boolean; onOpen: (slot: SessionGame, game: Game) => void; onRemove: (id: string) => void }) {
+  const listRef = useRef<HTMLOListElement>(null)
+  const count = blocks.reduce((sum, block) => sum + (block.parallelGame ? 2 : 1), 0)
+  const shownCountRef = useRef(0)
+  useLayoutEffect(() => {
+    // Show the game that was just added when the list is longer than its space.
+    const list = listRef.current
+    if (list && count > shownCountRef.current) list.scrollTo(list.scrollWidth, list.scrollHeight)
+    shownCountRef.current = count
+  }, [count])
+  const entry = (slot: SessionGame) => {
+    const game = resolveSessionGame(slot, gameById)
+    const title = slot.kind === 'technique' ? slot.title?.trim() || 'Text block' : game?.title ?? 'Unavailable game'
+    return <span className="builder-lineup-game" key={slot.gameId}>
+      {game ? <button type="button" className="builder-lineup-title" title={title} onClick={() => onOpen(slot, game)}>{title}</button> : <span className="builder-lineup-title" title={title}>{title}</span>}
+      <button type="button" className="builder-lineup-remove" aria-label={`Remove ${title}`} title="Remove" onClick={() => onRemove(slot.gameId)}>×</button>
+    </span>
+  }
+  return <section className="builder-lineup" aria-label="In this class" inert={inert}>
+    <h2>In this class</h2>
+    {blocks.length === 0 ? <p>No games yet.</p> : <ol ref={listRef}>
+      {blocks.map(block => <li key={block.game.gameId}>{entry(block.game)}{block.parallelGame && <><span className="builder-lineup-pair" title="At the same time">+</span>{entry(block.parallelGame)}</>}</li>)}
+    </ol>}
+  </section>
+}
+
 function SortableTechniqueSlot({ slot, index, onChange, onRemove, onFocus, onBlur }: { slot: SessionGame; index: number; onChange: (field: 'title' | 'text' | 'duration', value: string | number) => void; onRemove: () => void; onFocus: () => void; onBlur: () => void }) {
   const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({ id: slot.gameId })
   return <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={`session-slot technique-slot${isDragging ? ' is-dragging' : ''}`}>
@@ -192,6 +219,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
     return Object.entries(categoryMeta).filter(([key]) => present.has(key))
   }, [games, categoryMeta])
   const blocks = groupSessionGames(slots)
+  const openSlotGame = (entry: SessionGame, game: Game) => onSelect(game, { games: slots.map(other => resolveSessionGame(other, gameById)), index: slots.indexOf(entry) })
   const locked = Boolean(activeDraft) || Boolean(adjustingGame) || isSavingSession
 
   useEffect(() => {
@@ -382,7 +410,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
           </div>
           <nav className="builder-tabs" aria-label="Class Builder view">
             <button type="button" aria-pressed={view === 'games'} onClick={() => showView('games')}>Games</button>
-            <button type="button" aria-pressed={view === 'session'} onClick={() => showView('session')}>Session{blocks.length > 0 && <span> {blocks.length}</span>}</button>
+            <button type="button" aria-pressed={view === 'session'} onClick={() => showView('session')}>Session</button>
           </nav>
           <button type="button" className="builder-quiet-btn builder-discard" onClick={() => { if (window.confirm('Discard this live session draft?')) void liveDraft.discard() }}>Discard</button>
         </div>
@@ -421,7 +449,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
                     const nextBlock = blocks[index + 1]
                     const partner = parallelGame ?? (canPairSessionGames(slot, nextBlock?.game, nextBlock?.parallelGame) ? nextBlock.game : undefined)
                     return <SortableSessionSlot key={slot.gameId} block={block} index={index} gameById={gameById}
-                      onOpen={(entry, game) => onSelect(game, { games: slots.map(other => resolveSessionGame(other, gameById)), index: slots.indexOf(entry) })}
+                      onOpen={openSlotGame}
                       onAdjust={(entry, game) => setAdjustingGame({ sourceId: entry.gameId, source: activeGameById.get(sessionCatalogueGameId(entry.gameId)), game: entry.variation ? structuredClone(game) : createSessionGameVariation(game) })}
                       onDurationChange={(id, duration) => updateSlot(id, 'duration', duration)}
                       onNotesChange={(id, nextNotes) => updateSlot(id, 'notes', nextNotes)}
@@ -451,6 +479,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
       <GamePicker games={games} savantGames={allSavantGames} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={onEnsureSeminarSearch} addedGameIds={addedGameIds} isAdmin={isAdmin} promotedSimplifiedIds={promotedSimplifiedIds} draftError={draftError} inert={locked}
         onSelect={(game, family = null) => setPickerDetail({ gameId: game.id, family })} onAdd={addGame} onCreateGame={() => void openNewGameDraft()} />
       {view === 'games' && <p className="builder-experimental"><button type="button" className="builder-quiet-btn" onClick={() => showView('generate')}>Generate a class</button> Experimental: suggests a set of games you can edit.</p>}
+      {view === 'games' && <ClassLineup blocks={blocks} gameById={gameById} inert={locked} onOpen={openSlotGame} onRemove={removeSlot} />}
       {adjustingGame && <SessionGameEditor key={adjustingGame.sourceId} game={adjustingGame.game} libraryTitle={adjustingGame.source?.title ?? adjustingGame.game.title} sourceAvailable={Boolean(adjustingGame.source)} isAdjusted={Boolean(slots.find(slot => slot.gameId === adjustingGame.sourceId)?.variation)} canCreate={isAdmin} canUpdate={isAdmin}
         onSave={variation => { saveVariation(adjustingGame.sourceId, variation); setAdjustingGame(null) }}
         onRestore={() => { updateSlots(current => current.map(slot => { if (slot.gameId !== adjustingGame.sourceId) return slot; const { variation: _variation, snapshot: _snapshot, ...rest } = slot; return rest })); setAdjustingGame(null) }}
