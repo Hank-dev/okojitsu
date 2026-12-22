@@ -95,7 +95,7 @@ Four themes, set with `data-theme` and listed in `src/theme.ts`: `nordic-cobalt`
 - **Create game**: category choices use the library's names and order, and category is optional.
 - **Game text**: every player objective must say how that player wins.
 - **Theory and Coaching**: chapter rail on desktop, chapter picker on mobile. One plain column: no search, article numbers, boxes or block labels. Quotes are set in “quotation marks”.
-- **Class Builder**: one centred page with two views, Games (the main one, set larger than in the library) and Session (title, details, blocks, Publish). In Games, the class so far stays visible in a bar at the bottom (`ClassLineup`), so nobody adds games blind. Each view keeps its scroll position. No time totals or targets, and no "e.g." placeholders. The generator is experimental: a small, explained link after the games, never a main view or button.
+- **Class Builder**: one centred page with no tabs: the class on top (title, details, one compact line per game), the games right under it, set larger than in the library. Publish stays in the sticky top bar. When the class has scrolled away, a bar at the bottom lists it (`ClassLineup`), so nobody adds games blind. Adding a game must not move the game list on screen. No time totals or targets, and no "e.g." placeholders. The generator is experimental: a small, explained link after the games, never a main view or button.
 - **Sessions**: saved-session browser beside the timeline on desktop, collapsible browser on mobile. Search and new session are icon buttons; the search field opens on demand.
 
 ### Mobile responsive

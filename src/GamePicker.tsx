@@ -44,7 +44,7 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
   return (
     <aside className="builder-sidebar" id="builder-add-games" inert={inert}>
       <div className="builder-picker-bar">
-        <h2 className="sr-only">Add games</h2>
+        <h2 className="builder-games-title">Add games</h2>
         <div className="builder-picker-search">
           <svg className="atlas-search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />

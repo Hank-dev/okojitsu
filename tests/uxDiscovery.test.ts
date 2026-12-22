@@ -143,12 +143,11 @@ test('wires the Class Builder workspace, Coach Launchpad, GameDetail seminar cue
   assert.match(resources, /Open Seminar Breakdowns →/)
   assert.match(resources, /id="resources-memes-heading">Memes<\/h2>/)
 
-  // Builder: one centred page, Games or Session; no time budget; one publish button
+  // Builder: one page without tabs, class above games; no time budget; one publish button
   const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
-  assert.match(builder, /draft\.session\.games\.length > 0 \? 'session' : 'games'/)
-  assert.match(css, /\.builder-session, \.builder-generate \{[^}]*margin: 0 auto/)
-  assert.match(builder, /className="builder-tabs"/)
-  assert.match(builder, /\{view === 'games' && <ClassLineup blocks=\{blocks\}/)
+  assert.doesNotMatch(builder, /builder-tabs|BuilderView/)
+  assert.ok(builder.indexOf('className="builder-class"') < builder.indexOf('<GamePicker '), 'the class comes before the games')
+  assert.match(builder, /\{!generating && classScrolledAway && <ClassLineup blocks=\{blocks\}/)
   assert.match(css, /\.builder-lineup \{[^}]*position: sticky; bottom: 0;/)
   assert.doesNotMatch(builder, /Target class duration|placeholder="e\.g\./)
   assert.equal(builder.match(/void saveSession\(\)/g)?.length, 1)

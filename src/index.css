@@ -1628,9 +1628,9 @@ textarea { background-color: var(--bg-secondary); }
 .builder-search { margin-bottom: 8px; }
 
 /* ============ CLASS BUILDER ============ */
-/* One centred page at every width: Games (large, the main view) or Session. Generate opens from the end of the games. */
+/* One centred page: the class on top (one line per game on desktop), the games right under it. Generate opens from the end of the games. */
 .builder-layout.builder-workspace { max-width: 1248px; gap: 0; padding: 0 24px 48px; }
-.builder-layout.builder-workspace[data-view="games"] { padding-bottom: 0; }
+.builder-layout.builder-workspace:has(> .builder-lineup) { padding-bottom: 0; }
 .builder-main { display: contents; }
 
 .builder-head { display: grid; gap: 10px; min-width: 0; }
@@ -1640,8 +1640,7 @@ textarea { background-color: var(--bg-secondary); }
 .builder-quiet-btn { min-height: 32px; }
 .builder-quiet-btn:hover, .session-slot-actions button:hover, .session-slot-pair button:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
 .builder-quiet-btn:focus-visible, .session-slot-actions button:focus-visible, .session-slot-pair button:focus-visible,
-.session-slot-title:focus-visible, .session-slot-remove:focus-visible, .builder-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-xs); }
-.builder-discard { justify-self: end; }
+.session-slot-title:focus-visible, .session-slot-remove:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-xs); }
 .builder-discard:hover { color: var(--danger); }
 .builder-sync { color: var(--text-muted); font-size: 13px; }
 .builder-sync.is-error { color: var(--danger); }
@@ -1653,7 +1652,7 @@ textarea { background-color: var(--bg-secondary); }
 .builder-title-input::placeholder { color: var(--text-muted); }
 .builder-title-input:focus { outline: none; border-bottom-color: var(--accent); }
 
-.session-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; align-items: start; }
+.session-form { display: grid; grid-template-columns: 150px 150px minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; align-items: start; }
 .session-form-field { display: grid; gap: 4px; min-width: 0; }
 .session-form-field label, .gen-field label { color: var(--text-muted); font: 500 12px var(--font-sans); }
 .session-form-field input, .session-form-field select, .session-form-field textarea, .gen-field select {
@@ -1664,21 +1663,16 @@ textarea { background-color: var(--bg-secondary); }
 .session-form-field textarea { field-sizing: content; max-height: 160px; resize: vertical; }
 
 .builder-bar {
-  position: sticky; top: 60px; z-index: 30; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
-  border-bottom: 1px solid var(--border); background: var(--bg-primary);
+  position: sticky; top: 60px; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px;
+  min-height: 48px; border-bottom: 1px solid var(--border); background: var(--bg-primary);
 }
 .builder-bar > div { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.builder-tabs { display: flex; gap: 4px; }
-.builder-tabs button {
-  min-height: 48px; padding: 8px 16px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none;
-  color: var(--text-secondary); cursor: pointer; font: 500 16px var(--font-sans); white-space: nowrap;
-}
-.builder-tabs button:hover { color: var(--text-primary); }
-.builder-tabs button[aria-pressed="true"] { border-bottom-color: var(--accent); color: var(--text-primary); font-weight: 600; }
-.builder-tabs button span { color: var(--text-muted); font-weight: 400; }
+.builder-bar .btn { min-height: 34px; padding: 6px 14px; font-size: 13.5px; }
+.builder-bar .builder-session-error { flex: 1 0 100%; margin: 0; padding-bottom: 8px; }
 
-.builder-session, .builder-generate { width: 100%; max-width: 760px; margin: 0 auto; padding-top: 18px; }
-.builder-workspace:not([data-view="games"]) .builder-sidebar { display: none; }
+.builder-class { padding-top: 14px; }
+.builder-generate { width: 100%; max-width: 760px; margin: 0 auto; padding-top: 18px; }
+.builder-workspace[data-view="generate"] .builder-sidebar { display: none; }
 .builder-generate h2 { margin: 6px 0 2px; color: var(--text-primary); font: 700 22px/1.3 var(--font-display); }
 .builder-generate > p { margin: 0; color: var(--text-secondary); font-size: 14px; }
 .builder-experimental { order: 2; margin: 18px 0 0; color: var(--text-muted); font-size: 13px; text-align: right; }
@@ -1687,6 +1681,8 @@ textarea { background-color: var(--bg-secondary); }
   order: 3; position: sticky; bottom: 0; z-index: 20; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 14px; margin-top: 20px;
   padding: 10px 0 max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border-light); background: var(--bg-primary);
 }
+.builder-games-title { margin: 0 6px 0 0; color: var(--text-primary); font: 700 20px/1.3 var(--font-display); letter-spacing: -0.01em; }
+.builder-lineup-head { display: flex; align-items: center; gap: 10px; }
 .builder-lineup h2, .builder-lineup > p { margin: 0; color: var(--text-secondary); font: 500 14px/34px var(--font-sans); }
 .builder-lineup h2 { color: var(--text-primary); font-weight: 600; }
 .builder-lineup ol { display: flex; flex-wrap: wrap; gap: 6px; max-height: 114px; margin: 0; padding: 0; overflow: auto; overscroll-behavior: contain; list-style: none; }
@@ -1700,11 +1696,8 @@ button.builder-lineup-title:hover { text-decoration: underline; text-underline-o
 .builder-lineup-remove:hover { color: var(--danger); }
 .builder-lineup button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius-xs); }
 .builder-lineup-pair { color: var(--text-muted); font-size: 14px; }
-.builder-plan-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 18px 0; }
-.builder-plan-empty p { flex: 1 0 100%; margin: 0; color: var(--text-secondary); font-size: 14px; }
-.builder-plan-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-top: 12px; }
-.builder-plan-foot .btn { min-height: 40px; padding: 8px 14px; font-size: 13.5px; }
-.builder-plan-foot p { flex: 1 0 100%; margin: 0; }
+.builder-plan-empty { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--border); color: var(--text-secondary); font-size: 14px; }
+.builder-plan-foot { padding-top: 6px; }
 .builder-publish-session:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 .builder-session-error { margin-top: 12px; color: var(--orange); font-size: 13px; }
 .builder-notice { margin: 12px 0 0; }
@@ -1772,9 +1765,22 @@ button.session-slot-title:hover { color: var(--accent); }
 .gen-swap-btn:hover { border-color: var(--accent-border); color: var(--accent); }
 .gen-warnings { display: grid; gap: 4px; margin-top: 12px; color: var(--text-secondary); font-size: 13px; }
 
+@media (min-width: 1000px) {
+  /* One line per game: title | adjust, cue, pair | minutes, remove. */
+  .session-slot { padding: 5px 0; }
+  .session-slot-drag-handle { margin-top: -5px; margin-bottom: -5px; }
+  .session-slot-game { display: grid; grid-template-columns: minmax(0, 1fr) 370px auto; align-items: center; column-gap: 16px; }
+  .session-slot-game > .session-slot-line:not(:last-child) { display: contents; }
+  .session-slot-game > .session-slot-actions { grid-area: 1 / 2; }
+  .session-slot-game .session-slot-end { grid-area: 1 / 3; }
+  .session-slot-game > :is(.session-slot-cue, .technique-slot-text) { grid-column: 1 / -1; margin-bottom: 4px; }
+  .session-slot-title { padding: 5px 0; }
+  .session-slot-games { gap: 4px; }
+  .session-slot-game + .session-slot-game { padding-top: 4px; }
+}
 @media (min-width: 769px) {
   /* The game list is the point of this page, so it is set larger here than in the library. */
-  .builder-workspace .builder-sidebar .builder-picker-bar { padding: 18px 0 14px; }
+  .builder-workspace .builder-sidebar .builder-picker-bar { align-items: center; padding: 18px 0 14px; }
   .builder-workspace .builder-sidebar .builder-picker-bar :is(.builder-search, .builder-select, .builder-create-game) { height: 44px; min-height: 44px; font-size: 15px; }
   .builder-workspace .builder-sidebar .builder-picker-bar .builder-create-game { width: 44px; font-size: 20px; }
   .builder-workspace .builder-sidebar .finder-tabs button { min-height: 48px; font-size: 15.5px; }
@@ -1796,12 +1802,12 @@ button.session-slot-title:hover { color: var(--accent); }
 @media (max-width: 768px) {
   .builder-layout.builder-workspace { padding: 0 14px 40px; gap: 0; }
   .builder-sync:not(.is-error) { display: none; }
-  .session-form-field:nth-child(n+3) { grid-column: 1 / -1; }
+  .session-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* 16px keeps iOS from zooming in on focus. */
   .builder-workspace :is(input, select, textarea):not([type="checkbox"]) { font-size: 16px; }
   .builder-workspace .builder-title-input { font-size: 21px; }
-  .builder-tabs button { padding: 8px 12px; font-size: 15px; }
-  .builder-sidebar { padding-top: 12px; }
+  .builder-games-title { flex: 1 0 100%; font-size: 18px; }
+  .technique-slot-text { max-height: 104px; }
   .builder-experimental { text-align: left; line-height: 1.5; }
   .builder-lineup { grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 16px -14px 0; padding-inline: 14px; }
   .builder-lineup h2, .builder-lineup > p { font-size: 13px; line-height: 20px; }
@@ -1819,7 +1825,6 @@ button.session-slot-title:hover { color: var(--accent); }
   .session-slot-duration input, .session-slot-remove { height: 38px; }
   .session-slot-line { min-height: 40px; }
   .session-slot-title { padding-top: 9px; }
-  .builder-plan-foot .btn { flex: 1; justify-content: center; }
   .generator-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gen-field:nth-child(n) { grid-column: span 2; }
   .gen-field:nth-child(-n+2) { grid-column: span 1; }
