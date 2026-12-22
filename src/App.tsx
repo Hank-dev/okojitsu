@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Game, SessionPlan } from './types'
 import { CATEGORY_META, LEVEL_META } from './types'
 import LazyGameDetailModal from './LazyGameDetailModal'
@@ -17,6 +17,7 @@ import type { BuilderDraftActions } from './BuilderPage'
 import { applyTheme, readInitialTheme, THEME_OPTIONS, type ThemeMode } from './theme'
 import { formatRouteUrl, pageDocumentTitle, parseRoute, sameRoute, type AppRoute, type Page } from './router'
 import { registerUnmodifiedSeedGames } from './seedRegistry'
+import { lazyPage, LoadError, LoadErrorBoundary, reloadOnceForMissingFile } from './pageLoad'
 
 const loadLibraryPage = () => import('./LibraryPage')
 const loadSeminarsPage = () => import('./SeminarsPage')
@@ -29,14 +30,14 @@ const loadAccountPage = () => import('./AccountPage')
 const loadCoreCatalogue = () => import('./gameCatalogueCore')
 const loadExtendedCatalogue = () => import('./data/extendedSeedData')
 
-const LibraryPage = lazy(loadLibraryPage)
-const SeminarsPage = lazy(loadSeminarsPage)
-const BuilderPage = lazy(loadBuilderPage)
-const SessionsPage = lazy(loadSessionsPage)
-const TheoryPage = lazy(loadTheoryPage)
-const CoachingPage = lazy(loadCoachingPage)
-const ResourcesPage = lazy(loadResourcesPage)
-const AccountPage = lazy(loadAccountPage)
+const LibraryPage = lazyPage(loadLibraryPage)
+const SeminarsPage = lazyPage(loadSeminarsPage)
+const BuilderPage = lazyPage(loadBuilderPage)
+const SessionsPage = lazyPage(loadSessionsPage)
+const TheoryPage = lazyPage(loadTheoryPage)
+const CoachingPage = lazyPage(loadCoachingPage)
+const ResourcesPage = lazyPage(loadResourcesPage)
+const AccountPage = lazyPage(loadAccountPage)
 
 const ROUTE_LOADERS: Partial<Record<Page, () => Promise<unknown>>> = {
   library: loadLibraryPage,
@@ -175,6 +176,7 @@ export default function App() {
 
   // ---------- Lazy game catalogue (two-stage: lean Core first, Extended on demand) ----------
   const [catalogue, setCatalogue] = useState<CatalogueBundle | null>(null)
+  const [catalogueFailed, setCatalogueFailed] = useState(false)
   const [extendedWanted, setExtendedWanted] = useState(false)
   const needsGames = page === 'library' || page === 'builder' || page === 'sessions' || page === 'seminars'
   const ensureFullCatalogue = useCallback(() => {
@@ -256,6 +258,10 @@ export default function App() {
   useEffect(() => {
     if (!needsGames) return
     let cancelled = false
+    const onFailed = () => {
+      // Without a catalogue the page is still empty, so reloading loses nothing; otherwise only say so.
+      if (!cancelled && (catalogue || !reloadOnceForMissingFile())) setCatalogueFailed(true)
+    }
     if (!catalogue) {
       void getCoreCatalogueBundle().then(core => {
         if (cancelled) return
@@ -263,7 +269,7 @@ export default function App() {
           setCatalogue(core)
           return
         }
-        void getExtendedCatalogueData().then(extra => {
+        return getExtendedCatalogueData().then(extra => {
           if (cancelled) return
           setCatalogue({
             ...core,
@@ -272,7 +278,7 @@ export default function App() {
             extendedLoaded: true,
           })
         })
-      })
+      }).catch(onFailed)
     } else if (needsExtended && !catalogue.extendedLoaded) {
       void getExtendedCatalogueData().then(extra => {
         if (cancelled) return
@@ -282,7 +288,7 @@ export default function App() {
           ecoSavantRetired: extra.ecoSavantRetired,
           extendedLoaded: true,
         })
-      })
+      }).catch(onFailed)
     }
     return () => { cancelled = true }
   }, [needsGames, needsExtended, catalogue])
@@ -585,7 +591,7 @@ export default function App() {
   const selectGame = (game: Game, context?: SessionGameContext) => setSelected({ game, context: context ?? null })
   const selectedGame = selected && (selected.context ? selected.game : savantGames.find(game => game.id === selected.game.id) ?? selected.game)
   const closeSelectedGame = () => setSelected(null)
-  const pageFallback = <div className="page-loading" role="status">Loading…</div>
+  const pageFallback = needsGames && !catalogue && catalogueFailed ? null : <div className="page-loading" role="status">Loading…</div>
 
   return (
     <div className="app">
@@ -661,6 +667,8 @@ export default function App() {
           </p>
         )}
         {gameSyncError && <p className="builder-session-error" role="status">{gameSyncError} <button type="button" className="btn btn-secondary" onClick={() => void refreshSharedGames()}>Retry library refresh</button></p>}
+        {needsGames && catalogueFailed && <LoadError>{catalogue ? 'Some games did not load.' : 'The games did not load.'}</LoadError>}
+        <LoadErrorBoundary key={page} message="This page did not load.">
         <Suspense fallback={pageFallback}>
           {page === 'account' && <AccountPage session={account} error={accountError} onRefresh={refreshAccount} onStartSession={() => navTo('builder')} />}
           {page === 'home' && <HomePage
@@ -745,6 +753,7 @@ export default function App() {
           {page === 'memes' && <MemesPage />}
           {page === 'resources' && <ResourcesPage onOpenSeminars={() => { void navTo('seminars') }} />}
         </Suspense>
+        </LoadErrorBoundary>
       </main>
       {selectedGame && <LazyGameDetailModal game={selectedGame} games={allGames} categoryMeta={categoryMeta} context={selected?.context} onClose={closeSelectedGame} onNavigate={selectGame} onOpenSeminar={openSeminarBlock} />}
       {pendingLeaveNav && (
