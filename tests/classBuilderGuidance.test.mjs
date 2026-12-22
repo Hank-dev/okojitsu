@@ -11,13 +11,13 @@ test('keeps the Session Plan article in Coaching and omits the superfluous build
   assert.doesNotMatch(builder, /builder-setup-guide|Set up a class around a clear problem\./)
 })
 
-test('keeps the generator and suggestions in their own view, set by the session level and target time', () => {
-  assert.match(builder, /useState<BuilderView>\('session'\)/)
+test('keeps the generator as an experimental extra at the end of the games, not a main view', () => {
+  assert.match(builder, /\{view === 'games' && <p className="builder-experimental">[\s\S]*?Experimental: /)
+  assert.equal(builder.match(/showView\('generate'\)/g)?.length, 1)
   assert.match(builder, /className="builder-generate" aria-label="Generate a class" hidden=\{view !== 'generate'\}/)
-  assert.match(builder, /<SessionGenerator [^>]*duration=\{targetMinutes\} level=\{session\.level\} replacesSession=\{slots\.length > 0\}/)
+  assert.match(builder, /<SessionGenerator [^>]*sessionLevel=\{session\.level\} replacesSession=\{slots\.length > 0\}/)
   assert.match(builder, /\{view === 'generate' && <GameSuggestions /)
   assert.match(tools, /replacesSession \? 'Replace session with this' : 'Use this class'/)
-  assert.doesNotMatch(tools, /gen-duration|gen-level/)
   assert.match(tools, /generateSession\(games,/)
   assert.match(tools, /getSuggestions\(slots\.map/)
 })

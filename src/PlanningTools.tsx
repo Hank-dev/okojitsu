@@ -21,6 +21,8 @@ const PHASES: readonly { id: SessionPhase; label: string }[] = [
   { id: 'focus', label: '' },
 ]
 
+const DURATION_OPTIONS = [45, 60, 75, 90, 120] as const
+
 const SHAPE_SHORT: Record<RoundShape, string> = {
   'cont-term': 'Cont/Term',
   terminal: 'Terminal',
@@ -55,19 +57,21 @@ type Generated = GeneratedSession & {
   includeWholeSpace: boolean
 }
 
-/** Builds an ecological 2-2-2 session for the session's own level and target time; using the plan replaces its games and focus. */
-export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, categoryMeta, categories, duration, level, replacesSession, onUse, onPreviewGame }: {
+/** Builds an ecological 2-2-2 session using the plan replaces the session's games, level and focus. */
+export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, categoryMeta, categories, sessionLevel, replacesSession, onUse, onPreviewGame }: {
   games: Game[]
   savantGames?: Game[]
   promotedSimplifiedIds?: readonly string[]
   categoryMeta: CategoryMetaMap
   categories: [string, CategoryMetaMap[string]][]
-  duration: number
-  level: string
+  sessionLevel: string
   replacesSession: boolean
   onUse: (slots: SessionGame[], level: string, focus: string) => void
   onPreviewGame?: (game: Game) => void
 }) {
+  const [duration, setDuration] = useState(60)
+  const [chosenLevel, setChosenLevel] = useState<string | null>(null)
+  const level = chosenLevel ?? sessionLevel
   const [focus, setFocus] = useState('balanced')
   const [thread, setThread] = useState<CommonThreadId | 'auto' | 'none'>('auto')
   const [pool, setPool] = useState<GeneratorPool>('simplified')
@@ -149,6 +153,18 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, ca
     <div className="generator-panel">
       <div className="generator-form">
         <div className="gen-field">
+          <label htmlFor="gen-duration">Length</label>
+          <select id="gen-duration" value={duration} onChange={event => setDuration(Number(event.target.value))}>
+            {DURATION_OPTIONS.map(minutes => <option key={minutes} value={minutes}>{minutes} min</option>)}
+          </select>
+        </div>
+        <div className="gen-field">
+          <label htmlFor="gen-level">Level</label>
+          <select id="gen-level" value={level} onChange={event => setChosenLevel(event.target.value)}>
+            {Object.entries(LEVEL_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
+          </select>
+        </div>
+        <div className="gen-field">
           <label htmlFor="gen-focus">Focus</label>
           <select id="gen-focus" value={focus} onChange={event => setFocus(event.target.value)}>
             <option value="balanced">Balanced 2-2-2</option>
@@ -177,7 +193,7 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, ca
           <input type="checkbox" checked={includeWholeSpace || alwaysWholeSpace} disabled={alwaysWholeSpace} onChange={event => setIncludeWholeSpace(event.target.checked)} />
           <span>End with Whole Space</span>
         </label>
-        <button type="button" className={`btn ${result ? 'btn-secondary' : 'btn-primary'} gen-run`} onClick={run}>{result ? 'Generate again' : 'Generate'}: {duration} min, {LEVEL_META[level]?.label ?? level}</button>
+        <button type="button" className={`btn ${result ? 'btn-secondary' : 'btn-primary'} gen-run`} onClick={run}>{result ? 'Generate again' : 'Generate'}</button>
       </div>
 
       {result && (
