@@ -276,7 +276,7 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
           }
         }}
       />
-      {search !== '' ? (
+      {search !== '' && (
         <button
           type="button"
           className="atlas-clear-all"
@@ -288,8 +288,6 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
         >
           ×
         </button>
-      ) : (
-        <kbd className="atlas-search-kbd" aria-hidden="true">/</kbd>
       )}
     </div>
   )

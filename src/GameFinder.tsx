@@ -595,9 +595,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
         <header className="finder-card-head">
           <button type="button" className="finder-card-open" aria-label={game.title} onClick={event => openSimplifiedGame(entry, positionId, side, sectionLabel, event.currentTarget)}>
             <span className="finder-card-title">{game.title}</span>
-            <span className="finder-card-trail">
-              <span className="game-card-arrow" aria-hidden="true">→</span>
-            </span>
             {hasCardMeta && (
               <span className="finder-card-meta">
                 {entry.mirrored && <span>Mirrored</span>}
@@ -631,7 +628,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
               <button type="button" className="finder-step-open" aria-label={step.game.title} onClick={event => onOpen(step.game, seriesFamily, event.currentTarget)}>
                 <span className="finder-step-num" aria-hidden="true">{step.stepNumber}</span>
                 <span className="finder-step-title">{step.game.title}</span>
-                <span className="game-card-arrow" aria-hidden="true">→</span>
               </button>
               {renderAddButton(step.game)}
             </li>
@@ -712,7 +708,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     const pickButton = (
       <button type="button" className="finder-pick" onClick={event => onOpen(pick, family, event.currentTarget)}>
         <span className="finder-pick-title">{pick.title}</span>
-        <span className="game-card-arrow" aria-hidden="true">→</span>
         {others > 0 && <span className="finder-default">Default game</span>}
         <PracticeTags version={pickVersion} />
       </button>
@@ -909,14 +904,15 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     </footer>
   )
 
-  // Row 1: Page identity on the left, Search + admin actions on the right.
-  const renderLibraryTopChrome = () => (
+  // Single 3-column sticky header when engagement tabs are shown; 2-column title + search on landing.
+  const renderLibraryTopChrome = (centerTabs?: React.ReactNode) => (
     <div className="finder-top-chrome">
-      <div className="atlas-head-bar">
+      <div className={centerTabs ? 'atlas-head-bar has-tabs' : 'atlas-head-bar'}>
         <div className="atlas-head-lead">
           {headerTitle && <header className="atlas-hero">{headerTitle}</header>}
           {econautExit}
         </div>
+        {centerTabs}
         {(headerSearch || headerActions) && (
           <div className="atlas-head-controls">
             {headerSearch && <div className="atlas-toolbar-actions">{headerSearch}</div>}
@@ -943,22 +939,20 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
 
   // Unified sticky command chrome in Library; compact merged header bar in Class Builder.
   const renderUnifiedHeader = (showEngagementTabs: boolean) => {
+    const engagementTabs = showEngagementTabs ? (
+      <nav className="finder-tabs" aria-label="Engagement">
+        {FINDER_POSITIONS.map(item => (
+          <button key={item.id} type="button" aria-pressed={item.id === position} disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>
+            {item.label}
+          </button>
+        ))}
+      </nav>
+    ) : undefined
+
     if (hasUnifiedHeader) {
       return (
         <div className="finder-sticky-chrome">
-          {renderLibraryTopChrome()}
-          {showEngagementTabs && (
-            <div className="finder-header-bar atlas-toolbar atlas-toolbar-nav">
-              <nav className="finder-tabs" aria-label="Engagement">
-                {FINDER_POSITIONS.map(item => (
-                  <button key={item.id} type="button" aria-pressed={item.id === position} disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>
-                    {item.label}
-                  </button>
-                ))}
-              </nav>
-              {SHOW_COMMON_THREAD_MODE && threadToggle}
-            </div>
-          )}
+          {renderLibraryTopChrome(engagementTabs)}
         </div>
       )
     }
@@ -966,13 +960,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     if (showEngagementTabs) {
       return (
         <div className="finder-header-bar">
-          <nav className="finder-tabs" aria-label="Engagement">
-            {FINDER_POSITIONS.map(item => (
-              <button key={item.id} type="button" aria-pressed={item.id === position} disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>
-                {item.label}
-              </button>
-            ))}
-          </nav>
+          {engagementTabs}
           {econautExit}
           {SHOW_COMMON_THREAD_MODE && threadToggle}
         </div>
@@ -1301,9 +1289,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                 <button type="button" className="finder-position" disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>
                   <span className="finder-position-head">
                     <strong>{item.label}</strong>
-                    <span className="finder-position-meta">
-                      <span className="game-card-arrow" aria-hidden="true">→</span>
-                    </span>
                   </span>
                 </button>
                 {jumps.length > 0 && (

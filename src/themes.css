@@ -308,8 +308,7 @@
 
 :root[data-theme="vercel-dark"] .finder-section-links button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .finder-section-links button[aria-pressed="true"] {
-  border-left-color: var(--accent);
-  background: var(--accent-glow);
+  background: transparent;
   color: var(--text-primary);
 }
 
@@ -552,9 +551,8 @@
 }
 
 :root[data-theme="leica-vermilion"] .finder-section-links button[aria-pressed="true"] {
-  border-left-color: var(--accent);
-  background: var(--accent-glow);
-  color: var(--text-primary);
+  background: transparent;
+  color: var(--accent);
 }
 
 :root[data-theme="leica-vermilion"] .detail-starting-position,
@@ -819,7 +817,6 @@
 :root[data-theme="eco-autism"] .finder-control-reset,
 :root[data-theme="eco-autism"] .finder-active-chips button,
 :root[data-theme="eco-autism"] .atlas-search input,
-:root[data-theme="eco-autism"] .atlas-search-kbd,
 :root[data-theme="eco-autism"] .atlas-search .atlas-search-clear,
 :root[data-theme="eco-autism"] .atlas-search .atlas-clear-all,
 :root[data-theme="eco-autism"] .builder-picker-search .builder-search,
@@ -950,9 +947,8 @@
 }
 
 :root[data-theme="eco-autism"] .finder-section-links button[aria-pressed="true"] {
-  border-left-color: var(--accent);
-  background: rgba(0, 236, 131, 0.10);
-  color: var(--text-primary);
+  background: transparent;
+  color: var(--accent);
 }
 
 :root[data-theme="eco-autism"] .session-sequence {

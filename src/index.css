@@ -129,9 +129,42 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 14px;
-  min-height: 52px;
+  gap: 10px 16px;
+  min-height: 54px;
   padding: 8px 0;
+}
+
+.atlas-head-bar.has-tabs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 18px;
+  min-height: 54px;
+  padding: 0;
+}
+
+.atlas-head-bar.has-tabs .finder-tabs {
+  justify-content: center;
+  margin-bottom: -1px;
+}
+
+.atlas-head-bar.has-tabs .finder-tabs button {
+  min-height: 54px;
+  padding: 14px 12px;
+}
+
+.atlas-head-bar.has-tabs .atlas-head-controls {
+  flex: initial;
+  justify-content: flex-end;
+}
+
+.atlas-head-bar.has-tabs .atlas-toolbar-actions {
+  flex: 0 1 240px;
+  max-width: 240px;
+}
+
+.atlas-head-bar.has-tabs .atlas-search {
+  max-width: 240px;
 }
 
 .atlas-head-lead {
@@ -205,8 +238,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 1 1 320px;
-  max-width: 590px;
+  flex: 1 1 260px;
+  max-width: 340px;
   justify-content: flex-end;
   padding: 0;
   min-width: 0;
@@ -221,7 +254,7 @@
   min-width: 0;
 }
 
-.atlas-search > span:not(.atlas-search-icon):not(.atlas-search-kbd) {
+.atlas-search > span:not(.atlas-search-icon) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -270,25 +303,6 @@
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-glow);
-}
-
-.atlas-search-kbd {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xs);
-  background: var(--bg-secondary);
-  color: var(--text-muted);
-  font: 600 11px/1 var(--font-mono);
-  pointer-events: none;
 }
 
 .atlas-search .atlas-search-clear,
@@ -3383,12 +3397,12 @@ html, body, #root {
 .finder-browse-all:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 /* Architectural left divider rail (Econaut + Simplified) */
-.finder-body { display: grid; grid-template-columns: 244px minmax(0, 1fr); gap: 28px; align-items: start; padding-top: 18px; }
+.finder-body { display: grid; grid-template-columns: 204px minmax(0, 1fr); gap: 28px; align-items: start; padding-top: 20px; }
 .finder-problems {
   position: sticky;
-  top: 162px;
+  top: 126px;
   align-self: start;
-  max-height: calc(100vh - 180px);
+  max-height: calc(100vh - 144px);
   overflow-y: auto;
   scrollbar-width: thin;
   padding: 0 18px 16px 0;
@@ -3401,7 +3415,7 @@ html, body, #root {
 .finder-side + .finder-side { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
 .finder-side h2, .finder-overview h2 {
   margin: 0 0 6px;
-  padding: 0 10px;
+  padding: 0;
   color: var(--text-muted);
   font: 700 10px var(--font-mono);
   letter-spacing: 0.08em;
@@ -3411,15 +3425,14 @@ html, body, #root {
 .finder-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .finder-side button {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
-  width: 100%; min-height: 32px; padding: 6px 10px;
-  border: 0; border-left: 2px solid transparent;
-  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  width: 100%; min-height: 30px; padding: 5px 8px 5px 0;
+  border: 0; border-radius: 0;
   background: transparent; color: var(--text-secondary);
   font-size: 13px; line-height: 1.35; text-align: left;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  transition: color 0.12s;
 }
-.finder-side button:hover { color: var(--text-primary); background: var(--bg-hover); }
-.finder-side button[aria-pressed="true"] { border-left-color: var(--accent); background: var(--accent-glow); color: var(--text-primary); font-weight: 600; }
+.finder-side button:hover { color: var(--text-primary); }
+.finder-side button[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
 
 /* Mobile compact problem picker (replaces hidden left rail on small screens) */
 .finder-mobile-problem-bar {
@@ -3618,7 +3631,7 @@ html, body, #root {
   margin-top: 4px; padding: 6px 0; min-width: 0;
   border: 0; background: transparent; text-align: left;
 }
-.finder-pick-title { flex: 1 1 calc(100% - 36px); min-width: 0; font-size: 15.5px; font-weight: 650; line-height: 1.3; color: var(--text-primary); overflow-wrap: anywhere; }
+.finder-pick-title { flex: 1 1 100%; min-width: 0; font-size: 15.5px; font-weight: 650; line-height: 1.3; color: var(--text-primary); overflow-wrap: anywhere; }
 .finder-pick-row { display: flex; align-items: center; gap: 10px; }
 .finder-pick-row .finder-pick { flex: 1; }
 .finder-pick-row .finder-add-btn { flex: 0 0 auto; }
@@ -3746,10 +3759,10 @@ html, body, #root {
 
 .finder-simple-body {
   display: grid;
-  grid-template-columns: 244px minmax(0, 1fr);
+  grid-template-columns: 204px minmax(0, 1fr);
   gap: 28px;
   align-items: start;
-  padding-top: 18px;
+  padding-top: 20px;
 }
 .finder-simple-body-single {
   grid-template-columns: minmax(0, 1fr);
@@ -3757,9 +3770,9 @@ html, body, #root {
 
 .finder-simple-rail {
   position: sticky;
-  top: 162px;
+  top: 126px;
   align-self: start;
-  max-height: calc(100vh - 180px);
+  max-height: calc(100vh - 144px);
   overflow-y: auto;
   scrollbar-width: thin;
   padding: 0 18px 16px 0;
@@ -3811,25 +3824,24 @@ html, body, #root {
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  min-height: 32px;
-  padding: 6px 10px;
+  min-height: 30px;
+  padding: 5px 8px 5px 0;
   border: 0;
-  border-left: 2px solid transparent;
-  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  border-radius: 0;
   background: transparent;
   color: var(--text-secondary);
   font: 500 13px/1.35 var(--font-sans);
   text-align: left;
-  transition: color 0.12s, background 0.12s, border-color 0.12s;
+  transition: color 0.12s;
+}
+.finder-section-links:first-child button:first-child {
+  padding-top: 2px;
 }
 .finder-section-links button:hover {
   color: var(--text-primary);
-  background: var(--bg-hover);
 }
 .finder-section-links button[aria-pressed="true"] {
-  border-left-color: var(--accent);
-  background: var(--accent-glow);
-  color: var(--text-primary);
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -3972,6 +3984,9 @@ html, body, #root {
   gap: 12px;
   align-items: start;
 }
+.finder-series-grid:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
 .finder-simple-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4003,7 +4018,7 @@ html, body, #root {
 }
 .finder-card-open {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: baseline;
   gap: 3px 10px;
   flex: 1;
@@ -4012,12 +4027,6 @@ html, body, #root {
   border: 0;
   background: transparent;
   text-align: left;
-}
-.finder-card-trail {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  flex-shrink: 0;
 }
 .finder-card-title,
 .finder-series-head h4 {
@@ -4118,7 +4127,7 @@ html, body, #root {
 }
 .finder-step-open {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
+  grid-template-columns: 20px minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   flex: 1;
@@ -4131,8 +4140,6 @@ html, body, #root {
 }
 .finder-series-step:has(.finder-add-btn) .finder-step-open { padding-right: 4px; }
 .finder-step-title { overflow-wrap: anywhere; font-size: 13.5px; font-weight: 550; color: var(--text-primary); line-height: 1.35; }
-.game-card-arrow { color: var(--text-muted); font-size: 14px; font-weight: 500; line-height: 1; transition: color 0.12s; }
-:is(.finder-position, .finder-card-open, .finder-step-open, .finder-pick, .atlas-card, .wrestling-game):is(:hover, :focus-visible) .game-card-arrow { color: var(--accent); }
 :is(.finder-card-open, .finder-step-open, .finder-pick, .atlas-card, .wrestling-game):is(:hover, :focus-visible) :is(.finder-card-title, .finder-step-title, .finder-pick-title, .atlas-card-title) {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -4185,9 +4192,41 @@ html, body, #root {
 
 @media (max-width: 1180px) {
   .finder-simple-body,
-  .finder-body { grid-template-columns: 228px minmax(0, 1fr); gap: 22px; }
+  .finder-body { grid-template-columns: 196px minmax(0, 1fr); gap: 22px; }
   .finder-series-grid,
   .finder-simple-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 1100px) {
+  .atlas-head-bar.has-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+    padding: 8px 0 0;
+  }
+  .atlas-head-bar.has-tabs .finder-tabs {
+    order: 3;
+    flex: 1 1 100%;
+    border-top: 1px solid var(--border);
+  }
+  .atlas-head-bar.has-tabs .finder-tabs button {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+  .atlas-head-bar.has-tabs .atlas-head-controls {
+    flex: 1 1 260px;
+  }
+  .atlas-head-bar.has-tabs .atlas-toolbar-actions {
+    flex: 1 1 220px;
+    max-width: 320px;
+  }
+  .atlas-head-bar.has-tabs .atlas-search {
+    max-width: 320px;
+  }
+  .finder-simple-rail,
+  .finder-problems { top: 158px; max-height: calc(100vh - 176px); }
 }
 
 @media (max-width: 1120px) {
@@ -4219,6 +4258,11 @@ html, body, #root {
   }
   .finder-sticky-chrome .finder-header-bar { border-bottom: 1px solid var(--border); }
   .atlas-head-bar { min-height: 0; padding: 0 0 3px; gap: 4px; }
+  .atlas-head-bar.has-tabs { padding: 0; gap: 4px; }
+  .atlas-head-bar.has-tabs .finder-tabs { justify-content: flex-start; border-bottom: 1px solid var(--border); margin-bottom: 0; }
+  .atlas-head-bar.has-tabs .finder-tabs button { min-height: 32px; padding: 5px 9px; }
+  .atlas-head-bar.has-tabs .atlas-toolbar-actions,
+  .atlas-head-bar.has-tabs .atlas-search { max-width: none; }
   .atlas-head-lead { width: 100%; justify-content: space-between; gap: 6px 10px; }
   .atlas-head-bar .atlas-hero h1 { font-size: 18px; line-height: 1.1; }
   .atlas-head-controls { width: 100%; flex: 1 1 100%; flex-wrap: wrap; justify-content: stretch; gap: 6px; }
@@ -4226,7 +4270,6 @@ html, body, #root {
   .atlas-search { flex: 1 1 180px; max-width: none; }
   .atlas-search input { height: 34px; min-height: 34px; padding: 5px 30px 5px 30px; font-size: 13px; }
   .atlas-search-icon { left: 9px; }
-  .atlas-search-kbd { display: none; }
   .atlas-toolbar-actions > button { height: 34px; min-height: 34px; padding: 5px 11px; font-size: 12.5px; }
   .atlas-head-actions { padding-left: 0; border-left: 0; width: 100%; gap: 6px; }
   .atlas-head-actions > button { flex: 1 1 auto; height: 36px; min-height: 36px; }
