@@ -667,6 +667,12 @@
   text-align: center;
 }
 
+.load-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 24px; color: var(--text-primary); font-size: 15px; }
+.load-error.is-floating {
+  position: fixed; z-index: 1000; bottom: 24px; left: 50%; width: max-content; max-width: calc(100vw - 32px); translate: -50% 0;
+  padding: 12px 16px; border: 1px solid var(--border-light); border-radius: 8px; background: var(--bg-elevated);
+}
+
 .atlas-detail-overlay {
   position: fixed;
   inset: 0;

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import type { CategoryMetaMap, Game } from './types'
 import type { SessionGameContext } from './GameDetail'
+import { LoadErrorBoundary } from './pageLoad'
 
 const LazyDetail = lazy(async () => {
   const [{ default: GameDetailDialog }, { GameDetailInline }] = await Promise.all([
@@ -53,8 +54,10 @@ export default function LazyGameDetailModal(props: {
   onOpenSeminar?: (seminarId: string, blockId?: string) => void
 }) {
   return (
-    <Suspense fallback={null}>
-      <LazyDetail {...props} />
-    </Suspense>
+    <LoadErrorBoundary message="The game did not load." onClose={props.onClose}>
+      <Suspense fallback={null}>
+        <LazyDetail {...props} />
+      </Suspense>
+    </LoadErrorBoundary>
   )
 }

@@ -777,11 +777,23 @@ async function accountRoutes(request: Request, url: URL, accounts: D1AccountStor
   return json({ user: await accounts.get(id) })
 }
 
+const STATIC_FILE_PATH = /^\/(?:assets|audio|fonts|img)\//
+
+/**
+ * Only paths with no matching static file get here. App routes get index.html; a missing file is a real, uncached 404.
+ * Sending index.html for it would be stored for a year under the /assets/* cache rule in public/_headers.
+ */
+function serveUnmatchedPath(request: Request, url: URL, environment: SiteEnvironment): Promise<Response> | Response {
+  if (STATIC_FILE_PATH.test(url.pathname)) {
+    return new Response('Not found.', { status: 404, headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff' } })
+  }
+  return environment.ASSETS.fetch(new Request(new URL('/', url), request))
+}
+
 export default {
   async fetch(request: Request, environment: SiteEnvironment): Promise<Response> {
     const url = new URL(request.url)
-    // wrangler.toml runs the Worker for /api/* only; assets and client routes never reach this.
-    if (!url.pathname.startsWith('/api/')) return environment.ASSETS.fetch(request)
+    if (!url.pathname.startsWith('/api/')) return serveUnmatchedPath(request, url, environment)
     if (crossSiteWrite(request, url)) return error('Cross-site writes are not allowed.', 403)
     configureOwner(environment)
     try {
