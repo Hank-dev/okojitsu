@@ -83,7 +83,7 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 
 ### Themes
 
-Six themes, set with `data-theme` and listed in `src/theme.ts`: `nordic-cobalt` ("Blue", **default**), `vercel-light` ("Light"), `leica-vermilion` ("Orange"), `eco-autism` ("Eco-Autism"), `stone` ("Stone", light) and `coal` ("Coal", its dark twin). Base tokens are at `:root` in `src/index.css`, overrides in `src/themes.css`. Use tokens (`--bg-*`, `--text-*`, `--accent`, `--font-sans`, `--font-display`, `--font-mono`), never raw colours or font names, and check a light and a dark theme.
+Set with `data-theme` and listed in `src/theme.ts`. Offered: `coal` ("Coal", dark, **default**), `stone` ("Stone", its light twin), `nordic-cobalt` ("Blue") and `eco-autism` ("Eco-Autism"). `leica-vermilion` ("Orange") and `vercel-light` ("Light") are hidden: their CSS stays, and a saved choice of either falls back to the default. Base tokens are at `:root` in `src/index.css`, overrides in `src/themes.css`. Use tokens (`--bg-*`, `--text-*`, `--accent`, `--font-sans`, `--font-display`, `--font-mono`), never raw colours or font names, and check a light and a dark theme.
 
 ### UI conventions
 

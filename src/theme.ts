@@ -1,14 +1,15 @@
 export type ThemeMode = 'nordic-cobalt' | 'vercel-light' | 'leica-vermilion' | 'eco-autism' | 'stone' | 'coal'
 
+// Orange (leica-vermilion) and Light (vercel-light) are hidden: their styles stay, but
+// they are not offered, and a saved choice of either falls back to the default.
 export const THEME_OPTIONS: readonly { id: ThemeMode; label: string; dot: string }[] = [
-  { id: 'nordic-cobalt', label: 'Blue', dot: '#5e9eff' },
-  { id: 'vercel-light', label: 'Light', dot: '#ffffff' },
-  { id: 'leica-vermilion', label: 'Orange', dot: '#f2553a' },
-  { id: 'eco-autism', label: 'Eco-Autism', dot: '#00ec83' },
-  { id: 'stone', label: 'Stone', dot: '#7d2433' },
   { id: 'coal', label: 'Coal', dot: '#e0838f' },
+  { id: 'stone', label: 'Stone', dot: '#7d2433' },
+  { id: 'nordic-cobalt', label: 'Blue', dot: '#5e9eff' },
+  { id: 'eco-autism', label: 'Eco-Autism', dot: '#00ec83' },
 ]
 
+const DEFAULT_THEME: ThemeMode = 'coal'
 const STORAGE_KEY = 'okojitsu:theme'
 
 function parseThemeMode(value: string | null): ThemeMode | null {
@@ -16,24 +17,11 @@ function parseThemeMode(value: string | null): ThemeMode | null {
   if (value === 'blue' || value === 'cobalt' || value === 'vercel-dark' || value === 'dark') {
     return 'nordic-cobalt'
   }
-  if (value === 'orange' || value === 'vermilion' || value === 'leica') {
-    return 'leica-vermilion'
-  }
-  if (
-    value === 'vercel-light' ||
-    value === 'nordic-cobalt' ||
-    value === 'leica-vermilion' ||
-    value === 'eco-autism' ||
-    value === 'stone' ||
-    value === 'coal'
-  ) {
-    return value
-  }
-  return null
+  return THEME_OPTIONS.find(option => option.id === value)?.id ?? null
 }
 
 export function readInitialTheme(): ThemeMode {
-  if (typeof window === 'undefined') return 'nordic-cobalt'
+  if (typeof window === 'undefined') return DEFAULT_THEME
   try {
     const query = parseThemeMode(new URLSearchParams(window.location.search).get('theme'))
     if (query) return query
@@ -42,7 +30,7 @@ export function readInitialTheme(): ThemeMode {
   } catch {
     // Ignore storage access errors in restricted contexts.
   }
-  return 'nordic-cobalt'
+  return DEFAULT_THEME
 }
 
 const THEME_FONT_URLS: Partial<Record<ThemeMode, string>> = {
