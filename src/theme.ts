@@ -1,10 +1,12 @@
-export type ThemeMode = 'nordic-cobalt' | 'vercel-light' | 'leica-vermilion' | 'eco-autism'
+export type ThemeMode = 'nordic-cobalt' | 'vercel-light' | 'leica-vermilion' | 'eco-autism' | 'stone' | 'coal'
 
 export const THEME_OPTIONS: readonly { id: ThemeMode; label: string; dot: string }[] = [
   { id: 'nordic-cobalt', label: 'Blue', dot: '#5e9eff' },
   { id: 'vercel-light', label: 'Light', dot: '#ffffff' },
   { id: 'leica-vermilion', label: 'Orange', dot: '#f2553a' },
   { id: 'eco-autism', label: 'Eco-Autism', dot: '#00ec83' },
+  { id: 'stone', label: 'Stone', dot: '#7d2433' },
+  { id: 'coal', label: 'Coal', dot: '#e0838f' },
 ]
 
 const STORAGE_KEY = 'okojitsu:theme'
@@ -21,7 +23,9 @@ function parseThemeMode(value: string | null): ThemeMode | null {
     value === 'vercel-light' ||
     value === 'nordic-cobalt' ||
     value === 'leica-vermilion' ||
-    value === 'eco-autism'
+    value === 'eco-autism' ||
+    value === 'stone' ||
+    value === 'coal'
   ) {
     return value
   }
@@ -42,6 +46,8 @@ export function readInitialTheme(): ThemeMode {
 }
 
 const THEME_FONT_URLS: Partial<Record<ThemeMode, string>> = {
+  stone: 'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Libre+Franklin:wght@500;600;700;800&family=Spline+Sans+Mono:wght@400;500;600;700&display=swap',
+  coal: 'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Libre+Franklin:wght@500;600;700;800&family=Spline+Sans+Mono:wght@400;500;600;700&display=swap',
   'nordic-cobalt': 'https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap',
   'leica-vermilion': 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap',
   'eco-autism': 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap',

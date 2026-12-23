@@ -28,7 +28,7 @@ const SESSION_DRAFT_MODEL: LiveDraftModel<SessionDraft, SessionDraftPatchPath, S
 
 const gameListTop = () => document.getElementById('builder-add-games')?.getBoundingClientRect().top ?? 0
 
-const DRAG_DOTS = <span className="session-slot-drag-dots" aria-hidden="true"><span /><span /><span /><span /><span /><span /></span>
+const DRAG_MARK = <span className="session-slot-drag-mark" aria-hidden="true" />
 
 /** For one-line texts that wrap: Enter finishes the edit instead of adding a line. */
 const blurOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -76,7 +76,7 @@ function ClassLineup({ blocks, gameById, inert, onEdit, onOpen, onRemove }: { bl
 function SortableTechniqueSlot({ slot, index, onChange, onRemove, onFocus, onBlur }: { slot: SessionGame; index: number; onChange: (field: 'title' | 'text' | 'duration', value: string | number) => void; onRemove: () => void; onFocus: () => void; onBlur: () => void }) {
   const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({ id: slot.gameId })
   return <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={`session-slot technique-slot${isDragging ? ' is-dragging' : ''}`}>
-    <button ref={setActivatorNodeRef} type="button" className="session-slot-drag-handle" aria-label={`Drag text block ${index + 1} to reorder`} title="Drag to reorder" {...attributes} {...listeners}>{DRAG_DOTS}</button>
+    <button ref={setActivatorNodeRef} type="button" className="session-slot-drag-handle" aria-label={`Drag text block ${index + 1} to reorder`} title="Drag to reorder" {...attributes} {...listeners}>{DRAG_MARK}</button>
     <div className="session-slot-games">
       <div className="session-slot-game">
         <div className="session-slot-line">
@@ -133,7 +133,7 @@ function SortableSessionSlot({ block, index, gameById, onPair, ...slotActions }:
   const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({ id: first.gameId })
   return (
     <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={`session-slot${isDragging ? ' is-dragging' : ''}`}>
-      <button ref={setActivatorNodeRef} type="button" className="session-slot-drag-handle" aria-label={`Drag block ${index + 1} to reorder`} title="Drag to reorder" {...attributes} {...listeners}>{DRAG_DOTS}</button>
+      <button ref={setActivatorNodeRef} type="button" className="session-slot-drag-handle" aria-label={`Drag block ${index + 1} to reorder`} title="Drag to reorder" {...attributes} {...listeners}>{DRAG_MARK}</button>
       <div className="session-slot-games">
         {parallelGame && <div className="session-slot-pair"><span>At the same time</span><button type="button" onClick={onPair}>Run separately</button></div>}
         {(parallelGame ? [first, parallelGame] : [first]).map(slot => (
@@ -465,9 +465,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
             <DndContext sensors={dragSensors} collisionDetection={closestCenter} onDragEnd={reorderSlot}>
               <SortableContext items={blocks.map(block => block.game.gameId)} strategy={verticalListSortingStrategy}>
                 <div className="session-slots" role="group" aria-label="Session content order">
-                  {slots.length === 0 ? (
-                    <p className="builder-plan-empty">No games yet. Add them from the list below.</p>
-                  ) : blocks.map((block, index) => {
+                  {blocks.map((block, index) => {
                     const { game: slot, parallelGame } = block
                     if (slot.kind === 'technique') return <SortableTechniqueSlot key={slot.gameId} slot={slot} index={index} onChange={(name, value) => updateSlot(slot.gameId, name, value)} onRemove={() => removeSlot(slot.gameId)} onFocus={() => liveDraft.beginField('games')} onBlur={() => liveDraft.endField('games')} />
                     const nextBlock = blocks[index + 1]

@@ -263,7 +263,7 @@ test('uses a left drag handle instead of arrows to reorder class games', () => {
   assert.doesNotMatch(app, /session-slot-order/)
   assert.match(css, /\.session-slot-drag-handle\s*\{[^}]*min-width:\s*44px[^}]*min-height:\s*44px[^}]*touch-action:\s*none;/s)
   assert.match(css, /\.session-slot-drag-handle:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--accent\)/s)
-  assert.match(css, /\.session-slot-drag-dots span\s*\{[^}]*border-radius:\s*0;/s)
+  assert.match(css, /\.session-slot-drag-mark\s*\{[^}]*border-block:\s*1px solid currentColor;/s)
 })
 
 test('drains the live draft before every normal close surface dismisses the form', () => {
@@ -283,10 +283,10 @@ test('uses Graphite Studio cards and clean emerald active navigation indicator',
 
 test('renders a selected session as a timeline with highlighted game instructions', () => {
   assert.match(sessionsCss, /\.session-timeline\s*\{[^}]*position:\s*relative;?/s)
-  assert.match(sessionsCss, /\.session-timeline::before\s*\{[^}]*content:\s*['"][^'"]*['"]/s)
+  assert.doesNotMatch(sessionsCss, /\.session-timeline::before|\.session-sequence/)
   assert.match(sessionsCss, /\.session-timeline-item\s*\{[^}]*border:\s*0;[^}]*border-bottom:\s*1px solid var\(--border\)/s)
   assert.match(sessionsCss, /\.session-timeline-trigger\s*\{[^}]*min-height:\s*78px;/s)
-  assert.match(sessionsCss, /\.technique-timeline\s*\{[^}]*grid-template-columns:\s*48px minmax\(0,1fr\) 44px;[^}]*padding:\s*19px 16px/s)
+  assert.match(sessionsCss, /\.technique-timeline\s*\{[^}]*grid-template-columns:\s*minmax\(0,1fr\);[^}]*padding:\s*19px 16px/s)
   assert.match(sessionsCss, /\.session-run-start\s*\{[^}]*border-left:\s*3px solid var\(--accent\)/s)
   assert.match(sessionsCss, /\.session-objective-block\s*\{[^}]*border:\s*1px solid var\(--border-light\)/s)
   assert.match(sessionsCss, /\.session-constraints-block,\.session-shared-constraints\s*\{[^}]*background:\s*rgba\(249,115,22,\.08\)/s)

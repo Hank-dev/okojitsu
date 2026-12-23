@@ -1092,11 +1092,10 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
             {timeline.length ? <div className="session-timeline">{timeline.map(item => {
               const game = resolveSessionGame(item, gameById)
               if (item.kind === 'technique') return <article className="session-timeline-item technique-timeline" key={item.gameId}>
-                <span className="session-sequence">{String(item.index + 1).padStart(2, '0')}</span><div className="session-timeline-copy"><span className="session-category">Technique / instruction</span><strong>{item.title || 'Technique'}</strong>{item.text && <p className="technique-text">{item.text}</p>}</div>
+                <div className="session-timeline-copy"><span className="session-category">Technique / instruction</span><strong>{item.title || 'Technique'}</strong>{item.text && <p className="technique-text">{item.text}</p>}</div>
               </article>
               if (item.parallelGame) return (
                 <article className="session-timeline-item technique-timeline parallel-timeline" key={item.gameId}>
-                  <span className="session-sequence">{String(item.index + 1).padStart(2, '0')}</span>
                   <div className="session-timeline-copy">
                     <span className="session-category">Parallel games</span>
                     <div className="parallel-timeline-games">
@@ -1115,7 +1114,6 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
               return (
                 <article className="session-timeline-item" key={`${item.gameId}-${item.index}`}>
                   <button type="button" className="session-timeline-trigger" onClick={() => { if (game) onOpenGame(game, { games: sessionGames, index: item.gameIndex }) }} disabled={!game}>
-                    <span className="session-sequence">{String(item.index + 1).padStart(2, '0')}</span>
                     <span className="session-timeline-copy"><span className="session-category">{sessionGameCategory(item, game, gameById)}{item.variation && <span className="session-variation-badge">Adjusted</span>}</span><strong>{game?.title ?? item.gameId}</strong>{item.notes && <small>{item.notes}</small>}</span>
                   </button>
                 </article>

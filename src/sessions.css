@@ -54,16 +54,13 @@
 .session-unpublished-actions .btn{min-height:36px;padding:6px 12px;font-size:13px}
 .session-timeline-section{padding:18px 0 0}
 .session-timeline{position:relative;display:flex;flex-direction:column;gap:10px}
-.session-timeline::before{content:'';position:absolute;top:24px;bottom:24px;left:35px;width:1px;background:var(--border-light);pointer-events:none}
 .session-timeline-item{position:relative;margin:0;border:0;border-bottom:1px solid var(--border);border-radius:var(--radius);background:var(--bg-card);box-shadow:inset 0 0 0 1px var(--border),var(--shadow-card);transition:background .14s,box-shadow .14s}
 .session-timeline-item:hover{background:var(--bg-elevated);box-shadow:inset 0 0 0 1px var(--border-light),var(--shadow-card)}
-.session-timeline-trigger{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:14px;width:100%;min-height:78px;padding:14px 16px;border:0;background:none;color:var(--text-primary);text-align:left;cursor:pointer}
+.session-timeline-trigger{position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:14px;width:100%;min-height:78px;padding:14px 16px;border:0;background:none;color:var(--text-primary);text-align:left;cursor:pointer}
 .session-timeline-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--radius)}
-.session-sequence{position:relative;z-index:1;display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--accent-border);border-radius:var(--radius-sm);background:var(--bg-secondary);color:var(--accent);font:700 12px var(--font-mono)}
 .session-category{color:var(--text-muted);font:11px var(--font-mono)}
 .session-timeline-copy{display:flex;min-width:0;flex-direction:column;gap:3px}
-.technique-timeline{display:grid;grid-template-columns:48px minmax(0,1fr) 44px;align-items:start;gap:14px;min-height:78px;padding:19px 16px}
-.parallel-timeline .session-timeline-copy{grid-column:2/-1}
+.technique-timeline{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:14px;min-height:78px;padding:19px 16px}
 .parallel-timeline-games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
 .parallel-timeline-game{display:grid;gap:4px;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--border-light);border-radius:var(--radius-sm);background:var(--bg-secondary);color:var(--text-primary);text-align:left;overflow-wrap:anywhere;cursor:pointer;transition:border-color .14s,background .14s}
 .parallel-timeline-game:not(:disabled):hover,.parallel-timeline-game:focus-visible{border-color:var(--accent-border);background:var(--bg-elevated);outline-offset:1px}
@@ -333,12 +330,8 @@
 .session-header-actions{display:grid;grid-template-columns:1fr 1fr 44px;width:100%}
 .session-header-actions .btn{justify-content:center}
 .session-timeline-section{padding:16px 0 0}
-.session-timeline::before{left:31px}
-.session-timeline-trigger{grid-template-columns:40px minmax(0,1fr);padding:12px 14px}
-.technique-timeline{grid-template-columns:40px minmax(0,1fr);padding:16px 14px}
-.session-sequence{width:34px;height:34px}
-.session-timeline-copy{grid-column:2;grid-row:1}
-.parallel-timeline .session-timeline-copy{grid-column:2}
+.session-timeline-trigger{padding:12px 14px}
+.technique-timeline{padding:16px 14px}
 .parallel-timeline-games{grid-template-columns:minmax(0,1fr)}
 .session-timeline-copy strong{white-space:normal}
 .session-player-grid{grid-template-columns:1fr}

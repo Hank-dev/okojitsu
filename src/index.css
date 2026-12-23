@@ -1615,7 +1615,7 @@ button.builder-lineup-title:hover { text-decoration: underline; text-underline-o
 .builder-lineup-remove:hover { color: var(--danger); }
 .builder-lineup button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius-xs); }
 .builder-lineup-pair { color: var(--text-muted); font-size: 14px; }
-.builder-plan-empty { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--border); color: var(--text-secondary); font-size: 14px; }
+.builder-plan .session-slots:empty { display: none; }
 .builder-publish-session:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 .builder-session-error { margin-top: 12px; color: var(--orange); font-size: 13px; }
 .builder-notice { margin: 12px 0 0; }
@@ -1628,8 +1628,7 @@ button.builder-lineup-title:hover { text-decoration: underline; text-underline-o
 .session-slot-drag-handle:hover { color: var(--text-primary); }
 .session-slot-drag-handle:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: -4px; color: var(--accent); }
 .session-slot-drag-handle:active { cursor: grabbing; }
-.session-slot-drag-dots { display: grid; grid-template-columns: repeat(2, 3px); gap: 3px; }
-.session-slot-drag-dots span { width: 3px; height: 3px; border-radius: 0; background: currentColor; }
+.session-slot-drag-mark { width: 12px; height: 6px; border-block: 1px solid currentColor; }
 .session-slot-games { flex: 1; min-width: 0; display: grid; gap: 8px; }
 .session-slot-game { min-width: 0; }
 .session-slot-game + .session-slot-game { padding-top: 6px; border-top: 1px dashed var(--border); }
