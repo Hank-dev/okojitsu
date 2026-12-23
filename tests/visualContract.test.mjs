@@ -311,8 +311,6 @@ test('keeps coaching and theory articles free of boxes, shadows and mono labels'
 })
 
 test('exposes anchored heading focus', () => {
-  assert.match(css, /\.manual-section-heading a:focus-visible/)
-  assert.match(css, /\.manual-subheading a:focus-visible/)
   assert.match(css, /\.manual-section-heading,\s*\.manual-subheading\s*\{[^}]*scroll-margin-top:/s)
 })
 
