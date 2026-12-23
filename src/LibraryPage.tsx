@@ -16,7 +16,7 @@ import type { RegisterDraftExitGuard } from './draftNavigation'
 const GAME_DRAFT_LIST_REFRESH_MS = 5_000
 const GAME_DRAFT_IDLE_REFRESH_MS = 30_000
 
-export default function LibraryPage({ isAdmin, games: allGames, savantGames: providedSavantGames, customGames, sessions, seminarSearchText, onEnsureSeminarSearch, onEnsureFullCatalogue, categoryMeta, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, refreshSharedGames, onGamePublished, onOpenSeminar, registerExitGuard, initialGameId, onGameRouteChange, homeVisit = 0 }: { isAdmin: boolean; games: Game[]; savantGames?: Game[]; customGames: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void; onEnsureFullCatalogue?: () => void; categoryMeta: CategoryMetaMap; promotedSimplifiedIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; refreshSharedGames: () => Promise<void>; onGamePublished?: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; initialGameId?: string; onGameRouteChange?: (gameId: string | null) => void; homeVisit?: number }) {
+export default function LibraryPage({ isAdmin, games: allGames, savantGames: providedSavantGames, customGames, sessions, seminarSearchText, onEnsureSeminarSearch, onEnsureFullCatalogue, categoryMeta, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, refreshSharedGames, onGamePublished, onOpenSeminar, registerExitGuard, initialGameId, onGameRouteChange }: { isAdmin: boolean; games: Game[]; savantGames?: Game[]; customGames: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void; onEnsureFullCatalogue?: () => void; categoryMeta: CategoryMetaMap; promotedSimplifiedIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; refreshSharedGames: () => Promise<void>; onGamePublished?: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; initialGameId?: string; onGameRouteChange?: (gameId: string | null) => void }) {
   const [filters, setFilters] = useState(DEFAULT_LIBRARY_FILTERS)
   const [focused, setFocused] = useState<string | null>(initialGameId ?? null)
   const [focusedFamily, setFocusedFamily] = useState<FinderFamily | null>(null)
@@ -40,13 +40,6 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
   const draftListRequestIdRef = useRef(0)
   const lastFocusedTrigger = useRef<HTMLElement | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
-
-  // The Game Library tab, clicked while already here, goes back to the category cards.
-  useEffect(() => {
-    if (!homeVisit) return
-    setFilters(DEFAULT_LIBRARY_FILTERS)
-    setSearchOpen(false)
-  }, [homeVisit])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -381,7 +374,6 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
     <div className="atlas-page">
       <h1 className="sr-only">Game Library</h1>
       <GameFinder
-        key={homeVisit}
         headerActions={libraryActions}
         headerSearch={librarySearch}
         headerDrawers={libraryDrawers}

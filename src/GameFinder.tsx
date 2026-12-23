@@ -20,25 +20,46 @@ type FinderDepth = 'simplified' | 'econaut'
 type FinderMode = 'engagement' | 'thread'
 type EconautView = 'cards' | 'list'
 type Saved = {
-  depth: FinderDepth | 'advanced' | 'savant'
+  depth?: FinderDepth | 'advanced' | 'savant'
   econautView?: EconautView
 }
-
-function readSaved(storageKey: string | null): Pick<Saved, 'depth' | 'econautView'> & { depth: FinderDepth; econautView: EconautView } {
-  const empty = { depth: 'simplified' as FinderDepth, econautView: 'cards' as EconautView }
-  if (!storageKey) return empty
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null') as Saved | null
-    if (!saved) return empty
-    const depth: FinderDepth = saved.depth === 'econaut' || saved.depth === 'advanced' || saved.depth === 'savant' ? 'econaut' : 'simplified'
-    return { depth, econautView: saved.econautView === 'list' ? 'list' : 'cards' }
-  } catch { /* storage unavailable */ }
-  return empty
+/** Where the coach is. Kept for the browser session only, so a new visit starts on the category cards. */
+type Place = {
+  position: FinderPositionId | null
+  problem: string | null
+  simpleSide: FinderSide | null
 }
 
-function writeSaved(storageKey: string | null, saved: Saved) {
+function readSaved(storageKey: string | null): Place & { depth: FinderDepth; econautView: EconautView } {
+  const saved = {
+    depth: 'simplified' as FinderDepth,
+    econautView: 'cards' as EconautView,
+    position: null as FinderPositionId | null,
+    problem: null as string | null,
+    simpleSide: null as FinderSide | null,
+  }
+  if (!storageKey) return saved
+  try {
+    const kept = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null') as Saved | null
+    if (kept?.depth === 'econaut' || kept?.depth === 'advanced' || kept?.depth === 'savant') saved.depth = 'econaut'
+    if (kept?.econautView === 'list') saved.econautView = 'list'
+  } catch { /* storage unavailable */ }
+  try {
+    const place = JSON.parse(window.sessionStorage.getItem(storageKey) ?? 'null') as Place | null
+    const meta = FINDER_POSITIONS.find(item => item.id === place?.position)
+    if (place && meta) {
+      saved.position = meta.id
+      saved.problem = place.problem ?? null
+      saved.simpleSide = meta.sides.some(side => side.id === place.simpleSide) ? place.simpleSide : null
+    }
+  } catch { /* storage unavailable */ }
+  return saved
+}
+
+function writeSaved(storageKey: string | null, saved: Saved, place: Place) {
   if (!storageKey) return
   try { window.localStorage.setItem(storageKey, JSON.stringify(saved)) } catch { /* storage unavailable */ }
+  try { window.sessionStorage.setItem(storageKey, JSON.stringify(place)) } catch { /* storage unavailable */ }
 }
 
 /** "Bottom player / Guard player" → "Guard player"; "Top player / Player 1" → "Top player". */
@@ -185,10 +206,10 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
   const [saved] = useState(() => readSaved(storageKey))
   const [depth, setDepth] = useState<FinderDepth>(saved.depth)
   const [mode, setMode] = useState<FinderMode>('engagement')
-  const [position, setPosition] = useState<FinderPositionId | null>(null)
-  const [problemKey, setProblemKey] = useState<string | null>(null)
+  const [position, setPosition] = useState<FinderPositionId | null>(saved.position)
+  const [problemKey, setProblemKey] = useState<string | null>(saved.problem)
   const [threadId, setThreadId] = useState<CommonThreadId | null>(null)
-  const [simpleSide, setSimpleSide] = useState<FinderSide | null>(null)
+  const [simpleSide, setSimpleSide] = useState<FinderSide | null>(saved.simpleSide)
   const [simpleSection, setSimpleSection] = useState<string>('all')
   const [econautView, setEconautView] = useState<EconautView>(saved.econautView)
   const [alignment, setAlignment] = useState('all')
@@ -245,8 +266,8 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
   }, [matchingIds, econautMatchingIds, simplified])
 
   useEffect(
-    () => writeSaved(storageKey, { depth, econautView }),
-    [storageKey, depth, econautView],
+    () => writeSaved(storageKey, { depth, econautView }, { position, problem: problemKey, simpleSide }),
+    [storageKey, depth, econautView, position, problemKey, simpleSide],
   )
 
   const resetProblemFilters = () => {
