@@ -276,8 +276,7 @@
   transition: color 0.14s;
 }
 
-.atlas-search:focus-within .atlas-search-icon,
-.builder-picker-search:focus-within .atlas-search-icon {
+.atlas-search:focus-within .atlas-search-icon {
   color: var(--text-secondary);
 }
 
@@ -303,8 +302,7 @@
 }
 
 .atlas-search .atlas-search-clear,
-.atlas-search .atlas-clear-all,
-.builder-picker-search .atlas-search-clear {
+.atlas-search .atlas-clear-all {
   position: absolute;
   right: 5px;
   top: 50%;
@@ -326,15 +324,13 @@
 }
 
 .atlas-search .atlas-search-clear:hover,
-.atlas-search .atlas-clear-all:hover,
-.builder-picker-search .atlas-search-clear:hover {
+.atlas-search .atlas-clear-all:hover {
   color: var(--text-primary);
   background: var(--bg-hover);
 }
 
 .atlas-search .atlas-search-clear:focus-visible,
-.atlas-search .atlas-clear-all:focus-visible,
-.builder-picker-search .atlas-search-clear:focus-visible {
+.atlas-search .atlas-clear-all:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
   color: var(--text-primary);
@@ -1538,46 +1534,6 @@ textarea { background-color: var(--bg-secondary); }
 }
 
 .builder-sidebar { order: 1; position: static; min-height: 0; max-height: none; display: flex; flex-direction: column; scroll-margin-top: 80px; }
-.builder-picker-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-height: 48px;
-  padding: 0 0 10px;
-  border-bottom: 1px solid var(--border);
-}
-.builder-picker-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 0 1 320px;
-  min-width: 180px;
-}
-.builder-add-text { min-height: 40px; margin-right: 6px; }
-.builder-icon-btn {
-  display: inline-grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; padding: 0;
-  border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); cursor: pointer;
-}
-.builder-icon-btn:hover, .builder-icon-btn:focus-visible { border-color: var(--border-light); background: var(--bg-elevated); color: var(--text-primary); }
-.builder-picker-search .builder-search {
-  width: 100%;
-  min-width: 0;
-  height: 40px;
-  min-height: 40px;
-  margin-bottom: 0;
-  padding: 6px 32px 6px 32px;
-  font-size: 13.5px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-}
-.builder-picker-search .builder-search:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-glow);
-}
 .builder-add-btn {
   background: var(--accent-glow); color: var(--accent); border: 1px solid var(--accent-border);
   border-radius: var(--radius-xs); padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
@@ -1586,13 +1542,16 @@ textarea { background-color: var(--bg-secondary); }
 .builder-add-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .builder-add-btn.is-added { background: transparent; color: var(--text-muted); border-color: var(--border); opacity: 0.85; cursor: default; }
 
-.builder-search { margin-bottom: 8px; }
-
 /* ============ CLASS BUILDER ============ */
 /* One centred page: the class on top (one line per game on desktop), the games right under it. Generate opens from the end of the games. */
 .builder-layout.builder-workspace { max-width: 1248px; gap: 0; padding: 0 24px 48px; }
 .builder-layout.builder-workspace:has(> .builder-lineup) { padding-bottom: 0; }
 .builder-main { display: contents; }
+/* The finder header is not sticky here: the builder's own publish bar is. */
+:root .builder-sidebar .finder-sticky-chrome { position: static; margin-top: 16px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.builder-add-text button { min-height: 40px; white-space: nowrap; }
+:root .builder-sidebar .atlas-head-bar.has-tabs .atlas-head-controls { padding-left: 0; border-left: 0; }
+.builder-sidebar .atlas-head-bar .atlas-search { width: 190px; }
 
 .builder-head { display: grid; gap: 10px; min-width: 0; }
 .builder-quiet-btn, .session-slot-actions button, .session-slot-pair button {
@@ -1642,7 +1601,6 @@ textarea { background-color: var(--bg-secondary); }
   order: 3; position: sticky; bottom: 0; z-index: 20; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 14px; margin-top: 20px;
   padding: 10px 0 max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border-light); background: var(--bg-primary);
 }
-.builder-games-title { margin: 0 auto 0 0; color: var(--text-primary); font: 700 20px/1.3 var(--font-display); letter-spacing: -0.01em; }
 .builder-lineup-head { display: flex; align-items: center; gap: 10px; }
 .builder-lineup h2, .builder-lineup > p { margin: 0; color: var(--text-secondary); font: 500 14px/34px var(--font-sans); }
 .builder-lineup h2 { color: var(--text-primary); font-weight: 600; }
@@ -1740,8 +1698,6 @@ button.session-slot-title:hover { color: var(--accent); }
 }
 @media (min-width: 769px) {
   /* The game list is the point of this page, so it is set larger here than in the library. */
-  .builder-workspace .builder-sidebar .builder-picker-bar { align-items: center; padding: 18px 0 14px; }
-  .builder-workspace .builder-sidebar .builder-picker-bar .builder-search { font-size: 15px; }
   .builder-workspace .builder-sidebar .finder-tabs button { min-height: 48px; font-size: 15.5px; }
   .builder-workspace .builder-sidebar .finder-positions { gap: 18px; margin-top: 20px; }
   .builder-workspace .builder-sidebar .finder-position-card > .finder-position { padding: 24px 26px 20px; }
@@ -1754,7 +1710,6 @@ button.session-slot-title:hover { color: var(--accent); }
   .builder-workspace .builder-sidebar .finder-step-title { font-size: 15.5px; }
   .builder-workspace .builder-sidebar :is(.finder-card-rules, .finder-rules) { font-size: 14.5px; }
   .builder-workspace .builder-sidebar :is(.finder-card-rules, .finder-rules) :is(dt, dd) { font-size: 14.5px; line-height: 1.5; }
-  .builder-workspace .builder-sidebar .finder-add-btn { min-height: 36px; padding: 6px 13px; font-size: 14px; }
   .builder-workspace .builder-sidebar :is(.finder-problems, .finder-simple-rail) { top: 122px; max-height: calc(100vh - 240px); }
   .builder-workspace .builder-sidebar :is(.finder-results, .finder-simple-results) { scroll-margin-top: 122px; }
 }
@@ -1765,7 +1720,6 @@ button.session-slot-title:hover { color: var(--accent); }
   /* 16px keeps iOS from zooming in on focus. */
   .builder-workspace :is(input, select, textarea):not([type="checkbox"]) { font-size: 16px; }
   .builder-workspace .builder-title-input { font-size: 21px; }
-  .builder-games-title { font-size: 18px; }
   .technique-slot-text { max-height: 104px; }
   .builder-experimental { text-align: left; line-height: 1.5; }
   .builder-lineup { grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 16px -14px 0; padding-inline: 14px; }
@@ -3014,7 +2968,6 @@ html, body, #root {
 .finder-pick-title { flex: 1 1 100%; min-width: 0; font-size: 15.5px; font-weight: 650; line-height: 1.3; color: var(--text-primary); overflow-wrap: anywhere; }
 .finder-pick-row { display: flex; align-items: center; gap: 10px; }
 .finder-pick-row .finder-pick { flex: 1; }
-.finder-pick-row .finder-add-btn { flex: 0 0 auto; }
 .finder-default { color: var(--text-muted); font: 500 11px var(--font-mono); }
 
 .finder-ladder { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--border); }
@@ -3028,7 +2981,6 @@ html, body, #root {
   transition: background 0.12s;
 }
 .finder-ladder li.finder-ladder-row > .finder-ladder-open { flex: 1; min-width: 0; }
-.finder-ladder .finder-add-btn { flex: 0 0 auto; min-height: 30px; padding: 4px 9px; font-size: 12px; }
 .finder-ladder .finder-ladder-open:hover { background: var(--bg-hover); }
 .finder-ladder .finder-ladder-open:hover .finder-ladder-title { color: var(--accent); }
 .finder-ladder-title { font-size: 13.5px; font-weight: 600; line-height: 1.35; color: var(--text-primary); }
@@ -3383,8 +3335,14 @@ html, body, #root {
   line-height: 1.35;
 }
 .finder-card-meta > span + span::before { content: '·'; margin-right: 7px; }
-.finder-card-head .finder-add-btn { flex: 0 0 auto; min-height: 30px; margin-top: 9px; }
-.finder-series-step .finder-add-btn { flex: 0 0 auto; min-height: 28px; margin-right: 12px; }
+.finder-add-btn {
+  display: inline-grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; padding: 0;
+  border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); cursor: pointer;
+}
+.finder-add-btn:hover:not(:disabled), .finder-add-btn:focus-visible { border-color: var(--border-light); background: var(--bg-elevated); color: var(--accent); }
+.finder-add-btn:disabled { color: var(--accent); cursor: default; }
+.finder-card-head .finder-add-btn { margin: 4px 6px 0 0; }
+.finder-series-step .finder-add-btn { margin-right: 6px; }
 
 .finder-card-rules,
 .finder-rules {
@@ -3610,8 +3568,9 @@ html, body, #root {
   .atlas-head-actions { gap: 4px; }
   .atlas-head-actions > button { height: 34px; min-height: 34px; }
 
-  .builder-picker-bar { gap: 6px; min-height: 0; padding: 0 0 8px; }
-  .builder-picker-search { flex: 1 0 100%; min-width: 0; order: 2; }
+  /* The builder header has a text link too, so the tabs take their own row. */
+  .builder-sidebar .atlas-head-bar.has-tabs { flex-wrap: wrap; justify-content: flex-end; }
+  .builder-sidebar .atlas-head-bar.has-tabs nav.finder-tabs { order: 3; flex: 1 1 100%; justify-content: flex-start; border-top: 1px solid var(--border); }
 
   .finder-positions, .finder-positions.finder-engagements, .finder-positions.finder-threads { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .finder-header-bar { min-height: 34px; border-top: 1px solid var(--border); }
@@ -3672,7 +3631,6 @@ html, body, #root {
   .finder-family { padding: 12px 14px; margin-bottom: 10px; }
   .finder-list-family { padding: 10px 12px 4px; }
   .finder-ladder .finder-ladder-open { grid-template-columns: minmax(0, 1fr); gap: 4px 8px; }
-  .finder-ladder .finder-add-btn { min-height: 36px; padding: 5px 10px; }
   .finder-pick-row,
   .finder-ladder li.finder-ladder-row { flex-wrap: wrap; }
   .finder-ladder-meta { grid-column: 1 / -1; flex-wrap: wrap; white-space: normal; }

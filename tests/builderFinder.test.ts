@@ -105,9 +105,11 @@ test('Class Builder GamePicker renders the ecological finder directly without le
 
   // Searching narrows both Advanced and Eco Savant matching IDs; there are no difficulty or type filters.
   assert.ok(!nodes.some(node => node.type === 'select'), 'the builder picker has no filter dropdowns')
-  assert.ok(!nodes.some(node => node.type === 'input'), 'search is an icon until opened')
-  nodes.find(node => node.type === 'button' && node.props['aria-label'] === 'Search games')!.props.onClick()
-  const searchInput = ui.all().find(node => node.type === 'input' && node.props['aria-label'] === 'Search games')!
+  const flat = (node: any): any[] => Array.isArray(node) ? node.flatMap(flat) : node && typeof node === 'object' && 'children' in node ? [node, ...flat(node.children)] : []
+  const headerNodes = () => flat(ui.all().find(node => node.type === 'GameFinder')!.props.headerSearch)
+  assert.ok(!headerNodes().some(node => node.type === 'input'), 'search is an icon until opened')
+  headerNodes().find(node => node.type === 'button' && node.props['aria-label'] === 'Search games')!.props.onClick()
+  const searchInput = headerNodes().find(node => node.type === 'input')!
   searchInput.props.onChange({ target: { value: 'guard' } })
   const narrowed = ui.all().find(node => node.type === 'GameFinder')!
   assert.ok(narrowed.props.matchingIds.size > 0 && narrowed.props.matchingIds.size < SEED_GAMES.length)
@@ -176,15 +178,15 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   assert.equal(opened[0].game, staySeated)
   assert.ok(opened[0].family.key.startsWith('simplified-series|'))
 
-  // Direct + Add button works in Simplified builder mode and switches to Added.
+  // Direct add button works in Simplified builder mode and then marks the game as added.
   const addBtn = builderFinder.all().find(node => node.type === 'button' && String(node.props.className ?? '').includes('finder-add-btn'))!
-  assert.equal(textOf(addBtn), '+ Add')
+  assert.equal(addBtn.props['aria-label'].startsWith('Add '), true)
   assert.equal(addBtn.props.disabled, false)
   addBtn.props.onClick()
   assert.equal(added.length, 1)
   builderFinder.setProps({ addedIds: new Set([added[0].id]) })
   const markedBtn = builderFinder.all().find(node => node.type === 'button' && node.props['aria-label'] === `${added[0].title} is in this session`)!
-  assert.equal(textOf(markedBtn), 'Added')
+  assert.equal(markedBtn.props.title, 'In this session')
   assert.equal(markedBtn.props.disabled, true)
 
   // Switch to Econaut via the quiet footer link: shows problem overview + persistent alignment bar, then rail + mobile picker.

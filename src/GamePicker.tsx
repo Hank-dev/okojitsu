@@ -42,60 +42,64 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
     return combined
   }, [hasFilters, allSavantGameIds, savantOnlyGames, filters, seminarSearchText, finderMatchingIds])
 
+  // The same header as the Game Library: category tabs in the middle, these controls beside them.
+  const headerSearch = (
+    <>
+      <span className="builder-add-text"><button type="button" className="builder-quiet-btn" onClick={onAddText}>Add text block</button></span>
+      {searchExpanded ? (
+        <div className="atlas-search">
+          <svg className="atlas-search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M10.75 10.75L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          <input
+            autoFocus
+            aria-label="Search games"
+            value={search}
+            onFocus={() => onEnsureSeminarSearch?.()}
+            onBlur={() => { if (search === '') setSearchOpen(false) }}
+            onChange={event => { onEnsureSeminarSearch?.(); update({ query: event.target.value }) }}
+            onKeyDown={event => {
+              if (event.key !== 'Escape') return
+              event.preventDefault()
+              update({ query: '' })
+              setSearchOpen(false)
+            }}
+          />
+          <button
+            type="button"
+            className="atlas-clear-all"
+            aria-label="Close search"
+            onMouseDown={event => event.preventDefault()}
+            onClick={() => { update({ query: '' }); setSearchOpen(false) }}
+          >
+            ×
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="atlas-search-trigger" aria-label="Search games" title="Search games" onClick={() => { onEnsureSeminarSearch?.(); setSearchOpen(true) }}>
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M10.75 10.75L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        </button>
+      )}
+    </>
+  )
+  const headerActions = isAdmin ? (
+    <button type="button" className="atlas-create" aria-label="Create game" title="Create game" onClick={onCreateGame}>
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M8 2.5v11M2.5 8h11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    </button>
+  ) : null
+
   return (
-    <aside className="builder-sidebar" id="builder-add-games" inert={inert}>
-      <div className="builder-picker-bar">
-        <h2 className="builder-games-title">Add games</h2>
-        <button type="button" className="builder-quiet-btn builder-add-text" onClick={onAddText}>Add text block</button>
-        {searchExpanded ? (
-          <div className="builder-picker-search">
-            <svg className="atlas-search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
-              <path d="M10.75 10.75L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-            <input
-              autoFocus
-              className="search-input builder-search"
-              aria-label="Search games"
-              value={search}
-              onFocus={() => onEnsureSeminarSearch?.()}
-              onBlur={() => { if (search === '') setSearchOpen(false) }}
-              onChange={event => { onEnsureSeminarSearch?.(); update({ query: event.target.value }) }}
-              onKeyDown={event => {
-                if (event.key !== 'Escape') return
-                event.preventDefault()
-                update({ query: '' })
-                setSearchOpen(false)
-              }}
-            />
-            <button
-              type="button"
-              className="atlas-search-clear"
-              aria-label="Close search"
-              onMouseDown={event => event.preventDefault()}
-              onClick={() => { update({ query: '' }); setSearchOpen(false) }}
-            >
-              ×
-            </button>
-          </div>
-        ) : (
-          <button type="button" className="builder-icon-btn" aria-label="Search games" title="Search games" onClick={() => { onEnsureSeminarSearch?.(); setSearchOpen(true) }}>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
-              <path d="M10.75 10.75L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </button>
-        )}
-        {isAdmin && (
-          <button type="button" className="builder-icon-btn builder-create-game" aria-label="Create game" title="Create game" onClick={onCreateGame}>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M8 2.5v11M2.5 8h11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </button>
-        )}
-      </div>
+    <aside className="builder-sidebar" id="builder-add-games" aria-label="Add games" inert={inert}>
       {draftError && <p className="builder-draft-error" role="alert">{draftError}</p>}
       <GameFinder
+        headerSearch={headerSearch}
+        headerActions={headerActions}
         index={finderIndex}
         simplifiedIndex={simplifiedIndex}
         savantGames={allSavantGames}

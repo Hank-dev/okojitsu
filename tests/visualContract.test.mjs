@@ -71,7 +71,7 @@ test('locks parent builder controls while a nested game form is open or a sessio
   assert.match(builder, /const locked = Boolean\(activeDraft\) \|\| Boolean\(adjustingGame\) \|\| isSavingSession/)
   assert.match(builder, /<div className="builder-main" inert=\{locked\}>/)
   assert.match(builder, /<GamePicker [^>]*inert=\{locked\}/)
-  assert.match(builder, /<aside className="builder-sidebar" id="builder-add-games" inert=\{inert\}>/)
+  assert.match(builder, /<aside className="builder-sidebar" id="builder-add-games" aria-label="Add games" inert=\{inert\}>/)
   assert.match(builder, /\{adjustingGame && <SessionGameEditor[\s\S]*?\{activeDraft && <GameForm/)
 })
 
@@ -82,7 +82,7 @@ test('lets coaches create and add a published game from the Class Builder', () =
   assert.match(builder, /await onRefreshGames\(\)/)
   assert.match(builder, /\{ gameId: game\.id, duration: 6 \}/)
   assert.match(builder, /activeDraft && <GameForm/)
-  assert.match(css, /\.builder-icon-btn\s*\{[^}]*height:\s*40px;/s)
+  assert.match(css, /\.atlas-head-actions > button\.atlas-create\s*\{/)
 })
 
 test('lets the new game form create a category with a name and emoji', () => {
