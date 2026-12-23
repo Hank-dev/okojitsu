@@ -19,6 +19,29 @@ export type ManualArticle = {
   blocks: ManualBlock[]
 }
 
+export type ManualSection = {
+  id: ManualMode
+  title: string
+  articles: ManualArticle[]
+}
+
+export const ARTICLE_ID_ALIASES: Record<string, string> = {
+  'enter-real-game': 'intro',
+  'cla-theory': 'ecological-approach',
+  'what-is-bjj': 'invariants',
+  'beginner-guide': 'session-structure',
+  'beginners-advanced': 'scaling',
+  'iterative-practice': 'coaching-cues',
+}
+
+export function resolveArticleId(articles: readonly ManualArticle[], requestedId?: string): string {
+  if (requestedId) {
+    const canonical = ARTICLE_ID_ALIASES[requestedId] ?? requestedId
+    if (articles.some(article => article.id === canonical)) return canonical
+  }
+  return articles[0]?.id ?? ''
+}
+
 export type PresentationKind =
   | 'image'
   | 'heading'

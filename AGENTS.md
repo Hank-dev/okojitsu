@@ -54,7 +54,7 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 | `src/primaryPosition.ts` | Lightweight engagement label for Sessions, so that page does not bundle the finder. |
 | `src/SessionsPage.tsx` | Saved-session browser, timeline, and class runner. |
 | `src/sessionTimer.ts`, `src/timerAlerts.ts`, `src/timerWorker.ts`, `public/audio/` | Class timer state, alert sounds (MP3 with a Web Audio fallback) and background ticks. |
-| `src/FieldManualPage.tsx`, `src/fieldManual.ts` | Theory and coaching article reader, and the block presentation logic behind it. |
+| `src/GuidePage.tsx`, `src/FieldManualPage.tsx`, `src/fieldManual.ts` | Unified Guide page (grouped Theory and Coaching chapters), article reader, internal links, and block presentation logic. |
 | `src/AccountPage.tsx` | Account setup, sign-in, and user administration. |
 | `src/index.css`, `src/themes.css`, `src/sessions.css` | Design tokens, theme overrides, shared/component styles, and responsive rules. No preprocessor. |
 | `src/theme.ts` | Theme list, default and persistence (`okojitsu:theme` + `?theme=` override). |
@@ -94,7 +94,7 @@ Four themes, set with `data-theme` and listed in `src/theme.ts`: `nordic-cobalt`
 - **Game library**: cards open a full game-detail dialog on desktop and mobile.
 - **Create game**: category choices use the library's names and order, and category is optional.
 - **Game text**: every player objective must say how that player wins.
-- **Theory and Coaching**: chapter rail on desktop, chapter picker on mobile. One plain column: no search, article numbers, boxes or block labels. Quotes are set in “quotation marks”.
+- **Guide (Theory & Coaching)**: unified `Guide` tab with grouped `Theory` / `Coaching` rail on desktop and `<optgroup>` chapter picker on mobile; legacy `/theory` and `/coaching` paths redirect into it. One plain column: no search, article numbers, boxes or block labels. Quotes are set in “quotation marks”.
 - **Class Builder**: one centred page with no tabs: the class on top (title, details, one compact line per game), the games right under it, set larger than in the library. Publish stays in the sticky top bar. When the class has scrolled away, a bar at the bottom lists it (`ClassLineup`), so nobody adds games blind. Adding a game must not move the game list on screen. No time totals or targets, and no "e.g." placeholders. The generator is experimental: a small, explained link after the games, never a main view or button.
 - **Sessions**: saved-session browser beside the timeline on desktop, collapsible browser on mobile. Search and new session are icon buttons; the search field opens on demand.
 
@@ -104,7 +104,7 @@ The shared layout primarily changes at `max-width: 768px`; individual features a
 
 - Hamburger menu pinned to far right (`margin-left: auto`)
 - Library: game details open in a dialog
-- Theory/Coaching: chapter picker replaces the desktop rail
+- Guide: grouped chapter picker replaces the desktop rail
 - Sessions: sticky browser toggle opens the saved-session list
 - No horizontal overflow permitted (`overflow-x: clip` on html/body)
 

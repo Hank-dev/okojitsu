@@ -85,7 +85,7 @@ test('cross-seminar search finds games, cues, notes, and Q&A across all nine sem
 test('Field Manual extracts section TOC with step numbers', () => {
   const designGames = coachingArticles.find(article => article.id === 'design-games')!
   const toc = extractArticleToc(presentBlocks(getRenderableBlocks(designGames), 'coaching'))
-  assert.ok(toc.length >= 15, `expected >= 15 TOC entries for design-games, got ${toc.length}`)
+  assert.ok(toc.length >= 6, `expected >= 6 TOC entries for design-games, got ${toc.length}`)
   assert.ok(toc.some(item => item.stepNumber === 1 && /invariant/i.test(item.title)))
 
   const reader = readFileSync(new URL('../src/FieldManualPage.tsx', import.meta.url), 'utf8')

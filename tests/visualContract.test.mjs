@@ -11,7 +11,7 @@ const source = name => readFileSync(`src/${name}.tsx`, 'utf8')
 const builder = source('BuilderPage') + source('GamePicker')
 const library = source('LibraryPage')
 const gameForm = source('GameForm')
-const app = ['App', 'LibraryPage', 'BuilderPage', 'GamePicker', 'GameForm', 'GameDetail', 'TheoryPage'].map(source).join('\n')
+const app = ['App', 'LibraryPage', 'BuilderPage', 'GamePicker', 'GameForm', 'GameDetail', 'GuidePage'].map(source).join('\n')
 const types = readFileSync('src/types.ts', 'utf8')
 const games = JSON.parse(readFileSync('src/data/games.json', 'utf8'))
 
@@ -34,7 +34,7 @@ test('does not add generic field-reference text beneath manual images', () => {
 })
 
 test('sets quoted passages in quotation marks without labels', () => {
-  assert.match(reader, /<blockquote className="manual-quote"><p>“\{parseInlineMd\(text\)\}”<\/p>/)
+  assert.match(reader, /<blockquote className="manual-quote"><p>“\{parseInlineMd\(text(?:, onInternalLink)?\)\}”<\/p>/)
   assert.doesNotMatch(reader, /<span>(?:Quote|Field note|Reference|Principle|Constraint)<\/span>/)
 })
 
@@ -129,9 +129,9 @@ test('presents restored game difficulties consistently across the library and bu
 })
 
 test('does not publish the Hidden Logic theory article', () => {
-  const theoryPage = source('TheoryPage')
-  assert.match(theoryPage, /const THEORY_FULL = \(theoryFullData as ManualArticle\[\]\)\.filter\(article => article\.id !== 'hidden-logic'\)/)
-  assert.match(theoryPage, /<FieldManualPage articles=\{THEORY_FULL\} mode="theory"/)
+  const guidePage = source('GuidePage')
+  assert.match(guidePage, /const THEORY_FULL = \(theoryFullData as ManualArticle\[\]\)\.filter\(article => article\.id !== 'hidden-logic'\)/)
+  assert.match(guidePage, /<FieldManualPage\s+sections=\{GUIDE_SECTIONS\}/)
 })
 
 test('connects the class UI to the shared session service', () => {

@@ -6,6 +6,7 @@ import {
   getRenderableBlocks,
   presentBlocks,
   presentBlock,
+  resolveArticleId,
   toSectionId,
   type ManualArticle,
   type ManualBlock,
@@ -268,4 +269,22 @@ test('returns previous and next articles without wrapping', () => {
   assert.deepEqual(getArticleNavigation(articles, 'first'), { previous: null, next: articles[1], index: 0, total: 2 })
   assert.deepEqual(getArticleNavigation(articles, 'second'), { previous: articles[0], next: null, index: 1, total: 2 })
   assert.deepEqual(getArticleNavigation(articles, 'missing'), { previous: null, next: articles[1], index: 0, total: 2 })
+})
+
+test('resolves retired article aliases to their merged Guide chapters', () => {
+  const guideArticles: ManualArticle[] = [
+    { id: 'intro', title: 'Enter the Real Game', blocks: [] },
+    { id: 'ecological-approach', title: 'The Ecological Approach & CLA', blocks: [] },
+    { id: 'invariants', title: 'The Game of Immobilization & Invariants', blocks: [] },
+    { id: 'session-structure', title: 'Running a Class', blocks: [] },
+    { id: 'scaling', title: 'Beginners, Advanced & Mixed Rooms', blocks: [] },
+    { id: 'coaching-cues', title: 'Coaching in Real Time: Cues & Iteration', blocks: [] },
+  ]
+  assert.equal(resolveArticleId(guideArticles, 'cla-theory'), 'ecological-approach')
+  assert.equal(resolveArticleId(guideArticles, 'what-is-bjj'), 'invariants')
+  assert.equal(resolveArticleId(guideArticles, 'enter-real-game'), 'intro')
+  assert.equal(resolveArticleId(guideArticles, 'beginner-guide'), 'session-structure')
+  assert.equal(resolveArticleId(guideArticles, 'beginners-advanced'), 'scaling')
+  assert.equal(resolveArticleId(guideArticles, 'iterative-practice'), 'coaching-cues')
+  assert.equal(resolveArticleId(guideArticles, 'unknown-id'), 'intro')
 })

@@ -1,7 +1,7 @@
 [
   {
     "id": "design-games",
-    "title": "How to Design CLA Games for Jiu-Jitsu",
+    "title": "Designing CLA Games",
     "emoji": "🦧",
     "blocks": [
       {
@@ -9,17 +9,8 @@
         "src": "/img/design-games.jpg"
       },
       {
-        "type": "heading",
-        "level": "2",
-        "text": "The Core Idea"
-      },
-      {
         "type": "paragraph",
-        "text": "CLA (Constraints-Led Approach) games are not drills. They are live, resisted situations where both players have a task — and skill emerges from the struggle, not from memorizing steps."
-      },
-      {
-        "type": "paragraph",
-        "text": "The coach's job is to design the environment. The athlete's job is to solve the problem."
+        "text": "CLA games are live, resisted problems where both players have a job. Your role as a coach is to shape the environment around the [six foundational skills](/guide/invariants) so athletes can turn exposure into skill on their own."
       },
       {
         "type": "quote",
@@ -32,16 +23,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Before you design anything, ask: **What never changes, no matter how this position plays out?**"
-      },
-      {
-        "type": "paragraph",
-        "text": "This is called the *invariant* — the physical constant that underlies all variations of a technique or position. Every effective game is built around one."
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "Examples of invariants:"
+        "text": "Every game starts with one question: *\"Is there any version of this skill where this thing did NOT happen?\"* If the answer is no, you have found your invariant — the physical constant that underlies every variation of the position."
       },
       {
         "type": "table",
@@ -74,25 +56,12 @@
       },
       {
         "type": "heading",
-        "level": "3",
-        "text": "How to find the invariant:"
-      },
-      {
-        "type": "paragraph",
-        "text": "Ask yourself: *\"Is there any version of this technique where this thing did NOT happen?\"* If the answer is no — that's your invariant. Build your game around it."
-      },
-      {
-        "type": "heading",
         "level": "2",
-        "text": "Step 2: Define the Problem (Exposure)"
+        "text": "Step 2: Expose the Problem"
       },
       {
         "type": "paragraph",
-        "text": "Once you know the invariant, you need to expose your student to the problem that invariant solves."
-      },
-      {
-        "type": "paragraph",
-        "text": "Do not explain the solution first. Put them in the problem."
+        "text": "Put students inside the problem before explaining any solution. Ask what the defending player does that makes the task hard — the four or five breakdowns that always show up. In pinning, for example, a top player always faces **limb extension** (getting pushed away), **limb retraction** (elbows pulling back to the ribs), **rotation** (partner turning off their back), and **basing** (posts finding the floor to build height). Design the game so students collide with those problems directly instead of hearing a list of them beforehand."
       },
       {
         "type": "quote",
@@ -100,95 +69,25 @@
       },
       {
         "type": "heading",
-        "level": "3",
-        "text": "Ask yourself:"
-      },
-      {
-        "type": "list",
-        "items": [
-          "What is the defending player trying to do that makes this hard?",
-          "What are the four or five things that go wrong when trying to achieve this outcome?"
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "Example — Pinning:"
+        "level": "2",
+        "text": "Step 3: Set Win Conditions"
       },
       {
         "type": "paragraph",
-        "text": "The four problems a pinner always faces:"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Limb extension** — partner pushes you away",
-          "**Limb retraction** — partner pulls arms back in",
-          "**Rotation** — partner turns to get off their back",
-          "**Basing** — partner gets points of contact on the floor to push up"
-        ]
+        "text": "Clear win conditions turn live struggle into immediate feedback. A good win condition ties directly to your invariant, allows multiple movement paths rather than one prescribed technique, and takes one or two sentences to state — for example, *connect both hands under your partner's elbows*, or *entangle the hip, lock hands around the hips, or put their back on the mat*."
       },
       {
         "type": "paragraph",
-        "text": "Design a game that forces the student to encounter these problems — don't list them out first."
+        "text": "Two structural rules keep games honest. First, pair a **continuous** job (keep doing X as long as you can) with a **terminal** job (reach a specific outcome to win), especially early on; terminal resets prevent players from gassing out and give them a concrete target. Second, keep the game **zero-sum**: what helps one player must hurt the other (if top must hold bottom down, bottom must stand up or put top on their butt) so neither side can game the rules."
       },
       {
         "type": "heading",
         "level": "2",
-        "text": "Step 3: Create the Win Condition (Opportunity)"
+        "text": "Step 4: Choose Constraints"
       },
       {
         "type": "paragraph",
-        "text": "Every game needs a clear win condition. This gives the student something to aim for and makes feedback immediate. A good win condition should:"
-      },
-      {
-        "type": "list",
-        "items": [
-          "Be achievable through multiple paths (not one specific technique)",
-          "Be directly connected to the invariant you identified",
-          "Be simple enough to explain in one or two sentences"
-        ]
-      },
-      {
-        "type": "quote",
-        "quote": "Exposure and opportunity. You want to expose yourself to the problem. And whatever game you create needs to give you an opportunity to solve it."
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "Win condition examples:"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Top player:** connect both hands under partner's elbows → you win",
-          "**Bottom player:** get both elbows back to touch your body → you win",
-          "**Attacking player:** entangle the hip, lock hands around hips, OR put partner's back on the mat → you win",
-          "**Defending player:** get to your feet and break connections → you win"
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Step 4: Set the Constraints"
-      },
-      {
-        "type": "paragraph",
-        "text": "Constraints are anything that limits options and directs attention. They shape behavior without telling the student *how* to move."
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "Types of constraints:"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Task constraints (rules of the game):** e.g. *\"Top player: you cannot put your hooks in\"* or *\"Bottom player: keep both feet to the inside at all times.\"*",
-          "**Starting position (where the round begins):** e.g. chest-to-chest with hips covered and double underhooks in; double seated with one foot between partner's knees; or standing with an ankle grip.",
-          "**Partner constraint (who they play with and how):** resistant vs. cooperative, larger vs. smaller, experienced vs. inexperienced.",
-          "**Remove a win condition:** if a player is too successful in one area, take away that option and force them to find another."
-        ]
+        "text": "Use constraints to narrow attention without dictating how to move. You have four main dials: **task rules** (*\"top player cannot put hooks in\"* or *\"keep both feet inside\"*), **starting position** (chest-to-chest with double underhooks, double seated with one foot inside, or standing with an ankle grip), **partner selection** (size, experience, resistance), and **removing a win condition** when a player gets too comfortable winning one way."
       },
       {
         "type": "quote",
@@ -197,50 +96,20 @@
       {
         "type": "heading",
         "level": "2",
-        "text": "Step 5: Keep It Live"
+        "text": "Step 5: Layer Complexity"
       },
       {
         "type": "paragraph",
-        "text": "All games should be:"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Live** — both players are resisting, not cooperating",
-          "**Unscripted** — no predetermined sequences",
-          "**Uncooperative** — the defending player is actually trying to win"
-        ]
-      },
-      {
-        "type": "paragraph",
-        "text": "Static drilling and cooperative technique practice are not the main event. They may have a place, but skill is acquired through live interaction with a resisting partner."
-      },
-      {
-        "type": "quote",
-        "quote": "All I'm saying is that when we train, it should be all live. It should be unscripted. It should be uncooperative."
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Step 6: Progress the Game (Complexity)"
-      },
-      {
-        "type": "paragraph",
-        "text": "Start simple. Add complexity by giving players more conditions to fulfil — not more techniques to remember."
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "Example progression (pinning):"
+        "text": "Start simple and progress by adding conditions to satisfy — never by piling on more techniques to memorize. A pinning sequence might step through four layers:"
       },
       {
         "type": "list",
         "ordered": true,
         "items": [
-          "**One focus:** Stay chest-to-chest or chest-to-back, and stay under both partner's elbows. Continuous for top player; bottom player wins if they free both elbows.",
-          "**Add a second condition:** Same as above, but now top player must also keep hips covered. Bottom player can also win by pushing top player over.",
-          "**Add a third condition:** Same, but top player starts without elbow position and must earn it. Bottom player can now also wrestle up to standing.",
-          "**The whole pin:** Start with one hand around partner's waist, partner on their side. Top player must achieve chest contact + elbow connection + hip coverage in any order. Bottom player can stand up, roll top player, or recover guard."
+          "**One focus:** Stay chest-to-chest or chest-to-back underneath both elbows (continuous for top; bottom wins by freeing both elbows).",
+          "**Add hip coverage:** Same task, but top must also cover the hips, and bottom can win by reversing top.",
+          "**Earn the starting advantage:** Top begins without elbow position and must fight for it; bottom can now wrestle up to standing.",
+          "**The whole pin:** Start with one hand around a side-lying partner's waist. Top must earn chest contact, elbow control, and hip coverage in any order; bottom can stand up, reverse, or recover guard."
         ]
       },
       {
@@ -250,103 +119,21 @@
       {
         "type": "heading",
         "level": "2",
-        "text": "Step 7: Coach in Real Time"
+        "text": "Game Design Checklist"
       },
       {
         "type": "paragraph",
-        "text": "Your job during the game is not to stop and explain — it's to observe, then adjust."
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "What to look for:"
+        "text": "Before running a game, confirm:"
       },
       {
         "type": "list",
         "items": [
-          "Is the student encountering the problem you designed for?",
-          "Are they finding solutions, or are they stuck?",
-          "Is the task too easy (not enough resistance) or too constrained (no room to solve)?"
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "When to intervene:"
-      },
-      {
-        "type": "list",
-        "items": [
-          "Give a minimal cue connected to the invariant: *\"What's stopping you from covering the hip?\"*",
-          "Change the starting position to put them closer to the problem",
-          "Change the win condition to redirect attention",
-          "Change the partner"
-        ]
-      },
-      {
-        "type": "quote",
-        "quote": "There is no curriculum. There is no template. There's only a way to look at what's happening and filter things through it."
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Quick Reference: Game Design Checklist"
-      },
-      {
-        "type": "paragraph",
-        "text": "Before running any game, confirm:"
-      },
-      {
-        "type": "list",
-        "items": [
-          "I know the invariant (the thing that never changes)",
-          "The game exposes the student to the real problem",
-          "There is a clear win condition for both players",
-          "The game is live and resisted",
-          "The starting position makes sense relative to the skill I'm developing",
-          "I can progress this game by adding conditions (not techniques)",
-          "I'm not explaining the solution before they've felt the problem"
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Framework: The Five Skills (Souders' Model)"
-      },
-      {
-        "type": "paragraph",
-        "text": "All of jiu-jitsu can be understood through this framework. Every game you design should connect to one of these:"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Make and maintain connection** — connecting to a body to do something to it",
-          "**Manage distance** — gap closing or denying gap closure",
-          "**Destabilize** — making the partner fall, break structure, lose base",
-          "**Segmentation** — moving limbs out of the way to access the body",
-          "**Isolation** — separating a limb from everything else to make it vulnerable",
-          "**Immobilization** — holding a body or body part still"
-        ]
-      },
-      {
-        "type": "paragraph",
-        "text": "Games can target one skill or chain multiple together as the student develops."
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Example: Full Game Design — Guard Passing (Beginner)"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Invariant:** The top player cannot pass while the bottom player's feet are on them.",
-          "**Problem:** Bottom player will always try to reconnect their feet. Top player doesn't know how to manage this.",
-          "**Exposure:** Start the top player in front of a seated bottom player. Let the bottom player immediately try to hook.",
-          "**Win condition — Bottom player:** Get both feet connected inside the knees and use hands to put top player on their butt.",
-          "**Win condition — Top player:** Keep feet off, step inside or outside the knees — continuous, no win required yet.",
-          "**Constraint:** Top player must keep at least one leg in between partner's knees at all times (or outside).",
-          "**Progression:** Add a win condition for the top player — connect hands around the hips or shoulders."
+          "The game targets one clear invariant.",
+          "Both players have zero-sum, live tasks — no compliant drilling.",
+          "Win conditions allow multiple solutions and can be stated in two sentences.",
+          "The starting position puts players straight into the problem.",
+          "You know how to progress it by adding a condition or removing an advantage.",
+          "You are not explaining the answer before they have felt the problem."
         ]
       },
       {
@@ -357,7 +144,7 @@
   },
   {
     "id": "session-structure",
-    "title": "Session Plan",
+    "title": "Running a Class",
     "emoji": "🐇",
     "blocks": [
       {
@@ -367,146 +154,20 @@
       {
         "type": "heading",
         "level": "2",
-        "text": "Core Philosophy"
+        "text": "Briefing Every Game"
       },
       {
         "type": "paragraph",
-        "text": "Everything is live resistance. No static drilling. Expose the student to the problem, then give them the opportunity to solve it."
+        "text": "Every game explanation needs only three things: **definition** (where are we?), **objective** (what are we trying to achieve?), and **task** (what specifically does each player do to win?). Keep the talk under 90 seconds and get bodies moving."
+      },
+      {
+        "type": "paragraph",
+        "text": "When a round has asymmetric top and bottom roles, **switch roles every time someone wins** so neither partner spends six minutes stuck on one side of the exchange."
       },
       {
         "type": "heading",
         "level": "2",
-        "text": "Session Structure"
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "1. Warm-Up — Low Variability"
-      },
-      {
-        "type": "paragraph",
-        "text": "Start with a simple, live task — not jogging or shrimping up and down the mat. Something like hand fighting standing up. Intensity is controlled through task design, time intervals, and partner selection — not by telling people to \"go at 50%.\""
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "2. Define the Concept"
-      },
-      {
-        "type": "paragraph",
-        "text": "Briefly show or explain what you're working on. Not step-by-step technique, but *what are we trying to achieve and why?* Give students just enough context so the games mean something. Example: *\"Today we're working on pinning. To hold someone down you must cover hips and shoulders simultaneously.\"*"
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "3. Games — Simple to Complex"
-      },
-      {
-        "type": "paragraph",
-        "text": "Build games in layers through the session. Each game adds one more problem to solve:"
-      },
-      {
-        "type": "list",
-        "ordered": true,
-        "items": [
-          "**Game 1 (one task, low chaos):** Top player stays under both elbows, bottom player tries to get elbows back to body. That's it.",
-          "**Game 2 (add a win condition):** Top player must also cover hips. Bottom player can push, rotate, base.",
-          "**Game 3 (full integration):** Multiple ways to win, all connected to the same concept. Closer to the full game."
-        ]
-      },
-      {
-        "type": "paragraph",
-        "text": "The key principle: each game builds on the last, but students are never given more information than they need to engage with the current problem."
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "4. Coach's Role During Games"
-      },
-      {
-        "type": "paragraph",
-        "text": "You are a facilitator, not a lecturer. You're reading the room, adjusting tasks on the fly, and answering questions that arise from what students are actually experiencing. If a problem keeps coming up, design the next game around it. There is no fixed curriculum — only a framework and real-time adjustment."
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "5. Q&A / Debrief"
-      },
-      {
-        "type": "paragraph",
-        "text": "After games, open the floor. Students now have shared experience, so concepts actually land. This is when language and explanation become useful — not before."
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "What to Avoid"
-      },
-      {
-        "type": "list",
-        "items": [
-          "Showing a technique and then drilling it cooperatively",
-          "Spending more time talking than playing",
-          "Giving students more information than they can act on right now",
-          "Solving problems students haven't experienced yet"
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "The Underlying Framework"
-      },
-      {
-        "type": "paragraph",
-        "text": "Every game should connect to one of these fundamental skills:"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Making and maintaining connection**",
-          "**Managing distance**",
-          "**Destabilizing** the partner",
-          "**Segmentation** (moving limbs out of the way)",
-          "**Isolation** (making a limb vulnerable)",
-          "**Immobilization** (holding the body or part of it still)"
-        ]
-      },
-      {
-        "type": "paragraph",
-        "text": "Focus games around **invariant features** — the things that never change regardless of who's doing the technique or how. For guard passing, feet always have to come off the top player. For arm locks, the elbow always has to move. Build your tasks around those constants, not step-by-step sequences."
-      }
-    ]
-  },
-  {
-    "id": "beginner-guide",
-    "title": "Beginner Session Guide",
-    "emoji": "🐒",
-    "blocks": [
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Core Philosophy Before You Start"
-      },
-      {
-        "type": "paragraph",
-        "text": "Every game needs three things:"
-      },
-      {
-        "type": "list",
-        "ordered": true,
-        "items": [
-          "**Definition** — where are we, what is this?",
-          "**Objective** — what are we trying to accomplish here?",
-          "**Task** — what specifically will they do in the game?"
-        ]
-      },
-      {
-        "type": "paragraph",
-        "text": "Keep talking to under 90 seconds. Get them working fast."
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Session Structure (60 minutes)"
+        "text": "60-Minute Class Flow"
       },
       {
         "type": "table",
@@ -519,196 +180,36 @@
           [
             "Warm-up game",
             "6 min",
-            "Low variability, low intensity. Both players moving, nothing explosive or dangerous."
+            "Low variability, low intensity. Both players moving live, nothing explosive or risky."
           ],
           [
-            "Guard games",
-            "~24 min",
-            "2–3 games × 6 min each"
+            "Main block 1 (e.g. Guard)",
+            "~24 min",
+            "2–3 layered games × 6 min each"
           ],
           [
-            "Pinning games",
-            "~24 min",
-            "2–3 games × 6 min each"
+            "Main block 2 (e.g. Pinning)",
+            "~24 min",
+            "2–3 layered games × 6 min each"
           ],
           [
-            "Buffer",
-            "~6 min",
-            "Transitions and brief explanations"
+            "Transitions & debrief",
+            "~6 min",
+            "Brief framing between games and short Q&A after"
           ]
         ]
       },
       {
-        "type": "heading",
-        "level": "2",
-        "text": "Game Design Rules"
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "Continuous vs. Terminal Games"
-      },
-      {
-        "type": "list",
-        "items": [
-          "One player always has a *continuous* job (keep doing X as long as you can).",
-          "The other player always has a *terminal* job (reach a specific outcome = win).",
-          "This creates natural pauses so beginners don't gas out, and gives them a goal to chase."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "Zero-Sum Design"
-      },
-      {
-        "type": "list",
-        "items": [
-          "If the top player's job is to stay on top and hold their partner down, the bottom player's job must be the opposite: get up or put the top player on their butt.",
-          "What's good for one player must be bad for the other — this prevents \"gaming the game.\""
-        ]
+        "type": "paragraph",
+        "text": "**Start with a low-variability live warm-up** — something like standing hand-fighting rather than jogging or shrimping up the mat. Control intensity through task constraints, round length, and partner matching instead of telling people to \"go 50%.\""
       },
       {
         "type": "paragraph",
-        "text": "**Switch top to bottom every time someone wins.** Don't let one person stay on top for the whole 6 minutes."
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Guarded Work — Example Games"
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "Game 1 — Feet Off (Warm-up / Opener)"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Setup:** Bottom player lies on back, feet pointed at top player. Top player stands in front.",
-          "**Top player (continuous):** Stay on your feet, keep at least one hand connected to your partner at all times, and keep their feet off of you. No chest-to-chest, no double knees down.",
-          "**Bottom player (terminal):** Use hands and feet to connect to top player and make them fall on their butt. Butt touches the mat = bottom player wins.",
-          "**Switch:** Swap top and bottom every time the bottom player wins."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "Game 2 — Inside Position"
+        "text": "**Frame the concept briefly**, then **layer 2–3 games from simple to complex** (see [Designing CLA Games](/guide/design-games) or pull ready-made sequences from the [Game Library](/library)). Give students only enough context for the current problem to make sense — for example, *\"Today we're working on pinning; to hold someone down you have to cover hips and shoulders together.\"* Each round adds one condition on top of the last."
       },
       {
         "type": "paragraph",
-        "text": "Same rules as Game 1, but now add:"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Top player:** Try to get one leg between your partner's knees and keep it there. If it comes out, fight to get it back.",
-          "**Bottom player:** Try to get *both* feet to the inside of your partner's knees, then use that to make them hit their butt."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "Game 3 — Cover the Hips (Progression)"
-      },
-      {
-        "type": "paragraph",
-        "text": "Same rules, but now:"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Top player:** Clear the feet, advance to the knees, then cover/surround your partner's hips with any two parts of your body (hands, knees, elbows — doesn't matter). That's the win.",
-          "**Bottom player:** Same as before — make top player hit their butt."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Pinning Work — Example Games"
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "Game 1 — Stay on Top, Hold Them Down"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Setup:** Start chest-to-chest, past the legs.",
-          "**Top player (continuous):** Stay on top and hold your partner down. Move around their body however you like, but don't let them up.",
-          "**Bottom player (terminal):** Push top player off and get your legs back in front of them.",
-          "**Switch:** Swap top and bottom when the bottom player gets their legs back in front."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "Game 2 — Get Under the Elbows"
-      },
-      {
-        "type": "paragraph",
-        "text": "Same setup, but now give the top player a win condition:"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Top player:** Stay on top, hold them down AND get one arm underneath your partner's elbows with hands connected = win.",
-          "**Bottom player:** Push on top player's hips and knees to create space and get legs back in front."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "3",
-        "text": "Game 3 — Scalable Version (Mixed-Level Groups)"
-      },
-      {
-        "type": "paragraph",
-        "text": "Tell the room: *\"Choose your difficulty.\"*"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Easy:** Get one arm under your partner's elbows, connect hands = win.",
-          "**Medium:** Get both arms under your partner's elbows, connect hands = win.",
-          "**Hard:** Get both arms under elbows, connect hands, AND cover the hips = win.",
-          "**Bottom player (all tiers):** Create space, get legs back in front, or reverse the top player."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Scaling for Mixed Levels"
-      },
-      {
-        "type": "paragraph",
-        "text": "When you have beginners and more experienced players in the same session:"
-      },
-      {
-        "type": "list",
-        "items": [
-          "Keep the **win condition the same** for everyone.",
-          "Change the **starting position** or **constraints** for the more advanced player.",
-          "Pair people at similar levels where possible — a huge skill gap is bad for both players.",
-          "If the gap is unavoidable, give the stronger player a harder task focus."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Key Coaching Principles"
-      },
-      {
-        "type": "list",
-        "ordered": true,
-        "items": [
-          "**Don't solve problems they're not having yet.** Let mistakes happen. Let them get reversed, let them fail. That failure is information.",
-          "**Demonstrate sloppily on purpose.** If you show a perfect technique, they'll copy it rigidly. Show the position loosely so they understand the *situation*, not a fixed movement.",
-          "**Ask questions, don't give answers.** If a student is stuck, ask \"what happened when you tried that?\" not \"here's what you should do.\"",
-          "**Words are a tool, use them sparingly.** A simple task focus beats a five-minute explanation every time.",
-          "**There are no bad reps.** Movement that emerges from live resistance is always more valuable than a perfect-looking drill with no resistance."
-        ]
+        "text": "**Save Q&A and debrief for after the games.** Once students share concrete mat experience, questions come from real friction and your answers actually stick."
       },
       {
         "type": "heading",
@@ -723,205 +224,95 @@
         ],
         "rows": [
           [
-            "Long technique explanations before any contact",
-            "They won't remember it and it means nothing without context"
+            "Long explanations before any contact",
+            "Students won't retain details that have no felt problem to attach to"
           ],
           [
-            "Static drilling",
-            "Decouples the skill from the environment it needs to work in"
+            "Static, cooperative drilling",
+            "Decouples movement from the live resistance it must work against"
           ],
           [
-            "Telling them how to solve problems",
-            "They need to discover solutions themselves"
+            "Solving problems students haven't hit yet",
+            "More information than they can act on shuts down exploration"
           ],
           [
             "Keeping the same partner every day",
-            "Forces them to adapt to only one body type"
+            "Forces students to adapt to only one body type and rhythm"
           ],
           [
-            "Free rolling Monday–Thursday (especially for beginners)",
-            "Constrained games develop skill faster and reduce injury risk"
+            "Unstructured free rolling for beginners",
+            "Constrained games build skill faster and lower injury risk"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scaling",
+    "title": "Beginners, Advanced & Mixed Rooms",
+    "emoji": "🐯",
+    "blocks": [
+      {
+        "type": "heading",
+        "level": "2",
+        "text": "Beginners vs. Advanced Students"
+      },
+      {
+        "type": "paragraph",
+        "text": "With beginners, you offer general opportunities for action to build general behaviors. With advanced grapplers, verbal advice stops moving the needle — changing a 10-year habit requires putting that athlete in the exact constrained situation that disrupts it."
+      },
+      {
+        "type": "table",
+        "headers": [
+          "Dimension",
+          "Beginners",
+          "Advanced"
+        ],
+        "rows": [
+          [
+            "Task scope",
+            "General and simple (\"hold them down,\" \"get under one elbow\")",
+            "Specific and complex (e.g. lower hips via foot interaction from varied grips)"
+          ],
+          [
+            "Round format",
+            "Terminal endpoints for natural pauses and clear targets",
+            "Continuous, open games that sustain higher physical and cognitive load"
+          ],
+          [
+            "Direction",
+            "State intention and where to look clearly up front; big concrete wins (get on top, get behind)",
+            "Let the environment do the work; conceptual constraints and individualized problems"
+          ],
+          [
+            "Loading & partners",
+            "Load tasks toward one side; pair similar levels so beginners aren't crushed",
+            "Match advanced partners together so opponent skill drives complexity"
+          ],
+          [
+            "Errors",
+            "Let mistakes happen safely; use the breakdown to pick the next task",
+            "Isolate the exact recurring habit and constrain away their favorite escape"
           ]
         ]
       },
       {
         "type": "heading",
         "level": "2",
-        "text": "One-Line Summary"
+        "text": "Scaling a Mixed Room"
       },
       {
         "type": "paragraph",
-        "text": "Define where you are → give them a task → let them struggle → let the resistance teach them."
-      }
-    ]
-  },
-  {
-    "id": "coaching-cues",
-    "title": "How to Give Effective Cues to Students",
-    "emoji": "🕵️",
-    "blocks": [
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Practice Design Before Words"
-      },
-      {
-        "type": "list",
-        "ordered": true,
-        "items": [
-          "**Practice design comes first.** Your first intervention is the task you set up, not your words. Verbal cues come second and are used sparingly. Greg is largely quiet in the room and only speaks when he needs to.",
-          "**Words are a constraint.** Whatever you say shapes the student's attention and focus — not always in the way you intended. More instruction is not better; constant talking (\"puppeteering\") makes athletes worse.",
-          "**Build shared experience before talking.** Let the student struggle first. When they ask for help, ask questions before giving answers: *What was your intention? Did it work? Did it fail? Why?* If they can't tell you why they failed, don't suggest anything — they aren't attending to the result of their own actions yet, so any answer is just copying."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "How to Frame Cues"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Use external focus.** Talk about the effect on the opponent, not how the student's body feels. The opponent is the feedback. External focus enhances performance; internal focus costs performance.",
-          "**Use condition + effect format.** Greg's actual cues: *Clear the feet. Staple him to the floor. Keep the feet off of you. Make them turn away. Extend the elbow. Get behind the elbow. Hip focus. Build height. Straighten the limb.* Short, concrete, aimed at the opponent.",
-          "**Anchor cues around invariants** — the things that don't change person to person. Cue around something specific to your own game and it won't survive different body types.",
-          "**Be repetitive and consistent.** Use the same cues every day, and the same ones in the corner during competition. Don't introduce new language when it matters — it pulls attention off the task.",
-          "**Different students need different words.** If one cue doesn't land, try another way of saying the same thing. Some athletes also need your voice in the corner more than others — read the individual."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "In the Room and in Competition"
+        "text": "In an all-levels room, scaling does not mean running separate \"beginner\" and \"advanced\" classes. It means giving every person enough stress to produce a change: the newest player needs a goal they can chase even if they rarely hit it, and the strongest player needs a harder rung to climb."
       },
       {
         "type": "paragraph",
-        "text": "**Competition exception:** If one piece of advice will help your athlete win right now, give it. Just recognize that in-the-moment fixes are not the same as teaching that persists."
-      },
-      {
-        "type": "paragraph",
-        "text": "**Talk to students like humans.** Technical vocabulary (invariance, constraints, focus of attention) is for you as a coach. In the room: push, rotate, squeeze, get your chest on theirs."
-      }
-    ]
-  },
-  {
-    "id": "iterative-practice",
-    "title": "Iterative Practice",
-    "emoji": "🧑‍🍼",
-    "blocks": [
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "The Diagnostic Loop"
-      },
-      {
-        "type": "paragraph",
-        "text": "One of the most important principles in applying CLA is that **no game is final**. Every game you give a student is diagnostic — it tells you where they currently are. What you do next should come directly from what you observed, not from what you planned."
-      },
-      {
-        "type": "paragraph",
-        "text": "Give a game → watch what happens → adjust the next game based on what you saw."
-      },
-      {
-        "type": "paragraph",
-        "text": "The adjustment might mean narrowing the task if the student looks lost, widening it if things are too easy, changing the starting position, or adding a new constraint that addresses a specific breakdown you noticed. The game responds to the student, not the other way around."
+        "text": "When skill gaps are unavoidable, you can keep the **win condition the same** while giving the stronger player a worse starting position or tighter constraint. Better yet, build self-scaling directly into the game in one of two ways: **choose your own difficulty** (post three tiers — e.g. one arm under elbows, both arms under elbows, or both arms plus hip coverage — and let each player pick their tier), or **win, move on; lose, stay** (each player advances one rung after a win and repeats after a loss)."
       },
       {
         "type": "heading",
         "level": "2",
-        "text": "Example"
-      },
-      {
-        "type": "paragraph",
-        "text": "A student is belly-up trying to keep feet and hands connected to a standing partner. They immediately lose connection — feet go everywhere, no clear focus. Rather than explaining technique, the coach starts the next game with the student already connected, feet inside the partner's knees. Now there's a reference point, and connection time improves. The coach then notices the partner is moving too fast laterally and the student can't track it, so he adds a task of grabbing both ankles to reduce that mobility. Each game builds directly on what the previous one revealed."
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Why It Matters"
-      },
-      {
-        "type": "paragraph",
-        "text": "A game that works perfectly for one student may be completely wrong for another, and even the same student needs different games as they develop. This is why pre-written curricula and plug-and-play game libraries have a ceiling — they give you a starting point, but they can't account for what is actually happening in front of you. The coach's job is to stay present, read what the student is showing them, and design the next constraint from that."
-      }
-    ]
-  },
-  {
-    "id": "beginners-advanced",
-    "title": "Training Beginners vs Advanced Students",
-    "emoji": "⚖️",
-    "blocks": [
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Beginners"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Give clear direction and tasks:** Answer *\"What's my intention here? Where should I look?\"* clearly up front.",
-          "**Favor terminal endpoints over open-ended rounds:** Defined endpoints create natural pauses and concrete goals, which matters when beginners are tired, nervous, and unsure where they are.",
-          "**Keep tasks general and simple:** e.g. *\"hold the person down\"* or *\"get under one elbow.\"*",
-          "**Load tasks toward one side:** Give one player a general goal and the other a more specific task that creates the problem you want solved.",
-          "**Don't pre-correct mistakes they haven't experienced:** Let the mistake happen, let the consequence occur safely, and use that as the basis for the next task."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Advanced Students"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**The environment does the work:** Verbal instructions stop moving the needle — put them in the exact situations that demand change.",
-          "**Use continuous, open games:** Experienced players can handle the physical and cognitive load.",
-          "**Make tasks specific and complex:** e.g. *\"lower the hips by interacting with your partner's feet, from different grips and starting positions.\"*",
-          "**Match advanced partners against each other:** Partner skill raises complexity on its own.",
-          "**Individualize the problems:** The better the athlete, the more unique their breakdowns become. Producing even a small change in a 10-year grappler requires finding the exact situation that disrupts their habit."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "The Short Version"
-      },
-      {
-        "type": "paragraph",
-        "text": "With beginners, give general opportunities for action to build general behaviors. With advanced students, give specific opportunities to build specific behaviors — and work individually with each athlete."
-      }
-    ]
-  },
-  {
-    "id": "scaling",
-    "title": "Scaling CLA Practice",
-    "emoji": "🐯",
-    "blocks": [
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Why Scale"
-      },
-      {
-        "type": "paragraph",
-        "text": "In a mixed room, everyone needs a focus regardless of level. The weakest player needs a clear goal they can pursue even if they never hit it. The strongest player needs somewhere to progress to. Scaling isn't beginner games vs. advanced games — it's setting tasks that create enough stress to produce a change in that specific person."
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Two Ways to Scale"
-      },
-      {
-        "type": "list",
-        "items": [
-          "**Choose your own difficulty:** Give three win conditions of increasing difficulty and let each student pick which one to chase.",
-          "**Win, move on; lose, stay:** Each person tracks their own progress — win and advance to the harder version, lose and repeat the current one."
-        ]
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "How a Progression Looks"
+        "text": "Example Scaling Ladders"
       },
       {
         "type": "heading",
@@ -947,58 +338,98 @@
         "ordered": true,
         "items": [
           "Chest-to-chest contact AND hands connected under one elbow.",
-          "Same start, but get to the shoulders AND cover the hips.",
-          "Start in half guard, open hands. Connect, free the leg, cover the hips."
+          "Same start, but reach the shoulders AND cover the hips.",
+          "Start in half guard with open hands; connect, free the leg, and cover the hips."
         ]
       },
       {
         "type": "paragraph",
-        "text": "Each step adds a condition or removes a starting advantage."
+        "text": "Each rung adds one condition or removes a starting advantage. Always give the defender equally concrete ways out — in pin escapes, **guard recovery** (knee must come in front to count), **closed guard**, or a **reversal** — otherwise rounds turn one-sided."
       },
       {
         "type": "heading",
         "level": "2",
-        "text": "Defender Win Conditions"
+        "text": "Room Management"
       },
       {
         "type": "paragraph",
-        "text": "For pin escapes, give three clear ways out: **guard recovery** (knee must be in front to count), **closed guard**, or **reversal**. Without clear escapes, rounds go one-sided."
+        "text": "In an all-levels class, touch standing, guarded, and pinning work and scale each block. When a game has multiple sequential win rungs, stretch rounds to roughly **10 minutes** so players have time to climb the ladder. Keep partners within **10–15 kg** whenever possible — huge size mismatches create injury risk and stop the smaller player from exploring solutions."
+      }
+    ]
+  },
+  {
+    "id": "coaching-cues",
+    "title": "Coaching in Real Time: Cues & Iteration",
+    "emoji": "🕵️",
+    "blocks": [
+      {
+        "type": "heading",
+        "level": "2",
+        "text": "The Diagnostic Loop"
+      },
+      {
+        "type": "paragraph",
+        "text": "No game is final. Every round you run is diagnostic — it shows you where the room actually is. What comes next should come from what you just observed, not from a pre-written script: **give a game → watch what happens → adjust the next game based on what you saw.**"
+      },
+      {
+        "type": "paragraph",
+        "text": "Suppose a student is belly-up trying to connect hands and feet to a standing partner, and they immediately lose contact — legs flailing everywhere. Instead of stopping to explain guard retention, start the next round with their feet already inside the partner's knees. Now there is a reference point and connection lasts longer. If the standing partner then moves laterally too fast to track, add an ankle-grip task to slow that mobility down. Each constraint answers what the previous round exposed."
+      },
+      {
+        "type": "paragraph",
+        "text": "That is why plug-and-play curricula and game libraries have a ceiling: they give you a starting point, but they cannot read the room in front of you. Expect your first one to three years coaching this way to feel like bumping around in the dark — start with an idea, watch what emerges, and refine the constraint. The only question that matters is whether the task is challenging enough to drive a change."
+      },
+      {
+        "type": "quote",
+        "quote": "There is no curriculum. There is no template. There's only a way to look at what's happening and filter things through it."
       },
       {
         "type": "heading",
         "level": "2",
-        "text": "Practical Rules"
+        "text": "Design Before Words"
+      },
+      {
+        "type": "paragraph",
+        "text": "Your first intervention during a round is the game itself — not your voice. If students are stuck or coasting, narrow or widen the task, move the starting position closer to the problem, adjust the win condition, or swap partners. Verbal cues come second and stay sparse, because words are a constraint that shifts attention — constant talking (\"puppeteering\") makes athletes worse."
+      },
+      {
+        "type": "paragraph",
+        "text": "When you do show a starting position, **demonstrate sloppily on purpose** so students understand the situation without rigidly copying a shape. Let mistakes happen safely — there are no bad reps in live resistance — and **ask questions before offering answers**: *What was your intention? Did it work? Why did it fail?* If a student cannot tell you why they failed, don't feed them a fix; they aren't attending to the result of their own action yet, so any answer just turns into copying."
+      },
+      {
+        "type": "heading",
+        "level": "2",
+        "text": "Framing Cues That Land"
+      },
+      {
+        "type": "paragraph",
+        "text": "When you speak, use **external focus**: describe the effect on the opponent rather than how the student's own body should feel. Anchor cues to invariants so they survive different body types, repeat the same phrasing every day (and in the corner at competition so you don't pull attention off the task), and stay flexible — if one phrase misses for a given student, try another way of saying the same thing."
+      },
+      {
+        "type": "paragraph",
+        "text": "Aim for short **condition + effect** cues aimed straight at the opponent:"
       },
       {
         "type": "list",
         "items": [
-          "**Class structure:** Standing, guarded, and pinning work in every all-levels class, each scaled.",
-          "**Time:** ~10-minute rounds when there are multiple ways to win in sequence, so players have time to work through the ladder.",
-          "**Size:** Keep partners within 10–15 kg. Big mismatches are a safety issue and prevent the smaller player from performing.",
-          "**Make wins obvious:** Big clear outcomes (get on top, get behind) beat abstract concepts. Concepts are for advanced players."
+          "Clear the feet. Keep the feet off of you.",
+          "Staple him to the floor. Make them turn away.",
+          "Extend the elbow. Get behind the elbow.",
+          "Hip focus. Build height. Straighten the limb."
         ]
       },
       {
         "type": "heading",
         "level": "2",
-        "text": "No Plug-and-Play Games"
+        "text": "Human Language & Competition"
       },
       {
         "type": "paragraph",
-        "text": "You can run any of these, but you have to know what to do next based on what just happened. \"Next\" might be the same game with a new partner, a different round length, or one changed constraint."
+        "text": "Keep technical vocabulary — invariants, affordances, constraints, focus of attention — for your own study as a coach. On the mat, talk like a human: push, rotate, squeeze, get your chest on theirs."
       },
       {
         "type": "paragraph",
-        "text": "The only question that matters: is this challenging enough to create a change?"
-      },
-      {
-        "type": "heading",
-        "level": "2",
-        "text": "Iterative Reality"
-      },
-      {
-        "type": "paragraph",
-        "text": "The first one to three years of designing practice this way will feel like bumping around in the dark. Start with an idea, run it, watch what emerges, and constrain further. That's the work."
+        "text": "One exception belongs in competition: if a single specific piece of advice will help your athlete win right now, give it. Just recognize that an in-the-moment fix is not the same thing as teaching that lasts."
       }
     ]
   }

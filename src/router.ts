@@ -1,11 +1,10 @@
 export type Page =
   | 'home'
-  | 'theory'
+  | 'guide'
   | 'library'
   | 'seminars'
   | 'builder'
   | 'sessions'
-  | 'coaching'
   | 'memes'
   | 'resources'
   | 'account'
@@ -16,19 +15,18 @@ export type AppRoute = {
 }
 
 const VALID_PAGES = new Set<Page>([
-  'home', 'theory', 'library', 'seminars', 'builder', 'sessions', 'coaching', 'memes', 'resources', 'account',
+  'home', 'guide', 'library', 'seminars', 'builder', 'sessions', 'memes', 'resources', 'account',
 ])
 
-const ITEM_PAGES = new Set<Page>(['theory', 'library', 'seminars', 'sessions', 'coaching'])
+const ITEM_PAGES = new Set<Page>(['guide', 'library', 'seminars', 'sessions'])
 
 const PAGE_TITLES: Record<Page, string> = {
   home: 'ØkoJitsu 4Lyfe — Ecological Jiu-Jitsu',
-  theory: 'Theory — ØkoJitsu',
+  guide: 'Guide — ØkoJitsu',
   library: 'Game Library — ØkoJitsu',
   seminars: 'Seminars — ØkoJitsu',
   builder: 'Class Builder — ØkoJitsu',
   sessions: 'Sessions — ØkoJitsu',
-  coaching: 'Coaching — ØkoJitsu',
   memes: 'Memes — ØkoJitsu',
   resources: 'Resources — ØkoJitsu',
   account: 'Account — ØkoJitsu',
@@ -51,9 +49,17 @@ export function parseRoute(location: { pathname: string; search?: string }): App
   const segments = location.pathname.split('/').filter(Boolean)
   if (!segments.length) return { page: 'home' }
 
-  const candidate = segments[0].toLowerCase() as Page
+  const raw = segments[0].toLowerCase()
+  if (raw === 'home') return { page: 'home' }
+
+  if (raw === 'theory' || raw === 'coaching') {
+    const fromPath = segments[1] ? decodeSegment(segments[1]) : undefined
+    const itemId = fromPath ?? (raw === 'coaching' ? 'design-games' : undefined)
+    return itemId ? { page: 'guide', itemId } : { page: 'guide' }
+  }
+
+  const candidate = raw as Page
   if (!VALID_PAGES.has(candidate)) return { page: 'home' }
-  if (candidate === 'home') return { page: 'home' }
 
   if (ITEM_PAGES.has(candidate)) {
     const fromPath = segments[1] ? decodeSegment(segments[1]) : undefined

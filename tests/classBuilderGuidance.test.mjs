@@ -6,8 +6,8 @@ const builder = readFileSync('src/BuilderPage.tsx', 'utf8')
 const tools = readFileSync('src/PlanningTools.tsx', 'utf8')
 const coaching = JSON.parse(readFileSync('src/data/coaching-full.json', 'utf8'))
 
-test('keeps the Session Plan article in Coaching and omits the superfluous builder setup-guide card', () => {
-  assert.ok(coaching.some(article => article.id === 'session-structure' && article.title === 'Session Plan'))
+test('keeps the Running a Class article in Coaching and omits the superfluous builder setup-guide card', () => {
+  assert.ok(coaching.some(article => article.id === 'session-structure' && article.title === 'Running a Class'))
   assert.doesNotMatch(builder, /builder-setup-guide|Set up a class around a clear problem\./)
 })
 

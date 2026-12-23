@@ -23,8 +23,7 @@ const loadLibraryPage = () => import('./LibraryPage')
 const loadSeminarsPage = () => import('./SeminarsPage')
 const loadBuilderPage = () => import('./BuilderPage')
 const loadSessionsPage = () => import('./SessionsPage')
-const loadTheoryPage = () => import('./TheoryPage')
-const loadCoachingPage = () => import('./CoachingPage')
+const loadGuidePage = () => import('./GuidePage')
 const loadResourcesPage = () => import('./ResourcesPage')
 const loadAccountPage = () => import('./AccountPage')
 const loadCoreCatalogue = () => import('./gameCatalogueCore')
@@ -34,8 +33,7 @@ const LibraryPage = lazyPage(loadLibraryPage)
 const SeminarsPage = lazyPage(loadSeminarsPage)
 const BuilderPage = lazyPage(loadBuilderPage)
 const SessionsPage = lazyPage(loadSessionsPage)
-const TheoryPage = lazyPage(loadTheoryPage)
-const CoachingPage = lazyPage(loadCoachingPage)
+const GuidePage = lazyPage(loadGuidePage)
 const ResourcesPage = lazyPage(loadResourcesPage)
 const AccountPage = lazyPage(loadAccountPage)
 
@@ -44,8 +42,7 @@ const ROUTE_LOADERS: Partial<Record<Page, () => Promise<unknown>>> = {
   seminars: loadSeminarsPage,
   builder: loadBuilderPage,
   sessions: loadSessionsPage,
-  theory: loadTheoryPage,
-  coaching: loadCoachingPage,
+  guide: loadGuidePage,
   resources: loadResourcesPage,
   account: loadAccountPage,
 }
@@ -100,8 +97,8 @@ if (typeof window !== 'undefined') {
 }
 
 const NAVIGATION: [Page, string][] = [
-  ['theory', 'Theory'], ['library', 'Game Library'], ['builder', 'Class Builder'],
-  ['sessions', 'Sessions'], ['coaching', 'Coaching'], ['resources', 'Resources'],
+  ['guide', 'Guide'], ['library', 'Game Library'], ['builder', 'Class Builder'],
+  ['sessions', 'Sessions'], ['resources', 'Resources'],
 ]
 
 const ACCOUNT_REFRESH_MS = 30_000
@@ -683,7 +680,7 @@ export default function App() {
             onPublishDraft={draft => { void publishLiveSessionDraft(draft) }}
             onDiscardDraft={draft => { void discardLiveSessionDraft(draft) }}
           />}
-          {page === 'theory' && <TheoryPage initialArticleId={itemId} onSelectArticle={id => syncSubRoute('theory', id)} />}
+          {page === 'guide' && <GuidePage initialArticleId={itemId} onSelectArticle={id => syncSubRoute('guide', id)} onNavigatePath={pathname => { const target = parseRoute({ pathname }); void navTo(target.page, target.itemId) }} />}
           {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={ensureSeminarSearch} onEnsureFullCatalogue={ensureFullCatalogue} categoryMeta={categoryMeta} promotedSimplifiedIds={promotedSimplifiedIds} pendingSimplifiedIds={pendingSimplifiedIds} onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
           {page === 'seminars' && (catalogue ? <SeminarsPage games={allGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} initialSeminarId={itemId} initialBlockId={pendingSeminarBlockId ?? undefined} onBlockConsumed={consumePendingSeminarBlock} onSeminarRouteChange={id => syncSubRoute('seminars', id)} /> : pageFallback)}
           {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
@@ -749,7 +746,6 @@ export default function App() {
             onAutoRunConsumed={consumePendingRun}
             onSessionRouteChange={id => syncSubRoute('sessions', id)}
           /> : pageFallback)}
-          {page === 'coaching' && <CoachingPage initialArticleId={itemId} onSelectArticle={id => syncSubRoute('coaching', id)} />}
           {page === 'memes' && <MemesPage />}
           {page === 'resources' && <ResourcesPage onOpenSeminars={() => { void navTo('seminars') }} />}
         </Suspense>
