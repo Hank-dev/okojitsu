@@ -1699,10 +1699,8 @@ button.session-slot-title:hover { color: var(--accent); }
   /* The game list is the point of this page, so it is set larger here than in the library. */
   .builder-workspace .builder-sidebar .finder-tabs button { min-height: 48px; font-size: 15.5px; }
   .builder-workspace .builder-sidebar .finder-positions { gap: 18px; margin-top: 20px; }
-  .builder-workspace .builder-sidebar .finder-position-card > .finder-position { padding: 24px 26px 20px; }
+  .builder-workspace .builder-sidebar .finder-position-card > .finder-position { padding: 38px 26px; }
   .builder-workspace .builder-sidebar .finder-position strong { font-size: 25px; }
-  .builder-workspace .builder-sidebar .finder-position-jumps { gap: 9px; padding: 18px 26px 24px; }
-  .builder-workspace .builder-sidebar .finder-position-jumps button { padding: 7px 13px; font-size: 15px; }
   .builder-workspace .builder-sidebar :is(.finder-series-grid, .finder-simple-grid) { gap: 16px; }
   .builder-workspace .builder-sidebar .finder-simple-section-head :is(h2, h3) { font-size: 21px; }
   .builder-workspace .builder-sidebar :is(.finder-series-head h4, .finder-card-title, .finder-pick-title) { font-size: 18px; }
@@ -1728,7 +1726,6 @@ button.session-slot-title:hover { color: var(--accent); }
   .builder-lineup-title { max-width: 200px; min-height: 40px; line-height: 40px; }
   .builder-lineup-remove { width: 38px; min-height: 40px; }
   .builder-workspace .finder-position strong { font-size: 21px; }
-  .builder-workspace .finder-position-jumps button { padding: 6px 11px; font-size: 14px; }
   .builder-workspace .finder-step-title { font-size: 15px; }
   .session-slot-actions button, .session-slot-pair button { min-height: 36px; }
   .session-slot-duration input, .session-slot-remove { height: 38px; }
@@ -2625,7 +2622,7 @@ html, body, #root {
 .finder-position-card > .finder-position {
   flex: 0 0 auto;
   width: 100%;
-  padding: 18px 20px 14px;
+  padding: 34px 24px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -2645,41 +2642,6 @@ html, body, #root {
 .finder-position:hover:not(:disabled) strong { color: var(--accent); }
 .finder-position:disabled { opacity: 0.4; cursor: default; }
 
-.finder-position-jumps {
-  flex: 1 1 auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  align-content: flex-start;
-  gap: 5px 6px;
-  padding: 10px 20px 12px;
-  border-top: 1px solid var(--border);
-  background: var(--bg-secondary);
-}
-.finder-position-jumps button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 26px;
-  padding: 3px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xs);
-  background: var(--bg-card);
-  color: var(--text-secondary);
-  font: 500 11.5px/1.3 var(--font-sans);
-  text-align: left;
-  transition: border-color 0.12s, color 0.12s, background 0.12s;
-}
-.finder-position-jumps button:hover,
-.finder-position-jumps button:focus-visible {
-  border-color: var(--accent-border);
-  background: var(--accent-glow);
-  color: var(--accent);
-}
-.finder-position-jumps > span {
-  color: var(--text-muted);
-  font: 500 11px var(--font-mono);
-  padding: 0 2px;
-}
 
 /* Econaut engagement-level persistent alignment bar + browse-all shortcut */
 .finder-econaut-bar {
@@ -3621,8 +3583,7 @@ html, body, #root {
   :is(.finder-card-rules, .finder-rules) div { grid-template-columns: minmax(0, 1fr); gap: 1px; }
   .finder-controls { padding: 8px 10px; gap: 8px; }
   .finder-position { padding: 14px 16px; }
-  .finder-position-card > .finder-position { padding: 14px 16px 12px; }
-  .finder-position-jumps { padding: 8px 16px 10px; }
+  .finder-position-card > .finder-position { padding: 22px 16px; }
   .finder-overview-columns, .finder-overview-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .finder-overview-grid { gap: 0; }
   .finder-body { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 3px; }

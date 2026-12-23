@@ -20,45 +20,23 @@ type FinderDepth = 'simplified' | 'econaut'
 type FinderMode = 'engagement' | 'thread'
 type EconautView = 'cards' | 'list'
 type Saved = {
-  depth?: FinderDepth | 'advanced' | 'savant'
-  mode?: FinderMode
-  position: FinderPositionId | null
-  problem: string | null
-  thread?: CommonThreadId | null
-  simpleSide?: FinderSide | null
+  depth: FinderDepth | 'advanced' | 'savant'
   econautView?: EconautView
 }
 
-function readSaved(storageKey: string | null): Required<Omit<Saved, 'depth'>> & { depth: FinderDepth } {
-  const empty = {
-    depth: 'simplified' as FinderDepth,
-    mode: 'engagement' as FinderMode,
-    position: null as FinderPositionId | null,
-    problem: null as string | null,
-    thread: null as CommonThreadId | null,
-    simpleSide: null as FinderSide | null,
-    econautView: 'cards' as EconautView,
-  }
+function readSaved(storageKey: string | null): Pick<Saved, 'depth' | 'econautView'> & { depth: FinderDepth; econautView: EconautView } {
+  const empty = { depth: 'simplified' as FinderDepth, econautView: 'cards' as EconautView }
   if (!storageKey) return empty
   try {
     const saved = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null') as Saved | null
     if (!saved) return empty
     const depth: FinderDepth = saved.depth === 'econaut' || saved.depth === 'advanced' || saved.depth === 'savant' ? 'econaut' : 'simplified'
-    const mode: FinderMode = SHOW_COMMON_THREAD_MODE && saved.mode === 'thread' ? 'thread' : 'engagement'
-    const position = saved.position && FINDER_POSITIONS.some(item => item.id === saved.position) ? saved.position : null
-    const problem = position ? saved.problem ?? null : null
-    const thread = saved.thread && COMMON_THREADS.some(item => item.id === saved.thread) ? saved.thread : null
-    const posMeta = FINDER_POSITIONS.find(item => item.id === position)
-    const simpleSide = posMeta && saved.simpleSide && posMeta.sides.some(s => s.id === saved.simpleSide)
-      ? saved.simpleSide
-      : null
-    const econautView: EconautView = saved.econautView === 'list' ? 'list' : 'cards'
-    return { depth, mode, position, problem, thread, simpleSide, econautView }
+    return { depth, econautView: saved.econautView === 'list' ? 'list' : 'cards' }
   } catch { /* storage unavailable */ }
   return empty
 }
 
-function writeSaved(storageKey: string | null, saved: Required<Omit<Saved, 'depth'>> & { depth: FinderDepth }) {
+function writeSaved(storageKey: string | null, saved: Saved) {
   if (!storageKey) return
   try { window.localStorage.setItem(storageKey, JSON.stringify(saved)) } catch { /* storage unavailable */ }
 }
@@ -206,11 +184,11 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
 }) {
   const [saved] = useState(() => readSaved(storageKey))
   const [depth, setDepth] = useState<FinderDepth>(saved.depth)
-  const [mode, setMode] = useState<FinderMode>(saved.mode)
-  const [position, setPosition] = useState<FinderPositionId | null>(saved.position)
-  const [problemKey, setProblemKey] = useState<string | null>(saved.problem)
-  const [threadId, setThreadId] = useState<CommonThreadId | null>(saved.thread)
-  const [simpleSide, setSimpleSide] = useState<FinderSide | null>(saved.simpleSide)
+  const [mode, setMode] = useState<FinderMode>('engagement')
+  const [position, setPosition] = useState<FinderPositionId | null>(null)
+  const [problemKey, setProblemKey] = useState<string | null>(null)
+  const [threadId, setThreadId] = useState<CommonThreadId | null>(null)
+  const [simpleSide, setSimpleSide] = useState<FinderSide | null>(null)
   const [simpleSection, setSimpleSection] = useState<string>('all')
   const [econautView, setEconautView] = useState<EconautView>(saved.econautView)
   const [alignment, setAlignment] = useState('all')
@@ -267,8 +245,8 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
   }, [matchingIds, econautMatchingIds, simplified])
 
   useEffect(
-    () => writeSaved(storageKey, { depth, mode, position, problem: problemKey, thread: threadId, simpleSide, econautView }),
-    [storageKey, depth, mode, position, problemKey, threadId, simpleSide, econautView],
+    () => writeSaved(storageKey, { depth, econautView }),
+    [storageKey, depth, econautView],
   )
 
   const resetProblemFilters = () => {
@@ -1183,94 +1161,15 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
       <section className="finder" aria-label="Find a game">
         {renderUnifiedHeader(false)}
         <div className="finder-positions finder-engagements">
-          {FINDER_POSITIONS.map(item => {
-            const jumps: { key: string; label: string; onClick: () => void }[] = []
-
-            if (depth === 'simplified') {
-              const simpleSections = visibleSimplifiedSections.get(item.id) ?? []
-              if (item.sides.length > 1) {
-                const activeSides = item.sides.filter(side => simpleSections.some(sec => sec.side === side.id))
-                for (const side of activeSides) {
-                  jumps.push({
-                    key: `side-${side.id}`,
-                    label: side.label,
-                    onClick: () => jumpToSimplified(item.id, side.id, 'all'),
-                  })
-                }
-                const perSide = activeSides.map(side => simpleSections.filter(sec => sec.side === side.id))
-                for (let idx = 0; jumps.length < 5; idx++) {
-                  let added = false
-                  for (const list of perSide) {
-                    const sec = list[idx]
-                    if (sec && jumps.length < 5) {
-                      jumps.push({
-                        key: sec.id,
-                        label: sec.label,
-                        onClick: () => jumpToSimplified(item.id, sec.side, sec.id),
-                      })
-                      added = true
-                    }
-                  }
-                  if (!added) break
-                }
-              } else {
-                for (const sec of simpleSections.slice(0, 5)) {
-                  jumps.push({
-                    key: sec.id,
-                    label: sec.label,
-                    onClick: () => jumpToSimplified(item.id, sec.side, sec.id),
-                  })
-                }
-              }
-            } else {
-              const posProblems = visibleProblems.get(item.id) ?? []
-              if (item.sides.length > 1) {
-                const perSide = item.sides.map(side => posProblems.filter(prob => prob.side === side.id))
-                for (let idx = 0; jumps.length < 5; idx++) {
-                  let added = false
-                  for (const list of perSide) {
-                    const prob = list[idx]
-                    if (prob && jumps.length < 5) {
-                      jumps.push({
-                        key: prob.key,
-                        label: prob.label,
-                        onClick: () => jumpToEconautProblem(item.id, prob.key),
-                      })
-                      added = true
-                    }
-                  }
-                  if (!added) break
-                }
-              } else {
-                for (const prob of posProblems.slice(0, 5)) {
-                  jumps.push({
-                    key: prob.key,
-                    label: prob.label,
-                    onClick: () => jumpToEconautProblem(item.id, prob.key),
-                  })
-                }
-              }
-            }
-
-            return (
-              <div key={item.id} className="finder-position-card">
-                <button type="button" className="finder-position" disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>
-                  <span className="finder-position-head">
-                    <strong>{item.label}</strong>
-                  </span>
-                </button>
-                {jumps.length > 0 && (
-                  <div className="finder-position-jumps" role="group" aria-label={`${item.label} focus areas`}>
-                    {jumps.map(jump => (
-                      <button key={jump.key} type="button" onClick={jump.onClick}>
-                        {jump.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )
-          })}
+          {FINDER_POSITIONS.map(item => (
+            <div key={item.id} className="finder-position-card">
+              <button type="button" className="finder-position" disabled={!hasGames(item.id)} onClick={() => choosePosition(item.id)}>
+                <span className="finder-position-head">
+                  <strong>{item.label}</strong>
+                </span>
+              </button>
+            </div>
+          ))}
         </div>
         {renderDepthFooter()}
       </section>

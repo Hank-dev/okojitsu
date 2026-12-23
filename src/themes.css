@@ -695,7 +695,6 @@
 :root[data-theme="eco-autism"] .finder-tabs button,
 :root[data-theme="eco-autism"] .finder-view-switch button,
 :root[data-theme="eco-autism"] .finder-econaut-alignments button,
-:root[data-theme="eco-autism"] .finder-position-jumps button,
 :root[data-theme="eco-autism"] .finder-search-spillover,
 :root[data-theme="eco-autism"] .finder-simple-sides button,
 :root[data-theme="eco-autism"] .finder-mobile-sides button,
@@ -781,10 +780,6 @@
 
 :root[data-theme="eco-autism"] :is(.finder-card-rules, .finder-rules) div {
   grid-template-columns: 108px minmax(0, 1fr);
-}
-
-:root[data-theme="eco-autism"] .finder-position-jumps button {
-  font-size: 11px;
 }
 
 :root[data-theme="eco-autism"] .finder-side button {
@@ -1132,13 +1127,6 @@
 
 :root:is([data-theme="stone"], [data-theme="coal"]) .hero-title-accent { color: var(--accent); }
 :root:is([data-theme="stone"], [data-theme="coal"]) .hero-visual { border: 0; padding: 0; background: transparent; box-shadow: none; }
-
-/* The five engagements read as a contents page: a rule, a heading, plain links. */
-:root:is([data-theme="stone"], [data-theme="coal"]) .finder-position-card { background: transparent; border: 0; border-top: 1px solid var(--border-strong); border-radius: 0; box-shadow: none; }
-:root:is([data-theme="stone"], [data-theme="coal"]) .finder-position-card > .finder-position { background: transparent; border: 0; box-shadow: none; padding-left: 0; padding-right: 0; }
-:root:is([data-theme="stone"], [data-theme="coal"]) .finder-position-card .finder-position-jumps { padding-left: 0; padding-right: 0; gap: 4px 22px; border: 0; background: transparent; }
-:root:is([data-theme="stone"], [data-theme="coal"]) .finder-position-card .finder-position-jumps button { padding-left: 0; padding-right: 0; background: transparent; border-color: transparent; box-shadow: none; }
-:root:is([data-theme="stone"], [data-theme="coal"]) .finder-position-card .finder-position-jumps button:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
 
 :root:is([data-theme="stone"], [data-theme="coal"]) .finder-card,
 :root:is([data-theme="stone"], [data-theme="coal"]) .finder-series,

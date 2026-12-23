@@ -153,6 +153,7 @@ export default function App() {
     return () => { document.removeEventListener('pointerdown', onPointerDown); document.removeEventListener('keydown', onKeyDown) }
   }, [themeMenuOpen])
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [libraryHomeVisit, setLibraryHomeVisit] = useState(0)
   const [selected, setSelected] = useState<{ game: Game; context: SessionGameContext | null } | null>(null)
   const [pendingRunSessionId, setPendingRunSessionId] = useState<string | null>(null)
   const [pendingSeminarBlockId, setPendingSeminarBlockId] = useState<string | null>(null)
@@ -618,7 +619,7 @@ export default function App() {
           <span>ØkoJitsu</span>
         </a>
         <nav className={`header-nav ${mobileMenuOpen ? 'open' : ''}`}>
-          {NAVIGATION.map(([id, label]) => <button key={id} className={`nav-item ${page === id || (id === 'resources' && (page === 'memes' || page === 'seminars')) || (id === 'sessions' && page === 'builder') ? 'active' : ''}`} onPointerEnter={() => prefetchRoute(id)} onFocus={() => prefetchRoute(id)} onClick={() => navTo(id)}>{label}</button>)}
+          {NAVIGATION.map(([id, label]) => <button key={id} className={`nav-item ${page === id || (id === 'resources' && (page === 'memes' || page === 'seminars')) || (id === 'sessions' && page === 'builder') ? 'active' : ''}`} onPointerEnter={() => prefetchRoute(id)} onFocus={() => prefetchRoute(id)} onClick={() => { if (id === 'library' && page === 'library') setLibraryHomeVisit(visit => visit + 1); void navTo(id) }}>{label}</button>)}
         </nav>
         <div className="theme-menu" ref={themeMenuRef}>
           <button
@@ -691,7 +692,7 @@ export default function App() {
             onDiscardDraft={draft => { void discardLiveSessionDraft(draft) }}
           />}
           {page === 'guide' && <GuidePage initialArticleId={itemId} onSelectArticle={id => syncSubRoute('guide', id)} onNavigatePath={pathname => { const target = parseRoute({ pathname }); void navTo(target.page, target.itemId) }} />}
-          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={ensureSeminarSearch} onEnsureFullCatalogue={ensureFullCatalogue} categoryMeta={categoryMeta} promotedSimplifiedIds={promotedSimplifiedIds} pendingSimplifiedIds={pendingSimplifiedIds} onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
+          {page === 'library' && (catalogue ? <LibraryPage homeVisit={libraryHomeVisit} isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={ensureSeminarSearch} onEnsureFullCatalogue={ensureFullCatalogue} categoryMeta={categoryMeta} promotedSimplifiedIds={promotedSimplifiedIds} pendingSimplifiedIds={pendingSimplifiedIds} onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
           {page === 'seminars' && (catalogue ? <SeminarsPage games={allGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} initialSeminarId={itemId} initialBlockId={pendingSeminarBlockId ?? undefined} onBlockConsumed={consumePendingSeminarBlock} onSeminarRouteChange={id => syncSubRoute('seminars', id)} /> : pageFallback)}
           {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
           {page === 'builder' && canPlan && (activeSessionDraft ? (
