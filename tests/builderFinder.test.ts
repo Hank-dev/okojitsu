@@ -297,6 +297,26 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   assert.equal(libraryFinder.all().find(node => node.type === 'button' && textOf(node) === 'By common thread'), undefined)
 })
 
+test('the finder starts on the category cards and returns to the last category only within a browser session', () => {
+  const index = gameFinder.buildFinderIndex(SEED_GAMES)
+  const open = (kept: string | null, place: string | null) => createHarness(finderCompiled, 'GameFinder', {
+    ...gameFinder,
+    LEVEL_META,
+    window: {
+      localStorage: { getItem: () => kept, setItem: () => {} },
+      sessionStorage: { getItem: () => place, setItem: () => {} },
+      requestAnimationFrame: () => {},
+    },
+  }, {
+    index, matchingIds: new Set(SEED_GAMES.map(g => g.id)), searching: false, usageCounts: {}, onOpen: () => {}, storageKey: 'okojitsu:test',
+  }).all()
+  const cards = (nodes: ReturnType<typeof open>) => nodes.filter(node => node.props.className === 'finder-position-card').length
+
+  // A place left in long-term storage by an earlier visit is ignored.
+  assert.equal(cards(open(JSON.stringify({ depth: 'simplified', position: 'standing' }), null)), 5)
+  assert.equal(cards(open(null, JSON.stringify({ position: 'guarded', problem: null, simpleSide: null }))), 0)
+})
+
 test('Econaut search counts a game once across its distinct placements and migrates legacy saved depths', () => {
   const gameId = 'standard-jj-0486-reverse-x-hip-collection-game'
   const index = gameFinder.buildFinderIndex(SEED_GAMES)
