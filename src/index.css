@@ -1538,12 +1538,11 @@ textarea { background-color: var(--bg-secondary); }
 }
 
 .builder-sidebar { order: 1; position: static; min-height: 0; max-height: none; display: flex; flex-direction: column; scroll-margin-top: 80px; }
-.builder-create-game { min-height: 36px; margin-bottom: 12px; padding: 7px 12px; font-size: 12px; white-space: nowrap; }
 .builder-picker-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: 6px;
   min-height: 48px;
   padding: 0 0 10px;
   border-bottom: 1px solid var(--border);
@@ -1552,14 +1551,20 @@ textarea { background-color: var(--bg-secondary); }
   position: relative;
   display: flex;
   align-items: center;
-  flex: 1 1 260px;
+  flex: 0 1 320px;
   min-width: 180px;
 }
+.builder-add-text { min-height: 40px; margin-right: 6px; }
+.builder-icon-btn {
+  display: inline-grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; padding: 0;
+  border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); cursor: pointer;
+}
+.builder-icon-btn:hover, .builder-icon-btn:focus-visible { border-color: var(--border-light); background: var(--bg-elevated); color: var(--text-primary); }
 .builder-picker-search .builder-search {
   width: 100%;
   min-width: 0;
-  height: 36px;
-  min-height: 36px;
+  height: 40px;
+  min-height: 40px;
   margin-bottom: 0;
   padding: 6px 32px 6px 32px;
   font-size: 13.5px;
@@ -1572,18 +1577,6 @@ textarea { background-color: var(--bg-secondary); }
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-glow);
-}
-.builder-picker-bar .builder-create-game {
-  margin-bottom: 0;
-  width: 36px;
-  min-width: 36px;
-  height: 36px;
-  min-height: 36px;
-  padding: 0;
-  justify-content: center;
-  font-size: 18px;
-  line-height: 1;
-  flex-shrink: 0;
 }
 .builder-add-btn {
   background: var(--accent-glow); color: var(--accent); border: 1px solid var(--accent-border);
@@ -1649,7 +1642,7 @@ textarea { background-color: var(--bg-secondary); }
   order: 3; position: sticky; bottom: 0; z-index: 20; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 14px; margin-top: 20px;
   padding: 10px 0 max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border-light); background: var(--bg-primary);
 }
-.builder-games-title { margin: 0 6px 0 0; color: var(--text-primary); font: 700 20px/1.3 var(--font-display); letter-spacing: -0.01em; }
+.builder-games-title { margin: 0 auto 0 0; color: var(--text-primary); font: 700 20px/1.3 var(--font-display); letter-spacing: -0.01em; }
 .builder-lineup-head { display: flex; align-items: center; gap: 10px; }
 .builder-lineup h2, .builder-lineup > p { margin: 0; color: var(--text-secondary); font: 500 14px/34px var(--font-sans); }
 .builder-lineup h2 { color: var(--text-primary); font-weight: 600; }
@@ -1665,8 +1658,6 @@ button.builder-lineup-title:hover { text-decoration: underline; text-underline-o
 .builder-lineup button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius-xs); }
 .builder-lineup-pair { color: var(--text-muted); font-size: 14px; }
 .builder-plan-empty { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--border); color: var(--text-secondary); font-size: 14px; }
-.builder-plan-foot { display: flex; border-bottom: 1px solid var(--border); }
-.builder-plan-foot .technique-add { min-height: 44px; padding-left: 34px; text-align: left; flex: 1; }
 .builder-publish-session:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 .builder-session-error { margin-top: 12px; color: var(--orange); font-size: 13px; }
 .builder-notice { margin: 12px 0 0; }
@@ -1750,8 +1741,7 @@ button.session-slot-title:hover { color: var(--accent); }
 @media (min-width: 769px) {
   /* The game list is the point of this page, so it is set larger here than in the library. */
   .builder-workspace .builder-sidebar .builder-picker-bar { align-items: center; padding: 18px 0 14px; }
-  .builder-workspace .builder-sidebar .builder-picker-bar :is(.builder-search, .builder-create-game) { height: 44px; min-height: 44px; font-size: 15px; }
-  .builder-workspace .builder-sidebar .builder-picker-bar .builder-create-game { width: 44px; font-size: 20px; }
+  .builder-workspace .builder-sidebar .builder-picker-bar .builder-search { font-size: 15px; }
   .builder-workspace .builder-sidebar .finder-tabs button { min-height: 48px; font-size: 15.5px; }
   .builder-workspace .builder-sidebar .finder-positions { gap: 18px; margin-top: 20px; }
   .builder-workspace .builder-sidebar .finder-position-card > .finder-position { padding: 24px 26px 20px; }
@@ -1775,7 +1765,7 @@ button.session-slot-title:hover { color: var(--accent); }
   /* 16px keeps iOS from zooming in on focus. */
   .builder-workspace :is(input, select, textarea):not([type="checkbox"]) { font-size: 16px; }
   .builder-workspace .builder-title-input { font-size: 21px; }
-  .builder-games-title { flex: 1 0 100%; font-size: 18px; }
+  .builder-games-title { font-size: 18px; }
   .technique-slot-text { max-height: 104px; }
   .builder-experimental { text-align: left; line-height: 1.5; }
   .builder-lineup { grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 16px -14px 0; padding-inline: 14px; }
@@ -1784,9 +1774,6 @@ button.session-slot-title:hover { color: var(--accent); }
   .builder-lineup li { flex: 0 0 auto; }
   .builder-lineup-title { max-width: 200px; min-height: 40px; line-height: 40px; }
   .builder-lineup-remove { width: 38px; min-height: 40px; }
-  .builder-workspace .builder-picker-search { flex: 1 1 calc(100% - 46px); max-width: calc(100% - 46px); order: 0; }
-  .builder-workspace .builder-picker-bar :is(.builder-search, .builder-create-game) { height: 40px; min-height: 40px; }
-  .builder-workspace .builder-picker-bar .builder-create-game { width: 40px; }
   .builder-workspace .finder-position strong { font-size: 21px; }
   .builder-workspace .finder-position-jumps button { padding: 6px 11px; font-size: 14px; }
   .builder-workspace .finder-step-title { font-size: 15px; }
@@ -3624,8 +3611,7 @@ html, body, #root {
   .atlas-head-actions > button { height: 34px; min-height: 34px; }
 
   .builder-picker-bar { gap: 6px; min-height: 0; padding: 0 0 8px; }
-  .builder-picker-search { flex: 1 1 100%; min-width: 0; order: 2; }
-  .builder-picker-bar .builder-create-game { order: 1; height: 36px; min-height: 36px; }
+  .builder-picker-search { flex: 1 0 100%; min-width: 0; order: 2; }
 
   .finder-positions, .finder-positions.finder-engagements, .finder-positions.finder-threads { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .finder-header-bar { min-height: 34px; border-top: 1px solid var(--border); }

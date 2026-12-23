@@ -105,7 +105,9 @@ test('Class Builder GamePicker renders the ecological finder directly without le
 
   // Searching narrows both Advanced and Eco Savant matching IDs; there are no difficulty or type filters.
   assert.ok(!nodes.some(node => node.type === 'select'), 'the builder picker has no filter dropdowns')
-  const searchInput = nodes.find(node => node.type === 'input' && node.props['aria-label'] === 'Search games')!
+  assert.ok(!nodes.some(node => node.type === 'input'), 'search is an icon until opened')
+  nodes.find(node => node.type === 'button' && node.props['aria-label'] === 'Search games')!.props.onClick()
+  const searchInput = ui.all().find(node => node.type === 'input' && node.props['aria-label'] === 'Search games')!
   searchInput.props.onChange({ target: { value: 'guard' } })
   const narrowed = ui.all().find(node => node.type === 'GameFinder')!
   assert.ok(narrowed.props.matchingIds.size > 0 && narrowed.props.matchingIds.size < SEED_GAMES.length)

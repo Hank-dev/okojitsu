@@ -82,7 +82,7 @@ test('lets coaches create and add a published game from the Class Builder', () =
   assert.match(builder, /await onRefreshGames\(\)/)
   assert.match(builder, /\{ gameId: game\.id, duration: 6 \}/)
   assert.match(builder, /activeDraft && <GameForm/)
-  assert.match(css, /\.builder-create-game\s*\{[^}]*min-height:\s*36px;/s)
+  assert.match(css, /\.builder-icon-btn\s*\{[^}]*height:\s*40px;/s)
 })
 
 test('lets the new game form create a category with a name and emoji', () => {

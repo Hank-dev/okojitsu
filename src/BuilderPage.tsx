@@ -288,7 +288,10 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
     heldListTopRef.current = gameListTop()
     updateSlots(current => [...current, { gameId: game.id, duration: 6 }])
   }
-  const addTechnique = () => updateSlots(current => [...current, { gameId: `technique-${crypto.randomUUID()}`, kind: 'technique', title: '', text: '', duration: 5 }])
+  const addTechnique = () => {
+    heldListTopRef.current = gameListTop()
+    updateSlots(current => [...current, { gameId: `technique-${crypto.randomUUID()}`, kind: 'technique', title: '', text: '', duration: 5 }])
+  }
   const openNewGameDraft = async () => {
     setDraftError('')
     gameDraftSourceRef.current = null
@@ -429,7 +432,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
                 }
                 onClose()
               })
-            }}>← Drafts</button>
+            }}>← Sessions</button>
             <span className={`builder-sync is-${liveDraft.status}`} role="status">{liveDraft.status === 'saving' ? 'Saving…' : liveDraft.status === 'error' ? 'Not saved' : isReplaceDraft ? 'Changes saved, not published' : 'Draft saved'}</span>
           </div>
           <div>
@@ -482,9 +485,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
                 </div>
               </SortableContext>
             </DndContext>
-            <div className="builder-plan-foot" ref={classEndRef}>
-              <button type="button" className="builder-quiet-btn technique-add" onClick={addTechnique}>+ Add text block</button>
-            </div>
+            <div ref={classEndRef} />
           </section>
         </div>
         <section className="builder-generate" aria-label="Generate a class" hidden={!generating}>
@@ -496,7 +497,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
         </section>
       </div>
       <GamePicker games={games} savantGames={allSavantGames} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={onEnsureSeminarSearch} addedGameIds={addedGameIds} isAdmin={isAdmin} promotedSimplifiedIds={promotedSimplifiedIds} draftError={draftError} inert={locked}
-        onSelect={(game, family = null) => setPickerDetail({ gameId: game.id, family })} onAdd={addGame} onCreateGame={() => void openNewGameDraft()} />
+        onSelect={(game, family = null) => setPickerDetail({ gameId: game.id, family })} onAdd={addGame} onAddText={addTechnique} onCreateGame={() => void openNewGameDraft()} />
       {!generating && <p className="builder-experimental"><button type="button" className="builder-quiet-btn" onClick={openGenerator}>Generate a class</button> Experimental: suggests a set of games you can edit.</p>}
       {!generating && classScrolledAway && <ClassLineup blocks={blocks} gameById={gameById} inert={locked} onEdit={() => window.scrollTo({ top: 0, behavior: 'instant' })} onOpen={openSlotGame} onRemove={removeFromLineup} />}
       {adjustingGame && <SessionGameEditor key={adjustingGame.sourceId} game={adjustingGame.game} libraryTitle={adjustingGame.source?.title ?? adjustingGame.game.title} sourceAvailable={Boolean(adjustingGame.source)} isAdjusted={Boolean(slots.find(slot => slot.gameId === adjustingGame.sourceId)?.variation)} canCreate={isAdmin} canUpdate={isAdmin}

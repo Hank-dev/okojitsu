@@ -310,7 +310,7 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
 
             <div className="gf-field">
               <label htmlFor="game-starting-position">Starting position</label>
-              <textarea id="game-starting-position" value={game.startingPosition} onFocus={() => liveDraft.beginField('startingPosition')} onBlur={() => liveDraft.endField('startingPosition')} onChange={e => updateField('startingPosition', e.target.value)} placeholder="Where do both players begin?" rows={2} required />
+              <textarea id="game-starting-position" value={game.startingPosition} onFocus={() => liveDraft.beginField('startingPosition')} onBlur={() => liveDraft.endField('startingPosition')} onChange={e => updateField('startingPosition', e.target.value)} rows={2} required />
             </div>
 
             <div className="gf-section-bar">
@@ -331,7 +331,7 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
                     </div>
                     <div className="gf-field">
                       <label htmlFor={`gf-task-objective-${index}`}>Task objective</label>
-                      <textarea id={`gf-task-objective-${index}`} value={player.objective} onFocus={() => liveDraft.beginField(playerPath(index, 'objective'))} onBlur={() => liveDraft.endField(playerPath(index, 'objective'))} onChange={e => updatePlayerObjective(index, e.target.value)} placeholder="What must this player accomplish to win?" rows={3} required />
+                      <textarea id={`gf-task-objective-${index}`} value={player.objective} onFocus={() => liveDraft.beginField(playerPath(index, 'objective'))} onBlur={() => liveDraft.endField(playerPath(index, 'objective'))} onChange={e => updatePlayerObjective(index, e.target.value)} rows={3} required />
                     </div>
                     <details className="gf-subdetails" open={Boolean(openPlayerExtras[index])} onToggle={event => {
                       const isOpen = event.currentTarget.open

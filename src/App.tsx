@@ -97,7 +97,7 @@ if (typeof window !== 'undefined') {
 }
 
 const NAVIGATION: [Page, string][] = [
-  ['guide', 'Guide'], ['library', 'Game Library'], ['builder', 'Class Builder'],
+  ['guide', 'Guide'], ['library', 'Game Library'],
   ['sessions', 'Sessions'], ['resources', 'Resources'],
 ]
 
@@ -459,6 +459,16 @@ export default function App() {
     await refreshLiveSessionDrafts()
   }
 
+  // The builder has no tab of its own: closing or discarding a class returns to Sessions.
+  const builderWasOpenRef = useRef(false)
+  useEffect(() => {
+    if (activeSessionDraft) { builderWasOpenRef.current = true; return }
+    if (!builderWasOpenRef.current) return
+    builderWasOpenRef.current = false
+    // Both checks: during browser Back the URL has already moved on while the route has not.
+    if (routeRef.current.page === 'builder' && parseRoute(window.location).page === 'builder') setPage('sessions', undefined, 'replace')
+  }, [activeSessionDraft, setPage])
+
   // ---------- Navigation ----------
   const navTo = async (next: Page, nextItemId?: string) => {
     const target: AppRoute = nextItemId ? { page: next, itemId: nextItemId } : { page: next }
@@ -608,7 +618,7 @@ export default function App() {
           <span>ØkoJitsu</span>
         </a>
         <nav className={`header-nav ${mobileMenuOpen ? 'open' : ''}`}>
-          {NAVIGATION.map(([id, label]) => <button key={id} className={`nav-item ${page === id || (id === 'resources' && (page === 'memes' || page === 'seminars')) ? 'active' : ''}`} onPointerEnter={() => prefetchRoute(id)} onFocus={() => prefetchRoute(id)} onClick={() => navTo(id)}>{label}</button>)}
+          {NAVIGATION.map(([id, label]) => <button key={id} className={`nav-item ${page === id || (id === 'resources' && (page === 'memes' || page === 'seminars')) || (id === 'sessions' && page === 'builder') ? 'active' : ''}`} onPointerEnter={() => prefetchRoute(id)} onFocus={() => prefetchRoute(id)} onClick={() => navTo(id)}>{label}</button>)}
         </nav>
         <div className="theme-menu" ref={themeMenuRef}>
           <button
