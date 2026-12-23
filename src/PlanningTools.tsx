@@ -74,7 +74,7 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, ca
   const level = chosenLevel ?? sessionLevel
   const [focus, setFocus] = useState('balanced')
   const [thread, setThread] = useState<CommonThreadId | 'auto' | 'none'>('auto')
-  const [pool, setPool] = useState<GeneratorPool>('simplified')
+  const pool: GeneratorPool = 'simplified'
   const [includeWholeSpace, setIncludeWholeSpace] = useState(false)
   const [seedCounter, setSeedCounter] = useState(1)
   const [swapCounts, setSwapCounts] = useState<Record<number, number>>({})
@@ -178,13 +178,6 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, ca
             <option value="auto">Pick one for me</option>
             <option value="none">None</option>
             {COMMON_THREADS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-          </select>
-        </div>
-        <div className="gen-field">
-          <label htmlFor="gen-pool">Games from</label>
-          <select id="gen-pool" value={pool} onChange={event => setPool(event.target.value as GeneratorPool)}>
-            <option value="simplified">Simplified</option>
-            <option value="advanced">Full archive (Econaut)</option>
           </select>
         </div>
       </div>

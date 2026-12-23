@@ -11,7 +11,7 @@ import { PRECOMPUTED_SEED_FINDER_META } from './data/seedFinderMeta'
 import { isUnmodifiedSeedGame } from './seedRegistry'
 import {
   ADVANCED_CURATED_BUNDLES, ECO_SAVANT_EXTRAS, ECO_SAVANT_EXTRA_BY_ID, ECO_SAVANT_EXTRA_IDS,
-  SIMPLIFIED_EXCLUDED_IDS, SIMPLIFIED_GAME_ALIASES, SIMPLIFIED_SECTIONS, type CuratedAdvancedBundle,
+  SIMPLIFIED_GAME_ALIASES, SIMPLIFIED_SECTIONS, type CuratedAdvancedBundle,
 } from './finderCuration'
 import { RETIRED_SEED_GAMES } from './retiredGames'
 import { K_GUARD_ALIGNMENT, K_GUARD_START, getGuardObjectives, getGuardStarts, getGuardVariations } from './guardObjectives'
@@ -1269,7 +1269,6 @@ export interface SimplifiedGameEntry {
   readonly thread: CommonThreadId
   readonly advancedFamily: FinderFamily | null
   readonly extraVariants: readonly FinderVersion[]
-  readonly autoFromSession?: boolean
   readonly promotedToSimplified?: boolean
   readonly fromSavant?: boolean
 }
@@ -1553,17 +1552,12 @@ export function buildSimplifiedIndex(
     }
   }
 
-  // Auto-surface any session-used game not already placed, aliased, or explicitly excluded.
-  const sessionUsed = games
-    .filter(game =>
-      (usageCounts[game.id] ?? 0) > 0
-      && !placedOwnIds.has(game.id)
-      && !SIMPLIFIED_EXCLUDED_IDS.has(game.id)
-      && !dynamicAliases.has(game.id),
-    )
+  // This library has one view, so every remaining game follows the curated ones in its section.
+  const remaining = games
+    .filter(game => !placedOwnIds.has(game.id))
     .sort((a, b) => (usageCounts[b.id] ?? 0) - (usageCounts[a.id] ?? 0) || a.title.localeCompare(b.title))
 
-  for (const game of sessionUsed) {
+  for (const game of remaining) {
     const family = advFamilyByGameId.get(game.id) ?? null
     const placement = family
       ? { position: family.position, side: family.side, problem: family.problem, thread: family.thread, alignment: advVersionByGameId.get(game.id)?.alignment }
@@ -1577,7 +1571,7 @@ export function buildSimplifiedIndex(
     const extraVariants = family ? family.versions.filter(v => v.game.id !== game.id) : []
     bucket.items.push({
       kind: 'game',
-      key: `${targetSectionId}|session|${game.id}`,
+      key: `${targetSectionId}|more|${game.id}`,
       game,
       alignment: placement.alignment,
       usageCount: rolledUsage[game.id] ?? 0,
@@ -1586,7 +1580,6 @@ export function buildSimplifiedIndex(
       thread: placement.thread,
       advancedFamily: family,
       extraVariants,
-      autoFromSession: true,
     })
   }
 

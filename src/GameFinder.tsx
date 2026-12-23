@@ -11,6 +11,8 @@ import type { Game, PlayerRole } from './types'
 const STORAGE_KEY = 'okojitsu:finder'
 const ALL_PROBLEMS_KEY = '__all__'
 const SHOW_COMMON_THREAD_MODE = false
+/** Off here: Simplified already lists every game in this library, so a second view would only repeat it. */
+const SHOW_ECONAUT: boolean = false
 /** Econaut engagements with this few problems open on their games; a two-link problem map looks empty. */
 const SMALL_PROBLEM_MAP = 3
 const SHAPE_SHORT: Record<RoundShape, string> = { 'cont-term': 'Cont/Term', terminal: 'Terminal', 'cont-cont': 'Cont/Cont' }
@@ -41,7 +43,7 @@ function readSaved(storageKey: string | null): Place & { depth: FinderDepth; eco
   if (!storageKey) return saved
   try {
     const kept = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null') as Saved | null
-    if (kept?.depth === 'econaut' || kept?.depth === 'advanced' || kept?.depth === 'savant') saved.depth = 'econaut'
+    if (SHOW_ECONAUT && (kept?.depth === 'econaut' || kept?.depth === 'advanced' || kept?.depth === 'savant')) saved.depth = 'econaut'
     if (kept?.econautView === 'list') saved.econautView = 'list'
   } catch { /* storage unavailable */ }
   try {
@@ -575,7 +577,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
   const renderSimplifiedGame = (entry: SimplifiedGameEntry, positionId: FinderPositionId, side: FinderSide, sectionLabel: string) => {
     const { game } = entry
     const goalRows = playerGoalRows(game, side)
-    const hasCardMeta = Boolean(entry.promotedToSimplified || entry.autoFromSession)
+    const hasCardMeta = Boolean(entry.promotedToSimplified)
 
     return (
       <article className="finder-card" key={entry.key}>
@@ -585,7 +587,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
             {hasCardMeta && (
               <span className="finder-card-meta">
                 {entry.promotedToSimplified && <span>From Econaut</span>}
-                {entry.autoFromSession && <span>From sessions</span>}
               </span>
             )}
           </button>
@@ -857,7 +858,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     </button>
   ) : null
 
-  const renderDepthFooter = () => (
+  const renderDepthFooter = () => SHOW_ECONAUT && (
     <footer className="finder-depth-footer">
       {depth === 'simplified' ? (
         <button type="button" className="finder-depth-link" onClick={() => chooseDepth('econaut')}>
@@ -946,7 +947,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
 
   // Count additional matching games in Econaut for the Simplified search spillover prompt.
   const extraEconautMatches = useMemo(() => {
-    if (!searching || depth !== 'simplified') return 0
+    if (!SHOW_ECONAUT || !searching || depth !== 'simplified') return 0
     const seen = new Set<string>()
     for (const family of econautIndex.families) {
       for (const version of family.versions) {

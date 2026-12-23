@@ -6,7 +6,7 @@ import type { SessionGameContext } from './GameDetail'
 import SessionDraftList from './SessionDraftList'
 import type { AccountSession } from './accounts'
 import {
-  api, deleteSharedSession, errorMessage, fetchSharedGames, fetchSharedSessions, prefetchSharedGames, prefetchSharedSessions, readCachedSharedGames, readCachedSharedSessions, sessionDrafts, setSharedGameSimplified, type SharedGames,
+  api, deleteSharedSession, errorMessage, fetchSharedGames, fetchSharedSessions, prefetchSharedGames, prefetchSharedSessions, readCachedSharedGames, readCachedSharedSessions, sessionDrafts, type SharedGames,
 } from './api'
 import { usePolling } from './usePolling'
 import { createDraftNavigation } from './draftNavigation'
@@ -118,7 +118,6 @@ const SHARED_SESSIONS_REFRESH_MS = 60_000
 const SESSION_DRAFT_LIST_REFRESH_MS = 5_000
 const NO_SHARED_GAMES: SharedGames = { games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [], simplifiedGameIds: [] }
 const EMPTY_GAMES: Game[] = []
-const EMPTY_IDS: string[] = []
 
 type CatalogueBundle = {
   seedGames: Game[]
@@ -214,9 +213,7 @@ export default function App() {
 
   // ---------- Shared games ----------
   const [shared, setShared] = useState<SharedGames>(() => readCachedSharedGames() ?? NO_SHARED_GAMES)
-  const hasPromotedSimplified = (shared.simplifiedGameIds?.length ?? 0) > 0
   const [gameSyncError, setGameSyncError] = useState('')
-  const [pendingSimplifiedIds, setPendingSimplifiedIds] = useState<ReadonlySet<string>>(() => new Set())
   const gameRequestIdRef = useRef(0)
   const refreshSharedGames = useCallback(async () => {
     const requestId = ++gameRequestIdRef.current
@@ -230,39 +227,9 @@ export default function App() {
     }
   }, [])
   usePolling(refreshSharedGames, SHARED_GAMES_REFRESH_MS, needsGames)
-  const toggleSimplifiedGame = useCallback(async (game: Game, included: boolean) => {
-    setPendingSimplifiedIds(current => {
-      if (current.has(game.id)) return current
-      const next = new Set(current)
-      next.add(game.id)
-      return next
-    })
-    try {
-      await setSharedGameSimplified(game.id, included)
-      setShared(current => {
-        const list = current.simplifiedGameIds ?? []
-        const nextIds = included
-          ? (list.includes(game.id) ? list : [...list, game.id])
-          : list.filter(id => id !== game.id)
-        return { ...current, simplifiedGameIds: nextIds }
-      })
-      setGameSyncError('')
-      await refreshSharedGames()
-    } catch (cause) {
-      setGameSyncError(errorMessage(cause, included ? 'Unable to add this game to Simplified.' : 'Unable to remove this game from Simplified.'))
-    } finally {
-      setPendingSimplifiedIds(current => {
-        if (!current.has(game.id)) return current
-        const next = new Set(current)
-        next.delete(game.id)
-        return next
-      })
-    }
-  }, [refreshSharedGames])
   const seedGames = catalogue?.seedGames ?? EMPTY_GAMES
   const ecoSavantRetired = catalogue?.ecoSavantRetired ?? EMPTY_GAMES
-  const promotedSimplifiedIds = shared.simplifiedGameIds ?? EMPTY_IDS
-  const needsExtended = extendedWanted || hasPromotedSimplified || page === 'builder' || page === 'sessions' || (page === 'library' && Boolean(itemId))
+  const needsExtended = extendedWanted || page === 'builder' || page === 'sessions' || page === 'library'
   useEffect(() => {
     if (!needsGames) return
     let cancelled = false
@@ -728,7 +695,7 @@ export default function App() {
             onDiscardDraft={draft => { void discardLiveSessionDraft(draft) }}
           />}
           {page === 'guide' && <GuidePage initialArticleId={itemId} onSelectArticle={id => syncSubRoute('guide', id)} onNavigatePath={pathname => { const target = parseRoute({ pathname }); void navTo(target.page, target.itemId) }} />}
-          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={ensureSeminarSearch} onEnsureFullCatalogue={ensureFullCatalogue} categoryMeta={categoryMeta} promotedSimplifiedIds={promotedSimplifiedIds} pendingSimplifiedIds={pendingSimplifiedIds} onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
+          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={ensureSeminarSearch} onEnsureFullCatalogue={ensureFullCatalogue} categoryMeta={categoryMeta} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
           {page === 'seminars' && (catalogue ? <SeminarsPage games={viewableGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} initialSeminarId={itemId} initialBlockId={pendingSeminarBlockId ?? undefined} onBlockConsumed={consumePendingSeminarBlock} onSeminarRouteChange={id => syncSubRoute('seminars', id)} /> : pageFallback)}
           {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
           {page === 'builder' && canPlan && (activeSessionDraft ? (
@@ -742,9 +709,6 @@ export default function App() {
               onEnsureSeminarSearch={ensureSeminarSearch}
               categoryMeta={categoryMeta}
               isAdmin={isAdmin}
-              promotedSimplifiedIds={promotedSimplifiedIds}
-              pendingSimplifiedIds={pendingSimplifiedIds}
-              onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined}
               onPublished={session => { void finishLiveSessionDraft(session) }}
               onDiscarded={() => { void finishLiveSessionDraft() }}
               onClose={() => setActiveSessionDraft(null)}

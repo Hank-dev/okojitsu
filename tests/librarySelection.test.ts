@@ -22,11 +22,14 @@ test('the finder shows exactly the selected games', () => {
   const index = buildFinderIndex(SEED_GAMES)
   const shown = new Set(index.families.flatMap(family => family.versions.map(version => version.game.id)))
   assert.deepEqual([...shown].sort(), [...library.keys()].sort())
-  assert.ok([...buildSimplifiedIndex(SEED_GAMES, index).gameIds].every(id => library.has(id)))
+  const simplified = buildSimplifiedIndex(SEED_GAMES, index)
+  const listed = [...simplified.sections.values()].flat().flatMap(section => section.items)
+    .flatMap(item => item.kind === 'series' ? item.steps.map(step => step.game.id) : [item.game.id])
+  assert.deepEqual([...new Set(listed)].sort(), [...library.keys()].sort())
 })
 
 test('the generator fills a class from the selected games alone', () => {
-  for (const pool of ['simplified', 'advanced'] as const) for (let seed = 0; seed < 10; seed++) {
+  for (const pool of ['simplified'] as const) for (let seed = 0; seed < 10; seed++) {
     const { games } = generateSession(SEED_GAMES, { duration: 60, level: 'all-levels', focus: 'balanced', pool, seed })
     assert.ok(games.length >= 3, `${pool} ${seed}`)
     assert.ok(games.every(slot => library.has(slot.gameId)))

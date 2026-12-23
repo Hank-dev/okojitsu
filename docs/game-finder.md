@@ -2,6 +2,8 @@
 
 The library and Class Builder open directly on the ecological finder, with a single top-level **Simplified | Econaut** switcher alongside **By engagement | By common thread**.
 
+> **On this branch there is one view, called Simplified, and it lists every game in the library.** Games outside the curated sections follow the curated ones in the section that matches their placement. Econaut is switched off with `SHOW_ECONAUT` in `src/GameFinder.tsx`; the rest of this section describes the two views as they work on `main`.
+
 ## Two depths over the same catalogue
 
 1. **Simplified (default)** — a flat, 1-click-to-games core playbook (~140 games across the 5 engagements) designed for fast class planning:
@@ -12,7 +14,7 @@ The library and Class Builder open directly on the ecological finder, with a sin
    - Each game has one home, and **the source decides it**: the position and framing the coach gives the game (for Standard JJ, the workbook's Position column, kept in `docs/standard-jj-import.json`). What the lead player must do to win only settles games the source leaves open or labels two ways. `tests/sourcePlacement.test.ts` checks this and lists the reviewed exceptions. Greg Souders thinks in progression rather than offence and defence, so defence has no section of its own; "Base up & stand up" stays because those games come from Rob Cole's "Just Stand Up" seminar. Two sets are listed twice: K-guard / De La Riva / Reverse X (Guarded and Legs), and the leg games their coaches play across the whole space (the Diego Pato series, "Finish or Backtake" and "Breaking & Back Taking — Leg Entanglements"), which are also in Whole Space.
    - Families appear in the order they have in `ADVANCED_CURATED_BUNDLES` (teaching order); versions inside a family run beginner first.
    - Redundant near-duplicate seed imports stay retired in `src/retiredGames.ts` (games stay in `src/data/games.json`, so restoring any game is deleting one line; `mergeGamesWithOverrides` ignores retired seed IDs so historical D1 taxonomy overrides do not resurrect them).
-   - On this branch the library is a hand-picked selection: the games from before the large Standard JJ import, plus the Querétaro Day 2 seminar games. `OUTSIDE_SELECTION` in `src/retiredGames.ts` lists everything left out; delete a line to bring a game back. Econaut shows the whole selection. Seminars and older sessions load games outside it from `src/data/archivedSeedData.ts`.
+   - On this branch the library is a hand-picked selection: the games from before the large Standard JJ import, plus the Querétaro Day 2 seminar games. `OUTSIDE_SELECTION` in `src/retiredGames.ts` lists everything left out; delete a line to bring a game back. Simplified shows the whole selection. Seminars and older sessions load games outside it from `src/data/archivedSeedData.ts`.
    - Over-split families are consolidated into crisp skill bundles (`ADVANCED_CURATED_BUNDLES`), with engagement-level persistent Alignment filters, a `Cards | List` scan toggle, a compact collapsible `Filters` toolbar (`Focus`, `Round`, `Scope`, `Start`, `Distinct only`), desktop sticky problem rail with live counts, and a compact mobile problem picker with prev/next stepping.
 
 ## Grounding in Greg Souders' talks & seminars

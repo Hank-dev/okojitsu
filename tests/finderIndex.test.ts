@@ -279,7 +279,7 @@ test('only families of close variants get a default; different games are listed 
   assert.ok(hasDefaultGame(family('Supine guard: stay connected with hooks & hands')))
 })
 
-test('Simplified index keeps intact progressions, rolls up aliased session usage, and auto-surfaces new session games', () => {
+test('Simplified index keeps intact progressions, rolls up aliased session usage, and lists every game', () => {
   const simplified = buildSimplifiedIndex(SEED_GAMES, index, {
     'beginner-get-under-elbows': 2,
     'bteam-get-under-elbow': 1,
@@ -294,17 +294,12 @@ test('Simplified index keeps intact progressions, rolls up aliased session usage
     assert.ok((simplified.threads.get(thread.id) ?? []).length >= 2, `${thread.id} spans engagements in Simplified`)
   }
 
-  // Alias usage rolls up (beginner-get-under-elbows 2 + bteam-get-under-elbow 1 = 3) without duplicating.
+  // Alias usage rolls up (beginner-get-under-elbows 2 + bteam-get-under-elbow 1 = 3).
   assert.equal(simplified.rolledUsage['bteam-get-under-elbow'], 3)
-  assert.equal(simplified.gameIds.has('beginner-get-under-elbows'), false)
-  // Excluded session games stay out of Simplified.
-  assert.equal(simplified.gameIds.has('greg-hands-down-knee-touch'), false)
-  // Unlisted session-used games automatically surface in Simplified.
-  assert.equal(simplified.gameIds.has('sjj-foundations-pt2-w3-double-knees-down-lift-to-entangle'), true)
+  // Simplified is the only view, so every game is listed whether or not a session has used it.
+  assert.deepEqual([...simplified.gameIds].sort(), SEED_GAMES.map(game => game.id).sort())
 
-  // Standing has strictly 1 single-leg hold game (Querétaro Day 2) and Kimura is formally linked.
-  assert.equal(simplified.gameIds.has('sjj-queretaro-day2-single-leg-hold-and-move'), true)
-  assert.equal(simplified.gameIds.has('standard-jj-0670-single-leg-stay-connected-and-move-your-partner-continuous'), false)
+  // Kimura is formally linked.
   const kimura1 = SEED_GAMES.find(g => g.id === 'kimura-keeping-arm-bent')!
   const kimura2 = SEED_GAMES.find(g => g.id === 'kimura-attack-from-grip')!
   assert.equal(kimura1.progression?.chain, 'kimura-prog')

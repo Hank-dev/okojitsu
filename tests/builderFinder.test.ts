@@ -62,7 +62,9 @@ const textOf = (node: any): string => Array.isArray(node)
       : ''
 
 const pickerCompiled = transpileComponent('GamePicker.tsx', 'GamePicker')
-const finderCompiled = transpileComponent('GameFinder.tsx', 'GameFinder')
+const singleViewCompiled = transpileComponent('GameFinder.tsx', 'GameFinder')
+// The Econaut view from main is switched off in this library; these tests keep it working.
+const finderCompiled = singleViewCompiled.replace('const SHOW_ECONAUT = false', 'const SHOW_ECONAUT = true')
 const detailCompiled = transpileComponent('GameDetail.tsx', 'GameDetailInline')
 
 test('Class Builder GamePicker renders the ecological finder directly without legacy Categories or Series views', () => {
@@ -362,14 +364,36 @@ test('GameDetail omits the Mark as deletion candidate UI button', () => {
   assert.doesNotMatch(detailSource, /onToggleDeletionCandidate/)
 })
 
+test('the finder has one view: no Econaut link, badge or saved Econaut depth', () => {
+  const index = gameFinder.buildFinderIndex(SEED_GAMES)
+  const simplifiedIndex = gameFinder.buildSimplifiedIndex(SEED_GAMES, index)
+  const ids = new Set(SEED_GAMES.map(game => game.id))
+  for (const searching of [false, true]) {
+    const ui = createHarness(singleViewCompiled, 'GameFinder', {
+      ...gameFinder,
+      LEVEL_META,
+      window: {
+        localStorage: { getItem: () => JSON.stringify({ depth: 'econaut' }), setItem: () => {} },
+        sessionStorage: { getItem: () => null, setItem: () => {} },
+        requestAnimationFrame: () => {},
+      },
+    }, { index, simplifiedIndex, savantGames: SEED_GAMES, matchingIds: ids, savantMatchingIds: ids, searching, usageCounts: {}, onOpen: () => {}, storageKey: 'finder' })
+    const nodes = ui.all()
+    assert.ok(nodes.some(node => node.props.className === 'finder'))
+    assert.ok(!nodes.some(node => /Econaut/.test(textOf(node))))
+    if (searching) assert.equal(textOf(nodes.find(node => node.props.className === 'finder-summary')), `${SEED_GAMES.length} games match in Simplified.`)
+  }
+})
+
 test('admins can promote Econaut (including distinct-constraint) games into Simplified and remove them back out', () => {
   const econautGames = library.mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES)
   const index = gameFinder.buildFinderIndex(econautGames)
   const baseSimplified = gameFinder.buildSimplifiedIndex(SEED_GAMES, index, {}, undefined, econautGames, index)
 
-  const advPick = SEED_GAMES.find(game => !baseSimplified.gameIds.has(game.id) && index.families.some(f => f.versions.some(v => v.game.id === game.id)))!
+  const uncurated = [...baseSimplified.sections.values()].flat().flatMap(section => section.items).find(item => item.key.includes('|more|'))
+  const advPick = SEED_GAMES.find(game => uncurated?.kind === 'game' && game.id === uncurated.game.id)!
   const extraPick = econautGames.find(game => game.id === 'standard-jj-0225-back-to-back-standing-game')!
-  assert.ok(advPick, 'found an Econaut-only game')
+  assert.ok(advPick, 'found a game outside the curated sections')
   assert.ok(extraPick, 'found a distinct-constraint Econaut game')
 
   const promoted = new Set([advPick.id, extraPick.id])

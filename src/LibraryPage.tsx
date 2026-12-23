@@ -89,10 +89,10 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
   const focusedIsRetired = focusedGame ? !activeGameIds.has(focusedGame.id) : false
   const promotedSet = useMemo(() => new Set(promotedSimplifiedIds ?? []), [promotedSimplifiedIds])
   const hasActiveFilters = search.trim() !== '' || filters.level !== 'all' || filters.type !== 'all' || filters.skill !== 'all'
-  const needsFinderEagerly = hasActiveFilters || promotedSet.size > 0
-  const finderIndex = useMemo(() => needsFinderEagerly ? buildFinderIndex(allSavantGames) : undefined, [needsFinderEagerly, allSavantGames])
+  // Always built, so a game stays in the same section whether or not the coach is searching.
+  const finderIndex = useMemo(() => buildFinderIndex(allSavantGames), [allSavantGames])
   const simplifiedIndex = useMemo(
-    () => buildSimplifiedIndex(allGames, finderIndex ?? null, realUsageCounts, promotedSet, allSavantGames, finderIndex),
+    () => buildSimplifiedIndex(allGames, finderIndex, realUsageCounts, promotedSet, allSavantGames, finderIndex),
     [allGames, finderIndex, realUsageCounts, promotedSet, allSavantGames],
   )
   const finderMatchingIds = useMemo(
