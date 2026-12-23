@@ -416,13 +416,14 @@ test('uses a compact mobile coaching dock, expandable timer sheet, and block swi
   assert.match(sessionsCss, /@media\s*\(max-width:\s*800px\)[\s\S]*?\.session-run-dock-timer\s*\{[^}]*display:\s*flex;/s)
 })
 
-test('uses Blue (Nordic Cobalt) as default theme without Dark option and registers Orange with lazy Google Fonts', () => {
+test('uses Coal as the default theme and hides Orange and Light while keeping their styles', () => {
   const themeTs = readFileSync('src/theme.ts', 'utf8')
   const themesCss = readFileSync('src/themes.css', 'utf8')
   assert.doesNotMatch(themeTs, /label:\s*'Dark'/)
   assert.match(themeTs, /id:\s*'nordic-cobalt',\s*label:\s*'Blue',\s*dot:\s*'#5e9eff'/)
-  assert.match(themeTs, /id:\s*'leica-vermilion',\s*label:\s*'Orange',\s*dot:\s*'#f2553a'/)
-  assert.match(themeTs, /return 'nordic-cobalt'/)
+  assert.match(themeTs, /id:\s*'coal',\s*label:\s*'Coal'/)
+  assert.doesNotMatch(themeTs, /label:\s*'(?:Orange|Light)'/)
+  assert.match(themeTs, /DEFAULT_THEME: ThemeMode = 'coal'/)
   assert.match(themeTs, /'nordic-cobalt':\s*'https:\/\/fonts\.googleapis\.com\/css2\?family=DM\+Sans[^']*Outfit/)
   assert.match(themeTs, /'leica-vermilion':\s*'https:\/\/fonts\.googleapis\.com\/css2\?family=JetBrains\+Mono[^']*Plus\+Jakarta\+Sans/)
   assert.match(themesCss, /:root\[data-theme="nordic-cobalt"\]\s*\{[^}]*--bg-primary:\s*#191f2c;[^}]*--accent:\s*#5e9eff;/s)
