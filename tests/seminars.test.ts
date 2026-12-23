@@ -5,7 +5,7 @@ import test from 'node:test'
 import gamesJson from '../src/data/games.json' with { type: 'json' }
 import gamesMeta from '../src/data/games-meta.json' with { type: 'json' }
 import seminarsData from '../src/data/seminars.json' with { type: 'json' }
-import { SEED_GAMES } from '../src/gameCatalogue.ts'
+import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import { getFinderPlacements } from '../src/finderIndex.ts'
 import {
   buildSessionPlanFromSeminar,

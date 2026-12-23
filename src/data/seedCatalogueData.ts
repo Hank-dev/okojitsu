@@ -1,5 +1,4 @@
 import gamesData from './games.json'
-import { ECO_SAVANT_EXTRA_IDS } from '../finderCuration'
 import { RETIRED_SEED_GAMES } from '../retiredGames'
 import { inferGameSubcategory, normalizeGameTaxonomy } from '../gameSubcategories'
 import { normalizeGameTitles } from '../gameTitles'
@@ -21,6 +20,5 @@ export const SEED_GAMES: Game[] = (gamesData as Game[])
   .filter(game => !Object.hasOwn(RETIRED_SEED_GAMES, game.id))
   .map(normalizeSeed)
 
-export const ECO_SAVANT_RETIRED_SEED_GAMES: Game[] = (gamesData as Game[])
-  .filter(game => Object.hasOwn(RETIRED_SEED_GAMES, game.id) && ECO_SAVANT_EXTRA_IDS.has(game.id))
-  .map(normalizeSeed)
+/** Always empty here: this library shows only its own selection, so retired games do not return as Econaut extras. */
+export const ECO_SAVANT_RETIRED_SEED_GAMES: Game[] = []

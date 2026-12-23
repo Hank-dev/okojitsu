@@ -4,7 +4,7 @@ import test from 'node:test'
 
 import seminarsData from '../src/data/seminars.json' with { type: 'json' }
 import coachingData from '../src/data/coaching-full.json' with { type: 'json' }
-import { SEED_GAMES } from '../src/gameCatalogue.ts'
+import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import { filterGames, gameMatchesSearch } from '../src/library.ts'
 import {
   buildSeminarGameIndex,

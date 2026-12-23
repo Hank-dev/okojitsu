@@ -1104,8 +1104,6 @@ function buildProblemIndex(games: readonly Game[]): FinderIndex {
   }
   const buckets = new Map<string, Bucket>()
   for (const game of games) {
-    const isSavant = ECO_SAVANT_EXTRA_IDS.has(game.id)
-    if (Object.hasOwn(RETIRED_SEED_GAMES, game.id) && !isSavant) continue
     const curatedBundles = curatedBundlesByGameId.get(game.id)
     const fallback = getFinderPlacements(game)
     const placements: (FinderPlacement & { curatedRep?: string; skipSplit?: boolean })[] = curatedBundles

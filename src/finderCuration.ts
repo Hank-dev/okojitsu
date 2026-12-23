@@ -1,6 +1,5 @@
 // Pure declarative curation tables for the Simplified (default) and Trimmed Advanced finders.
 // No React imports. Every retirement/exclusion/alias is reversible in one line.
-import { RETIRED_SEED_GAMES } from './retiredGames'
 import type { CommonThreadId, FinderPositionId, FinderSide } from './finderIndex'
 import { K_GUARD_ALIGNMENT } from './guardObjectives'
 
@@ -3107,5 +3106,4 @@ export const ECO_SAVANT_EXTRA_BY_ID: ReadonlyMap<string, EcoSavantExtraSpec> = n
   ECO_SAVANT_EXTRAS.map(entry => [entry.gameId, entry]),
 )
 
-/** Games in RETIRED_SEED_GAMES stay out of the finder, also when they are listed as extras. */
-export const ECO_SAVANT_EXTRA_IDS: ReadonlySet<string> = new Set([...ECO_SAVANT_EXTRA_BY_ID.keys()].filter(id => !Object.hasOwn(RETIRED_SEED_GAMES, id)))
+export const ECO_SAVANT_EXTRA_IDS: ReadonlySet<string> = new Set(ECO_SAVANT_EXTRA_BY_ID.keys())

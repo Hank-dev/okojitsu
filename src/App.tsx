@@ -11,6 +11,7 @@ import {
 import { usePolling } from './usePolling'
 import { createDraftNavigation } from './draftNavigation'
 import { groupSessionGames, selectLaunchpadSession, sortSessionsByDateDescending } from './sessions'
+import { embedArchivedGames } from './sessionGameVariations'
 import { CONSOLIDATED_CATEGORY_KEYS } from './gameSubcategories'
 import { createBlankSessionDraft, createSessionDraftFromSession, findExistingEditDraft, shouldPromptBeforeLeavingDraft, type SessionDraft, type SessionDraftPublishMode, type SessionDraftSummary } from './sharedSessionDrafts'
 import type { BuilderDraftActions } from './BuilderPage'
@@ -51,6 +52,7 @@ const PAGES_NEEDING_GAMES = new Set<Page>(['library', 'builder', 'sessions', 'se
 const PAGES_NEEDING_EXTENDED = new Set<Page>(['builder', 'sessions'])
 
 let coreCataloguePromise: Promise<CatalogueBundle> | null = null
+let archivedGamesPromise: Promise<Game[]> | null = null
 let extendedCataloguePromise: Promise<{ extraSeedGames: Game[]; ecoSavantRetired: Game[] }> | null = null
 
 function getCoreCatalogueBundle(): Promise<CatalogueBundle> {
@@ -75,6 +77,15 @@ function getExtendedCatalogueData(): Promise<{ extraSeedGames: Game[]; ecoSavant
     }))
   }
   return extendedCataloguePromise
+}
+
+/** Games outside the library, needed only by seminars and older sessions. A failed load can be tried again. */
+function getArchivedGames(): Promise<Game[]> {
+  if (!archivedGamesPromise) {
+    archivedGamesPromise = import('./data/archivedSeedData').then(mod => mod.ARCHIVED_SEED_GAMES)
+    archivedGamesPromise.catch(() => { archivedGamesPromise = null })
+  }
+  return archivedGamesPromise
 }
 
 function prefetchRoute(target: Page): void {
@@ -377,6 +388,22 @@ export default function App() {
     setSessionDraftsLoaded(false)
   }, [canPlan])
 
+  // ---------- Games outside the library, for seminars and older sessions ----------
+  const [archivedGames, setArchivedGames] = useState<Game[]>(EMPTY_GAMES)
+  const libraryIds = useMemo(() => new Set(allGames.map(game => game.id)), [allGames])
+  const needsArchive = page === 'seminars' || (page === 'sessions' && Boolean(catalogue?.extendedLoaded) && sessions.some(session =>
+    session.games.some(slot => slot.kind !== 'technique' && !slot.variation && !slot.snapshot && !libraryIds.has(slot.gameId))))
+  useEffect(() => {
+    if (!needsArchive || archivedGames.length) return
+    let cancelled = false
+    void getArchivedGames().then(games => { if (!cancelled) setArchivedGames(games) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [needsArchive, archivedGames])
+  const viewableGames = useMemo(
+    () => archivedGames.length ? [...allGames, ...archivedGames.filter(game => !libraryIds.has(game.id))] : allGames,
+    [allGames, archivedGames, libraryIds],
+  )
+
   const openSessionDraft = async (load: () => Promise<SessionDraft>, failure: string) => {
     setSessionDraftError('')
     try {
@@ -399,8 +426,18 @@ export default function App() {
         return
       }
     }
+    let draftSource = source
+    if (source?.games.some(slot => slot.kind !== 'technique' && !slot.variation && !slot.snapshot && !libraryIds.has(slot.gameId))) {
+      try {
+        const archived = new Map((await getArchivedGames()).map(game => [game.id, game]))
+        draftSource = { ...source, games: embedArchivedGames(source.games, libraryIds, archived) }
+      } catch (cause) {
+        setSessionDraftError(errorMessage(cause, 'Unable to load the games in this session.'))
+        return
+      }
+    }
     const id = `session-draft-${crypto.randomUUID()}`
-    void openSessionDraft(() => sessionDrafts.create(source ? createSessionDraftFromSession(id, source, publishMode) : createBlankSessionDraft(id)), 'Unable to start a shared session draft.')
+    void openSessionDraft(() => sessionDrafts.create(draftSource ? createSessionDraftFromSession(id, draftSource, publishMode) : createBlankSessionDraft(id)), 'Unable to start a shared session draft.')
   }
   const openLiveSessionDraft = (id: string) => void openSessionDraft(() => sessionDrafts.get(id), 'Unable to open that shared session draft.')
   const publishLiveSessionDraft = async (draft: SessionDraftSummary) => {
@@ -692,7 +729,7 @@ export default function App() {
           />}
           {page === 'guide' && <GuidePage initialArticleId={itemId} onSelectArticle={id => syncSubRoute('guide', id)} onNavigatePath={pathname => { const target = parseRoute({ pathname }); void navTo(target.page, target.itemId) }} />}
           {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={ensureSeminarSearch} onEnsureFullCatalogue={ensureFullCatalogue} categoryMeta={categoryMeta} promotedSimplifiedIds={promotedSimplifiedIds} pendingSimplifiedIds={pendingSimplifiedIds} onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
-          {page === 'seminars' && (catalogue ? <SeminarsPage games={allGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} initialSeminarId={itemId} initialBlockId={pendingSeminarBlockId ?? undefined} onBlockConsumed={consumePendingSeminarBlock} onSeminarRouteChange={id => syncSubRoute('seminars', id)} /> : pageFallback)}
+          {page === 'seminars' && (catalogue ? <SeminarsPage games={viewableGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} initialSeminarId={itemId} initialBlockId={pendingSeminarBlockId ?? undefined} onBlockConsumed={consumePendingSeminarBlock} onSeminarRouteChange={id => syncSubRoute('seminars', id)} /> : pageFallback)}
           {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
           {page === 'builder' && canPlan && (activeSessionDraft ? (
             catalogue ? <BuilderPage
@@ -734,8 +771,8 @@ export default function App() {
             canPlan={canPlan}
             userId={activeUser?.id}
             sessions={sessions}
-            games={allGames}
-            savantGames={savantGames}
+            games={viewableGames}
+            savantGames={viewableGames}
             syncStatus={sessionSyncStatus}
             syncError={sessionSyncError}
             onRetry={refreshSharedSessions}

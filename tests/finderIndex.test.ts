@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import gamesJson from '../src/data/games.json' with { type: 'json' }
-import { ECO_SAVANT_RETIRED_SEED_GAMES, SEED_GAMES } from '../src/gameCatalogue.ts'
+import { ECO_SAVANT_RETIRED_SEED_GAMES } from '../src/gameCatalogue.ts'
+import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import { FINDER_GROUPS } from '../src/finderGroups.ts'
 import { ADVANCED_CURATED_BUNDLES, ECO_SAVANT_EXTRAS, ECO_SAVANT_EXTRA_IDS } from '../src/finderCuration.ts'
 import { K_GUARD_ALIGNMENT, K_GUARD_START, getGuardStarts } from '../src/guardObjectives.ts'
-import { RETIRED_SEED_GAMES } from '../src/retiredGames.ts'
+import { DUPLICATE_GAMES } from '../src/retiredGames.ts'
 import { gameMatchesSearch, mergeSavantGames } from '../src/library.ts'
 import {
   COMMON_THREADS, DEFAULT_GAME_COHESION, FINDER_POSITIONS, buildFinderIndex, buildSavantIndex, buildSimplifiedIndex, familyNeighbours, filterFamily,
@@ -31,7 +32,7 @@ test('every active seed game can be found under one of the four ecological engag
   const active = SEED_GAMES
   const placed = new Set(index.families.flatMap(item => item.versions.map(version => version.game.id)))
   assert.deepEqual(active.filter(item => !placed.has(item.id)).map(item => item.id), [])
-  assert.deepEqual([...placed].filter(id => Object.hasOwn(RETIRED_SEED_GAMES, id)), [])
+  assert.deepEqual([...placed].filter(id => Object.hasOwn(DUPLICATE_GAMES, id)), [])
 
   const inThreads = new Set(
     COMMON_THREADS.flatMap(thread => (index.threads.get(thread.id) ?? []).flatMap(group => group.families.flatMap(f => f.versions.map(v => v.game.id)))),
@@ -336,14 +337,14 @@ test('Econaut index folds every active distinct-constraint variant into their pa
   assert.equal(econautFamilies, baseFamilies, 'folded distinct-constraint games sit inside existing curated families')
 
   // Every declared distinct-constraint extra exists, has a meaningful note, and is marked inside Econaut.
-  assert.equal(ECO_SAVANT_EXTRA_IDS.size, ECO_SAVANT_EXTRAS.filter(spec => !Object.hasOwn(RETIRED_SEED_GAMES, spec.gameId)).length, 'distinct-constraint extra IDs are unique')
+  assert.equal(ECO_SAVANT_EXTRA_IDS.size, ECO_SAVANT_EXTRAS.length, 'distinct-constraint extra IDs are unique')
   for (const spec of ECO_SAVANT_EXTRAS) {
     assert.ok(allJsonIds.has(spec.gameId), `${spec.gameId} exists in games.json`)
     assert.ok(spec.distinctConstraint.trim().length >= 20, `${spec.gameId} has a meaningful distinct constraint note`)
   }
 
   const markedExtras = new Set(econaut.families.flatMap(item => item.versions.filter(v => v.savantExtra).map(v => v.game.id)))
-  assert.deepEqual([...markedExtras].sort(), [...ECO_SAVANT_EXTRA_IDS].sort())
+  assert.deepEqual([...markedExtras].sort(), [...ECO_SAVANT_EXTRA_IDS].filter(id => !Object.hasOwn(DUPLICATE_GAMES, id)).sort())
   assert.deepEqual(econaut.families.filter(item => /unspecified/i.test(item.title)).map(item => item.title), [])
 
   const keys = econaut.families.map(item => item.key)

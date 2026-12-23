@@ -2,9 +2,9 @@ import type { Game, SessionGame } from './types.ts'
 import { normalizeGameTitles } from './gameTitles'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
 
-/** Apply the replacement in existing session slots without rewriting their stored IDs. */
+/** Catalogue ID for a stored session slot. This library still has every game its own sessions replaced elsewhere, such as Seated Handfight. */
 export function sessionCatalogueGameId(id: string): string {
-  return id === 'seated-handfight' ? 'corbe-london-stay-seated' : id
+  return id
 }
 
 export function resolveSessionGame(slot: SessionGame, games: ReadonlyMap<string, Game>): Game | undefined {
@@ -12,12 +12,19 @@ export function resolveSessionGame(slot: SessionGame, games: ReadonlyMap<string,
   const id = sessionCatalogueGameId(slot.gameId)
   if (slot.variation) return normalizeGameTitles(slot.variation)
   const libraryGame = games.get(id)
-  if (id !== slot.gameId && libraryGame) return libraryGame
   return slot.snapshot ? normalizeGameTitles(slot.snapshot) : libraryGame
 }
 
 export function cloneSessionGame(slot: SessionGame): SessionGame {
   return { ...slot, ...(slot.variation ? { variation: structuredClone(slot.variation) } : {}), ...(slot.snapshot ? { snapshot: structuredClone(slot.snapshot) } : {}) }
+}
+
+/** Session slots keep only an ID, so games outside the library carry their own copy into the Class Builder. */
+export function embedArchivedGames(slots: readonly SessionGame[], libraryIds: ReadonlySet<string>, archived: ReadonlyMap<string, Game>): SessionGame[] {
+  return slots.map(slot => {
+    const game = slot.kind === 'technique' || slot.variation || slot.snapshot || libraryIds.has(slot.gameId) ? undefined : archived.get(slot.gameId)
+    return game ? { ...slot, variation: createSessionGameVariation(game) } : slot
+  })
 }
 
 /** Capture the instructions coaches actually see, before detaching from seed overlays. */

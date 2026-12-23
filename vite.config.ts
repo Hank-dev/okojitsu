@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { RETIRED_SEED_GAMES } from './src/retiredGames.ts'
-import { ECO_SAVANT_EXTRA_IDS, SIMPLIFIED_SECTIONS } from './src/finderCuration.ts'
+import { SIMPLIFIED_SECTIONS } from './src/finderCuration.ts'
 import { inferGameSubcategory, normalizeGameTaxonomy } from './src/gameSubcategories.ts'
 import { normalizeGameTitles } from './src/gameTitles.ts'
 import { getFinderPlacements, getGameScope, getRoundShape, type PrecomputedSeedFinderMeta } from './src/finderIndex.ts'
@@ -47,7 +47,7 @@ function encodeFinderMetaTable(meta: Record<string, PrecomputedSeedFinderMeta>) 
 
 /**
  * At build time:
- * 1. Prunes permanently retired seed games (retired and not in Eco Savant) and
+ * 1. Moves retired seed games to a separate archive chunk and
  *    pre-normalizes taxonomy/subcategories/titles once so browsers skip ~130-400 ms
  *    of runtime startup normalization.
  * 2. Splits static seeds into a lean ~174-game Core chunk (Simplified + Seminars)
@@ -61,6 +61,7 @@ function precomputeSeedCatalogue(): Plugin {
   const seedDataPath = path.resolve(__dirname, 'src/data/seedCatalogueData.ts')
   const coreSeedDataPath = path.resolve(__dirname, 'src/data/coreSeedData.ts')
   const extendedSeedDataPath = path.resolve(__dirname, 'src/data/extendedSeedData.ts')
+  const archivedSeedDataPath = path.resolve(__dirname, 'src/data/archivedSeedData.ts')
   const seedMetaPath = path.resolve(__dirname, 'src/data/seedFinderMeta.ts')
 
   let cached: {
@@ -68,6 +69,7 @@ function precomputeSeedCatalogue(): Plugin {
     coreSeedGames: Game[]
     extendedSeedGames: Game[]
     savantGames: Game[]
+    archivedGames: Game[]
     finderMeta: Record<string, PrecomputedSeedFinderMeta>
   } | null = null
 
@@ -104,14 +106,15 @@ function precomputeSeedCatalogue(): Plugin {
     const seedGames: Game[] = []
     const coreSeedGames: Game[] = []
     const extendedSeedGames: Game[] = []
-    const savantGames: Game[] = []
+    const savantGames: Game[] = [] // retired games never return as Econaut extras in this library
+    const archivedGames: Game[] = []
     const finderMeta: Record<string, PrecomputedSeedFinderMeta> = {}
     for (const game of raw) {
       const retired = Object.hasOwn(RETIRED_SEED_GAMES, game.id)
-      if (retired && !ECO_SAVANT_EXTRA_IDS.has(game.id)) continue
       const normalized = normalize(game)
       if (retired) {
-        savantGames.push(normalized)
+        archivedGames.push(normalized)
+        continue
       } else {
         seedGames.push(normalized)
         if (coreIds.has(normalized.id)) coreSeedGames.push(normalized)
@@ -123,7 +126,7 @@ function precomputeSeedCatalogue(): Plugin {
         roundShape: getRoundShape(normalized),
       }
     }
-    cached = { seedGames, coreSeedGames, extendedSeedGames, savantGames, finderMeta }
+    cached = { seedGames, coreSeedGames, extendedSeedGames, savantGames, archivedGames, finderMeta }
     return cached
   }
 
@@ -132,6 +135,9 @@ function precomputeSeedCatalogue(): Plugin {
     enforce: 'pre',
     load(id) {
       const clean = path.resolve(id.split('?')[0])
+      if (clean === archivedSeedDataPath) {
+        return `export const ARCHIVED_SEED_GAMES = JSON.parse(${JSON.stringify(JSON.stringify(compute().archivedGames))})\n`
+      }
       if (clean === coreSeedDataPath) {
         const { coreSeedGames } = compute()
         return `export const CORE_SEED_GAMES = JSON.parse(${JSON.stringify(JSON.stringify(coreSeedGames))})\n`
@@ -206,6 +212,9 @@ export default defineConfig({
           }
           if (id.includes('/src/data/coreSeedData.ts')) {
             return 'core-games-data'
+          }
+          if (id.includes('/src/data/archivedSeedData.ts')) {
+            return 'archived-games-data'
           }
           if (id.includes('/src/data/extendedSeedData.ts')) {
             return 'extended-games-data'
