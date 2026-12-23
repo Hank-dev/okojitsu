@@ -18,9 +18,15 @@ export interface D1Database {
   batch(statements: D1Statement[]): Promise<D1RunResult[]>
 }
 
+export type SessionListOptions = {
+  limit?: number
+  offset?: number
+}
+
 export interface SessionStore {
-  list(): Promise<SessionPlan[]>
+  list(options?: SessionListOptions): Promise<SessionPlan[]>
   get(id: string): Promise<SessionPlan | null>
+  countByOwner?(ownerId: string): Promise<number>
   publishDraft(session: SessionPlan, mode: SessionDraftPublishMode, draftId: string, claimedRevision: number): Promise<SessionPublicationResult>
   delete(id: string): Promise<boolean>
 }
@@ -31,6 +37,9 @@ export type SessionPublicationResult =
   | { kind: 'draft-conflict' }
 
 type PayloadRow = { id: string; payload_json: string }
+
+const DEFAULT_SESSION_LIST_LIMIT = 500
+const MAX_SESSION_LIST_LIMIT = 500
 
 function now() {
   return new Date().toISOString()
@@ -56,9 +65,12 @@ function parsePayload(value: string): SessionPlan | null {
 export class D1SessionStore implements SessionStore {
   constructor(private readonly db: D1Database) {}
 
-  async list() {
+  async list(options?: SessionListOptions) {
+    const limit = Math.max(1, Math.min(MAX_SESSION_LIST_LIMIT, Math.floor(options?.limit ?? DEFAULT_SESSION_LIST_LIMIT)))
+    const offset = Math.max(0, Math.floor(options?.offset ?? 0))
     const result = await this.db
-      .prepare('SELECT id, payload_json FROM sessions')
+      .prepare('SELECT id, payload_json FROM sessions ORDER BY updated_at DESC LIMIT ? OFFSET ?')
+      .bind(limit, offset)
       .all<PayloadRow>()
 
     return sortSessionsByDateDescending(result.results.flatMap((row) => {
@@ -73,11 +85,17 @@ export class D1SessionStore implements SessionStore {
     return result.results[0] ? parsePayload(result.results[0].payload_json) : null
   }
 
+  async countByOwner(ownerId: string) {
+    const result = await this.db.prepare('SELECT count(*) AS count FROM sessions WHERE owner_id = ?')
+      .bind(ownerId).all<{ count: number }>()
+    return Number(result.results[0]?.count ?? 0)
+  }
+
   async create(session: SessionPlan) {
     const timestamp = now()
     const result = await this.db
-      .prepare('INSERT OR IGNORE INTO sessions (id, payload_json, is_seed, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
-      .bind(session.id, payload(session), 0, timestamp, timestamp)
+      .prepare('INSERT OR IGNORE INTO sessions (id, owner_id, payload_json, is_seed, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(session.id, session.ownerId ?? null, payload(session), 0, timestamp, timestamp)
       .run()
 
     return changes(result) > 0 ? session : null
@@ -88,10 +106,10 @@ export class D1SessionStore implements SessionStore {
     const claimFence = "EXISTS (SELECT 1 FROM session_drafts WHERE id = ? AND revision = ? AND json_extract(payload_json, '$.isPublishing') = 1)"
     const targetFence = 'EXISTS (SELECT 1 FROM sessions WHERE id = ?)'
     const write = mode === 'create'
-      ? this.db.prepare(`INSERT INTO sessions (id, payload_json, is_seed, created_at, updated_at) SELECT ?, ?, 0, ?, ? WHERE ${claimFence}`)
-        .bind(session.id, payload(session), timestamp, timestamp, draftId, claimedRevision)
-      : this.db.prepare(`UPDATE sessions SET payload_json = ?, updated_at = ? WHERE id = ? AND ${claimFence}`)
-        .bind(payload(session), timestamp, session.id, draftId, claimedRevision)
+      ? this.db.prepare(`INSERT INTO sessions (id, owner_id, payload_json, is_seed, created_at, updated_at) SELECT ?, ?, ?, 0, ?, ? WHERE ${claimFence}`)
+        .bind(session.id, session.ownerId ?? null, payload(session), timestamp, timestamp, draftId, claimedRevision)
+      : this.db.prepare(`UPDATE sessions SET owner_id = ?, payload_json = ?, updated_at = ? WHERE id = ? AND ${claimFence}`)
+        .bind(session.ownerId ?? null, payload(session), timestamp, session.id, draftId, claimedRevision)
     const removeDraft = this.db.prepare(`DELETE FROM session_drafts WHERE id = ? AND revision = ? AND json_extract(payload_json, '$.isPublishing') = 1${mode === 'replace' ? ` AND ${targetFence}` : ''}`)
       .bind(draftId, claimedRevision, ...(mode === 'replace' ? [session.id] : []))
 

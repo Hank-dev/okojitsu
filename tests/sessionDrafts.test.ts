@@ -4,9 +4,13 @@ import {
   applySessionDraftPatches,
   createBlankSessionDraft,
   createSessionDraftFromSession,
+  findExistingEditDraft,
+  isEmptySessionDraft,
   isSessionDraft,
   isSessionDraftDate,
+  isUnchangedSessionEditDraft,
   mergeRemoteSessionDraft,
+  shouldPromptBeforeLeavingDraft,
 } from '../src/sharedSessionDrafts.ts'
 
 test('derives a draft session duration from its added games', () => {
@@ -66,4 +70,66 @@ test('allows a blank date while editing and validates actual calendar dates', ()
   const filled = applySessionDraftPatches(empty, [{ path: 'date', value: '2028-02-29' }])
   assert.equal(isSessionDraft(filled), true)
   assert.equal(isSessionDraftDate(filled.session.date), true)
+})
+
+test('identifies untouched new session drafts as empty while keeping edited or sourced drafts', () => {
+  const blank = createBlankSessionDraft('empty-session')
+  assert.equal(isEmptySessionDraft(blank), true)
+  assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'title', value: '' }])), true)
+  assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'title', value: 'Tuesday guard' }])), false)
+  assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'focus', value: 'Passing' }])), false)
+  assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'notes', value: 'Warm up light' }])), false)
+  assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'games', value: [{ gameId: 'guard-game', duration: 6 }] }])), false)
+  for (const patch of [{ path: 'date', value: '2099-12-31' }, { path: 'date', value: '' }, { path: 'level', value: 'advanced' }] as const) {
+    assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [patch])), false)
+  }
+  assert.equal(isEmptySessionDraft({ ...blank, createdAt: '2000-01-01T23:59:59Z' }), true)
+  const { initialDate: _, ...legacy } = blank
+  assert.equal(isSessionDraft(legacy), true)
+  assert.equal(isEmptySessionDraft(legacy), false)
+  const sourced = createSessionDraftFromSession('sourced-empty', blank.session, 'replace')
+  assert.equal(isEmptySessionDraft(sourced), false)
+})
+
+test('detects zero-diff replace drafts, deduplicates edit drafts, and prompts only for publishable unpublished work', () => {
+  const source = {
+    id: 'session-1',
+    title: 'TTBJJ Tirsdag',
+    date: '2026-12-15T17:15:00.000Z',
+    duration: 6,
+    level: 'all-levels',
+    focus: 'Passing',
+    notes: '',
+    games: [{ gameId: 'guard-game', duration: 6 }],
+  }
+
+  const unchanged = createSessionDraftFromSession('edit-1', source, 'replace')
+  assert.equal(isUnchangedSessionEditDraft(unchanged, [source]), true)
+  assert.equal(isUnchangedSessionEditDraft(unchanged, []), false)
+  assert.equal(shouldPromptBeforeLeavingDraft(unchanged, [source]), false)
+
+  const edited = applySessionDraftPatches(unchanged, [{
+    path: 'games',
+    value: [{ gameId: 'guard-game', duration: 6, notes: 'Keep feet off of you' }],
+  }])
+  assert.equal(isUnchangedSessionEditDraft(edited, [source]), false)
+  assert.equal(shouldPromptBeforeLeavingDraft(edited, [source]), true)
+
+  const copy = createSessionDraftFromSession('copy-1', source, 'create')
+  assert.equal(isUnchangedSessionEditDraft(copy, [source]), false)
+  assert.equal(shouldPromptBeforeLeavingDraft(copy, [source]), true)
+
+  const blank = createBlankSessionDraft('blank-1')
+  assert.equal(shouldPromptBeforeLeavingDraft(blank, [source]), false)
+  const titledNoGames = applySessionDraftPatches(blank, [{ path: 'title', value: 'Draft only' }])
+  assert.equal(shouldPromptBeforeLeavingDraft(titledNoGames, [source]), false)
+  const readyNew = applySessionDraftPatches(titledNoGames, [{ path: 'games', value: [{ gameId: 'guard-game', duration: 6 }] }])
+  assert.equal(shouldPromptBeforeLeavingDraft(readyNew, [source]), true)
+
+  const summaries = [
+    { id: 'copy-1', title: 'TTBJJ Tirsdag', updatedAt: '2026-12-15T17:16:00.000Z' },
+    { id: 'edit-1', title: 'TTBJJ Tirsdag', updatedAt: '2026-12-15T17:17:00.000Z', publishMode: 'replace' as const, sourceSessionId: 'session-1' },
+  ]
+  assert.equal(findExistingEditDraft(summaries, 'session-1')?.id, 'edit-1')
+  assert.equal(findExistingEditDraft(summaries, 'other-session'), undefined)
 })

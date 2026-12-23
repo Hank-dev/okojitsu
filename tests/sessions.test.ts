@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { buildSessionTimeline, filterSessions, reorderSessionGames, resolveActiveSession, sortSessionsByDateDescending } from '../src/sessions.ts'
@@ -197,4 +198,10 @@ test('completion bookkeeping is idempotent and zero does not signal on open', ()
   const signaled = markCompletionSignaled(finished)
   assert.equal(signaled.completionSignaled, true)
   assert.equal(markCompletionSignaled(signaled).completionSignaled, true)
+})
+
+test('keeps session search and create as icon buttons', () => {
+  const page = readFileSync('src/SessionsPage.tsx', 'utf8')
+  assert.match(page, /aria-label="Search saved sessions" aria-expanded=\{false\}/)
+  assert.doesNotMatch(page, /\+ New/)
 })

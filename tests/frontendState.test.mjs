@@ -63,12 +63,21 @@ test('navigation pauses editor input until all saves settle and restores input o
     let pending = false
     let page = 'builder'
     let error = ''
+    let prompted = null
     let release
-    const navigate = sourceFunction('  const navTo = async (next: Page) => {', '\n  }\n\n  // A library game', {
-      next: 'sessions', page: 'builder', errorMessage: (cause, fallback) => cause instanceof Error ? cause.message : fallback,
+    const navigate = sourceFunction('  const navTo = async (next: Page, nextItemId?: string) => {', '\n  }\n\n  const leaveWithoutSaving', {
+      next: 'sessions', nextItemId: undefined,
+      routeRef: { current: { page: 'builder' } },
+      builderActionsRef: { current: null },
+      lastSessionsRef: { current: [] },
+      shouldPromptBeforeLeavingDraft: () => false,
+      setPendingLeaveNav: value => { prompted = value },
+      sameRoute: (a, b) => a.page === b.page && a.itemId === b.itemId,
+      errorMessage: (cause, fallback) => cause instanceof Error ? cause.message : fallback,
       setNavigationPending: value => { pending = value },
       setPage: value => { page = value }, setMobileMenuOpen: () => {},
       setNavigationError: value => { error = value },
+      setFailedNavTarget: () => {},
       navigation: { navigate: async action => {
         await new Promise(resolve => { release = resolve })
         if (success) action()
@@ -81,7 +90,35 @@ test('navigation pauses editor input until all saves settle and restores input o
     release()
     assert.equal(await saving, success)
     assert.equal(pending, false)
+    assert.equal(prompted, null)
     assert.equal(page, success ? 'sessions' : 'builder')
     assert.equal(Boolean(error), !success)
   }
+})
+
+test('navigation prompts instead of silently leaving when builder has publishable unpublished edits', async () => {
+  let page = 'builder'
+  let error = ''
+  let prompted = null
+  const draft = { id: 'edit-1', publishMode: 'replace', sourceSessionId: 's1', session: { title: 'TTBJJ Tirsdag' } }
+  const navigate = sourceFunction('  const navTo = async (next: Page, nextItemId?: string) => {', '\n  }\n\n  const leaveWithoutSaving', {
+    next: 'sessions', nextItemId: undefined,
+    routeRef: { current: { page: 'builder' } },
+    builderActionsRef: { current: { getDraft: () => draft } },
+    lastSessionsRef: { current: [] },
+    shouldPromptBeforeLeavingDraft: () => true,
+    setPendingLeaveNav: value => { prompted = value },
+    sameRoute: (a, b) => a.page === b.page && a.itemId === b.itemId,
+    errorMessage: (cause, fallback) => cause instanceof Error ? cause.message : fallback,
+    setNavigationPending: () => {},
+    setPage: value => { page = value }, setMobileMenuOpen: () => {},
+    setNavigationError: value => { error = value },
+    setFailedNavTarget: () => {},
+    navigation: { navigate: async action => { action(); return true } },
+  }, true)
+  assert.equal(await navigate(), false)
+  assert.equal(page, 'builder')
+  assert.equal(error, '')
+  assert.equal(prompted?.draft?.id, 'edit-1')
+  assert.deepEqual(prompted?.target, { page: 'sessions' })
 })

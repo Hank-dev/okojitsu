@@ -6,6 +6,7 @@ import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedT
 import { applySessionDraftPatches, createBlankSessionDraft, createSessionDraftFromSession, isSessionDraftPatch, mergeRemoteSessionDraft } from '../src/sharedSessionDrafts.ts'
 import { isSessionGame, isSessionPlan } from '../src/sharedSessions.ts'
 import { buildSessionTimeline, filterSessions } from '../src/sessions.ts'
+import { countGameUsage } from '../src/library.ts'
 import { applyGameDraftPatches, createGameDraftFromGame, isGameDraftPatch, mergeRemoteDraft } from '../src/sharedGameDrafts.ts'
 import type { SessionGame } from '../src/types.ts'
 import { D1SessionDraftStore } from '../src/server/sessionDraftStore.ts'
@@ -51,6 +52,20 @@ test('adjustments resolve in the timeline and search while the library and other
   assert.equal(resolveSessionGame(buildSessionTimeline(session)[0], catalogue)?.players[0].objective, 'Keep both hands on the mat')
   assert.deepEqual(filterSessions([session], [source], 'session only'), [session])
   assert.deepEqual(source, before)
+})
+
+test('saved Seated Handfight slots use the Stay Seated game while preserving explicit adjustments', () => {
+  const replacement = SEED_GAMES.find(game => game.id === 'corbe-london-stay-seated')!
+  const catalogue = new Map([[replacement.id, replacement]])
+  const snapshot = { ...createSessionGameVariation(source), title: 'Seated Handfight' }
+  const slot = { gameId: 'seated-handfight', duration: 7, notes: 'Switch roles each round', snapshot }
+  const session = applySessionDraftPatches(createBlankSessionDraft('legacy-seated'), [{ path: 'games', value: [slot] }]).session
+
+  assert.equal(resolveSessionGame(slot, catalogue), replacement)
+  assert.deepEqual(session.games, [slot])
+  assert.deepEqual(filterSessions([session], [replacement], 'Deny the Lock'), [session])
+  assert.deepEqual(countGameUsage([session]), { [replacement.id]: 1 })
+  assert.equal(resolveSessionGame({ ...slot, variation: adjustedSlot().variation }, catalogue)?.title, 'Session only: no grips')
 })
 
 test('session draft patches, remote merges and copies deep-clone the nested variation', () => {

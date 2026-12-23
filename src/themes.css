@@ -1,4 +1,4 @@
-/* ============ ØKOJITSU THEMES: Vercel Dark, Vercel Light, Nordic Cobalt (+ Graphite Green base in index.css) ============ */
+/* ============ ØKOJITSU THEMES: Vercel Dark, Vercel Light, Nordic Cobalt, Leica Vermilion, Eco-Autism ============ */
 
 /* =====================================================================
    VERCEL DARK — Geist Design System (Pure Monochrome Black & White)
@@ -48,8 +48,8 @@
   --bg-card: #ffffff;
   --bg-elevated: #ffffff;
   --bg-hover: #f0f0f0;
-  --border: rgba(0, 0, 0, 0.085);
-  --border-light: rgba(0, 0, 0, 0.14);
+  --border: rgba(0, 0, 0, 0.105);
+  --border-light: rgba(0, 0, 0, 0.17);
   --border-strong: rgba(0, 0, 0, 0.30);
   --text-primary: #171717;
   --text-secondary: #666666;
@@ -80,13 +80,21 @@
 :root[data-theme="vercel-dark"] .header,
 :root[data-theme="vercel-dark"] .atlas-toolbar,
 :root[data-theme="vercel-dark"] .seminar-toolbar {
-  background: rgba(0, 0, 0, 0.82);
+  background: rgba(0, 0, 0, 0.86);
+}
+
+:root[data-theme="vercel-dark"] .finder-sticky-chrome {
+  background: rgba(0, 0, 0, 0.90);
 }
 
 :root[data-theme="vercel-light"] .header,
 :root[data-theme="vercel-light"] .atlas-toolbar,
 :root[data-theme="vercel-light"] .seminar-toolbar {
-  background: rgba(250, 250, 250, 0.86);
+  background: rgba(250, 250, 250, 0.90);
+}
+
+:root[data-theme="vercel-light"] .finder-sticky-chrome {
+  background: rgba(250, 250, 250, 0.94);
 }
 
 :root[data-theme="vercel-dark"] .header-logo-icon,
@@ -148,19 +156,6 @@
   color: var(--text-muted);
 }
 
-:root[data-theme="vercel-dark"] .hero-rule,
-:root[data-theme="vercel-light"] .hero-rule {
-  width: 36px;
-  height: 1px;
-  background: var(--border-strong);
-}
-
-:root[data-theme="vercel-dark"] .hero-quote,
-:root[data-theme="vercel-light"] .hero-quote {
-  border-left: 2px solid var(--text-primary);
-  font-weight: 400;
-}
-
 :root[data-theme="vercel-dark"] .hero-visual,
 :root[data-theme="vercel-light"] .hero-visual {
   border-radius: 12px;
@@ -178,8 +173,8 @@
 :root[data-theme="vercel-light"] .session-title-group h1,
 :root[data-theme="vercel-dark"] .seminar-header h1,
 :root[data-theme="vercel-light"] .seminar-header h1,
-:root[data-theme="vercel-dark"] .manual-header h1,
-:root[data-theme="vercel-light"] .manual-header h1 {
+:root[data-theme="vercel-dark"] .manual-title,
+:root[data-theme="vercel-light"] .manual-title {
   font-weight: 700;
   letter-spacing: -0.045em;
 }
@@ -205,11 +200,7 @@
 :root[data-theme="vercel-dark"] .badge-level-beginner,
 :root[data-theme="vercel-dark"] .badge-level-all-levels,
 :root[data-theme="vercel-dark"] .badge-level-intermediate,
-:root[data-theme="vercel-dark"] .badge-level-advanced,
-:root[data-theme="vercel-dark"] .mini-level-beginner,
-:root[data-theme="vercel-dark"] .mini-level-all-levels,
-:root[data-theme="vercel-dark"] .mini-level-intermediate,
-:root[data-theme="vercel-dark"] .mini-level-advanced {
+:root[data-theme="vercel-dark"] .badge-level-advanced {
   background: rgba(255, 255, 255, 0.06);
   color: #d4d4d4;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -218,45 +209,12 @@
 :root[data-theme="vercel-light"] .badge-level-beginner,
 :root[data-theme="vercel-light"] .badge-level-all-levels,
 :root[data-theme="vercel-light"] .badge-level-intermediate,
-:root[data-theme="vercel-light"] .badge-level-advanced,
-:root[data-theme="vercel-light"] .mini-level-beginner,
-:root[data-theme="vercel-light"] .mini-level-all-levels,
-:root[data-theme="vercel-light"] .mini-level-intermediate,
-:root[data-theme="vercel-light"] .mini-level-advanced {
+:root[data-theme="vercel-light"] .badge-level-advanced {
   background: rgba(0, 0, 0, 0.04);
   color: #444444;
   border: 1px solid rgba(0, 0, 0, 0.12);
 }
 
-:root[data-theme="vercel-dark"] .atlas-card:hover,
-:root[data-theme="vercel-light"] .atlas-card:hover {
-  border-color: var(--border-strong);
-}
-
-:root[data-theme="vercel-dark"] .atlas-card-kicker,
-:root[data-theme="vercel-light"] .atlas-card-kicker,
-:root[data-theme="vercel-dark"] .atlas-card-role,
-:root[data-theme="vercel-light"] .atlas-card-role {
-  color: var(--text-primary);
-}
-
-:root[data-theme="vercel-dark"] .atlas-card-player,
-:root[data-theme="vercel-light"] .atlas-card-player {
-  border-left-color: var(--text-primary);
-}
-
-:root[data-theme="vercel-dark"] .atlas-card-player:nth-child(even),
-:root[data-theme="vercel-light"] .atlas-card-player:nth-child(even) {
-  border-left-color: var(--text-muted);
-}
-
-:root[data-theme="vercel-dark"] .atlas-card-player:nth-child(even) .atlas-card-role,
-:root[data-theme="vercel-light"] .atlas-card-player:nth-child(even) .atlas-card-role {
-  color: var(--text-secondary);
-}
-
-:root[data-theme="vercel-dark"] .atlas-card-start,
-:root[data-theme="vercel-light"] .atlas-card-start,
 :root[data-theme="vercel-dark"] .detail-starting-position,
 :root[data-theme="vercel-light"] .detail-starting-position,
 :root[data-theme="vercel-dark"] .session-run-start,
@@ -268,14 +226,10 @@
   border-left-color: var(--text-primary);
 }
 
-:root[data-theme="vercel-dark"] .atlas-card-constraints,
-:root[data-theme="vercel-dark"] .atlas-card-shared,
 :root[data-theme="vercel-dark"] .detail-player-constraints,
 :root[data-theme="vercel-dark"] .session-constraints-block,
 :root[data-theme="vercel-dark"] .session-shared-constraints,
 :root[data-theme="vercel-dark"] .seminar-game-constraints,
-:root[data-theme="vercel-light"] .atlas-card-constraints,
-:root[data-theme="vercel-light"] .atlas-card-shared,
 :root[data-theme="vercel-light"] .detail-player-constraints,
 :root[data-theme="vercel-light"] .session-constraints-block,
 :root[data-theme="vercel-light"] .session-shared-constraints,
@@ -284,16 +238,12 @@
   border-color: var(--border-light);
 }
 
-:root[data-theme="vercel-dark"] .atlas-card-constraints i,
-:root[data-theme="vercel-dark"] .atlas-card-shared i,
 :root[data-theme="vercel-dark"] .detail-player-constraints .detail-field-key,
 :root[data-theme="vercel-dark"] .detail-constraints li::before,
 :root[data-theme="vercel-dark"] .session-constraints-block .session-detail-label,
 :root[data-theme="vercel-dark"] .session-shared-constraints .session-detail-label,
 :root[data-theme="vercel-dark"] .seminar-player-constraints .seminar-detail-label,
 :root[data-theme="vercel-dark"] .seminar-game-constraints .seminar-detail-label,
-:root[data-theme="vercel-light"] .atlas-card-constraints i,
-:root[data-theme="vercel-light"] .atlas-card-shared i,
 :root[data-theme="vercel-light"] .detail-player-constraints .detail-field-key,
 :root[data-theme="vercel-light"] .detail-constraints li::before,
 :root[data-theme="vercel-light"] .session-constraints-block .session-detail-label,
@@ -303,22 +253,48 @@
   color: var(--text-primary);
 }
 
-:root[data-theme="vercel-dark"] .finder-level,
-:root[data-theme="vercel-light"] .finder-level {
-  color: var(--text-secondary) !important;
-}
-
-:root[data-theme="vercel-dark"] .atlas-categories button[aria-pressed="true"],
-:root[data-theme="vercel-light"] .atlas-categories button[aria-pressed="true"],
-:root[data-theme="vercel-dark"] .finder-position-bar button[aria-pressed="true"],
-:root[data-theme="vercel-light"] .finder-position-bar button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .seminar-filter-tabs button[aria-pressed="true"],
+:root[data-theme="vercel-dark"] .seminar-scope-switch button[aria-pressed="true"],
+:root[data-theme="vercel-light"] .seminar-scope-switch button[aria-pressed="true"],
 :root[data-theme="vercel-dark"] .seminar-coach-filter button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .seminar-coach-filter button[aria-pressed="true"] {
   background: var(--text-primary);
   border-color: var(--text-primary);
   color: var(--bg-primary);
+}
+
+:root[data-theme="vercel-dark"] .finder-view-switch button[aria-pressed="true"] {
+  background: var(--bg-elevated);
+  border-color: var(--border-light);
+  color: var(--text-primary);
+}
+
+:root[data-theme="vercel-dark"] .finder-econaut-alignments button[aria-pressed="true"] {
+  background: var(--accent-glow);
+  border-color: var(--accent-border);
+  color: var(--text-primary);
+}
+
+:root[data-theme="vercel-light"] .finder-view-switch button[aria-pressed="true"],
+:root[data-theme="vercel-light"] .finder-simple-sides button[aria-pressed="true"],
+:root[data-theme="vercel-light"] .finder-mobile-sides button[aria-pressed="true"] {
+  background: var(--bg-card);
+  border-color: var(--border-light);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+:root[data-theme="vercel-light"] .finder-econaut-alignments button[aria-pressed="true"] {
+  background: rgba(0, 0, 0, 0.06);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+:root[data-theme="vercel-dark"] .finder-section-links button[aria-pressed="true"],
+:root[data-theme="vercel-light"] .finder-section-links button[aria-pressed="true"] {
+  background: transparent;
+  color: var(--text-primary);
 }
 
 :root[data-theme="vercel-light"] ::-webkit-scrollbar-thumb {
@@ -330,19 +306,18 @@
 }
 
 :root[data-theme="vercel-light"] .atlas-detail-overlay,
-:root[data-theme="vercel-light"] .modal-overlay {
+:root[data-theme="vercel-light"] .modal-overlay,
+:root[data-theme="vercel-light"] .session-run-sheet-backdrop {
   background: rgba(0, 0, 0, 0.36);
+}
+
+:root[data-theme="vercel-light"] .session-run-dock-action.is-stop-alarm {
+  color: #ffffff;
 }
 
 :root[data-theme="vercel-dark"] .atlas-detail-overlay,
 :root[data-theme="vercel-dark"] .modal-overlay {
   background: rgba(0, 0, 0, 0.78);
-}
-
-:root[data-theme="vercel-dark"] .session-sequence,
-:root[data-theme="vercel-light"] .session-sequence {
-  border-color: var(--border-light);
-  color: var(--text-primary);
 }
 
 /* =====================================================================
@@ -383,7 +358,11 @@
 :root[data-theme="nordic-cobalt"] .header,
 :root[data-theme="nordic-cobalt"] .atlas-toolbar,
 :root[data-theme="nordic-cobalt"] .seminar-toolbar {
-  background: rgba(25, 31, 44, 0.90);
+  background: rgba(25, 31, 44, 0.92);
+}
+
+:root[data-theme="nordic-cobalt"] .finder-sticky-chrome {
+  background: rgba(25, 31, 44, 0.94);
 }
 
 :root[data-theme="nordic-cobalt"] .hero h1,
@@ -391,6 +370,186 @@
 :root[data-theme="nordic-cobalt"] .session-title-group h1 {
   font-weight: 700;
   letter-spacing: -0.03em;
+}
+
+/* =====================================================================
+   LEICA VERMILION — Machined Matte Graphite Grey + Signal Vermilion & Sand
+   Plus Jakarta Sans display & body, JetBrains Mono, crisp 3px edges.
+   ===================================================================== */
+:root[data-theme="leica-vermilion"] {
+  color-scheme: dark;
+  --bg-primary: #1f2124;
+  --bg-secondary: #25282c;
+  --bg-card: #2b2e33;
+  --bg-elevated: #33373d;
+  --bg-hover: #3b4047;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-light: rgba(255, 255, 255, 0.16);
+  --border-strong: rgba(255, 255, 255, 0.30);
+  --text-primary: #eff1f3;
+  --text-secondary: #b4bac2;
+  --text-muted: #878f98;
+  --accent: #f2553a;
+  --accent-dim: #d94329;
+  --accent-ink: #ffffff;
+  --accent-glow: rgba(242, 85, 58, 0.13);
+  --accent-glow-strong: rgba(242, 85, 58, 0.22);
+  --accent-border: rgba(242, 85, 58, 0.42);
+  --field-note: #e2c89c;
+  --orange: #e09a52;
+  --danger: #ff6b6b;
+  --warning: #f5c038;
+  --info: #70aef8;
+
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --radius: 3px;
+  --radius-sm: 2px;
+  --radius-xs: 2px;
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 8px rgba(0, 0, 0, 0.24);
+  --shadow-elevated: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 22px 48px rgba(0, 0, 0, 0.48);
+}
+
+:root[data-theme="leica-vermilion"] .header,
+:root[data-theme="leica-vermilion"] .atlas-toolbar,
+:root[data-theme="leica-vermilion"] .seminar-toolbar {
+  background: rgba(31, 33, 36, 0.93);
+}
+
+:root[data-theme="leica-vermilion"] .finder-sticky-chrome {
+  background: rgba(31, 33, 36, 0.95);
+}
+
+:root[data-theme="leica-vermilion"] .header-logo-icon {
+  background: var(--accent-glow);
+  color: var(--accent);
+  border-color: var(--accent-border);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+:root[data-theme="leica-vermilion"] .header-logo {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+:root[data-theme="leica-vermilion"] .nav-item.active::after {
+  background: var(--accent);
+  border-radius: 0;
+}
+
+:root[data-theme="leica-vermilion"] .hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(44px, 5.2vw, 68px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 0.96;
+}
+
+:root[data-theme="leica-vermilion"] .hero-title-accent {
+  color: var(--accent);
+}
+
+:root[data-theme="leica-vermilion"] .atlas-hero h1,
+:root[data-theme="leica-vermilion"] .session-title-group h1,
+:root[data-theme="leica-vermilion"] .seminar-header h1,
+:root[data-theme="leica-vermilion"] .manual-title,
+:root[data-theme="leica-vermilion"] .detail-title,
+:root[data-theme="leica-vermilion"] .finder-results-head h2,
+:root[data-theme="leica-vermilion"] .session-run-content h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+:root[data-theme="leica-vermilion"] .btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+:root[data-theme="leica-vermilion"] .btn-primary:hover {
+  background: var(--accent-dim);
+  border-color: var(--accent-dim);
+}
+
+:root[data-theme="leica-vermilion"] .badge-category {
+  background: var(--accent-glow);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+}
+
+:root[data-theme="leica-vermilion"] .badge-level-beginner,
+:root[data-theme="leica-vermilion"] .badge-level-all-levels,
+:root[data-theme="leica-vermilion"] .badge-level-intermediate,
+:root[data-theme="leica-vermilion"] .badge-level-advanced {
+  background: rgba(255, 255, 255, 0.06);
+  color: #cfd4dc;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+:root[data-theme="leica-vermilion"] .seminar-filter-tabs button[aria-pressed="true"],
+:root[data-theme="leica-vermilion"] .seminar-scope-switch button[aria-pressed="true"],
+:root[data-theme="leica-vermilion"] .seminar-coach-filter button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+:root[data-theme="leica-vermilion"] .finder-view-switch button[aria-pressed="true"] {
+  background: var(--bg-elevated);
+  border-color: var(--border-light);
+  color: var(--text-primary);
+}
+
+:root[data-theme="leica-vermilion"] .finder-econaut-alignments button[aria-pressed="true"] {
+  background: var(--accent-glow);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+:root[data-theme="leica-vermilion"] .finder-tabs button[aria-pressed="true"] {
+  color: var(--text-primary);
+  border-bottom-color: var(--accent);
+}
+
+:root[data-theme="leica-vermilion"] .finder-section-links button[aria-pressed="true"] {
+  background: transparent;
+  color: var(--accent);
+}
+
+:root[data-theme="leica-vermilion"] .detail-starting-position,
+:root[data-theme="leica-vermilion"] .session-run-start,
+:root[data-theme="leica-vermilion"] .seminar-game-start {
+  background: var(--bg-secondary);
+  border-color: var(--border-light);
+  border-left: 3px solid var(--accent);
+}
+
+:root[data-theme="leica-vermilion"] .detail-player-constraints,
+:root[data-theme="leica-vermilion"] .session-constraints-block,
+:root[data-theme="leica-vermilion"] .session-shared-constraints,
+:root[data-theme="leica-vermilion"] .seminar-game-constraints {
+  background: rgba(226, 200, 156, 0.07);
+  border-color: rgba(226, 200, 156, 0.26);
+}
+
+:root[data-theme="leica-vermilion"] .detail-player-constraints .detail-field-key,
+:root[data-theme="leica-vermilion"] .detail-constraints li::before,
+:root[data-theme="leica-vermilion"] .session-constraints-block .session-detail-label,
+:root[data-theme="leica-vermilion"] .session-shared-constraints .session-detail-label,
+:root[data-theme="leica-vermilion"] .seminar-player-constraints .seminar-detail-label,
+:root[data-theme="leica-vermilion"] .seminar-game-constraints .seminar-detail-label {
+  color: var(--field-note);
+}
+
+:root[data-theme="leica-vermilion"] .session-run-dock {
+  background: rgba(37, 40, 44, 0.96);
 }
 
 /* =====================================================================
@@ -440,6 +599,13 @@
   background: #000000;
   border-bottom: 1px solid var(--border-light);
   backdrop-filter: none;
+}
+
+:root[data-theme="eco-autism"] .finder-sticky-chrome {
+  background: #000000;
+  border-bottom: 1px solid var(--border-light);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 :root[data-theme="eco-autism"] .header-logo {
@@ -496,23 +662,6 @@
   color: var(--accent);
 }
 
-:root[data-theme="eco-autism"] .hero-rule {
-  border-radius: 0;
-  height: 1px;
-  width: 48px;
-  background: var(--accent);
-}
-
-:root[data-theme="eco-autism"] .hero-quote {
-  border-radius: 0;
-  border: 1px solid var(--border-light);
-  border-left: 2px solid var(--accent);
-  background: var(--bg-card);
-  font-family: var(--font-mono);
-  font-size: 13.5px;
-  line-height: 1.65;
-}
-
 :root[data-theme="eco-autism"] .hero-visual {
   border-radius: 0;
   padding: 6px;
@@ -528,7 +677,7 @@
 :root[data-theme="eco-autism"] .atlas-hero h1,
 :root[data-theme="eco-autism"] .session-title-group h1,
 :root[data-theme="eco-autism"] .seminar-header h1,
-:root[data-theme="eco-autism"] .manual-header h1,
+:root[data-theme="eco-autism"] .manual-title,
 :root[data-theme="eco-autism"] .finder-results-head h2,
 :root[data-theme="eco-autism"] .session-run-content h2 {
   font-family: var(--font-mono);
@@ -540,9 +689,16 @@
 :root[data-theme="eco-autism"] .admin-control,
 :root[data-theme="eco-autism"] .theme-menu-trigger,
 :root[data-theme="eco-autism"] .theme-menu-item,
-:root[data-theme="eco-autism"] .atlas-browse-by button,
 :root[data-theme="eco-autism"] .atlas-toolbar > button,
-:root[data-theme="eco-autism"] .finder-position-bar button {
+:root[data-theme="eco-autism"] .atlas-toolbar-actions > button,
+:root[data-theme="eco-autism"] .atlas-head-actions > button,
+:root[data-theme="eco-autism"] .finder-tabs button,
+:root[data-theme="eco-autism"] .finder-view-switch button,
+:root[data-theme="eco-autism"] .finder-econaut-alignments button,
+:root[data-theme="eco-autism"] .finder-search-spillover,
+:root[data-theme="eco-autism"] .finder-simple-sides button,
+:root[data-theme="eco-autism"] .finder-mobile-sides button,
+:root[data-theme="eco-autism"] .finder-section-links button {
   font-family: var(--font-mono);
   font-size: 12px;
   border-radius: 0;
@@ -573,35 +729,70 @@
   border-color: var(--border-strong);
 }
 
-:root[data-theme="eco-autism"] .atlas-browse-by,
-:root[data-theme="eco-autism"] .builder-browse-by,
-:root[data-theme="eco-autism"] .builder-browse-by button,
 :root[data-theme="eco-autism"] .atlas-detail-shell,
 :root[data-theme="eco-autism"] .modal,
+:root[data-theme="eco-autism"] .gf-draft-pill,
+:root[data-theme="eco-autism"] .gf-drawer,
+:root[data-theme="eco-autism"] .gf-drawer-count,
+:root[data-theme="eco-autism"] .gf-player-card,
 :root[data-theme="eco-autism"] .session-edit-choice,
-:root[data-theme="eco-autism"] .taxonomy-manager,
 :root[data-theme="eco-autism"] .theme-menu-popover,
 :root[data-theme="eco-autism"] .badge,
-:root[data-theme="eco-autism"] .mini-badge,
 :root[data-theme="eco-autism"] .prog-dot,
-:root[data-theme="eco-autism"] .live-draft-status-dot,
-:root[data-theme="eco-autism"] .field-manual-progress {
+:root[data-theme="eco-autism"] .live-draft-status-dot {
   border-radius: 0;
 }
 
 :root[data-theme="eco-autism"] .finder-position,
+:root[data-theme="eco-autism"] .finder-position-card,
 :root[data-theme="eco-autism"] .finder-family,
-:root[data-theme="eco-autism"] .atlas-card,
+:root[data-theme="eco-autism"] .finder-list-family,
+:root[data-theme="eco-autism"] .finder-card,
+:root[data-theme="eco-autism"] .finder-series,
+:root[data-theme="eco-autism"] .finder-step-num,
+:root[data-theme="eco-autism"] .finder-econaut-exit,
+:root[data-theme="eco-autism"] .finder-view-switch,
+:root[data-theme="eco-autism"] .finder-refine-toggle,
+:root[data-theme="eco-autism"] .finder-pills button,
+:root[data-theme="eco-autism"] .finder-control-reset,
+:root[data-theme="eco-autism"] .finder-active-chips button,
+:root[data-theme="eco-autism"] .atlas-search input,
+:root[data-theme="eco-autism"] .atlas-search-trigger,
+:root[data-theme="eco-autism"] .atlas-search .atlas-search-clear,
+:root[data-theme="eco-autism"] .atlas-search .atlas-clear-all,
+:root[data-theme="eco-autism"] .finder-mobile-problem-select,
+:root[data-theme="eco-autism"] .finder-mobile-step,
+:root[data-theme="eco-autism"] .finder-simple-rail,
+:root[data-theme="eco-autism"] .finder-simple-sides,
+:root[data-theme="eco-autism"] .finder-mobile-sides,
+:root[data-theme="eco-autism"] .finder-spillover,
+:root[data-theme="eco-autism"] .finder-savant-banner,
 :root[data-theme="eco-autism"] .session-timeline-item,
 :root[data-theme="eco-autism"] .session-workspace-header,
 :root[data-theme="eco-autism"] .seminar-block,
+:root[data-theme="eco-autism"] .home-launchpad-session,
+:root[data-theme="eco-autism"] .home-launchpad-drafts,
+:root[data-theme="eco-autism"] .detail-seminar-entry,
 :root[data-theme="eco-autism"] .card {
   border-radius: 0;
   box-shadow: none;
 }
 
-:root[data-theme="eco-autism"] .finder-position:hover:not(:disabled),
-:root[data-theme="eco-autism"] .atlas-card:hover {
+:root[data-theme="eco-autism"] :is(.finder-card-rules, .finder-rules) div {
+  grid-template-columns: 108px minmax(0, 1fr);
+}
+
+:root[data-theme="eco-autism"] .finder-side button {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  border-radius: 0;
+}
+
+:root[data-theme="eco-autism"] .finder-position-card:hover {
+  border-color: var(--border-strong);
+}
+
+:root[data-theme="eco-autism"] .finder-position:hover:not(:disabled) {
   transform: none;
   border-color: var(--accent-border);
   background: var(--bg-elevated);
@@ -609,32 +800,16 @@
 
 :root[data-theme="eco-autism"] .finder-position strong,
 :root[data-theme="eco-autism"] .finder-family-head h3,
-:root[data-theme="eco-autism"] .atlas-card-title,
-:root[data-theme="eco-autism"] .detail-title,
-:root[data-theme="eco-autism"] .session-section-heading h2 {
+:root[data-theme="eco-autism"] .finder-simple-section-head h2,
+:root[data-theme="eco-autism"] .finder-simple-section-head h3,
+:root[data-theme="eco-autism"] .finder-card-title,
+:root[data-theme="eco-autism"] .finder-series-head h4,
+:root[data-theme="eco-autism"] .detail-title {
   font-family: var(--font-mono);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 
-:root[data-theme="eco-autism"] .atlas-card-kicker,
-:root[data-theme="eco-autism"] .atlas-card-role {
-  color: var(--accent);
-}
-
-:root[data-theme="eco-autism"] .atlas-card-player {
-  border-left: 2px solid var(--accent);
-}
-
-:root[data-theme="eco-autism"] .atlas-card-player:nth-child(even) {
-  border-left-color: #666666;
-}
-
-:root[data-theme="eco-autism"] .atlas-card-player:nth-child(even) .atlas-card-role {
-  color: var(--text-secondary);
-}
-
-:root[data-theme="eco-autism"] .atlas-card-start,
 :root[data-theme="eco-autism"] .detail-starting-position,
 :root[data-theme="eco-autism"] .session-run-start,
 :root[data-theme="eco-autism"] .seminar-game-start {
@@ -643,8 +818,6 @@
   border-left: 2px solid var(--accent);
 }
 
-:root[data-theme="eco-autism"] .atlas-card-constraints,
-:root[data-theme="eco-autism"] .atlas-card-shared,
 :root[data-theme="eco-autism"] .detail-player-constraints,
 :root[data-theme="eco-autism"] .session-constraints-block,
 :root[data-theme="eco-autism"] .session-shared-constraints,
@@ -653,8 +826,6 @@
   border-color: rgba(0, 236, 131, 0.24);
 }
 
-:root[data-theme="eco-autism"] .atlas-card-constraints i,
-:root[data-theme="eco-autism"] .atlas-card-shared i,
 :root[data-theme="eco-autism"] .detail-player-constraints .detail-field-key,
 :root[data-theme="eco-autism"] .detail-constraints li::before,
 :root[data-theme="eco-autism"] .session-constraints-block .session-detail-label,
@@ -667,37 +838,55 @@
 :root[data-theme="eco-autism"] .badge-level-beginner,
 :root[data-theme="eco-autism"] .badge-level-all-levels,
 :root[data-theme="eco-autism"] .badge-level-intermediate,
-:root[data-theme="eco-autism"] .badge-level-advanced,
-:root[data-theme="eco-autism"] .mini-level-beginner,
-:root[data-theme="eco-autism"] .mini-level-all-levels,
-:root[data-theme="eco-autism"] .mini-level-intermediate,
-:root[data-theme="eco-autism"] .mini-level-advanced {
+:root[data-theme="eco-autism"] .badge-level-advanced {
   background: rgba(255, 255, 255, 0.06);
   color: #d4d4d4;
   border: 1px solid var(--border-light);
 }
 
-:root[data-theme="eco-autism"] .finder-level {
-  color: var(--text-secondary) !important;
-}
-
-:root[data-theme="eco-autism"] .atlas-categories button[aria-pressed="true"],
-:root[data-theme="eco-autism"] .finder-position-bar button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .seminar-filter-tabs button[aria-pressed="true"],
+:root[data-theme="eco-autism"] .seminar-scope-switch button[aria-pressed="true"],
 :root[data-theme="eco-autism"] .seminar-coach-filter button[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
   color: #000000;
 }
 
-:root[data-theme="eco-autism"] .session-sequence {
-  border-radius: 0;
+:root[data-theme="eco-autism"] .finder-view-switch button[aria-pressed="true"] {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+:root[data-theme="eco-autism"] .finder-econaut-alignments button[aria-pressed="true"] {
+  background: var(--accent-glow);
   border-color: var(--accent-border);
-  background: #000000;
   color: var(--accent);
 }
 
-:root[data-theme="eco-autism"] .theme-menu-dot {
+:root[data-theme="eco-autism"] .finder-tabs button[aria-pressed="true"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+:root[data-theme="eco-autism"] .finder-tag-savant {
+  border-color: var(--accent-border);
+  color: var(--accent);
+  background: rgba(0, 236, 131, 0.08);
+  border-radius: 0;
+}
+
+:root[data-theme="eco-autism"] .finder-savant-banner {
+  border-left-color: var(--accent);
+}
+
+:root[data-theme="eco-autism"] .finder-section-links button[aria-pressed="true"] {
+  background: transparent;
+  color: var(--accent);
+}
+
+:root[data-theme="eco-autism"] .theme-menu-dot,
+:root[data-theme="eco-autism"] .session-run-dock-dot {
   border-radius: 0;
 }
 
@@ -708,7 +897,7 @@
 }
 
 /* =====================================================================
-   COMPACT HEADER THEME DROPDOWN (Dark · Light · Cobalt · Eco-Autism)
+   COMPACT HEADER THEME DROPDOWN (Blue · Light · Orange · Eco-Autism)
    ===================================================================== */
 .theme-menu {
   position: relative;
@@ -809,6 +998,19 @@
   color: var(--accent);
 }
 
+@media (max-width: 800px) {
+  :root[data-theme="eco-autism"] .session-run-nav-next {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border-color: var(--border-light);
+    font-weight: 600;
+  }
+  :root[data-theme="eco-autism"] .session-run-nav-next:hover:not(:disabled) {
+    background: var(--bg-elevated);
+    border-color: var(--accent-border);
+  }
+}
+
 @media (max-width: 768px) {
   .header {
     gap: 8px;
@@ -816,8 +1018,20 @@
   :root[data-theme="vercel-dark"] .header,
   :root[data-theme="vercel-light"] .header,
   :root[data-theme="nordic-cobalt"] .header,
+  :root[data-theme="leica-vermilion"] .header,
   :root[data-theme="eco-autism"] .header {
     background: var(--bg-primary);
+  }
+  :root[data-theme="vercel-dark"] .finder-sticky-chrome,
+  :root[data-theme="vercel-light"] .finder-sticky-chrome,
+  :root[data-theme="nordic-cobalt"] .finder-sticky-chrome,
+  :root[data-theme="leica-vermilion"] .finder-sticky-chrome,
+  :root[data-theme="eco-autism"] .finder-sticky-chrome {
+    background: transparent;
+    border-bottom: 0;
+  }
+  :root[data-theme="eco-autism"] :is(.finder-card-rules, .finder-rules) div {
+    grid-template-columns: minmax(0, 1fr);
   }
   :root[data-theme="vercel-dark"] .nav-item,
   :root[data-theme="vercel-light"] .nav-item,
@@ -856,3 +1070,145 @@
     margin-left: 0;
   }
 }
+
+/* =====================================================================
+   STONE — printed handout: paper, ink, one oxblood accent, hairlines
+   ===================================================================== */
+:root[data-theme="stone"] {
+  color-scheme: light;
+  --bg-primary: #ecebe6;
+  --bg-secondary: #e4e3dd;
+  --bg-card: #f4f3ef;
+  --bg-elevated: #fbfaf7;
+  --bg-hover: #dfded7;
+  --border: rgba(26, 27, 24, 0.14);
+  --border-light: rgba(26, 27, 24, 0.22);
+  --border-strong: rgba(26, 27, 24, 0.55);
+  --text-primary: #1a1b18;
+  --text-secondary: #474943;
+  --text-muted: #62645c;
+  --accent: #7d2433;
+  --accent-dim: #641b28;
+  --accent-ink: #fbf6f4;
+  --accent-glow: rgba(125, 36, 51, 0.07);
+  --accent-glow-strong: rgba(125, 36, 51, 0.13);
+  --accent-border: rgba(125, 36, 51, 0.34);
+  --field-note: #474943;
+  --orange: #6b5421;
+  --purple: #5b3a7a;
+  --danger: #a81d16;
+  --warning: #7a4f00;
+  --info: #1f527f;
+
+  --font-display: 'Libre Franklin', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Spline Sans Mono', ui-monospace, monospace;
+  --radius: 2px;
+  --radius-sm: 2px;
+  --radius-xs: 2px;
+  --shadow-card: none;
+  --shadow-elevated: 0 18px 48px rgba(26, 27, 24, 0.16);
+}
+
+:root:is([data-theme="stone"], [data-theme="coal"]) .header,
+:root:is([data-theme="stone"], [data-theme="coal"]) .atlas-toolbar,
+:root:is([data-theme="stone"], [data-theme="coal"]) .seminar-toolbar,
+:root:is([data-theme="stone"], [data-theme="coal"]) .finder-sticky-chrome { background: rgba(236, 235, 230, 0.95); }
+
+:root:is([data-theme="stone"], [data-theme="coal"]) .header-logo-icon { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg-primary); box-shadow: none; }
+:root:is([data-theme="stone"], [data-theme="coal"]) .nav-item { height: 60px; padding: 0 11px; border-radius: 0; }
+:root:is([data-theme="stone"], [data-theme="coal"]) .nav-item:hover,
+:root:is([data-theme="stone"], [data-theme="coal"]) .nav-item.active { background: transparent; color: var(--text-primary); }
+:root:is([data-theme="stone"], [data-theme="coal"]) .nav-item.active::after { left: 11px; right: 11px; bottom: 0; height: 2px; border-radius: 0; background: var(--accent); }
+
+:root:is([data-theme="stone"], [data-theme="coal"]) .btn-primary,
+:root:is([data-theme="stone"], [data-theme="coal"]) .btn-secondary { box-shadow: none; }
+:root:is([data-theme="stone"], [data-theme="coal"]) .btn-secondary { background: transparent; border-color: var(--border-light); }
+
+:root:is([data-theme="stone"], [data-theme="coal"]) .hero-title-accent { color: var(--accent); }
+:root:is([data-theme="stone"], [data-theme="coal"]) .hero-visual { border: 0; padding: 0; background: transparent; box-shadow: none; }
+
+:root:is([data-theme="stone"], [data-theme="coal"]) .finder-card,
+:root:is([data-theme="stone"], [data-theme="coal"]) .finder-series,
+:root:is([data-theme="stone"], [data-theme="coal"]) .card,
+:root:is([data-theme="stone"], [data-theme="coal"]) .session-timeline-item,
+:root:is([data-theme="stone"], [data-theme="coal"]) .session-workspace-header,
+:root:is([data-theme="stone"], [data-theme="coal"]) .home-launchpad-session,
+:root:is([data-theme="stone"], [data-theme="coal"]) .home-launchpad-drafts { box-shadow: none; }
+
+:root:is([data-theme="stone"], [data-theme="coal"]) .badge,
+:root:is([data-theme="stone"], [data-theme="coal"]) .badge-level-beginner,
+:root:is([data-theme="stone"], [data-theme="coal"]) .badge-level-all-levels,
+:root:is([data-theme="stone"], [data-theme="coal"]) .badge-level-intermediate,
+:root:is([data-theme="stone"], [data-theme="coal"]) .badge-level-advanced { background: transparent; border-color: var(--border-light); color: var(--text-secondary); border-radius: 2px; }
+
+:root:is([data-theme="stone"], [data-theme="coal"]) .atlas-search input { box-shadow: none; }
+:root:is([data-theme="stone"], [data-theme="coal"]) .atlas-detail-overlay,
+:root:is([data-theme="stone"], [data-theme="coal"]) .modal-overlay,
+:root:is([data-theme="stone"], [data-theme="coal"]) .session-run-sheet-backdrop { background: rgba(26, 27, 24, 0.4); }
+:root:is([data-theme="stone"], [data-theme="coal"]) ::-webkit-scrollbar-thumb { background: rgba(26, 27, 24, 0.24); }
+
+:root:is([data-theme="stone"], [data-theme="coal"]) .atlas-detail-shell,
+:root:is([data-theme="stone"], [data-theme="coal"]) .modal,
+:root:is([data-theme="stone"], [data-theme="coal"]) .theme-menu-popover { border-radius: var(--radius); }
+:root:is([data-theme="stone"], [data-theme="coal"]) .detail-starting-position,
+:root:is([data-theme="stone"], [data-theme="coal"]) .session-run-start,
+:root:is([data-theme="stone"], [data-theme="coal"]) .seminar-game-start { background: transparent; border-color: var(--border); border-left-color: var(--text-primary); }
+:root:is([data-theme="stone"], [data-theme="coal"]) .detail-player-constraints,
+:root:is([data-theme="stone"], [data-theme="coal"]) .session-constraints-block,
+:root:is([data-theme="stone"], [data-theme="coal"]) .session-shared-constraints,
+:root:is([data-theme="stone"], [data-theme="coal"]) .seminar-game-constraints { background: transparent; border-color: var(--border-light); }
+/* Instrument Sans runs wide: keep the full logo on a phone. */
+@media (max-width: 420px) {
+  :root:is([data-theme="stone"], [data-theme="coal"]) .header-logo { font-size: 16px; letter-spacing: -0.035em; }
+  :root:is([data-theme="stone"], [data-theme="coal"]) .admin-control,
+  :root:is([data-theme="stone"], [data-theme="coal"]) .theme-menu-trigger { padding-left: 8px; padding-right: 8px; font-size: 12px; }
+}
+
+/* =====================================================================
+   COAL — Stone at night: same type and rules, near-black paper
+   ===================================================================== */
+:root[data-theme="coal"] {
+  color-scheme: dark;
+  --bg-primary: #0f100e;
+  --bg-secondary: #161714;
+  --bg-card: #1a1b18;
+  --bg-elevated: #23241f;
+  --bg-hover: #2a2b26;
+  --border: rgba(232, 231, 224, 0.11);
+  --border-light: rgba(232, 231, 224, 0.19);
+  --border-strong: rgba(232, 231, 224, 0.44);
+  --text-primary: #e8e7e0;
+  --text-secondary: #b3b4ac;
+  --text-muted: #8b8d84;
+  --accent: #e0838f;
+  --accent-dim: #ec9ea8;
+  --accent-ink: #220a0f;
+  --accent-glow: rgba(224, 131, 143, 0.10);
+  --accent-glow-strong: rgba(224, 131, 143, 0.18);
+  --accent-border: rgba(224, 131, 143, 0.38);
+  --field-note: #b3b4ac;
+  --orange: #c8ab6d;
+  --purple: #b89ae0;
+  --danger: #ff7a70;
+  --warning: #e3b457;
+  --info: #7db4e8;
+
+  --font-display: 'Libre Franklin', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Spline Sans Mono', ui-monospace, monospace;
+  --radius: 2px;
+  --radius-sm: 2px;
+  --radius-xs: 2px;
+  --shadow-card: none;
+  --shadow-elevated: 0 18px 48px rgba(0, 0, 0, 0.7);
+}
+
+:root[data-theme="coal"] .header,
+:root[data-theme="coal"] .atlas-toolbar,
+:root[data-theme="coal"] .seminar-toolbar,
+:root[data-theme="coal"] .finder-sticky-chrome { background: rgba(15, 16, 14, 0.95); }
+:root[data-theme="coal"] .atlas-detail-overlay,
+:root[data-theme="coal"] .modal-overlay,
+:root[data-theme="coal"] .session-run-sheet-backdrop { background: rgba(0, 0, 0, 0.72); }
+:root[data-theme="coal"] ::-webkit-scrollbar-thumb { background: rgba(232, 231, 224, 0.18); }

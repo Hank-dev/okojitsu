@@ -94,7 +94,7 @@ test('drafts remain private, published sessions retain their owner, copies belon
 
 test('coaches cannot modify the shared library, categories or admin data', async () => {
   const { call, member } = setup(); await member('coach')
-  for (const [path, method] of [['/api/games/example', 'DELETE'], ['/api/games/bulk', 'PUT'], ['/api/categories', 'POST'], ['/api/categories/guard', 'DELETE'], ['/api/game-drafts', 'POST']]) {
+  for (const [path, method] of [['/api/games/example', 'DELETE'], ['/api/games/beginner-feet-off', 'PATCH'], ['/api/games/bulk', 'PUT'], ['/api/categories', 'POST'], ['/api/categories/guard', 'DELETE'], ['/api/game-drafts', 'POST']]) {
     const response = await call(path, { id: 'coach', method, body: {} })
     assert.ok([401, 403].includes(response.status), `${method} ${path}: ${response.status}`)
   }

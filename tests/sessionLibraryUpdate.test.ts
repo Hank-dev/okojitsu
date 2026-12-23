@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { SEED_GAMES } from '../src/gameCatalogue.ts'
+import { normalizeGameTitles } from '../src/gameTitles.ts'
 import { createWorker } from '../src/server/worker.ts'
 import { D1CustomCategoryStore, D1CustomGameStore, D1DeletedSeedGameStore } from '../src/server/customGameStore.ts'
 import { D1SessionStore } from '../src/server/sessionStore.ts'
@@ -116,6 +117,24 @@ test('requires administrative permission and complete matching inputs', async ()
     assert.equal((await f.update(source, { ...variation(), startingPosition: ' ' })).status, 400)
     assert.equal((await f.update(source, { ...variation(), id: source.id })).status, 400)
     assert.deepEqual(await f.games.list(), [])
+  } finally { f.sqlite.close() }
+})
+
+test('updates an existing library override from its cleaned title and keeps saved session instructions', async () => {
+  const f = fixture()
+  try {
+    const stored = { ...source, title: `${source.title} (Club)` }
+    await f.games.create(stored)
+    const saved = plan('source-label-session')
+    await f.sessions.create(saved)
+    const response = await f.update(normalizeGameTitles(stored))
+    assert.equal(response.status, 200)
+    const { game } = await response.json() as { game: Game }
+    const { games } = (await f.sessions.get(saved.id))!
+    assert.equal(resolveSessionGame(games[1], new Map([[game.id, game]]))?.title, source.title)
+    const oldSnapshot = createSessionGameVariation(stored)
+    assert.equal(resolveSessionGame({ ...games[1], snapshot: oldSnapshot }, new Map())?.title, source.title)
+    assert.equal(oldSnapshot.title, stored.title)
   } finally { f.sqlite.close() }
 })
 

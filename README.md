@@ -7,11 +7,11 @@ Ecological jiu-jitsu coaching app — browse a library of [CLA (Constraints-Led 
 
 ## Features
 
-- **Game Library** — separate subcategory and ordered-series views, with series grouped by topic; games show player roles, task objectives, task focus, and constraints. See [library organization](docs/library-organization.md).
+- **Game Library** — browse by engagement or common thread in Simplified or Econaut. Search and filter by level, game type, or skill.
 - **Class Builder** — manually compose sessions game-by-game, or use the built-in **Smart Session Generator** that assembles a progression-balanced class automatically
 - **Adjust a session game** — choose Adjust game in the builder to change its title, level, type, starting position, player tasks, constraints, focus or rationale. Save to this session keeps the library original unchanged. Admins can also choose Save to session and update library, then confirm, to permanently update the original shared game from the same editor. This saves the session draft first and preserves the instructions in previously saved sessions, including their timings and notes. A changed library game or an open library editing draft prevents an overwrite; resolve the draft and reopen the adjustment editor to retry. Use library version restores the current library instructions. Create as new game still opens a separate draft for review and publishing. Publish the session to make the plan available in Sessions and Run class.
 - **Sessions** — save, copy, and edit training plans across devices; private drafts and published sessions are stored in the server's D1 database
-- **Run class** — open a saved session into a full-screen teaching view with player tasks, constraints, coach cues and a persistent game timer. Start/pause/resume, add a minute, reset, switch partner roles, and move between games. Desktop includes the class agenda; mobile keeps the timer and navigation below the scrolling instructions. Timers open paused and never advance games automatically. Screen wake lock is requested while the view is open when supported.
+- **Run class** — open a saved session into a full-screen teaching view with player tasks, constraints, coach cues and a persistent game timer. Start/pause/resume, add a minute, reset, and move between games. Desktop includes the class agenda; mobile keeps the timer and navigation below the scrolling instructions. Timers open paused and never advance games automatically. Screen wake lock is requested while the view is open when supported.
 - **Theory** — long-form articles covering ecological dynamics, CLA principles, and the invariant skill framework (connection → distance → destabilize → segment → isolate → immobilize)
 - **Coaching** — coaching methodology notes and practice design guidance
 - **Resources** — curated links to Greg Souders / Standard Jiu-Jitsu content, CLA literature, and podcasts
@@ -91,11 +91,11 @@ npm run preview  # preview production build
 ```
 src/
 ├── App.tsx              # Navigation, account, shared games/sessions state, small pages
-├── LibraryPage.tsx      # Game library: finder, subcategory and series views, admin drafts
+├── LibraryPage.tsx      # Game finder, details and admin drafts
 ├── BuilderPage.tsx      # Class Builder session form (GamePicker.tsx sidebar, PlanningTools.tsx)
 ├── GameForm.tsx         # Live game-draft editor
 ├── GameDetail.tsx       # Game card and full game details
-├── browseFilters.ts     # Category/objective/series filters shared by Library and Builder
+├── library.ts           # Catalogue merging, finder filters and session usage
 ├── api.ts               # Same-origin client for the Worker API
 ├── useLiveDraft.ts      # Live draft editing and synchronization (games and sessions)
 ├── usePolling.ts        # Refresh on an interval, on focus and when back online
@@ -132,7 +132,7 @@ Each game follows the `Game` interface in `src/types.ts`:
 - `players[]` with role, objective, win condition, and constraints
 - `skills[]` mapped to the six CLA invariants
 - `progression` chain linking related games in a sequence
-- `category`, `level` (beginner, intermediate, advanced, all-levels), and `type` (continuous, terminal, mixed)
+- `category` (may be empty: listed under Whole Space → Other games), `level` (beginner, intermediate, advanced, all-levels), and `type` (continuous, terminal, mixed)
 - `roundOutcome` for shared win/reset rules and `progressionNotes` for coaching and scaling
 
 ## Standard JJ workbook import

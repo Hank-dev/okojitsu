@@ -1,62 +1,22 @@
-# Game finder: position → problem → family
+# Ecological game finder: Simplified playbook & Econaut library
 
-The library opens on **Position & problem**. A coach picks where the round starts,
-then what a player cannot solve yet, and gets a short list of game *families*. A
-family is one game played under small constraint changes; its versions are listed
-as a ladder from beginner to advanced. The previous **Subcategories** and
-**Series** views are unchanged and one click away.
+The library and Class Builder open directly on the ecological finder, with a single top-level **Simplified | Econaut** switcher alongside **By engagement | By common thread**.
 
-## Why this shape (theory → design)
+## Two depths over the same catalogue
 
-| Source | Claim used | Design consequence |
-|---|---|---|
-| Souders, *CLA for BJJ* and *Invariant Framework* (Theory pages); Souders on Sonny Brown and B-Team podcasts | Start from the invariant job of a position and the problem the student meets there; techniques are local solutions. | Navigation is by starting position and problem, not by technique name, seminar or week. Sources stay on the game itself. |
-| *How to Design CLA Games*, *Scaling CLA Practice*, *Iterative Practice* (Coaching pages) | Progress a game by adding a condition or removing a starting advantage. "Same game, one changed constraint." No game is final; adjust from what you see. | Near-variants are grouped as one family. Versions are ordered beginner first, and the game dialog has Previous/Next to step through the family mid-class. |
-| Krabben, Orth & van der Kamp (2019), *Combat as an interpersonal synergy*, Sports Medicine | Both fighters' actions are coupled; skill lives at the action boundaries of both. | Problems are listed per side (guard player/passer, attacker/defender). Pins, turtle and back also list every game under an *Escape …* problem with the escaping player's task first. |
-| Woods et al. (2020), *Sport practitioners as sport ecology designers*, Frontiers in Psychology | The coach designs a landscape fitted to the learner; tasks guide search. | The finder offers a starting game and its neighbours, not a prescription. The coach still adjusts. |
-| Faceted-search guidance (Hearst's Flamenco work, via secondary summaries) | Few facets, previews of the next step, no dead ends. | Two required choices. Counts and family-name previews on every problem; start position is an optional filter. |
+1. **Simplified (default)** — a flat, 1-click-to-games core playbook (~140 games across the 5 engagements) designed for fast class planning:
+   - **One prototype per concept** (e.g. one single-leg hold/move game, two consecutive-touch games) plus **intact & unified progressions** (steps linked `1 → 2 → 3` with video/seminar-backed series preferred and club custom games linked together).
+   - **Session-proven coverage**: real club session games are either curated directly into Simplified or canonicalized via `SIMPLIFIED_GAME_ALIASES` (rolling up `used ×` counts onto the canonical game so zero duplicates appear). Any game added to a future club session automatically surfaces in Simplified at runtime.
+   - **Flat UX adopted to fewer games**: a single underline tab row (`Overview | Standing | Guarded | Pinning & Finishing | Legs | Whole Space` + `Simplified | Econaut` + `By common thread`) and a quiet context row (Side switch and borderless focus section links). Connected progressions sit side-by-side as compact numbered cards (`1 → 2 → 3`), keeping Simplified clean with no `+ N variants` clutter; search in Simplified offers a single 1-click spillover bar into Econaut.
+2. **Econaut** — the full ecological library (`Engagement → Problem → Family`) combining all curated families with the 78 hand-audited distinct-constraint variants tucked cleanly inside their parent bundles (zero standalone singleton clutter):
+   - Each game has one home, and **the source decides it**: the position and framing the coach gives the game (for Standard JJ, the workbook's Position column, kept in `docs/standard-jj-import.json`). What the lead player must do to win only settles games the source leaves open or labels two ways. `tests/sourcePlacement.test.ts` checks this and lists the reviewed exceptions. Greg Souders thinks in progression rather than offence and defence, so defence has no section of its own; "Base up & stand up" stays because those games come from Rob Cole's "Just Stand Up" seminar. Two sets are listed twice: K-guard / De La Riva / Reverse X (Guarded and Legs), and the leg games their coaches play across the whole space (the Diego Pato series, "Finish or Backtake" and "Breaking & Back Taking — Leg Entanglements"), which are also in Whole Space.
+   - Families appear in the order they have in `ADVANCED_CURATED_BUNDLES` (teaching order); versions inside a family run beginner first.
+   - Redundant near-duplicate seed imports stay retired in `src/retiredGames.ts` (games stay in `src/data/games.json`, so restoring any game is deleting one line; `mergeGamesWithOverrides` ignores retired seed IDs so historical D1 taxonomy overrides do not resurrect them).
+   - On this branch Econaut lists every active library game. `ADVANCED_EXCLUDED_IDS` in `src/finderCuration.ts` only keeps near-duplicates out of generated sessions and suggestions.
+   - Over-split families are consolidated into crisp skill bundles (`ADVANCED_CURATED_BUNDLES`), with engagement-level persistent Alignment filters, a `Cards | List` scan toggle, a compact collapsible `Filters` toolbar (`Focus`, `Round`, `Scope`, `Start`, `Distinct only`), desktop sticky problem rail with live counts, and a compact mobile problem picker with prev/next stepping.
 
-## How games are placed (`src/finderIndex.ts`)
+## Grounding in Greg Souders' talks & seminars
 
-- **Guard / passing**: reviewed objectives and variations (`guardGroups.ts`,
-  `passingGroups.ts`). The start label decides open, closed or half guard; guard
-  games are the guard player's side, passing games the passer's.
-- **Pins**: reviewed pinning objectives. *Break down a base* goes to Turtle.
-- **Leg locks**: the saved leg-lock group (objective › subcategory); unsaved
-  custom games use `suggestLegLockGroup`.
-- **Standing**: the curated wrestling families first, otherwise the furthest goal
-  in the chain (grips → lock → connection → touches → off-balance → leg → finish →
-  sweep → behind) and its wrestling variation.
-- **Turtle, back, submissions, whole space, stand-up**: reviewed lists in
-  `src/finderGroups.ts`. New games in these categories fall back by category and
-  start text.
-- A game without a reviewed family is a family of its own. Families over 10
-  versions are split by start when the starts allow it.
-- Rule similarity (TF-IDF cosine over start, tasks, win conditions and constraints)
-  orders versions within a level and measures how alike a family's games are.
-  Near-duplicates are removed with `src/retiredGames.ts`, not merged on screen.
-- A family of close variants shows one default game ("Run this one") and folds the
-  other versions away. The default is the curated first game for the hand-picked
-  wrestling families, otherwise the most typical version (closest to the family's rule
-  centroid) at the family's most common level; text similarity alone favours the
-  hardest variant, which combines every condition.
-- A family whose games really differ lists them side by side instead ("Pick one").
-  The split is mean rule similarity ≥ 0.10 plus a hand-checked list of exceptions in
-  `finderIndex.ts`; rule text alone under-rates reworded copies of one game.
-- Duplicates removed from the library are listed in `src/retiredGames.ts` with the game
-  kept in their place. They stay in `data/games.json`; delete a line to restore one.
-  2026-11-29: 21 consecutive-touch duplicates retired (45 touch games → 24).
-
-On the live catalogue (2026-11-29, 1,057 games before 21 duplicates were retired):
-9 positions, 82 problems, about 310 families. Every game is placed.
-
-## Known limits
-
-- Problem labels come from the existing per-category taxonomies, so wording
-  differs slightly between positions.
-- Version order is the source difficulty label, then how typical a version is.
-  It is not a measured difficulty.
-- Both the Game Library and the Class Builder's Add Games panel open on
-  Position & problem; in the Class Builder every game also offers a direct
-  `+ Add` action (and `Added` state) plus version-ladder stepping in its detail
-  dialog.
+- **5 engagements over named positions** (*Ecopalooza Conceptual Framework*, 12:35 & 72:06; *Querétaro Day 1*): **Standing**, **Guarded** (split into `Guard player | Passer`), **Pinning & Finishing** (flat with persistent alignments: `Chest-to-chest`, `Chest-to-back & Back`, `Turtle & Front headlock`), **Legs** (leg entanglement entries, control, breaks, and defense), and **Whole Space** (play across heights and open rounds, plus `Other games` when a game has no category). Econaut engagements with three problems or fewer open directly on their games instead of a problem map.
+- **Common Thread classes** (*Conceptual Framework*, 72:47): thread one invariant across `Standing → Guarded → Pinning & Finishing → Legs → Whole Space` in either Simplified or Econaut mode.
+- **Reversibility**: pre-redesign `main` is preserved on branch `backup/finder-before-simplified`; every retirement, exclusion, alias, and Simplified section lives declaratively in `src/retiredGames.ts` and `src/finderCuration.ts`.

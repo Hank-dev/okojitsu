@@ -103,6 +103,33 @@ export function resolveSeminarGames(seminar: Seminar, gameById: ReadonlyMap<stri
   return getSeminarGameBlocks(seminar).map(block => gameById.get(block.gameId))
 }
 
+export interface SeminarGameAppearance {
+  seminarId: string
+  seminarTitle: string
+  coach: string
+  blockId: string
+  gameNumber: number
+  label?: string
+  timestampSeconds?: number
+  timestampLabel?: string
+  videoUrl: string
+  setupNote?: string
+  coachCues: string[]
+}
+
+export interface SeminarSearchGroup {
+  seminar: Seminar
+  blocks: SeminarBlock[]
+}
+
+function normalizeSearchText(value: string): string {
+  return value.toLowerCase().replace(/[-–—]/g, ' ')
+}
+
+function tokenizeQuery(query: string): string[] {
+  return normalizeSearchText(query).trim().split(/\s+/).filter(Boolean)
+}
+
 function blockSearchText(block: SeminarBlock, gameById: ReadonlyMap<string, Game>): string {
   if (block.kind === 'note') {
     return [block.label, block.title, ...block.body, ...(block.takeaways ?? []), block.quote ?? ''].join(' ')
@@ -138,18 +165,84 @@ export function filterSeminarBlocks(
   filter: SeminarBlockFilter,
   query: string,
   gameById: ReadonlyMap<string, Game>,
+  seminarContextText = '',
 ): SeminarBlock[] {
   const byKind = blocks.filter(block => {
     if (filter === 'games') return block.kind === 'game'
     if (filter === 'notes') return block.kind === 'note' || block.kind === 'qa'
     return true
   })
-  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const tokens = tokenizeQuery(query)
   if (!tokens.length) return byKind
+  const normalizedContext = seminarContextText ? normalizeSearchText(seminarContextText) : ''
   return byKind.filter(block => {
-    const haystack = blockSearchText(block, gameById).toLowerCase()
+    const haystack = normalizedContext
+      ? `${normalizedContext} ${normalizeSearchText(blockSearchText(block, gameById))}`
+      : normalizeSearchText(blockSearchText(block, gameById))
     return tokens.every(token => haystack.includes(token))
   })
+}
+
+export function searchAllSeminars(
+  seminars: readonly Seminar[],
+  filter: SeminarBlockFilter,
+  query: string,
+  gameById: ReadonlyMap<string, Game>,
+): SeminarSearchGroup[] {
+  if (!tokenizeQuery(query).length) return []
+  const groups: SeminarSearchGroup[] = []
+  for (const seminar of seminars) {
+    const context = [seminar.title, seminar.coach, seminar.location ?? '', ...seminar.themes].join(' ')
+    const blocks = filterSeminarBlocks(seminar.blocks, filter, query, gameById, context)
+    if (blocks.length > 0) groups.push({ seminar, blocks })
+  }
+  return groups
+}
+
+export function buildSeminarGameIndex(seminars: readonly Seminar[]): ReadonlyMap<string, SeminarGameAppearance[]> {
+  const index = new Map<string, SeminarGameAppearance[]>()
+  for (const seminar of seminars) {
+    for (const block of seminar.blocks) {
+      if (block.kind !== 'game') continue
+      const entry: SeminarGameAppearance = {
+        seminarId: seminar.id,
+        seminarTitle: seminar.title,
+        coach: seminar.coach,
+        blockId: block.id,
+        gameNumber: block.gameNumber,
+        label: block.label,
+        timestampSeconds: block.timestampSeconds,
+        timestampLabel: typeof block.timestampSeconds === 'number' ? formatTimestamp(block.timestampSeconds) : undefined,
+        videoUrl: seminarVideoUrl(seminar, block.timestampSeconds),
+        setupNote: block.setupNote,
+        coachCues: block.coachCues ?? [],
+      }
+      const list = index.get(block.gameId)
+      if (list) list.push(entry)
+      else index.set(block.gameId, [entry])
+    }
+  }
+  return index
+}
+
+export function buildSeminarSearchTextByGameId(
+  appearances: ReadonlyMap<string, SeminarGameAppearance[]>,
+): ReadonlyMap<string, string> {
+  const searchByGameId = new Map<string, string>()
+  for (const [gameId, items] of appearances) {
+    const text = items
+      .flatMap(item => [
+        item.coach,
+        item.seminarTitle,
+        item.label ?? '',
+        item.setupNote ?? '',
+        ...item.coachCues,
+      ])
+      .filter(Boolean)
+      .join(' ')
+    if (text) searchByGameId.set(gameId, text)
+  }
+  return searchByGameId
 }
 
 export function buildSessionPlanFromSeminar(

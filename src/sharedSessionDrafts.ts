@@ -6,6 +6,8 @@ import { sessionDuration } from './sessions'
 export type SessionDraftPublishMode = 'create' | 'replace'
 
 export interface SessionDraft {
+  /** Creation-day default in the coach's time zone. Older drafts lack this baseline. */
+  initialDate?: string
   ownerId?: string | null
   id: string
   sourceSessionId?: string | null
@@ -22,6 +24,8 @@ export interface SessionDraftSummary {
   id: string
   title: string
   updatedAt: string
+  publishMode?: SessionDraftPublishMode
+  sourceSessionId?: string | null
 }
 
 export type SessionDraftPatchPath = 'title' | 'date' | 'level' | 'focus' | 'notes' | 'games'
@@ -30,7 +34,7 @@ export type SessionDraftPatch =
   | { path: Exclude<SessionDraftPatchPath, 'games'>; value: string }
   | { path: 'games'; value: SessionGame[] }
 
-const DRAFT_KEYS = new Set(['id', 'ownerId', 'sourceSessionId', 'publishMode', 'session', 'revision', 'isPublishing', 'createdAt', 'updatedAt'])
+const DRAFT_KEYS = new Set(['id', 'ownerId', 'sourceSessionId', 'publishMode', 'initialDate', 'session', 'revision', 'isPublishing', 'createdAt', 'updatedAt'])
 const SESSION_KEYS = new Set(['id', 'ownerId', 'ownerName', 'title', 'date', 'duration', 'level', 'focus', 'games', 'notes'])
 const GAME_KEYS = new Set(['gameId', 'duration', 'notes', 'variation', 'snapshot', 'kind', 'title', 'text', 'parallelWithPrevious'])
 
@@ -95,11 +99,13 @@ function validGames(games: SessionGame[]) {
 export function createBlankSessionDraft(id: string): SessionDraft {
   if (!id.trim()) throw new Error('Invalid draft id.')
   const timestamp = new Date().toISOString()
+  const initialDate = currentLocalDate()
   return {
     id,
     sourceSessionId: null,
     publishMode: 'create',
-    session: { id: `session-${crypto.randomUUID()}`, title: 'New Session', date: currentLocalDate(), duration: 0, level: 'beginner', focus: '', notes: '', games: [] },
+    initialDate,
+    session: { id: `session-${crypto.randomUUID()}`, title: 'New Session', date: initialDate, duration: 0, level: 'beginner', focus: '', notes: '', games: [] },
     revision: 0,
     isPublishing: false,
     createdAt: timestamp,
@@ -141,6 +147,7 @@ export function applySessionDraftPatches(draft: SessionDraft, patches: SessionDr
 export function isSessionDraft(value: unknown): value is SessionDraft {
   return isRecord(value)
     && hasOnlyKeys(value, DRAFT_KEYS)
+    && (value.initialDate === undefined || isSessionDraftDate(value.initialDate))
     && typeof value.id === 'string' && value.id.trim().length > 0
     && (value.sourceSessionId === undefined || value.sourceSessionId === null || (typeof value.sourceSessionId === 'string' && value.sourceSessionId.trim().length > 0))
     && (value.publishMode === undefined || value.publishMode === 'create' || value.publishMode === 'replace')
@@ -156,6 +163,66 @@ export function isSessionDraft(value: unknown): value is SessionDraft {
 function patchAtPath(draft: SessionDraft, path: SessionDraftPatchPath): SessionDraftPatch {
   if (path === 'games') return { path, value: cloneGames(draft.session.games) }
   return { path, value: draft.session[path] }
+}
+
+export function isEmptySessionDraft(draft: SessionDraft): boolean {
+  if (draft.sourceSessionId) return false
+  const title = draft.session.title.trim()
+  return (title === '' || title === 'New Session')
+    && draft.session.date === draft.initialDate
+    && draft.session.level === 'beginner'
+    && draft.session.games.length === 0
+    && draft.session.focus.trim() === ''
+    && draft.session.notes.trim() === ''
+}
+
+function canonicalValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalValue)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([, item]) => item !== undefined)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, item]) => [key, canonicalValue(item)]),
+    )
+  }
+  return value
+}
+
+function comparableSessionContent(session: SessionPlan) {
+  return {
+    title: session.title,
+    date: session.date.slice(0, 10),
+    level: session.level,
+    focus: session.focus,
+    notes: session.notes,
+    games: session.games.map(cloneSessionGame),
+  }
+}
+
+/** True when an edit draft matches its published source session with no changes. */
+export function isUnchangedSessionEditDraft(draft: SessionDraft, sessions: readonly SessionPlan[]): boolean {
+  if (draft.publishMode !== 'replace' || !draft.sourceSessionId) return false
+  const source = sessions.find(item => item.id === draft.sourceSessionId)
+  if (!source) return false
+  return JSON.stringify(canonicalValue(comparableSessionContent(draft.session)))
+    === JSON.stringify(canonicalValue(comparableSessionContent(source)))
+}
+
+/** Existing replace draft for a published session, so editing it again resumes instead of duplicating. */
+export function findExistingEditDraft(drafts: readonly SessionDraftSummary[], sessionId: string): SessionDraftSummary | undefined {
+  return drafts.find(draft => draft.publishMode === 'replace' && draft.sourceSessionId === sessionId)
+}
+
+/** True when leaving the builder would leave publishable work sitting unpublished as a draft. */
+export function shouldPromptBeforeLeavingDraft(draft: SessionDraft, sessions: readonly SessionPlan[]): boolean {
+  if (isEmptySessionDraft(draft)) return false
+  if (draft.publishMode === 'replace' && draft.sourceSessionId) {
+    return !isUnchangedSessionEditDraft(draft, sessions)
+  }
+  return draft.session.games.length > 0
+    && draft.session.title.trim().length > 0
+    && isSessionDraftDate(draft.session.date)
 }
 
 export function mergeRemoteSessionDraft(local: SessionDraft, remote: SessionDraft, activePath: SessionDraftPatchPath | null): SessionDraft {

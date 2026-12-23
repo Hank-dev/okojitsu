@@ -1,46 +1,35 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { CategoryMetaMap, Game, SessionPlan, Skill } from './types'
-import { LEVEL_META, SKILL_META, SKILL_ORDER, TYPE_META } from './types'
-import { SEED_GAMES } from './gameCatalogue'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { CategoryMetaMap, Game, SessionPlan } from './types'
+import { ECO_SAVANT_RETIRED_SEED_GAMES } from './data/fallbackSavantGames'
 import GameDetailDialog from './GameDetailDialog'
 import GameFinder from './GameFinder'
-import GameForm from './GameForm'
-import TaxonomyManager from './TaxonomyManager'
-import { AtlasGameCard, GameDetailInline } from './GameDetail'
-import { ObjectiveVariation, PositionFilter, WrestlingObjectivePicker } from './BrowseControls'
-import { buildFinderIndex, familyNeighbours, hasDefaultGame, type FinderFamily } from './finderIndex'
+import GameForm from './LazyGameForm'
+import { GameDetailInline } from './GameDetail'
+import { buildFinderIndex, buildSimplifiedIndex, familyNeighbours, getSavantExtraNote, getSavantReplacedById, hasDefaultGame, isSavantExtra, type FinderFamily } from './finderIndex'
 import { ApiError, errorMessage, gameDrafts } from './api'
 import { usePolling } from './usePolling'
-import { countGameUsage, type LibrarySort } from './library'
-import { groupGameSeries } from './gameSeries'
+import { countGameUsage, countRealSessionUsage, DEFAULT_LIBRARY_FILTERS, filterGames, mergeSavantGames, type LibraryFilters } from './library'
 import { createBlankGameDraft, createGameDraftFromGame, type GameDraft, type GameDraftSummary } from './sharedGameDrafts'
-import { getSourceDocumentTaskFocus } from './sourceDocumentPresentation'
-import { MOUNT_START } from './pinningObjectives'
-import { CLINCH_AND_TIES, getWrestlingStarts, WRESTLING_START_GROUPS } from './wrestlingObjectives'
-import { hideArchivedWrestlingDuplicates } from './wrestlingBrowse'
-import { LEG_LOCKS, savedLegLockGroup } from './legLockTaxonomy'
-import {
-  browseObjectiveOptions, inCategory, matchBrowseFilters, matchesGameStart, matchesMountGrip, NO_FILTERS, refineByObjective,
-  sortBrowseGames, UNCATEGORIZED_SUBCATEGORY, usesObjectiveFilters, WRESTLING_PAGE_SIZE, type BrowseFilters, type BrowseView,
-} from './browseFilters'
+import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskObjective, getSourceDocumentRationale, getSourceDocumentTaskFocus } from './sourceDocumentPresentation'
 import type { RegisterDraftExitGuard } from './draftNavigation'
 
-const SEED_GAME_IDS = new Set(SEED_GAMES.map(game => game.id))
 const GAME_DRAFT_LIST_REFRESH_MS = 5_000
+const GAME_DRAFT_IDLE_REFRESH_MS = 30_000
 
-type WrestlingStartGroup = typeof WRESTLING_START_GROUPS[number]
-
-export default function LibraryPage({ isAdmin, games: allGames, customGames, sessions, categoryMeta, refreshSharedGames, onDeleteGame, deletionCandidates, onSetDeletionCandidate, onGamePublished, registerExitGuard }: { isAdmin: boolean; games: Game[]; customGames: Game[]; sessions: SessionPlan[]; categoryMeta: CategoryMetaMap; refreshSharedGames: () => Promise<void>; onDeleteGame: (id: string) => Promise<void>; deletionCandidates: ReadonlySet<string>; onSetDeletionCandidate: (id: string, candidate: boolean) => Promise<void>; onGamePublished: () => void; registerExitGuard: RegisterDraftExitGuard }) {
-  const [filters, setFilters] = useState<BrowseFilters>({ ...NO_FILTERS, view: 'finder' })
-  const [sort, setSort] = useState<LibrarySort>('recommended')
-  const [showAllWrestling, setShowAllWrestling] = useState(false)
-  const [wrestlingStartGroup, setWrestlingStartGroup] = useState<WrestlingStartGroup | null>(null)
-  const [pageCount, setPageCount] = useState(1)
-  const [focused, setFocused] = useState<string | null>(null)
+export default function LibraryPage({ isAdmin, games: allGames, savantGames: providedSavantGames, customGames, sessions, seminarSearchText, onEnsureSeminarSearch, onEnsureFullCatalogue, categoryMeta, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, refreshSharedGames, onGamePublished, onOpenSeminar, registerExitGuard, initialGameId, onGameRouteChange }: { isAdmin: boolean; games: Game[]; savantGames?: Game[]; customGames: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void; onEnsureFullCatalogue?: () => void; categoryMeta: CategoryMetaMap; promotedSimplifiedIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; refreshSharedGames: () => Promise<void>; onGamePublished?: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; initialGameId?: string; onGameRouteChange?: (gameId: string | null) => void }) {
+  const [filters, setFilters] = useState(DEFAULT_LIBRARY_FILTERS)
+  const [focused, setFocused] = useState<string | null>(initialGameId ?? null)
   const [focusedFamily, setFocusedFamily] = useState<FinderFamily | null>(null)
-  const [filtersOpen, setFiltersOpen] = useState(false)
-  const [taxonomyOpen, setTaxonomyOpen] = useState(false)
+  useEffect(() => {
+    const next = initialGameId ?? null
+    setFocused(current => {
+      if (current === next) return current
+      if (next === null) setFocusedFamily(null)
+      return next
+    })
+  }, [initialGameId])
   const [gameDraftsOpen, setGameDraftsOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const [liveDrafts, setLiveDrafts] = useState<GameDraftSummary[] | null>(null)
   const [activeDraft, setActiveDraft] = useState<GameDraft | null>(null)
   const [liveDraftError, setLiveDraftError] = useState('')
@@ -50,46 +39,90 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
   const liveDraftRequestIdRef = useRef(0)
   const draftListRequestIdRef = useRef(0)
   const lastFocusedTrigger = useRef<HTMLElement | null>(null)
+  const searchInputRef = useRef<HTMLInputElement | null>(null)
 
-  const { view, category, subcategory, search } = filters
-  const update = (patch: Partial<BrowseFilters>) => setFilters(current => ({ ...current, ...patch }))
-  const wrestlingBrowse = view === 'categories' && category === 'standing'
-  const wrestlingEntry = wrestlingBrowse && !wrestlingStartGroup && !showAllWrestling && !search.trim() &&
-    [filters.start, subcategory, filters.variation, filters.level, filters.type, filters.skill].every(value => value === 'all')
-  const pageSize = wrestlingBrowse ? WRESTLING_PAGE_SIZE : 36
-  const visibleCount = pageSize * pageCount
-  useEffect(() => { setPageCount(1) }, [filters, wrestlingStartGroup, sort])
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (
+        target.tagName === 'INPUT'
+        || target.tagName === 'TEXTAREA'
+        || target.tagName === 'SELECT'
+        || target.isContentEditable
+      )) return
+      if (focused || activeDraft) return
+      event.preventDefault()
+      onEnsureFullCatalogue?.()
+      onEnsureSeminarSearch?.()
+      setSearchOpen(true)
+      window.requestAnimationFrame(() => {
+        const input = searchInputRef.current
+        if (!input) return
+        input.focus()
+        input.select()
+      })
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [focused, activeDraft, onEnsureFullCatalogue, onEnsureSeminarSearch])
 
-  const customIds = new Set(customGames.map(game => game.id))
-  const categoryLabels = useMemo(() => Object.fromEntries(Object.entries(categoryMeta).map(([key, meta]) => [key, meta.label])), [categoryMeta])
+  const { query: search } = filters
+  const update = (patch: Partial<LibraryFilters>) => setFilters(current => ({ ...current, ...patch }))
+  const clearFilters = () => setFilters(DEFAULT_LIBRARY_FILTERS)
+
+  const customIds = useMemo(() => new Set(customGames.map(game => game.id)), [customGames])
   const gameUsageCounts = useMemo(() => countGameUsage(sessions), [sessions])
-  const seriesGroups = useMemo(() => groupGameSeries(allGames, categoryLabels), [allGames, categoryLabels])
-  const categoriesPresent = useMemo(() => {
-    const present = new Set(allGames.map(game => game.category))
-    return Object.entries(categoryMeta).filter(([key]) => present.has(key))
-  }, [allGames, categoryMeta])
+  const realUsageCounts = useMemo(() => countRealSessionUsage(sessions), [sessions])
 
-  const inStartGroup = (game: Game) => !wrestlingStartGroup || getWrestlingStarts(game).some(start => wrestlingStartGroup.starts.includes(start))
-  const { labels: subcategories, uncategorized: uncategorizedCount } = useMemo(
-    () => browseObjectiveOptions(allGames.filter(inStartGroup), category, categoryMeta[category]?.subcategories),
-    [allGames, wrestlingStartGroup, category, categoryMeta],
+  const allSavantGames = useMemo(
+    () => providedSavantGames ?? mergeSavantGames(allGames, ECO_SAVANT_RETIRED_SEED_GAMES),
+    [providedSavantGames, allGames],
   )
-  const matchingGames = useMemo(() => matchBrowseFilters(allGames, filters), [allGames, filters])
-  const availableWrestlingStarts = wrestlingEntry ? new Set(matchingGames.flatMap(getWrestlingStarts)) : null
-  const gamesMatchingStartGroup = useMemo(() => matchingGames.filter(inStartGroup), [matchingGames, wrestlingStartGroup])
-  const gamesMatchingGrip = gamesMatchingStartGroup.filter(game => matchesMountGrip(game, filters.mountGrip))
-  const filtered = useMemo(() => refineByObjective(gamesMatchingStartGroup, filters), [gamesMatchingStartGroup, filters])
-  const sortedGames = useMemo(() => sortBrowseGames(filtered, filters, sort, categoryLabels, gameUsageCounts), [filtered, filters, sort, categoryLabels, gameUsageCounts])
-
-  const focusedGame = focused ? allGames.find(game => game.id === focused) ?? null : null
-  const finderIndex = useMemo(() => buildFinderIndex(allGames), [allGames])
-  const finderMatchingIds = useMemo(() => new Set(matchingGames.map(game => game.id)), [matchingGames])
+  const activeGameIds = useMemo(() => new Set(allGames.map(game => game.id)), [allGames])
+  const savantOnlyGames = useMemo(() => allSavantGames.filter(game => !activeGameIds.has(game.id)), [allSavantGames, activeGameIds])
+  const allSavantGameIds = useMemo(() => new Set(allSavantGames.map(game => game.id)), [allSavantGames])
+  const focusedGame = focused ? allSavantGames.find(game => game.id === focused) ?? null : null
+  const focusedSavantNote = focusedGame && isSavantExtra(focusedGame.id) ? getSavantExtraNote(focusedGame.id) : undefined
+  const focusedReplacedById = focusedGame ? getSavantReplacedById(focusedGame.id) : undefined
+  const focusedReplacement = focusedReplacedById ? allGames.find(game => game.id === focusedReplacedById) ?? null : null
+  const focusedIsRetired = focusedGame ? !activeGameIds.has(focusedGame.id) : false
+  const promotedSet = useMemo(() => new Set(promotedSimplifiedIds ?? []), [promotedSimplifiedIds])
+  const hasActiveFilters = search.trim() !== '' || filters.level !== 'all' || filters.type !== 'all' || filters.skill !== 'all'
+  const needsFinderEagerly = hasActiveFilters || promotedSet.size > 0
+  const finderIndex = useMemo(() => needsFinderEagerly ? buildFinderIndex(allSavantGames) : undefined, [needsFinderEagerly, allSavantGames])
+  const simplifiedIndex = useMemo(
+    () => buildSimplifiedIndex(allGames, finderIndex ?? null, realUsageCounts, promotedSet, allSavantGames, finderIndex),
+    [allGames, finderIndex, realUsageCounts, promotedSet, allSavantGames],
+  )
+  const finderMatchingIds = useMemo(
+    () => hasActiveFilters ? new Set(filterGames(allGames, filters, seminarSearchText).map(game => game.id)) : activeGameIds,
+    [hasActiveFilters, allGames, filters, seminarSearchText, activeGameIds],
+  )
+  const savantMatchingIds = useMemo(() => {
+    if (!hasActiveFilters) return allSavantGameIds
+    const extraMatched = filterGames(savantOnlyGames, filters, seminarSearchText)
+    if (!extraMatched.length) return finderMatchingIds
+    const combined = new Set(finderMatchingIds)
+    for (const game of extraMatched) combined.add(game.id)
+    return combined
+  }, [hasActiveFilters, allSavantGameIds, savantOnlyGames, filters, seminarSearchText, finderMatchingIds])
   const focusedLadder = focused && focusedFamily ? familyNeighbours(focusedFamily, focused) : null
+  const focusedSimplifiedStatus = isAdmin && onToggleSimplified && focusedGame
+    ? ((simplifiedIndex.promotedIds ?? promotedSet).has(focusedGame.id) ? 'promoted' : simplifiedIndex.gameIds.has(focusedGame.id) ? 'built-in' : 'none')
+    : undefined
 
   const openFocusedGame = (gameId: string, trigger: HTMLElement, family: FinderFamily | null = null) => {
     lastFocusedTrigger.current = trigger
     setFocusedFamily(family)
     setFocused(gameId)
+    onGameRouteChange?.(gameId)
+  }
+
+  const navigateFocusedGame = (gameId: string, keepFamily = false) => {
+    if (!keepFamily) setFocusedFamily(null)
+    setFocused(gameId)
+    onGameRouteChange?.(gameId)
   }
 
   const closeFocusedGame = () => {
@@ -97,6 +130,7 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
     lastFocusedTrigger.current = null
     setFocused(null)
     setFocusedFamily(null)
+    onGameRouteChange?.(null)
     window.requestAnimationFrame(() => {
       if (trigger?.isConnected) trigger.focus()
       else document.querySelector<HTMLElement>('.atlas-search input')?.focus()
@@ -121,7 +155,7 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
       if (requestId === draftListRequestIdRef.current) setDraftListError(errorMessage(cause, 'Unable to load game drafts.'))
     }
   }, [])
-  usePolling(refreshLiveDrafts, GAME_DRAFT_LIST_REFRESH_MS, isAdmin && gameDraftsOpen)
+  usePolling(refreshLiveDrafts, gameDraftsOpen ? GAME_DRAFT_LIST_REFRESH_MS : GAME_DRAFT_IDLE_REFRESH_MS, isAdmin)
 
   useEffect(() => {
     if (isAdmin) return
@@ -130,6 +164,12 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
     setGameDraftsOpen(false)
     closeActiveDraft()
   }, [isAdmin])
+
+  useEffect(() => {
+    if (gameDraftsOpen && liveDrafts !== null && liveDrafts.length === 0 && !draftListError && !discardDraftError) {
+      setGameDraftsOpen(false)
+    }
+  }, [gameDraftsOpen, liveDrafts, draftListError, discardDraftError])
 
   /** Opens a draft unless a later open request has started meanwhile. */
   const openDraft = async (load: () => Promise<GameDraft>, failure: string) => {
@@ -148,10 +188,18 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
   const openExistingDraft = (id: string) => openDraft(() => gameDrafts.get(id), 'Unable to open this live draft.')
   const openEditDraft = (game: Game) => {
     const isCustom = customIds.has(game.id)
-    // Built-in games keep their source-document task focus when first edited.
-    const draftGame = isCustom ? game : {
+    // Built-in games capture their effective presentation and mark instructionsEdited so published edits win over source overlays.
+    const draftGame = isCustom ? { ...game, instructionsEdited: true } : {
       ...game,
-      players: game.players.map((player, index) => ({ ...player, taskFocus: [...getSourceDocumentTaskFocus(game.id, index)] })),
+      instructionsEdited: true,
+      constraints: [...getPresentedSharedConstraints(game)],
+      taskFocus: getPresentedGameTaskFocus(game),
+      designRationale: getSourceDocumentRationale(game) ?? game.designRationale,
+      players: game.players.map((player, index) => ({
+        ...player,
+        objective: getPresentedTaskObjective(game, index),
+        taskFocus: [...getSourceDocumentTaskFocus(game.id, index)],
+      })),
     }
     return openDraft(() => gameDrafts.create(createGameDraftFromGame(
       `draft-${crypto.randomUUID()}`,
@@ -161,11 +209,11 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
     )), 'Unable to open this live draft.')
   }
 
-  const discardLiveDrafts = async (ids: string[]) => {
+  const discardLiveDrafts = async (ids: string[], onlyIfEmpty = false) => {
     setDiscardingDraftIds(ids)
     setDiscardDraftError('')
     liveDraftRequestIdRef.current += 1
-    const results = await Promise.allSettled(ids.map(id => gameDrafts.remove(id)))
+    const results = await Promise.allSettled(ids.map(id => gameDrafts.remove(id, { onlyIfEmpty })))
     const removedIds = new Set(ids.filter((_, index) => {
       const result = results[index]
       return result.status === 'fulfilled' || (result.reason instanceof ApiError && result.reason.status === 404)
@@ -186,7 +234,7 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
   const discardEmptyLiveDrafts = async () => {
     const emptyDrafts = liveDrafts?.filter(draft => draft.isEmpty) ?? []
     if (!emptyDrafts.length || !window.confirm(`Discard ${emptyDrafts.length} empty ${emptyDrafts.length === 1 ? 'draft' : 'drafts'}?`)) return
-    await discardLiveDrafts(emptyDrafts.map(draft => draft.id))
+    await discardLiveDrafts(emptyDrafts.map(draft => draft.id), true)
   }
 
   const editFocusedGame = () => {
@@ -195,91 +243,95 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
     void openEditDraft(focusedGame)
   }
 
-  const deleteFocusedGame = async () => {
-    if (!focusedGame || !window.confirm(`Delete “${focusedGame.title}”? This cannot be undone.`)) return
-    setLiveDraftError('')
-    try {
-      await onDeleteGame(focusedGame.id)
-      closeFocusedGame()
-    } catch (cause) {
-      setLiveDraftError(errorMessage(cause, 'Unable to delete this game.'))
-    }
-  }
-
   const handleDraftTerminal = async (state: 'published' | 'discarded', game: Game | null) => {
     closeActiveDraft()
     if (state === 'published') {
       await refreshSharedGames()
-      onGamePublished()
+      onGamePublished?.()
     }
     await refreshLiveDrafts()
-    if (game && state !== 'published') setFocused(game.id)
+    if (game) navigateFocusedGame(game.id)
   }
 
-  // ---------- Filters ----------
+  const hasLiveDrafts = (liveDrafts?.length ?? 0) > 0
 
-  const leaveWrestlingStart = () => { setShowAllWrestling(false); setWrestlingStartGroup(null) }
-  const resetLibraryFilters = (nextCategory: string) => {
-    setFilters(current => ({ ...NO_FILTERS, view: current.view, category: nextCategory }))
-    leaveWrestlingStart()
-  }
-  const clearFilters = () => resetLibraryFilters('all')
-  const chooseCategory = (nextCategory: string) => {
-    setFilters(current => inCategory(current, nextCategory))
-    leaveWrestlingStart()
-  }
-  const chooseView = (nextView: BrowseView) => {
-    setFilters(current => ({ ...inCategory(current, 'all'), view: nextView, series: 'all' }))
-    leaveWrestlingStart()
-  }
-  const chooseSubcategory = (value: string) => update({ subcategory: value, ...(wrestlingBrowse ? {} : { start: 'all' }), mountGrip: 'all', variation: 'all' })
-  const chooseWrestlingStart = (value: string) => {
-    if (value === wrestlingStartGroup?.label) update({ start: 'all', variation: 'all' })
-    else {
-      if (!wrestlingStartGroup?.starts.some(start => start === value)) setWrestlingStartGroup(null)
-      update({ start: value, variation: 'all' })
-    }
-    setShowAllWrestling(true)
-  }
+  const libraryActions = isAdmin ? (
+    <>
+      {isAdmin && (hasLiveDrafts || gameDraftsOpen) && <button id="game-drafts-toggle" type="button" aria-expanded={gameDraftsOpen} aria-controls="game-drafts-panel" onClick={() => setGameDraftsOpen(open => !open)}>Game drafts{hasLiveDrafts ? ` (${liveDrafts!.length})` : ''}</button>}
+      {isAdmin && <button className="atlas-create" type="button" aria-label="Create game" title="Create game" onClick={() => void openNewDraft()}>
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M8 2.5v11M2.5 8h11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      </button>}
+    </>
+  ) : null
 
-  const hasActiveFilters = search.trim() !== '' || category !== 'all' || subcategory !== 'all' || filters.series !== 'all' || filters.level !== 'all' || filters.type !== 'all' || filters.skill !== 'all'
-  const showResultsCount = !wrestlingBrowse && (hasActiveFilters || view === 'series')
-  const subcategoryLabel = (value: string) => value === UNCATEGORIZED_SUBCATEGORY ? 'Other games' : value
-  const groupedWrestlingStart = wrestlingStartGroup?.starts.length === 1 ? wrestlingStartGroup.starts[0] : wrestlingStartGroup?.label
-  const selectedWrestlingStart = filters.start === 'all' ? groupedWrestlingStart ?? 'all' : filters.start
+  const isSearchExpanded = searchOpen || search !== ''
 
-  const renderGameCard = (game: Game, compact = false) => (
-    <AtlasGameCard
-      key={game.id}
-      game={game}
-      custom={customIds.has(game.id) && !(savedLegLockGroup(game) && SEED_GAME_IDS.has(game.id))}
-      categoryMeta={categoryMeta}
-      browseBy={view === 'series' ? 'series' : 'subcategories'}
-      compact={compact}
-      deletionCandidate={isAdmin && deletionCandidates.has(game.id)}
-      onOpen={event => openFocusedGame(game.id, event.currentTarget)}
-    />
+  const librarySearch = isSearchExpanded ? (
+    <div className="atlas-search">
+      <svg className="atlas-search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M10.75 10.75L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+      <input
+        ref={searchInputRef}
+        aria-label="Search games"
+        value={search}
+        onFocus={() => { onEnsureFullCatalogue?.(); onEnsureSeminarSearch?.() }}
+        onBlur={() => { if (search === '') setSearchOpen(false) }}
+        onChange={event => { onEnsureFullCatalogue?.(); onEnsureSeminarSearch?.(); update({ query: event.target.value }) }}
+        onKeyDown={event => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            if (search !== '') update({ query: '' })
+            setSearchOpen(false)
+            event.currentTarget.blur()
+          }
+        }}
+      />
+      <button
+        type="button"
+        className="atlas-clear-all"
+        aria-label={search !== '' ? 'Clear search' : 'Close search'}
+        onMouseDown={event => event.preventDefault()}
+        onClick={() => {
+          if (search !== '') {
+            clearFilters()
+            searchInputRef.current?.focus()
+          } else {
+            setSearchOpen(false)
+          }
+        }}
+      >
+        ×
+      </button>
+    </div>
+  ) : (
+    <button
+      type="button"
+      className="atlas-search-trigger"
+      aria-label="Search games"
+      aria-expanded={false}
+      title="Search games (/)"
+      onClick={() => {
+        onEnsureFullCatalogue?.()
+        onEnsureSeminarSearch?.()
+        setSearchOpen(true)
+        window.requestAnimationFrame(() => searchInputRef.current?.focus())
+      }}
+    >
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M10.75 10.75L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    </button>
   )
 
-  return (<>
-    <div className="atlas-page">
-      <header className="atlas-hero">
-        <span className="atlas-eyebrow">The training game library</span>
-        <h1>Find the right problem for today&apos;s round.</h1>
-      </header>
-      <div className="atlas-toolbar">
-        <label className="atlas-search">
-          <span>Search games</span>
-          <input value={search} onChange={event => update({ search: event.target.value })} placeholder="Title, position, rationale or source" />
-        </label>
-        <button className="atlas-filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="atlas-filter-panel" onClick={() => setFiltersOpen(open => !open)}>Filters</button>
-        {isAdmin && <button className="atlas-create" type="button" onClick={() => void openNewDraft()}>Create game</button>}
-        {isAdmin && <button id="game-drafts-toggle" type="button" aria-expanded={gameDraftsOpen} aria-controls="game-drafts-panel" onClick={() => setGameDraftsOpen(open => !open)}>Game drafts</button>}
-        {isAdmin && <button className="atlas-organize" type="button" onClick={() => setTaxonomyOpen(true)}>Organize categories</button>}
-      </div>
-      {isAdmin && liveDraftError && <p className="live-drafts-error" role="alert">{liveDraftError}</p>}
-      {isAdmin && (
-        <section className="live-drafts" id="game-drafts-panel" aria-labelledby="game-drafts-toggle" hidden={!gameDraftsOpen}>
+  const libraryDrawers = isAdmin ? (
+    <>
+      {liveDraftError && <p className="live-drafts-error" role="alert">{liveDraftError}</p>}
+      <section className="live-drafts" id="game-drafts-panel" aria-labelledby="game-drafts-toggle" hidden={!gameDraftsOpen}>
           {liveDrafts?.some(draft => draft.isEmpty) && <button className="live-draft-action live-draft-discard" type="button" disabled={discardingDraftIds.length > 0} onClick={() => void discardEmptyLiveDrafts()}>Discard empty drafts</button>}
           {draftListError && (
             <div className="live-drafts-error" role="alert">
@@ -314,163 +366,75 @@ export default function LibraryPage({ isAdmin, games: allGames, customGames, ses
           ) : !draftListError && (
             <p className="live-drafts-empty" role="status">Loading drafts…</p>
           )}
-        </section>
-      )}
-      <div className="atlas-browse-by" role="group" aria-label="Browse library by">
-        <button type="button" aria-pressed={view === 'finder'} onClick={() => chooseView('finder')}>Position &amp; problem</button>
-        <button type="button" aria-pressed={view === 'categories'} onClick={() => chooseView('categories')}>Subcategories</button>
-        <button type="button" aria-pressed={view === 'series'} onClick={() => chooseView('series')}>Series</button>
-      </div>
-      {view === 'series' && <label className="atlas-series-picker">
-        <span>Choose a series</span>
-        <select value={filters.series} onChange={event => update({ series: event.target.value })}>
-          <option value="all">All series</option>
-          {seriesGroups.map(group => <optgroup key={group.category} label={group.label}>{group.series.map(item => <option key={item.id} value={item.id}>{item.label} ({item.count} games)</option>)}</optgroup>)}
-        </select>
-        <small>Sequences grouped by topic. Games follow their teaching order.</small>
-      </label>}
-      {view === 'categories' && <div className="atlas-categories">
-        <button type="button" aria-pressed={category === 'all'} onClick={() => chooseCategory('all')}>All</button>
-        {categoriesPresent.map(([key, meta]) => (
-          <button key={key} type="button" aria-pressed={category === key} onClick={() => chooseCategory(key)} style={{ '--atlas-accent': meta.color } as React.CSSProperties}>
-            {meta.label}
-          </button>
-        ))}
-      </div>}
-      {filtersOpen && (
-        <div className="atlas-filter-panel" id="atlas-filter-panel">
-          <label>Level <select value={filters.level} onChange={event => update({ level: event.target.value })}>
-            <option value="all">Any difficulty</option>
-            {Object.entries(LEVEL_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
-          </select></label>
-          <label>Game type <select value={filters.type} onChange={event => update({ type: event.target.value })}>
-            <option value="all">All game types</option>
-            {Object.entries(TYPE_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
-          </select></label>
-          <label>Skill <select value={filters.skill} onChange={event => update({ skill: event.target.value })}>
-            <option value="all">All skills</option>
-            {SKILL_ORDER.map(skill => <option key={skill} value={skill}>{SKILL_META[skill].label}</option>)}
-          </select></label>
-          {view === 'categories' && !wrestlingBrowse && <label>{usesObjectiveFilters(category) ? 'Game objective' : 'Subcategory'} <select value={subcategory} onChange={event => chooseSubcategory(event.target.value)} disabled={subcategories.length === 0 && uncategorizedCount === 0}>
-            <option value="all">{usesObjectiveFilters(category) ? 'All objectives' : 'All subcategories'}</option>
-            {subcategories.map(value => <option key={value} value={value}>{value}</option>)}
-            {uncategorizedCount > 0 && <option value={UNCATEGORIZED_SUBCATEGORY}>Other games</option>}
-          </select></label>}
-        </div>
-      )}
-      <div className="atlas-active-filters">
-        {filters.series !== 'all' && <button type="button" aria-label="Clear selected series" onClick={() => update({ series: 'all' })}>Series: {seriesGroups.flatMap(group => group.series).find(item => item.id === filters.series)?.label} <span aria-hidden="true">×</span></button>}
-        {search !== '' && <button type="button" aria-label={`Clear search: ${search}`} onClick={() => update({ search: '' })}>Search: “{search}” <span aria-hidden="true">×</span></button>}
-        {category !== 'all' && <button type="button" aria-label={`Clear category: ${categoryMeta[category]?.label}`} onClick={() => chooseCategory('all')}>{categoryMeta[category]?.label} <span aria-hidden="true">×</span></button>}
-        {!wrestlingBrowse && subcategory !== 'all' && <button type="button" aria-label={`Clear subcategory: ${subcategoryLabel(subcategory)}`} onClick={() => chooseSubcategory('all')}>{subcategoryLabel(subcategory)} <span aria-hidden="true">×</span></button>}
-        {filters.level !== 'all' && <button type="button" aria-label={`Clear level: ${LEVEL_META[filters.level]?.label}`} onClick={() => update({ level: 'all' })}>{LEVEL_META[filters.level]?.label} <span aria-hidden="true">×</span></button>}
-        {filters.type !== 'all' && <button type="button" aria-label={`Clear game type: ${TYPE_META[filters.type]?.label}`} onClick={() => update({ type: 'all' })}>{TYPE_META[filters.type]?.label} <span aria-hidden="true">×</span></button>}
-        {filters.skill !== 'all' && <button type="button" aria-label={`Clear skill: ${SKILL_META[filters.skill as Skill]?.label}`} onClick={() => update({ skill: 'all' })}>{SKILL_META[filters.skill as Skill]?.label} <span aria-hidden="true">×</span></button>}
-        {hasActiveFilters && <button className="atlas-clear-all" type="button" onClick={clearFilters}>Clear all</button>}
-      </div>
-      {wrestlingBrowse && <section className="wrestling-controls" aria-label="Wrestling filters">
-        {availableWrestlingStarts && <>
-          <h2 className="wrestling-start-heading">Starting position</h2>
-          <div className="atlas-grid wrestling-start-cards">
-            {WRESTLING_START_GROUPS.filter(group => group.starts.some(start => availableWrestlingStarts.has(start))).map(group => (
-              <button key={group.label} type="button" className="wrestling-start-card" onClick={() => setWrestlingStartGroup(group)}>
-                {group.label}<span aria-hidden="true">›</span>
-              </button>
-            ))}
-          </div>
-        </>}
-        {!wrestlingEntry && <button type="button" className="btn btn-secondary wrestling-back" onClick={() => resetLibraryFilters('standing')}>Back to starting positions</button>}
-        {wrestlingStartGroup?.label === CLINCH_AND_TIES && <>
-          <h2 className="wrestling-start-heading" id="clinch-start-heading">{CLINCH_AND_TIES}</h2>
-          <div className="atlas-grid wrestling-start-cards" role="group" aria-labelledby="clinch-start-heading">
-            <button type="button" className="wrestling-start-card" aria-pressed={filters.start === 'all'} onClick={() => chooseWrestlingStart(CLINCH_AND_TIES)}>All clinch and ties games</button>
-            {wrestlingStartGroup.starts.map(start => (
-              <button key={start} type="button" className="wrestling-start-card" aria-pressed={filters.start === start} onClick={() => chooseWrestlingStart(start)}>
-                {start}
-              </button>
-            ))}
-          </div>
-        </>}
-        <div className="wrestling-primary-filters">
-          {!wrestlingEntry && <PositionFilter category={category} games={hideArchivedWrestlingDuplicates(matchingGames, search)} value={selectedWrestlingStart} onChange={chooseWrestlingStart} startGroupLabel={wrestlingStartGroup?.starts.length === 1 ? undefined : wrestlingStartGroup?.label} showCounts={false} />}
-          <WrestlingObjectivePicker objectives={subcategories} hasOtherGames={uncategorizedCount > 0} value={subcategory} onChange={chooseSubcategory} />
-          {!wrestlingEntry && <ObjectiveVariation games={hideArchivedWrestlingDuplicates(gamesMatchingStartGroup, search)} objective={subcategory} start={filters.start} value={filters.variation} onChange={variation => update({ variation })} />}
-        </div>
-        {wrestlingEntry && <button type="button" className="btn btn-secondary" onClick={() => setShowAllWrestling(true)}>Browse all wrestling games</button>}
-      </section>}
-      {!wrestlingBrowse && view === 'categories' && category !== 'all' && (subcategories.length > 0 || uncategorizedCount > 0) && <section className="atlas-subcategory-picker" aria-label={`${categoryMeta[category]?.label} subcategories`}>
-        <div className="atlas-subcategory-options">
-          <button type="button" aria-pressed={subcategory === 'all'} onClick={() => chooseSubcategory('all')}>All</button>
-          {subcategories.map(value => <button key={value} type="button" aria-pressed={subcategory === value} onClick={() => chooseSubcategory(value)}>{value}</button>)}
-          {uncategorizedCount > 0 && <button type="button" aria-pressed={subcategory === UNCATEGORIZED_SUBCATEGORY} onClick={() => chooseSubcategory(UNCATEGORIZED_SUBCATEGORY)}>{category === LEG_LOCKS ? 'Unorganized' : 'Other games'}</button>}
-        </div>
-        {usesObjectiveFilters(category) && <>
-          <PositionFilter category={category} games={matchingGames} value={filters.start} onChange={start => update({ start, variation: 'all', mountGrip: 'all' })} />
-          {category === 'pinning' && filters.start === MOUNT_START && <PositionFilter category={category} games={matchingGames.filter(game => matchesGameStart(game, MOUNT_START))} value={filters.mountGrip} onChange={mountGrip => update({ mountGrip, variation: 'all' })} mountGrip />}
-          <ObjectiveVariation games={gamesMatchingGrip} objective={subcategory} start={filters.start} value={filters.variation} onChange={variation => update({ variation })} legLocks={category === LEG_LOCKS} />
-        </>}
-      </section>}
-      {view === 'finder' && (
-        <GameFinder
-          index={finderIndex}
-          matchingIds={finderMatchingIds}
-          searching={search.trim() !== ''}
-          usageCounts={gameUsageCounts}
-          onOpen={(game, family, trigger) => openFocusedGame(game.id, trigger, family)}
-        />
-      )}
-      {view !== 'finder' && !wrestlingEntry && <>
-        <div className="atlas-results-head">
-          <div className="atlas-results-copy">
-            <strong>{wrestlingBrowse ? (filters.start === 'all' ? wrestlingStartGroup?.label ?? 'Wrestling games' : filters.start) : view === 'series' ? 'Browse series in teaching order' : 'Browse the library'}</strong>
-            {showResultsCount && <span>{sortedGames.length} matching {sortedGames.length === 1 ? 'game' : 'games'}</span>}
-          </div>
-          {view === 'categories' && <label className="atlas-sort">
-            <span>Sort games</span>
-            <select value={sort} onChange={event => setSort(event.target.value as LibrarySort)}>
-              <option value="recommended">Most used</option>
-              <option value="title">Title A–Z</option>
-              <option value="category">Category</option>
-            </select>
-          </label>}
-        </div>
-        <div className={wrestlingBrowse ? 'atlas-grid wrestling-game-grid' : 'atlas-grid'}>
-          {sortedGames.slice(0, visibleCount).map(game => renderGameCard(game, wrestlingBrowse))}
-        </div>
-        {sortedGames.length > visibleCount && <div className="atlas-load-more">{showResultsCount && <p>Showing {visibleCount} of {sortedGames.length} games</p>}<button type="button" className="btn btn-secondary" onClick={() => setPageCount(count => count + 1)}>Show more games</button></div>}
-        {filtered.length === 0 && (
-          <div className="atlas-empty">
-            <strong>No games match these filters.</strong>
-            <button type="button" onClick={clearFilters}>Reset filters</button>
-            {isAdmin && <button type="button" onClick={() => void openNewDraft()}>Create game</button>}
-          </div>
-        )}
-      </>}
+      </section>
+    </>
+  ) : null
+
+  return (<>
+    <div className="atlas-page">
+      <h1 className="sr-only">Game Library</h1>
+      <GameFinder
+        headerActions={libraryActions}
+        headerSearch={librarySearch}
+        headerDrawers={libraryDrawers}
+        index={finderIndex}
+        simplifiedIndex={simplifiedIndex}
+        activeGames={allGames}
+        savantGames={allSavantGames}
+        matchingIds={finderMatchingIds}
+        savantMatchingIds={savantMatchingIds}
+        searching={search.trim() !== ''}
+        usageCounts={gameUsageCounts}
+        onEnsureFullCatalogue={onEnsureFullCatalogue}
+        onOpen={(game, family, trigger) => openFocusedGame(game.id, trigger, family)}
+      />
     </div>
     {focusedGame && (
       <GameDetailDialog title={focusedGame.title} onClose={closeFocusedGame}>
         {focusedLadder && focusedLadder.total > 1 && (
-          <nav className="finder-dialog-ladder" aria-label="Versions of this game">
-            <span><strong>{focusedLadder.family.title}</strong> · {hasDefaultGame(focusedLadder.family) ? 'version' : 'game'} {focusedLadder.index + 1} of {focusedLadder.total}, beginner first</span>
-            <button type="button" disabled={!focusedLadder.simpler} onClick={() => focusedLadder.simpler && setFocused(focusedLadder.simpler.id)}>← Previous</button>
-            <button type="button" disabled={!focusedLadder.harder} onClick={() => focusedLadder.harder && setFocused(focusedLadder.harder.id)}>Next →</button>
+          <nav className="finder-dialog-ladder" aria-label={focusedLadder.family.key.startsWith('simplified-series|') ? 'Steps in this progression' : 'Versions of this game'}>
+            <span>
+              <strong>{focusedLadder.family.title}</strong>
+              {' · '}
+              {focusedLadder.family.key.startsWith('simplified-series|')
+                ? `step ${focusedLadder.index + 1} of ${focusedLadder.total}`
+                : `${hasDefaultGame(focusedLadder.family) ? 'version' : 'game'} ${focusedLadder.index + 1} of ${focusedLadder.total}, beginner first`}
+            </span>
+            <button type="button" disabled={!focusedLadder.simpler} onClick={() => focusedLadder.simpler && navigateFocusedGame(focusedLadder.simpler.id, true)}>← Previous</button>
+            <button type="button" disabled={!focusedLadder.harder} onClick={() => focusedLadder.harder && navigateFocusedGame(focusedLadder.harder.id, true)}>Next →</button>
           </nav>
+        )}
+        {focusedSavantNote && (
+          <div className="finder-savant-banner">
+            <span className="finder-tag finder-tag-savant">Distinct constraint</span>
+            <span className="finder-savant-banner-copy">
+              {focusedSavantNote}
+              {focusedReplacement && (
+                <>
+                  {' · Compare with '}
+                  <button type="button" className="finder-savant-compare" onClick={() => navigateFocusedGame(focusedReplacement.id)}>
+                    {focusedReplacement.title} →
+                  </button>
+                </>
+              )}
+            </span>
+          </div>
         )}
         <GameDetailInline
           key={focusedGame.id}
           game={focusedGame}
-          games={allGames}
+          games={allSavantGames}
           categoryMeta={categoryMeta}
           onClose={closeFocusedGame}
-          onEdit={isAdmin ? editFocusedGame : undefined}
-          onDelete={isAdmin ? () => { void deleteFocusedGame() } : undefined}
-          deletionCandidate={isAdmin && deletionCandidates.has(focusedGame.id)}
-          onToggleDeletionCandidate={isAdmin ? () => onSetDeletionCandidate(focusedGame.id, !deletionCandidates.has(focusedGame.id)) : undefined}
-          onNavigate={game => { setFocusedFamily(null); setFocused(game.id) }}
+          onEdit={isAdmin && !focusedIsRetired ? editFocusedGame : undefined}
+          onNavigate={game => navigateFocusedGame(game.id)}
+          onOpenSeminar={onOpenSeminar}
+          simplifiedStatus={focusedSimplifiedStatus}
+          simplifiedPending={Boolean(pendingSimplifiedIds?.has(focusedGame.id))}
+          onToggleSimplified={isAdmin && onToggleSimplified ? () => onToggleSimplified(focusedGame, focusedSimplifiedStatus !== 'promoted') : undefined}
         />
       </GameDetailDialog>
     )}
     {activeDraft && <GameForm key={activeDraft.id} draft={activeDraft} games={allGames} categoryMeta={categoryMeta} onTerminal={handleDraftTerminal} onClose={closeActiveDraft} registerExitGuard={registerExitGuard} />}
-    {isAdmin && taxonomyOpen && <TaxonomyManager games={allGames} categoryMeta={categoryMeta} onClose={() => setTaxonomyOpen(false)} onChanged={refreshSharedGames} />}
   </>)
 }

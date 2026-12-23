@@ -12,6 +12,7 @@ test('Cloudflare config serves /api from the Worker with the D1 binding and migr
   assert.match(config, /^main = "src\/server\/entry\.ts"$/m)
   assert.match(config, /^directory = "dist\/client"$/m)
   assert.match(config, /^run_worker_first = \["\/api\/\*"\]$/m)
+  assert.match(config, /^not_found_handling = "none"$/m)
   assert.match(config, /^binding = "DB"$/m)
   assert.match(config, /^migrations_dir = "drizzle"$/m)
   assert.match(config, /"nodejs_compat"/)

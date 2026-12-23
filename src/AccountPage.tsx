@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api } from './api'
+import { api, resetApiCache } from './api'
 import type { Account, AccountSession } from './accounts'
 import { AcceptInvitation, InviteForm, PasswordForm } from './AccountSignIn'
 
@@ -55,7 +55,7 @@ export default function AccountPage({ session, error, onRefresh, onStartSession 
             : <p>Your editing access is disabled. Contact an admin to restore it.</p>}
           {session.user.status === 'active' && <><button className="btn btn-primary" onClick={onStartSession}>Build a session</button>
             <details className="account-setup"><summary>Change password</summary><PasswordForm mode="change" onRefresh={onRefresh} /></details></>}
-          <div className="account-actions"><button className="btn btn-secondary" onClick={() => void onRefresh()}>Refresh access</button><form action="/api/account/sign-out" method="post" target="_top"><button className="btn btn-secondary" type="submit">Sign out</button></form></div>
+          <div className="account-actions"><button className="btn btn-secondary" onClick={() => void onRefresh()}>Refresh access</button><form action="/api/account/sign-out" method="post" target="_top" onSubmit={() => resetApiCache()}><button className="btn btn-secondary" type="submit">Sign out</button></form></div>
         </>}
       </>}
     </div>

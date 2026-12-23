@@ -1,14 +1,24 @@
 import type { Game, SessionPlan, Skill } from './types'
+import { RETIRED_SEED_GAMES } from './retiredGames'
+import { sessionCatalogueGameId } from './sessionGameVariations'
+import { normalizeGameTitles } from './gameTitles'
+import {
+  getPresentedGameTaskFocus,
+  getPresentedSharedConstraints,
+  getPresentedTaskFocus,
+  getPresentedTaskObjective,
+  getSourceDocumentRationale,
+} from './sourceDocumentPresentation'
 
 export interface LibraryFilters {
-  category: string
+  category?: string
   level: string
   type: string
   skill: string
   query: string
 }
 
-export type LibrarySort = 'recommended' | 'title' | 'category'
+export const DEFAULT_LIBRARY_FILTERS: LibraryFilters = { level: 'all', type: 'all', skill: 'all', query: '' }
 
 export function mergeGamesWithOverrides(
   seedGames: Game[],
@@ -22,58 +32,131 @@ export function mergeGamesWithOverrides(
     .map(game => customById.get(game.id) ?? game)
   const seedIds = new Set(seedGames.map(game => game.id))
 
-  return [...merged, ...customGames.filter(game => !seedIds.has(game.id))]
+  // Do not let historical D1 taxonomy overrides resurrect seed games retired via RETIRED_SEED_GAMES.
+  return [...merged, ...customGames.filter(game => !seedIds.has(game.id) && !Object.hasOwn(RETIRED_SEED_GAMES, game.id))].map(normalizeGameTitles)
 }
 
-export function gameMatchesSearch(game: Game, query: string): boolean {
-  const needle = query.trim().toLowerCase()
-  if (!needle) return true
-  const values = [
+/** Combine active library games with Eco Savant's distinct retired seed games (respecting deleted seed IDs). */
+export function mergeSavantGames(
+  activeGames: readonly Game[],
+  savantRetiredGames: readonly Game[],
+  deletedSeedGameIds: readonly string[] = [],
+): Game[] {
+  const deletedIds = new Set(deletedSeedGameIds)
+  const existingIds = new Set(activeGames.map(game => game.id))
+  return [
+    ...activeGames,
+    ...savantRetiredGames.filter(game => !existingIds.has(game.id) && !deletedIds.has(game.id)),
+  ]
+}
+
+const searchHaystackCache = new WeakMap<Game, string>()
+const normalizedExtraMapCache = new WeakMap<ReadonlyMap<string, string>, Map<string, string>>()
+
+function normalizeSearchText(value: string): string {
+  return value.toLowerCase().replace(/[-–—]/g, ' ')
+}
+
+function getNormalizedExtraMap(extraSearchText?: ReadonlyMap<string, string> | null): ReadonlyMap<string, string> | null {
+  if (!extraSearchText) return null
+  const cached = normalizedExtraMapCache.get(extraSearchText)
+  if (cached) return cached
+  const normalized = new Map<string, string>()
+  for (const [id, text] of extraSearchText) {
+    if (text) normalized.set(id, normalizeSearchText(text))
+  }
+  normalizedExtraMapCache.set(extraSearchText, normalized)
+  return normalized
+}
+
+function gameSearchHaystack(game: Game): string {
+  const cached = searchHaystackCache.get(game)
+  if (cached !== undefined) return cached
+  const parts: string[] = [
     game.title,
     game.source,
     game.startingPosition,
-    game.designRationale ?? '',
+    getSourceDocumentRationale(game) ?? game.designRationale ?? '',
+    game.roundOutcome ?? '',
+    game.progressionNotes ?? '',
+    ...getPresentedSharedConstraints(game),
+    ...game.constraints,
+    ...getPresentedGameTaskFocus(game),
   ]
-  return values.some(value => value.toLowerCase().includes(needle))
+  for (let i = 0; i < game.players.length; i += 1) {
+    const player = game.players[i]
+    parts.push(
+      player.role,
+      getPresentedTaskObjective(game, i),
+      player.objective,
+      ...player.constraints,
+      ...getPresentedTaskFocus(game, i),
+    )
+  }
+  const haystack = normalizeSearchText(parts.filter(Boolean).join(' '))
+  searchHaystackCache.set(game, haystack)
+  return haystack
 }
 
-export function filterGames(games: Game[], filters: LibraryFilters): Game[] {
+function tokenizeQuery(query: string): string[] {
+  const trimmed = query.trim()
+  if (!trimmed) return []
+  return normalizeSearchText(trimmed).split(/\s+/).filter(Boolean)
+}
+
+function gameMatchesTokens(game: Game, tokens: readonly string[], normalizedExtra?: string): boolean {
+  if (!tokens.length) return true
+  const base = gameSearchHaystack(game)
+  if (!normalizedExtra) {
+    for (let i = 0; i < tokens.length; i++) if (!base.includes(tokens[i])) return false
+    return true
+  }
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]
+    if (!base.includes(token) && !normalizedExtra.includes(token)) return false
+  }
+  return true
+}
+
+export function gameMatchesSearch(game: Game, query: string, extraText?: string): boolean {
+  const tokens = tokenizeQuery(query)
+  if (!tokens.length) return true
+  return gameMatchesTokens(game, tokens, extraText ? normalizeSearchText(extraText) : undefined)
+}
+
+export function filterGames(
+  games: Game[],
+  filters: LibraryFilters,
+  extraSearchText?: ReadonlyMap<string, string> | null,
+): Game[] {
+  const hasCategory = filters.category !== undefined && filters.category !== 'all'
+  const hasLevel = filters.level !== 'all'
+  const hasType = filters.type !== 'all'
+  const hasSkill = filters.skill !== 'all'
+  const tokens = tokenizeQuery(filters.query)
+  if (!hasCategory && !hasLevel && !hasType && !hasSkill && tokens.length === 0) return games
+  const normExtra = tokens.length > 0 ? getNormalizedExtraMap(extraSearchText) : null
+  const skill = filters.skill as Skill
   return games.filter(game =>
-    (filters.category === 'all' || game.category === filters.category) &&
-    (filters.level === 'all' || game.level === filters.level) &&
-    (filters.type === 'all' || game.type === filters.type) &&
-    (filters.skill === 'all' || game.skills.includes(filters.skill as Skill)) &&
-    gameMatchesSearch(game, filters.query)
+    (!hasCategory || game.category === filters.category) &&
+    (!hasLevel || game.level === filters.level) &&
+    (!hasType || game.type === filters.type) &&
+    (!hasSkill || game.skills.includes(skill)) &&
+    gameMatchesTokens(game, tokens, normExtra?.get(game.id))
   )
 }
 
 export function countGameUsage(sessions: SessionPlan[]): Record<string, number> {
   return sessions.reduce<Record<string, number>>((counts, session) => {
     for (const game of session.games) {
-      counts[game.gameId] = (counts[game.gameId] ?? 0) + 1
+      const id = sessionCatalogueGameId(game.gameId)
+      counts[id] = (counts[id] ?? 0) + 1
     }
     return counts
   }, {})
 }
 
-export function sortGames(
-  games: Game[],
-  sort: LibrarySort,
-  categoryLabels: Readonly<Record<string, string>> = {},
-  usageCounts: Readonly<Record<string, number>> = {},
-): Game[] {
-  const sorted = [...games]
-  if (sort === 'recommended') {
-    return sorted.sort((a, b) =>
-      (usageCounts[b.id] ?? 0) - (usageCounts[a.id] ?? 0)
-      || a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
-    )
-  }
-
-  return sorted.sort((a, b) => {
-    const aPrimary = sort === 'title' ? a.title : (categoryLabels[a.category] ?? a.category.replaceAll('-', ' '))
-    const bPrimary = sort === 'title' ? b.title : (categoryLabels[b.category] ?? b.category.replaceAll('-', ' '))
-    return aPrimary.localeCompare(bPrimary, undefined, { sensitivity: 'base' })
-      || a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
-  })
+/** Counts usage only in real club sessions (excludes pre-loaded `seed-*` template sessions). */
+export function countRealSessionUsage(sessions: SessionPlan[]): Record<string, number> {
+  return countGameUsage(sessions.filter(session => !session.id.startsWith('seed-')))
 }

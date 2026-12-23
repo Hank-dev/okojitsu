@@ -51,6 +51,21 @@ REVIEW_NOTES = {
     651: "Workbook grading conflict: this even-start ruleset is labelled Intermediate here and Advanced in Games row 349. Both source records are retained; the grade has not been independently established.",
     733: "Workbook outcome ambiguity: the attacking task is continuous maintenance, but the source calls maintaining the grip until the defender escapes a win. Confirm the attacker's endpoint/reset interpretation with the original lesson.",
 }
+# The two task columns are the wrong way round in these rows: their own description
+# and win condition give each task to the other player. The value is a leading
+# cross-reference that means nothing in the library and is dropped.
+SWAPPED_TASKS = {388: '', 389: 'Same as game 3: ', 395: '', 396: 'Same as previous game: ', 400: '', 404: '', 409: '', 411: ''}
+SWAP_NOTE = 'The workbook has the two player-task columns the wrong way round here; its own description and win condition name the roles as the library does.'
+# The bottom-player task in these rows is a stock sentence that does not fit the game.
+BOTTOM_TASKS = {
+    254: "Put the top player on their hip and stand up, or finish any leg submission.",
+    256: "Same as top player: submit on the legs or close hands around the upper body.",
+    263: "Put the top player on their back, take the back, or entangle.",
+    274: "Get up and put hands on the top player.",
+    275: "Same as top player: keep more hands on them than they have on you.",
+    278: "Same as top player: hide both feet inside, then attempt the submission.",
+}
+BOTTOM_NOTE = "The workbook's bottom-player task here is a stock sentence that does not fit the game; the library takes the task from the win condition and the other player's task."
 # Reviewed against the full tasks/outcomes, rather than the title alone.
 TYPE_OVERRIDES = {134: 'mixed', 187: 'mixed', 276: 'mixed', 338: 'mixed', 477: 'mixed', 501: 'mixed', 628: 'mixed', 675: 'mixed'}
 
@@ -154,6 +169,12 @@ def main():
     for n, target in ALIASES.items():
         ids[n] = ids[target] if isinstance(target, int) else target
         assert ids[n] in base_ids or isinstance(target, int)
+    tasks = {n: (r['I'], r['J']) for n, r in rows.items()}
+    for n, reference in SWAPPED_TASKS.items():
+        bottom = rows[n]['J'].removeprefix(reference)
+        tasks[n] = (bottom[0].upper() + bottom[1:], rows[n]['I'])
+    for n, bottom in BOTTOM_TASKS.items():
+        tasks[n] = (rows[n]['I'], bottom)
     imported, manifest_rows = [], []
     titles = collections.Counter(r['B'] for n, r in rows.items() if n not in ALIASES)
     for n, r in rows.items():
@@ -176,12 +197,14 @@ def main():
                 'category': category, 'subcategory': subcategory, 'subcategories': [],
                 'source': f"Standard JJ — {r['M']}", 'level': level(r), 'type': TYPE_OVERRIDES.get(n, game_type(r)),
                 'startingPosition': setup,
-                'players': [{'role': label, 'objective': r[col], 'winCondition': r[col], 'constraints': []} for label, col in [('Top player / Player 1', 'I'), ('Bottom player / Player 2', 'J')]],
+                'players': [{'role': label, 'objective': task, 'winCondition': task, 'constraints': []} for label, task in zip(('Top player / Player 1', 'Bottom player / Player 2'), tasks[n])],
                 'constraints': [], 'designRationale': r['G'], 'roundOutcome': r['K'],
                 'progressionNotes': r.get('L', '') + (f"\nSource difficulty: {r['D']}" if '–' in r['D'] else ''),
                 'tags': list(dict.fromkeys(['standard-jj', *[tag.strip() for tag in r.get('F', '').split(',') if tag.strip()], f"format:{r.get('E', 'Unspecified')}"])),
                 'skills': skills(r), 'progression': None, 'sourceUrl': None,
             })
+            if n in SWAPPED_TASKS or n in BOTTOM_TASKS:
+                record['taskCorrection'] = SWAP_NOTE if n in SWAPPED_TASKS else BOTTOM_NOTE
             if n in REVIEW_NOTES:
                 record['reviewNote'] = REVIEW_NOTES[n]
                 imported[-1]['tags'].append('source-review')
@@ -205,7 +228,7 @@ def main():
 
     title_index = collections.defaultdict(set)
     for n, r in rows.items():
-        title_index[(r['M'], normalize(r['B']))].add(ids[n])
+        title_index[(r['M'], normalize(r['B']))] |= {ids[n]}
     source_edges, edges = [], collections.defaultdict(list)
     for n, r in next(rs for name, rs in sheets.items() if 'Progressions' in name)[1:]:
         a = title_index.get((r.get('G'), normalize(r.get('A', ''))), set())

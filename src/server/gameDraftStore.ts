@@ -2,6 +2,8 @@ import { isEmptyGameDraft, isGameDraft } from '../sharedGameDrafts'
 import type { GameDraft, GameDraftSummary } from '../sharedGameDrafts'
 import type { D1Database, D1RunResult } from './sessionStore'
 
+import { activeDrafts } from './activeDrafts'
+
 export interface GameDraftStore {
   list(): Promise<GameDraftSummary[]>
   get(id: string): Promise<GameDraft | null>
@@ -18,13 +20,6 @@ type DraftRow = {
   payload_json: string
   revision: number
   created_at: string
-  updated_at: string
-}
-
-type SummaryRow = {
-  id: string
-  source_game_id: string | null
-  payload_json: string
   updated_at: string
 }
 
@@ -71,19 +66,13 @@ export class D1GameDraftStore implements GameDraftStore {
 
   async list() {
     const result = await this.db
-      .prepare('SELECT id, source_game_id, payload_json, updated_at FROM game_drafts ORDER BY updated_at DESC')
-      .all<SummaryRow>()
-
-    return result.results.flatMap((row) => {
-      const draft = parsePayload(row.payload_json)
-      return draft ? [{
-        id: row.id,
-        sourceGameId: row.source_game_id,
-        title: draft.game.title,
-        isEmpty: isEmptyGameDraft(draft),
-        updatedAt: row.updated_at,
-      }] : []
-    })
+      .prepare('SELECT id, source_game_id, payload_json, revision, created_at, updated_at FROM game_drafts ORDER BY updated_at DESC')
+      .all<DraftRow>()
+    const drafts = await activeDrafts(result.results.map(parseDraft), isEmptyGameDraft, this)
+    return drafts.map(draft => ({
+      id: draft.id, sourceGameId: draft.sourceGameId, title: draft.game.title,
+      isEmpty: isEmptyGameDraft(draft), updatedAt: draft.updatedAt,
+    }))
   }
 
   async get(id: string) {

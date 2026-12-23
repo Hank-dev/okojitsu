@@ -4268,7 +4268,14 @@
       "immobilize",
       "isolate"
     ],
-    "progression": null,
+    "progression": {
+      "chain": "kimura-prog",
+      "chainLabel": "Kimura control & attack",
+      "step": 1,
+      "totalSteps": 2,
+      "prevId": null,
+      "nextId": "kimura-attack-from-grip"
+    },
     "sourceUrl": null
   },
   {
@@ -4308,7 +4315,14 @@
       "immobilize",
       "isolate"
     ],
-    "progression": null,
+    "progression": {
+      "chain": "kimura-prog",
+      "chainLabel": "Kimura control & attack",
+      "step": 2,
+      "totalSteps": 2,
+      "prevId": "kimura-keeping-arm-bent",
+      "nextId": null
+    },
     "sourceUrl": null
   },
   {
@@ -4360,21 +4374,21 @@
     "source": "BJJ CLA Games — Seminar Transcript",
     "level": "beginner",
     "type": "terminal",
-    "startingPosition": "Top player double knees down, legs around partner, one arm in/one arm out.",
+    "startingPosition": "Bottom player has legs around partner with one arm in and one arm out; top player starts double knees down.",
     "players": [
       {
-        "role": "Top player / Attacker",
+        "role": "Bottom player / Attacker",
         "objective": "Lock foot into the bend of either knee pit, as close as possible.",
         "winCondition": "Foot locked into knee pit.",
+        "constraints": []
+      },
+      {
+        "role": "Top player / Defender",
+        "objective": "Pull the trapped arm out OR push the free arm back in.",
+        "winCondition": "Either option.",
         "constraints": [
           "Cannot stand up — must stay double knees down"
         ]
-      },
-      {
-        "role": "Bottom player / Defender",
-        "objective": "Pull the trapped arm out OR push the free arm back in.",
-        "winCondition": "Either option.",
-        "constraints": []
       }
     ],
     "constraints": [],
@@ -4405,16 +4419,16 @@
     "source": "BJJ CLA Games — Seminar Transcript",
     "level": "beginner",
     "type": "terminal",
-    "startingPosition": "Same as Triangle Threat — one arm in, one arm out, top player double knees down.",
+    "startingPosition": "Same as Triangle Threat — bottom player has legs around partner with one arm in and one arm out; top player double knees down.",
     "players": [
       {
-        "role": "Top player / Attacker",
+        "role": "Bottom player / Attacker",
         "objective": "Precursor: keep partner close → lock foot to knee pit → hook under one limb → squeeze to finish.",
         "winCondition": "Partner taps.",
         "constraints": []
       },
       {
-        "role": "Bottom player / Defender",
+        "role": "Top player / Defender",
         "objective": "Pull arm out or put both arms back in.",
         "winCondition": "Either option.",
         "constraints": []
@@ -7324,7 +7338,7 @@
   },
   {
     "id": "okojitsu-submit-from-chest-to-back",
-    "title": "Submit from Chest to Back",
+    "title": "Clear Standing Entanglement to Closed Connection",
     "category": "leg-locks",
     "source": "ADCC Camp @ 10p South Bay with Greg Souders Part 1",
     "level": "all-levels",
@@ -19344,8 +19358,8 @@
       },
       {
         "role": "Bottom player / Player 2",
-        "objective": "Defend the leg entanglement; work to free legs and return to neutral position.",
-        "winCondition": "Defend the leg entanglement; work to free legs and return to neutral position.",
+        "objective": "Put the top player on their hip and stand up, or finish any leg submission.",
+        "winCondition": "Put the top player on their hip and stand up, or finish any leg submission.",
         "constraints": []
       }
     ],
@@ -19425,8 +19439,8 @@
       },
       {
         "role": "Bottom player / Player 2",
-        "objective": "Defend the leg entanglement; work to free legs and return to neutral position.",
-        "winCondition": "Defend the leg entanglement; work to free legs and return to neutral position.",
+        "objective": "Same as top player: submit on the legs or close hands around the upper body.",
+        "winCondition": "Same as top player: submit on the legs or close hands around the upper body.",
         "constraints": []
       }
     ],
@@ -19702,8 +19716,8 @@
       },
       {
         "role": "Bottom player / Player 2",
-        "objective": "Defend the leg entanglement; work to free legs and return to neutral position.",
-        "winCondition": "Defend the leg entanglement; work to free legs and return to neutral position.",
+        "objective": "Put the top player on their back, take the back, or entangle.",
+        "winCondition": "Put the top player on their back, take the back, or entangle.",
         "constraints": []
       }
     ],
@@ -20145,8 +20159,8 @@
       },
       {
         "role": "Bottom player / Player 2",
-        "objective": "Escape the pin or coverage; work back to guard or a neutral position.",
-        "winCondition": "Escape the pin or coverage; work back to guard or a neutral position.",
+        "objective": "Get up and put hands on the top player.",
+        "winCondition": "Get up and put hands on the top player.",
         "constraints": []
       }
     ],
@@ -20186,8 +20200,8 @@
       },
       {
         "role": "Bottom player / Player 2",
-        "objective": "Defend against top player's objectives; work to improve position or find offensive opportunities.",
-        "winCondition": "Defend against top player's objectives; work to improve position or find offensive opportunities.",
+        "objective": "Same as top player: keep more hands on them than they have on you.",
+        "winCondition": "Same as top player: keep more hands on them than they have on you.",
         "constraints": []
       }
     ],
@@ -20307,8 +20321,8 @@
       },
       {
         "role": "Bottom player / Player 2",
-        "objective": "Defend the leg entanglement; work to free legs and return to neutral position.",
-        "winCondition": "Defend the leg entanglement; work to free legs and return to neutral position.",
+        "objective": "Same as top player: hide both feet inside, then attempt the submission.",
+        "winCondition": "Same as top player: hide both feet inside, then attempt the submission.",
         "constraints": []
       }
     ],
@@ -25041,14 +25055,14 @@
     "players": [
       {
         "role": "Top player / Player 1",
-        "objective": "Use hooks and posts (feet to inside) to disentangle. Once free, get both feet back inside. Re-entangle (ankle grip, leg through, foot and knee on hip) to win.",
-        "winCondition": "Use hooks and posts (feet to inside) to disentangle. Once free, get both feet back inside. Re-entangle (ankle grip, leg through, foot and knee on hip) to win.",
+        "objective": "When game starts, immediately try to separate partner's feet from your hip and pull leg backward. Win by: (1) stepping leg inside to knee pit (shin-to-knee contact), or (2) stepping outside with shin touching anywhere from ankle to head.",
+        "winCondition": "When game starts, immediately try to separate partner's feet from your hip and pull leg backward. Win by: (1) stepping leg inside to knee pit (shin-to-knee contact), or (2) stepping outside with shin touching anywhere from ankle to head.",
         "constraints": []
       },
       {
         "role": "Bottom player / Player 2",
-        "objective": "When game starts, immediately try to separate partner's feet from your hip and pull leg backward. Win by: (1) stepping leg inside to knee pit (shin-to-knee contact), or (2) stepping outside with shin touching anywhere from ankle to head.",
-        "winCondition": "When game starts, immediately try to separate partner's feet from your hip and pull leg backward. Win by: (1) stepping leg inside to knee pit (shin-to-knee contact), or (2) stepping outside with shin touching anywhere from ankle to head.",
+        "objective": "Use hooks and posts (feet to inside) to disentangle. Once free, get both feet back inside. Re-entangle (ankle grip, leg through, foot and knee on hip) to win.",
+        "winCondition": "Use hooks and posts (feet to inside) to disentangle. Once free, get both feet back inside. Re-entangle (ankle grip, leg through, foot and knee on hip) to win.",
         "constraints": []
       }
     ],
@@ -25087,14 +25101,14 @@
     "players": [
       {
         "role": "Top player / Player 1",
-        "objective": "Disentangle and hook inside position. Grab both ankles. Use hooks and posts to put partner on hips or hands. Once down, re-entangle (hip and ankle attachment on either leg) to win.",
-        "winCondition": "Disentangle and hook inside position. Grab both ankles. Use hooks and posts to put partner on hips or hands. Once down, re-entangle (hip and ankle attachment on either leg) to win.",
+        "objective": "Extract leg, step inside knee pits or outside anywhere on body. If put down during the process, still need to get leg inside or outside AND stand back up to win.",
+        "winCondition": "Extract leg, step inside knee pits or outside anywhere on body. If put down during the process, still need to get leg inside or outside AND stand back up to win.",
         "constraints": []
       },
       {
         "role": "Bottom player / Player 2",
-        "objective": "Same as game 3: extract leg, step inside knee pits or outside anywhere on body. If put down during the process, still need to get leg inside or outside AND stand back up to win.",
-        "winCondition": "Same as game 3: extract leg, step inside knee pits or outside anywhere on body. If put down during the process, still need to get leg inside or outside AND stand back up to win.",
+        "objective": "Disentangle and hook inside position. Grab both ankles. Use hooks and posts to put partner on hips or hands. Once down, re-entangle (hip and ankle attachment on either leg) to win.",
+        "winCondition": "Disentangle and hook inside position. Grab both ankles. Use hooks and posts to put partner on hips or hands. Once down, re-entangle (hip and ankle attachment on either leg) to win.",
         "constraints": []
       }
     ],
@@ -25367,14 +25381,14 @@
     "players": [
       {
         "role": "Top player / Player 1",
-        "objective": "Get to closed guard, then connect to shoulders (single shoulder, head+shoulder, or double shoulder). Must switch to a different shoulder connection type to win. OR if partner stands: entangle a leg and switch to any other entanglement type. Must have secure first connection before switching.",
-        "winCondition": "Get to closed guard, then connect to shoulders (single shoulder, head+shoulder, or double shoulder). Must switch to a different shoulder connection type to win. OR if partner stands: entangle a leg and switch to any other entanglement type. Must have secure first connection before switching.",
+        "objective": "Connect hands anywhere from hip to shoulders past at least one leg (not just closed guard). OR stand up, get outside both legs, and make shin-to-body contact. If bottom player loses shoulder grip or entanglement before switching, top wins.",
+        "winCondition": "Connect hands anywhere from hip to shoulders past at least one leg (not just closed guard). OR stand up, get outside both legs, and make shin-to-body contact. If bottom player loses shoulder grip or entanglement before switching, top wins.",
         "constraints": []
       },
       {
         "role": "Bottom player / Player 2",
-        "objective": "Connect hands anywhere from hip to shoulders past at least one leg (not just closed guard). OR stand up, get outside both legs, and make shin-to-body contact. If bottom player loses shoulder grip or entanglement before switching, top wins.",
-        "winCondition": "Connect hands anywhere from hip to shoulders past at least one leg (not just closed guard). OR stand up, get outside both legs, and make shin-to-body contact. If bottom player loses shoulder grip or entanglement before switching, top wins.",
+        "objective": "Get to closed guard, then connect to shoulders (single shoulder, head+shoulder, or double shoulder). Must switch to a different shoulder connection type to win. OR if partner stands: entangle a leg and switch to any other entanglement type. Must have secure first connection before switching.",
+        "winCondition": "Get to closed guard, then connect to shoulders (single shoulder, head+shoulder, or double shoulder). Must switch to a different shoulder connection type to win. OR if partner stands: entangle a leg and switch to any other entanglement type. Must have secure first connection before switching.",
         "constraints": []
       }
     ],
@@ -25412,14 +25426,14 @@
     "players": [
       {
         "role": "Top player / Player 1",
-        "objective": "Connect to shoulders with both legs in front (no closed guard needed). Switch to any other shoulder connection type to win. OR: one shoulder connection then one entanglement (or vice versa) = win. Consecutive mixed connections count.",
-        "winCondition": "Connect to shoulders with both legs in front (no closed guard needed). Switch to any other shoulder connection type to win. OR: one shoulder connection then one entanglement (or vice versa) = win. Consecutive mixed connections count.",
+        "objective": "Lock hands from hips to shoulders past one leg, or stand, get outside both legs, shin-to-body contact.",
+        "winCondition": "Lock hands from hips to shoulders past one leg, or stand, get outside both legs, shin-to-body contact.",
         "constraints": []
       },
       {
         "role": "Bottom player / Player 2",
-        "objective": "Same as previous game: lock hands from hips to shoulders past one leg, or stand, get outside both legs, shin-to-body contact.",
-        "winCondition": "Same as previous game: lock hands from hips to shoulders past one leg, or stand, get outside both legs, shin-to-body contact.",
+        "objective": "Connect to shoulders with both legs in front (no closed guard needed). Switch to any other shoulder connection type to win. OR: one shoulder connection then one entanglement (or vice versa) = win. Consecutive mixed connections count.",
+        "winCondition": "Connect to shoulders with both legs in front (no closed guard needed). Switch to any other shoulder connection type to win. OR: one shoulder connection then one entanglement (or vice versa) = win. Consecutive mixed connections count.",
         "constraints": []
       }
     ],
@@ -25596,14 +25610,14 @@
     "players": [
       {
         "role": "Top player / Player 1",
-        "objective": "Keep partner grounded using inside position and ankle grips. While grounded: entangle (inside feet, cross leg), then win by either collecting toes with false grip OR having both legs with inside feet simultaneously. If partner stands: release entanglement, use inside position to destabilize, put back down, re-entangle.",
-        "winCondition": "Keep partner grounded using inside position and ankle grips. While grounded: entangle (inside feet, cross leg), then win by either collecting toes with false grip OR having both legs with inside feet simultaneously. If partner stands: release entanglement, use inside position to destabilize, put back down, re-entangle.",
+        "objective": "Win by making shin-to-body contact on either shin anywhere on bottom player's body after getting outside both legs.",
+        "winCondition": "Win by making shin-to-body contact on either shin anywhere on bottom player's body after getting outside both legs.",
         "constraints": []
       },
       {
         "role": "Bottom player / Player 2",
-        "objective": "Win by making shin-to-body contact on either shin anywhere on bottom player's body after getting outside both legs.",
-        "winCondition": "Win by making shin-to-body contact on either shin anywhere on bottom player's body after getting outside both legs.",
+        "objective": "Keep partner grounded using inside position and ankle grips. While grounded: entangle (inside feet, cross leg), then win by either collecting toes with false grip OR having both legs with inside feet simultaneously. If partner stands: release entanglement, use inside position to destabilize, put back down, re-entangle.",
+        "winCondition": "Keep partner grounded using inside position and ankle grips. While grounded: entangle (inside feet, cross leg), then win by either collecting toes with false grip OR having both legs with inside feet simultaneously. If partner stands: release entanglement, use inside position to destabilize, put back down, re-entangle.",
         "constraints": []
       }
     ],
@@ -25784,14 +25798,14 @@
     "players": [
       {
         "role": "Top player / Player 1",
-        "objective": "Stay under elbow. Use legs and arms together to cause partner to post. Switch between: (1) single shoulder, (2) head+shoulder, (3) double shoulder. Win by achieving all three within the round.",
-        "winCondition": "Stay under elbow. Use legs and arms together to cause partner to post. Switch between: (1) single shoulder, (2) head+shoulder, (3) double shoulder. Win by achieving all three within the round.",
+        "objective": "Clear underhook. Put both hands on bottom player's body. Get to feet. If standing, must open guard and get outside both legs — make shin-to-body contact to win. If forced to open guard before bottom achieves all 3, top wins.",
+        "winCondition": "Clear underhook. Put both hands on bottom player's body. Get to feet. If standing, must open guard and get outside both legs — make shin-to-body contact to win. If forced to open guard before bottom achieves all 3, top wins.",
         "constraints": []
       },
       {
         "role": "Bottom player / Player 2",
-        "objective": "Clear underhook. Put both hands on bottom player's body. Get to feet. If standing, must open guard and get outside both legs — make shin-to-body contact to win. If forced to open guard before bottom achieves all 3, top wins.",
-        "winCondition": "Clear underhook. Put both hands on bottom player's body. Get to feet. If standing, must open guard and get outside both legs — make shin-to-body contact to win. If forced to open guard before bottom achieves all 3, top wins.",
+        "objective": "Stay under elbow. Use legs and arms together to cause partner to post. Switch between: (1) single shoulder, (2) head+shoulder, (3) double shoulder. Win by achieving all three within the round.",
+        "winCondition": "Stay under elbow. Use legs and arms together to cause partner to post. Switch between: (1) single shoulder, (2) head+shoulder, (3) double shoulder. Win by achieving all three within the round.",
         "constraints": []
       }
     ],
@@ -26011,14 +26025,14 @@
     "players": [
       {
         "role": "Top player / Player 1",
-        "objective": "Cause posting with legs+arms to get under an elbow for shoulder connection. OR when partner stands, fight for inside position → both ankles → destabilize → entangle. Either shoulder connection (any type) OR entanglement with partner down = win.",
-        "winCondition": "Cause posting with legs+arms to get under an elbow for shoulder connection. OR when partner stands, fight for inside position → both ankles → destabilize → entangle. Either shoulder connection (any type) OR entanglement with partner down = win.",
+        "objective": "Clear underhook. Put hands on body. Get to feet. Get outside both legs. Make shin-to-body contact on either side.",
+        "winCondition": "Clear underhook. Put hands on body. Get to feet. Get outside both legs. Make shin-to-body contact on either side.",
         "constraints": []
       },
       {
         "role": "Bottom player / Player 2",
-        "objective": "Clear underhook. Put hands on body. Get to feet. Get outside both legs. Make shin-to-body contact on either side.",
-        "winCondition": "Clear underhook. Put hands on body. Get to feet. Get outside both legs. Make shin-to-body contact on either side.",
+        "objective": "Cause posting with legs+arms to get under an elbow for shoulder connection. OR when partner stands, fight for inside position → both ankles → destabilize → entangle. Either shoulder connection (any type) OR entanglement with partner down = win.",
+        "winCondition": "Cause posting with legs+arms to get under an elbow for shoulder connection. OR when partner stands, fight for inside position → both ankles → destabilize → entangle. Either shoulder connection (any type) OR entanglement with partner down = win.",
         "constraints": []
       }
     ],
@@ -26102,14 +26116,14 @@
     "players": [
       {
         "role": "Top player / Player 1",
-        "objective": "Hold partner down via ankle grips and inside foot position. Win by: entangle at hip (any type), OR rise to feet and put partner's back on mat, OR lock hands around partner's hips from any position.",
-        "winCondition": "Hold partner down via ankle grips and inside foot position. Win by: entangle at hip (any type), OR rise to feet and put partner's back on mat, OR lock hands around partner's hips from any position.",
+        "objective": "Get to feet and break all connections. Standing free with no grips = win.",
+        "winCondition": "Get to feet and break all connections. Standing free with no grips = win.",
         "constraints": []
       },
       {
         "role": "Bottom player / Player 2",
-        "objective": "Get to feet and break all connections. Standing free with no grips = win.",
-        "winCondition": "Get to feet and break all connections. Standing free with no grips = win.",
+        "objective": "Hold partner down via ankle grips and inside foot position. Win by: entangle at hip (any type), OR rise to feet and put partner's back on mat, OR lock hands around partner's hips from any position.",
+        "winCondition": "Hold partner down via ankle grips and inside foot position. Win by: entangle at hip (any type), OR rise to feet and put partner's back on mat, OR lock hands around partner's hips from any position.",
         "constraints": []
       }
     ],

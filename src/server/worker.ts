@@ -1,9 +1,8 @@
-import { SEED_GAMES } from '../gameCatalogue'
 import { mergeGamesWithOverrides } from '../library'
-import { applyGameDraftPatches, categoryKey, isGameDraft, isGameDraftPatch, type GameDraft } from '../sharedGameDrafts'
-import { getIncompleteGameFields, isCategoryKey, isCategoryMeta, isGame } from '../sharedGames'
+import { applyGameDraftPatches, categoryKey, isEmptyGameDraft, isGameDraft, isGameDraftPatch, type GameDraft } from '../sharedGameDrafts'
+import { getIncompleteGameFields, isCategoryKey, isCategoryMeta, isGame, parseCategoryPayload, parseGamePayload } from '../sharedGames'
 import { isSessionGame, isSessionPlan } from '../sharedSessions'
-import { applySessionDraftPatches, isSessionDraft, isSessionDraftDate, isSessionDraftPatch, type SessionDraft } from '../sharedSessionDrafts'
+import { applySessionDraftPatches, isEmptySessionDraft, isSessionDraft, isSessionDraftDate, isSessionDraftPatch, type SessionDraft } from '../sharedSessionDrafts'
 import { CATEGORY_META, type CategoryMeta, type Game, type SessionPlan } from '../types'
 import type { Account } from '../accounts'
 import { D1CustomCategoryStore, D1CustomGameStore, D1DeletedSeedGameStore, type CategoryStore, type CustomGameStore, type DeletedSeedGameStore } from './customGameStore'
@@ -15,11 +14,22 @@ import { D1AccountStore } from './accountStore'
 import { PasswordAuth, sessionCookie } from './passwordAuth'
 import { passwordRoutes } from './passwordRoutes'
 import { sameGameContent, updateLibraryGameFromVariation } from '../sessionGameVariations'
+import { normalizeGameTitles } from '../gameTitles'
+import { getRetiredSeedGameIds, getSeedGameById, getSeedGames, isAnySeedGameId, isSeedGameId } from './seedCatalogue'
 
 export type { SessionStore } from './sessionStore'
 export type { CategoryStore, CustomGameStore, DeletedSeedGameStore } from './customGameStore'
 export type { GameDraftStore } from './gameDraftStore'
 export type { SessionDraftStore } from './sessionDraftStore'
+
+type GamesSnapshotPayload = {
+  games: Game[]
+  categories: Record<string, CategoryMeta>
+  deletedCategoryIds: string[]
+  deletedSeedGameIds: string[]
+  simplifiedGameIds: string[]
+  deletionCandidateGameIds?: string[]
+}
 
 type WorkerDependencies = {
   store: SessionStore
@@ -30,6 +40,8 @@ type WorkerDependencies = {
   sessionDraftStore: SessionDraftStore
   isAdmin(request: Request): Promise<boolean>
   getUser?(request: Request): Promise<Account | null>
+  loadGamesSnapshot?(includeDeletionCandidates: boolean): Promise<GamesSnapshotPayload>
+  onMutate?(scope: 'games' | 'sessions' | 'both'): void
 }
 
 type SiteEnvironment = {
@@ -47,12 +59,164 @@ type Context = {
   admin: boolean
 }
 
-const seedGameIds = new Set(SEED_GAMES.map(game => game.id))
+const SECURITY_HEADERS: Record<string, string> = {
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+}
+
+const DEFAULT_JSON_MAX_BYTES = 256 * 1024
+const BULK_JSON_MAX_BYTES = 2 * 1024 * 1024
+const MAX_COACH_SESSION_DRAFTS = 25
+const MAX_COACH_SESSIONS = 200
+const MAX_SESSIONS_LIMIT = 500
+const encoder = new TextEncoder()
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers },
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...SECURITY_HEADERS, ...headers },
+  })
+}
+
+async function computeWeakEtag(payload: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', encoder.encode(payload))
+  const bytes = new Uint8Array(digest)
+  let hex = ''
+  for (let index = 0; index < 12; index += 1) hex += bytes[index].toString(16).padStart(2, '0')
+  return `W/"${hex}"`
+}
+
+function matchesIfNoneMatch(header: string | null, etag: string): boolean {
+  if (!header) return false
+  const normalizedTarget = etag.replace(/^W\//, '')
+  return header.split(',').some(candidate => {
+    const trimmed = candidate.trim()
+    return trimmed === '*' || trimmed === etag || trimmed.replace(/^W\//, '') === normalizedTarget
+  })
+}
+
+async function queryGamesSnapshotSingleTrip(db: D1Database, includeDeletionCandidates: boolean): Promise<GamesSnapshotPayload> {
+  type UnionRow = { kind: string; id: string; payload_json: string; sort_key: string }
+  const sql = includeDeletionCandidates
+    ? `SELECT 'game' AS kind, id, payload_json, updated_at AS sort_key FROM custom_games
+       UNION ALL
+       SELECT 'category' AS kind, id, payload_json, updated_at AS sort_key FROM custom_categories
+       UNION ALL
+       SELECT 'deleted' AS kind, id, '' AS payload_json, '' AS sort_key FROM deleted_seed_games
+       UNION ALL
+       SELECT 'simplified' AS kind, game_id AS id, '' AS payload_json, created_at AS sort_key FROM simplified_games
+       UNION ALL
+       SELECT 'candidate' AS kind, game_id AS id, '' AS payload_json, '' AS sort_key FROM game_deletion_candidates`
+    : `SELECT 'game' AS kind, id, payload_json, updated_at AS sort_key FROM custom_games
+       UNION ALL
+       SELECT 'category' AS kind, id, payload_json, updated_at AS sort_key FROM custom_categories
+       UNION ALL
+       SELECT 'deleted' AS kind, id, '' AS payload_json, '' AS sort_key FROM deleted_seed_games
+       UNION ALL
+       SELECT 'simplified' AS kind, game_id AS id, '' AS payload_json, created_at AS sort_key FROM simplified_games`
+  const [rowsResult, retiredIds] = await Promise.all([
+    db.prepare(sql).all<UnionRow>(),
+    getRetiredSeedGameIds(),
+  ])
+  const gameRows: { sortKey: string; game: Game }[] = []
+  const categoryRows: { sortKey: string; id: string; payload: string }[] = []
+  const deletedSeedGameIds: string[] = []
+  const simplifiedRows: { sortKey: string; id: string }[] = []
+  const deletionCandidateGameIds: string[] = []
+
+  for (const row of rowsResult.results) {
+    if (row.kind === 'game') {
+      if (retiredIds.has(row.id)) continue
+      const parsed = parseGamePayload(row.payload_json)
+      if (parsed) gameRows.push({ sortKey: row.sort_key, game: parsed })
+    } else if (row.kind === 'category') {
+      categoryRows.push({ sortKey: row.sort_key, id: row.id, payload: row.payload_json })
+    } else if (row.kind === 'deleted') {
+      deletedSeedGameIds.push(row.id)
+    } else if (row.kind === 'simplified') {
+      simplifiedRows.push({ sortKey: row.sort_key, id: row.id })
+    } else if (row.kind === 'candidate') {
+      deletionCandidateGameIds.push(row.id)
+    }
+  }
+  gameRows.sort((a, b) => (a.sortKey < b.sortKey ? 1 : a.sortKey > b.sortKey ? -1 : 0))
+  categoryRows.sort((a, b) => (a.sortKey < b.sortKey ? 1 : a.sortKey > b.sortKey ? -1 : 0))
+  simplifiedRows.sort((a, b) => (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+
+  const categories: Record<string, CategoryMeta> = {}
+  const deletedCategoryIds: string[] = []
+  for (const row of categoryRows) {
+    if (!isCategoryKey(row.id)) continue
+    if (row.payload === '{"deleted":true}') {
+      deletedCategoryIds.push(row.id)
+      continue
+    }
+    const category = parseCategoryPayload(row.payload)
+    if (category) categories[row.id] = category
+  }
+
+  return {
+    games: gameRows.map(entry => entry.game),
+    categories,
+    deletedCategoryIds,
+    deletedSeedGameIds,
+    simplifiedGameIds: simplifiedRows.map(entry => entry.id),
+    ...(includeDeletionCandidates ? { deletionCandidateGameIds } : {}),
+  }
+}
+
+type CachedJsonEntry = { etag: string; body: string; expiresAt: number }
+const PUBLIC_CACHE_TTL_MS = 15_000
+const dbResponseCache = new WeakMap<D1Database, Map<string, CachedJsonEntry>>()
+
+function getDbCache(db: D1Database): Map<string, CachedJsonEntry> {
+  let cache = dbResponseCache.get(db)
+  if (!cache) {
+    cache = new Map()
+    dbResponseCache.set(db, cache)
+  }
+  return cache
+}
+
+function invalidateDbCache(db: D1Database, scope: 'games' | 'sessions' | 'both'): void {
+  const cache = dbResponseCache.get(db)
+  if (!cache) return
+  if (scope === 'games' || scope === 'both') cache.delete('games')
+  if (scope === 'sessions' || scope === 'both') cache.delete('sessions')
+}
+
+function responseFromCachedEntry(request: Request, entry: CachedJsonEntry): Response {
+  const headers: Record<string, string> = {
+    etag: entry.etag,
+    'cache-control': 'private, no-cache',
+    ...SECURITY_HEADERS,
+  }
+  if (matchesIfNoneMatch(request.headers.get('if-none-match'), entry.etag)) {
+    return new Response(null, { status: 304, headers })
+  }
+  return new Response(entry.body, {
+    status: 200,
+    headers: { 'content-type': 'application/json', ...headers },
+  })
+}
+
+async function jsonWithEtag(request: Request, body: unknown, onSerialized?: (entry: { etag: string; body: string }) => void) {
+  const serialized = JSON.stringify(body)
+  const etag = await computeWeakEtag(serialized)
+  onSerialized?.({ etag, body: serialized })
+  const headers: Record<string, string> = {
+    etag,
+    'cache-control': 'private, no-cache',
+    ...SECURITY_HEADERS,
+  }
+  if (matchesIfNoneMatch(request.headers.get('if-none-match'), etag)) {
+    return new Response(null, { status: 304, headers })
+  }
+  return new Response(serialized, {
+    status: 200,
+    headers: { 'content-type': 'application/json', ...headers },
   })
 }
 
@@ -60,7 +224,7 @@ function error(message: string, status: number) {
   return json({ error: message }, status)
 }
 
-const noContent = () => new Response(null, { status: 204 })
+const noContent = () => new Response(null, { status: 204, headers: SECURITY_HEADERS })
 
 /** The decoded id in `${prefix}<id>${suffix}`, or null when the path has another shape. */
 function pathId(pathname: string, prefix: string, suffix = '') {
@@ -70,8 +234,41 @@ function pathId(pathname: string, prefix: string, suffix = '') {
   try { return decodeURIComponent(raw) } catch { return null }
 }
 
-async function readJson(request: Request): Promise<unknown> {
-  try { return await request.json() } catch { return null }
+type JsonReadResult =
+  | { kind: 'ok'; value: unknown }
+  | { kind: 'response'; response: Response }
+
+async function readJson(request: Request, maxBytes = DEFAULT_JSON_MAX_BYTES): Promise<JsonReadResult> {
+  const contentType = request.headers.get('content-type')
+  if (!contentType || !contentType.toLowerCase().startsWith('application/json')) {
+    return { kind: 'response', response: error('JSON is required.', 415) }
+  }
+  const contentLength = Number(request.headers.get('content-length'))
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    return { kind: 'response', response: error('Request too large.', 413) }
+  }
+  const reader = request.body?.getReader()
+  if (!reader) return { kind: 'ok', value: null }
+  const chunks: Uint8Array[] = []
+  let length = 0
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    length += value.byteLength
+    if (length > maxBytes) {
+      await reader.cancel()
+      return { kind: 'response', response: error('Request too large.', 413) }
+    }
+    chunks.push(value)
+  }
+  try {
+    const bytes = new Uint8Array(length)
+    let offset = 0
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length }
+    return { kind: 'ok', value: JSON.parse(new TextDecoder().decode(bytes)) }
+  } catch {
+    return { kind: 'ok', value: null }
+  }
 }
 
 function field(body: unknown, key: string): unknown {
@@ -81,7 +278,22 @@ function field(body: unknown, key: string): unknown {
 function crossSiteWrite(request: Request, url: URL) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return false
   const origin = request.headers.get('origin')
-  return Boolean(origin && origin !== url.origin) || request.headers.get('sec-fetch-site') === 'cross-site'
+  if (origin && origin !== url.origin) return true
+  const fetchSite = request.headers.get('sec-fetch-site')
+  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') return true
+  const referer = request.headers.get('referer')
+  if (referer) {
+    try {
+      if (new URL(referer).origin !== url.origin) return true
+    } catch {
+      return true
+    }
+  }
+  // Browser fetches/forms set Sec-Fetch-Mode; fail closed if neither Origin nor Sec-Fetch-Site proves same-origin.
+  if (request.headers.has('sec-fetch-mode') && origin !== url.origin && fetchSite !== 'same-origin') {
+    return true
+  }
+  return false
 }
 
 // ---------- Live drafts (games and sessions share the revision protocol) ----------
@@ -95,6 +307,7 @@ type RevisionStore<Draft extends Revisioned> = {
 
 class DraftConflictError extends Error {}
 class DraftPublishingError extends Error {}
+class DraftInvalidPatchError extends Error {}
 
 const ATTEMPTS = 3
 const PUBLISH_CLAIM_STALE_AFTER_MS = 5 * 60 * 1000
@@ -108,9 +321,11 @@ const releaseClaim = <Draft extends Revisioned>(store: RevisionStore<Draft>, dra
   store.replaceIfRevision({ ...draft, isPublishing: false }, draft.revision)
 
 /** The current draft, after releasing a publish claim that was abandoned. */
-async function editableDraft<Draft extends Revisioned>(store: RevisionStore<Draft>, id: string) {
+async function editableDraft<Draft extends Revisioned>(store: RevisionStore<Draft>, id: string, initial?: Draft) {
+  let prefetched = initial
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
-    const current = await store.get(id)
+    const current = prefetched ?? await store.get(id)
+    prefetched = undefined
     if (!current) return null
     if (!current.isPublishing) return current
     if (!isStalePublishingClaim(current)) throw new DraftPublishingError()
@@ -119,28 +334,41 @@ async function editableDraft<Draft extends Revisioned>(store: RevisionStore<Draf
   throw new DraftConflictError()
 }
 
-async function patchDraft<Draft extends Revisioned>(store: RevisionStore<Draft>, id: string, apply: (draft: Draft) => Draft) {
+async function patchDraft<Draft extends Revisioned>(store: RevisionStore<Draft>, id: string, apply: (draft: Draft) => Draft, initial?: Draft) {
+  let prefetched = initial
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
-    const current = await editableDraft(store, id)
+    const current = await editableDraft(store, id, prefetched)
+    prefetched = undefined
     if (!current) return null
-    const saved = await store.replaceIfRevision(apply(current), current.revision)
+    let next: Draft
+    try {
+      next = apply(current)
+    } catch {
+      throw new DraftInvalidPatchError()
+    }
+    const saved = await store.replaceIfRevision(next, current.revision)
     if (saved) return saved
   }
   throw new DraftConflictError()
 }
 
-async function deleteDraft<Draft extends Revisioned>(store: RevisionStore<Draft>, id: string) {
+async function deleteDraft<Draft extends Revisioned>(store: RevisionStore<Draft>, id: string, onlyIfEmpty?: (draft: Draft) => boolean, initial?: Draft) {
+  let prefetched = initial
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
-    const current = await editableDraft(store, id)
-    if (!current) return false
-    if (await store.deleteIfRevision(id, current.revision)) return true
+    const current = await editableDraft(store, id, prefetched)
+    prefetched = undefined
+    if (!current) return error('Draft not found.', 404)
+    if (onlyIfEmpty && !onlyIfEmpty(current)) return error('The draft contains edits and was kept.', 409)
+    if (await store.deleteIfRevision(id, current.revision)) return noContent()
   }
   throw new DraftConflictError()
 }
 
-async function claimDraft<Draft extends Revisioned>(store: RevisionStore<Draft>, id: string) {
+async function claimDraft<Draft extends Revisioned>(store: RevisionStore<Draft>, id: string, initial?: Draft) {
+  let prefetched = initial
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
-    const current = await store.get(id)
+    const current = prefetched ?? await store.get(id)
+    prefetched = undefined
     if (!current) return { kind: 'missing' as const }
     if (current.isPublishing) {
       if (!isStalePublishingClaim(current)) return { kind: 'publishing' as const }
@@ -154,6 +382,7 @@ async function claimDraft<Draft extends Revisioned>(store: RevisionStore<Draft>,
 }
 
 function draftWriteError(cause: unknown) {
+  if (cause instanceof DraftInvalidPatchError) return error('Draft patches must be valid.', 400)
   if (cause instanceof DraftPublishingError) return error('The draft is being published.', 409)
   if (cause instanceof DraftConflictError) return error('The draft changed too often. Try again.', 409)
   throw cause
@@ -166,19 +395,26 @@ async function draftItem<Draft extends Revisioned, Patch>(
   id: string,
   isPatch: (value: unknown) => value is Patch,
   apply: (draft: Draft, patches: Patch[]) => Draft,
+  isEmpty: (draft: Draft) => boolean,
+  initial?: Draft,
 ) {
   if (request.method === 'GET') {
-    const draft = await store.get(id)
+    const draft = initial ?? await store.get(id)
     return draft ? json({ draft }) : error('Draft not found.', 404)
   }
   try {
     if (request.method === 'PATCH') {
-      const patches = field(await readJson(request), 'patches')
+      const parsed = await readJson(request)
+      if (parsed.kind === 'response') return parsed.response
+      const patches = field(parsed.value, 'patches')
       if (!Array.isArray(patches) || !patches.every(isPatch)) return error('Draft patches must be valid.', 400)
-      const draft = await patchDraft(store, id, current => apply(current, patches))
+      const draft = await patchDraft(store, id, current => apply(current, patches), initial)
       return draft ? json({ draft }) : error('Draft not found.', 404)
     }
-    if (request.method === 'DELETE') return await deleteDraft(store, id) ? noContent() : error('Draft not found.', 404)
+    if (request.method === 'DELETE') {
+      const onlyIfEmpty = new URL(request.url).searchParams.get('onlyIfEmpty') === '1'
+      return await deleteDraft(store, id, onlyIfEmpty ? isEmpty : undefined, initial)
+    }
   } catch (cause) {
     return draftWriteError(cause)
   }
@@ -217,8 +453,8 @@ async function publishGameDraft(drafts: GameDraftStore, games: CustomGameStore, 
   }
 }
 
-async function publishSessionDraft(drafts: SessionDraftStore, sessions: SessionStore, id: string) {
-  const claim = await claimDraft(drafts, id)
+async function publishSessionDraft(drafts: SessionDraftStore, sessions: SessionStore, id: string, initial?: SessionDraft) {
+  const claim = await claimDraft(drafts, id, initial)
   if (claim.kind !== 'claimed') return claim
   const draft: SessionDraft = claim.draft
   const release = async <Kind extends 'invalid' | 'conflict'>(kind: Kind) => { await releaseClaim(drafts, draft); return { kind } as const }
@@ -252,7 +488,9 @@ async function gameDraftRoutes({ request, url, deps, admin }: Context) {
   if (url.pathname === '/api/game-drafts') {
     if (request.method === 'GET') return json({ drafts: await drafts.list() })
     if (request.method !== 'POST') return error('Method not allowed.', 405)
-    const body = await readJson(request)
+    const parsed = await readJson(request)
+    if (parsed.kind === 'response') return parsed.response
+    const body = parsed.value
     if (!isGameDraft(body) || body.isPublishing) return error('A valid game draft is required.', 400)
     // One open draft per library game: reuse it, also when another request created it first.
     const openDraft = () => body.sourceGameId === null ? null : drafts.findBySourceGameId(body.sourceGameId)
@@ -272,10 +510,11 @@ async function gameDraftRoutes({ request, url, deps, admin }: Context) {
     if (published.kind === 'collision') return error('That category already exists.', 409)
     if (published.kind === 'conflict') return error('The final game could not be saved.', 409)
     if (published.kind === 'publishing') return error('The draft is already being published.', 409)
+    deps.onMutate?.('games')
     return json({ game: published.game }, 201)
   }
   const id = pathId(url.pathname, '/api/game-drafts/')
-  return id ? draftItem(request, drafts, id, isGameDraftPatch, applyGameDraftPatches) : error('Not found.', 404)
+  return id ? draftItem(request, drafts, id, isGameDraftPatch, applyGameDraftPatches, isEmptyGameDraft) : error('Not found.', 404)
 }
 
 async function sessionDraftRoutes(context: Context) {
@@ -288,11 +527,17 @@ async function sessionDraftRoutes(context: Context) {
   }
   if (url.pathname === '/api/session-drafts') {
     if (request.method === 'GET') {
-      const list = await drafts.list()
+      const list = await drafts.list(admin ? undefined : coach?.id)
       return json({ drafts: admin ? list : list.filter(draft => draft.ownerId === coach?.id) })
     }
     if (request.method !== 'POST') return error('Method not allowed.', 405)
-    const draft = await readJson(request)
+    if (!admin && coach && drafts.countByOwner) {
+      const count = await drafts.countByOwner(coach.id)
+      if (count >= MAX_COACH_SESSION_DRAFTS) return error(`You can keep up to ${MAX_COACH_SESSION_DRAFTS} open session drafts. Publish or discard one before starting another.`, 429)
+    }
+    const parsed = await readJson(request)
+    if (parsed.kind === 'response') return parsed.response
+    const draft = parsed.value
     if (!isSessionDraft(draft) || draft.isPublishing) return error('A valid session draft is required.', 400)
     let session = ownedSession(draft.session, coach)
     if (draft.publishMode === 'replace' && draft.sourceSessionId) {
@@ -308,34 +553,66 @@ async function sessionDraftRoutes(context: Context) {
   if (!id) return error('Not found.', 404)
   const current = await drafts.get(id)
   if (!current || !owns(context, current.ownerId)) return error('Draft not found.', 404)
-  if (!publishId) return draftItem(request, drafts, id, isSessionDraftPatch, applySessionDraftPatches)
+  if (!publishId) return draftItem(request, drafts, id, isSessionDraftPatch, applySessionDraftPatches, isEmptySessionDraft, current)
   if (request.method !== 'POST') return error('Method not allowed.', 405)
   if (current.publishMode === 'replace' && current.sourceSessionId && !await ownsSource(current.sourceSessionId)) {
     return error('You can only edit your own sessions.', 403)
   }
-  const published = await publishSessionDraft(drafts, deps.store, publishId)
+  const isNewSession = !(current.publishMode === 'replace' && current.sourceSessionId)
+  if (!admin && coach && isNewSession && deps.store.countByOwner) {
+    const sessionCount = await deps.store.countByOwner(coach.id)
+    if (sessionCount >= MAX_COACH_SESSIONS) return error(`You have reached the limit of ${MAX_COACH_SESSIONS} saved sessions. Delete an older session before publishing another.`, 429)
+  }
+  const published = await publishSessionDraft(drafts, deps.store, publishId, current)
   if (published.kind === 'missing') return error('Draft not found.', 404)
   if (published.kind === 'invalid') return error('A complete session needs at least one game.', 400)
   if (published.kind === 'publishing') return error('The draft is already being published.', 409)
   if (published.kind === 'conflict') return error('The final session could not be saved.', 409)
+  deps.onMutate?.('sessions')
   return json({ session: published.session }, 201)
 }
 
 async function sessionRoutes(context: Context) {
   const { request, url, deps, user } = context
-  if (url.pathname === '/api/sessions' && request.method === 'GET') return json({ sessions: await deps.store.list() })
+  if (url.pathname === '/api/sessions' && request.method === 'GET') {
+    const rawLimit = url.searchParams.get('limit')
+    const rawOffset = url.searchParams.get('offset')
+    const hasPaging = rawLimit !== null || rawOffset !== null
+    const limit = rawLimit !== null ? Math.max(1, Math.min(MAX_SESSIONS_LIMIT, Number.parseInt(rawLimit, 10) || MAX_SESSIONS_LIMIT)) : undefined
+    const offset = rawOffset !== null ? Math.max(0, Number.parseInt(rawOffset, 10) || 0) : undefined
+    const sessions = hasPaging ? await deps.store.list({ limit, offset }) : await deps.store.list()
+    return jsonWithEtag(request, { sessions })
+  }
   const id = pathId(url.pathname, '/api/sessions/')
   if (!id || request.method !== 'DELETE') return error('Method not allowed.', 405)
   if (!canPlan(context)) return error('An approved coach account is required.', user ? 403 : 401)
   const current = await deps.store.get(id)
   if (!current) return error('Session not found.', 404)
   if (!owns(context, current.ownerId)) return error('You can only delete your own sessions.', 403)
-  return await deps.store.delete(id) ? noContent() : error('Session not found.', 404)
+  if (await deps.store.delete(id)) {
+    deps.onMutate?.('sessions')
+    return noContent()
+  }
+  return error('Session not found.', 404)
 }
 
 async function libraryGames(deps: WorkerDependencies) {
-  const [customGames, deletedSeedIds] = await Promise.all([deps.gameStore.list(), deps.deletedSeedGameStore.list()])
-  return mergeGamesWithOverrides(SEED_GAMES, customGames, deletedSeedIds)
+  const [seedGames, customGames, deletedSeedIds] = await Promise.all([
+    getSeedGames(),
+    deps.gameStore.list(),
+    deps.deletedSeedGameStore.list(),
+  ])
+  return mergeGamesWithOverrides(seedGames, customGames, deletedSeedIds)
+}
+
+async function findLibraryGameById(deps: WorkerDependencies, id: string): Promise<Game | null> {
+  if (deps.gameStore.get && deps.deletedSeedGameStore.has) {
+    const [custom, deleted] = await Promise.all([deps.gameStore.get(id), deps.deletedSeedGameStore.has(id)])
+    if (deleted) return null
+    if (custom) return normalizeGameTitles(custom)
+    return (await getSeedGameById(id)) ?? null
+  }
+  return (await libraryGames(deps)).find(game => game.id === id) ?? null
 }
 
 async function gameRoutes({ request, url, deps, admin }: Context) {
@@ -343,28 +620,47 @@ async function gameRoutes({ request, url, deps, admin }: Context) {
   const { method } = request
   const games = deps.gameStore
   if (pathname === '/api/games' && method === 'GET') {
-    const [custom, categories, deletedSeedGameIds, deletionCandidateGameIds] = await Promise.all([
+    if (deps.loadGamesSnapshot) {
+      const snapshot = await deps.loadGamesSnapshot(admin)
+      return jsonWithEtag(request, snapshot)
+    }
+    const [custom, categories, deletedSeedGameIds, simplifiedGameIds, deletionCandidateGameIds, retiredIds] = await Promise.all([
       games.list(),
       deps.categoryStore.snapshot(),
       deps.deletedSeedGameStore.list(),
+      games.listSimplifiedGames ? games.listSimplifiedGames() : Promise.resolve([]),
       admin ? games.listDeletionCandidates() : undefined,
+      getRetiredSeedGameIds(),
     ])
-    return json({ games: custom, ...categories, deletedSeedGameIds, ...(deletionCandidateGameIds ? { deletionCandidateGameIds } : {}) })
+    return jsonWithEtag(request, {
+      games: custom.filter(game => !retiredIds.has(game.id)),
+      ...categories,
+      deletedSeedGameIds,
+      simplifiedGameIds,
+      ...(deletionCandidateGameIds ? { deletionCandidateGameIds } : {}),
+    })
   }
   if (!admin) return error('Admin sign-in required.', 401)
 
   if (pathname === '/api/games/bulk' && method === 'PUT') {
-    const list = field(await readJson(request), 'games')
+    const parsed = await readJson(request, BULK_JSON_MAX_BYTES)
+    if (parsed.kind === 'response') return parsed.response
+    const list = field(parsed.value, 'games')
     if (!Array.isArray(list) || list.length > 500 || !list.every(isGame)) return error('A valid list of up to 500 games is required.', 400)
     const unique = [...new Map((list as Game[]).map(game => [game.id, game])).values()]
-    return json({ updated: await games.upsertMany(unique) })
+    const updated = await games.upsertMany(unique)
+    deps.onMutate?.('games')
+    return json({ updated })
   }
 
   if (pathname === '/api/categories' && method === 'POST') {
-    const body = await readJson(request)
-    const key = field(body, 'key'), category = field(body, 'category')
+    const parsed = await readJson(request)
+    if (parsed.kind === 'response') return parsed.response
+    const key = field(parsed.value, 'key'), category = field(parsed.value, 'category')
     if (!isCategoryKey(key) || !isCategoryMeta(category)) return error('A valid category is required.', 400)
-    return json({ category: await deps.categoryStore.upsert(key, category) }, 201)
+    const saved = await deps.categoryStore.upsert(key, category)
+    deps.onMutate?.('games')
+    return json({ category: saved }, 201)
   }
 
   const categoryId = pathId(pathname, '/api/categories/')
@@ -372,32 +668,57 @@ async function gameRoutes({ request, url, deps, admin }: Context) {
     if (!isCategoryKey(categoryId)) return error('A valid category is required.', 400)
     if ((await libraryGames(deps)).some(game => game.category === categoryId)) return error('Move every game out of this category before deleting it.', 409)
     await deps.categoryStore.delete(categoryId)
+    deps.onMutate?.('games')
     return noContent()
   }
 
   const sourceId = pathId(pathname, '/api/games/', '/session-update')
   if (sourceId && method === 'POST') {
-    const body = await readJson(request)
-    const variation = field(body, 'variation'), expectedGame = field(body, 'expectedGame')
+    const parsed = await readJson(request)
+    if (parsed.kind === 'response') return parsed.response
+    const variation = field(parsed.value, 'variation'), expectedGame = field(parsed.value, 'expectedGame')
     if (!isGame(variation) || !isGame(expectedGame) || expectedGame.id !== sourceId) return error('A complete adjustment and its original library game are required.', 400)
     if (!isSessionGame({ gameId: sourceId, duration: 0, variation })) return error('A valid session adjustment is required.', 400)
     const missing = getIncompleteGameFields(variation)
     if (missing.length) return error(`Complete the following: ${missing.join(', ')}.`, 400)
-    const source = (await libraryGames(deps)).find(game => game.id === sourceId)
+    const source = await findLibraryGameById(deps, sourceId)
     if (!source) return error('The original library game is no longer available.', 404)
     if (!sameGameContent(source, expectedGame)) return error('The library game has changed. Close this editor and reopen it before updating the library.', 409)
     const updated = await games.updateFromSession(source, updateLibraryGameFromVariation(source, variation))
-    return updated ? json({ game: updated }) : error('The library game changed or has an open editing draft. Resolve that draft and reopen this editor before updating the library.', 409)
+    if (updated) {
+      deps.onMutate?.('both')
+      return json({ game: updated })
+    }
+    return error('The library game changed or has an open editing draft. Resolve that draft and reopen this editor before updating the library.', 409)
   }
 
   const gameId = pathId(pathname, '/api/games/')
   if (gameId && method === 'PATCH') {
-    const candidate = field(await readJson(request), 'deletionCandidate')
-    if (typeof candidate !== 'boolean') return error('A deletion candidate status is required.', 400)
-    return await games.setDeletionCandidate(gameId, candidate, seedGameIds.has(gameId)) ? noContent() : error('Game not found.', 404)
+    const parsed = await readJson(request)
+    if (parsed.kind === 'response') return parsed.response
+    const candidate = field(parsed.value, 'deletionCandidate')
+    const simplified = field(parsed.value, 'simplified')
+    if (candidate === undefined && simplified === undefined) {
+      return error('A deletion candidate or simplified status is required.', 400)
+    }
+    if (candidate !== undefined && typeof candidate !== 'boolean') return error('A deletion candidate status is required.', 400)
+    if (simplified !== undefined && typeof simplified !== 'boolean') return error('A simplified status is required.', 400)
+    if (typeof candidate === 'boolean') {
+      if (!await games.setDeletionCandidate(gameId, candidate, await isSeedGameId(gameId))) return error('Game not found.', 404)
+    }
+    if (typeof simplified === 'boolean') {
+      if (!games.setSimplifiedGame) return error('Simplified curation is not available.', 501)
+      if (!await games.setSimplifiedGame(gameId, simplified, await isAnySeedGameId(gameId))) return error('Game not found.', 404)
+    }
+    deps.onMutate?.('games')
+    return noContent()
   }
   if (gameId && method === 'DELETE') {
-    return await games.delete(gameId, { seed: seedGameIds.has(gameId) }) ? noContent() : error('Game not found.', 404)
+    if (await games.delete(gameId, { seed: await isSeedGameId(gameId) })) {
+      deps.onMutate?.('games')
+      return noContent()
+    }
+    return error('Game not found.', 404)
   }
   return error('Method not allowed.', 405)
 }
@@ -420,7 +741,8 @@ export function createWorker(deps: WorkerDependencies) {
       const context: Context = { request, url, deps, user, coach: user?.status === 'active' ? user : null, admin: await deps.isAdmin(request) }
       try {
         return await route[1](context)
-      } catch {
+      } catch (cause) {
+        console.error('Worker route failed', request.method, url.pathname, cause instanceof Error ? cause.message : String(cause))
         return error(route[2], 500)
       }
     },
@@ -430,7 +752,7 @@ export function createWorker(deps: WorkerDependencies) {
 async function accountRoutes(request: Request, url: URL, accounts: D1AccountStore, auth: PasswordAuth, user: Account | null, isAdmin: boolean) {
   if (url.pathname === '/api/account/sign-out' && request.method === 'POST') {
     await auth.signOut(request)
-    return new Response(null, { status: 303, headers: { location: '/?account=1', 'cache-control': 'no-store', 'set-cookie': sessionCookie('') } })
+    return new Response(null, { status: 303, headers: { location: '/?account=1', 'cache-control': 'no-store', 'set-cookie': sessionCookie(''), ...SECURITY_HEADERS } })
   }
   if (url.pathname === '/api/account' && request.method === 'GET') {
     return json({ user, isAdmin, canManageAdmins: canManageAdministrators(user) })
@@ -441,7 +763,9 @@ async function accountRoutes(request: Request, url: URL, accounts: D1AccountStor
     return json({ users: (await accounts.list()).map(account => ({ ...account, isOwner: isOwnerEmail(account.email) })) })
   }
   if (request.method !== 'PATCH') return error('Method not allowed.', 405)
-  const body = await readJson(request)
+  const parsed = await readJson(request, 8192)
+  if (parsed.kind === 'response') return parsed.response
+  const body = parsed.value
   const id = field(body, 'id'), role = field(body, 'role'), status = field(body, 'status')
   if (typeof id !== 'string' || (role !== 'admin' && role !== 'coach') || (status !== 'active' && status !== 'disabled')) return error('Choose a valid role and account status.', 400)
   const target = await accounts.get(id)
@@ -453,19 +777,59 @@ async function accountRoutes(request: Request, url: URL, accounts: D1AccountStor
   return json({ user: await accounts.get(id) })
 }
 
+const STATIC_FILE_PATH = /^\/(?:assets|audio|fonts|img)\//
+
+/**
+ * Only paths with no matching static file get here. App routes get index.html; a missing file is a real, uncached 404.
+ * Sending index.html for it would be stored for a year under the /assets/* cache rule in public/_headers.
+ */
+function serveUnmatchedPath(request: Request, url: URL, environment: SiteEnvironment): Promise<Response> | Response {
+  if (STATIC_FILE_PATH.test(url.pathname)) {
+    return new Response('Not found.', { status: 404, headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff' } })
+  }
+  return environment.ASSETS.fetch(new Request(new URL('/', url), request))
+}
+
 export default {
   async fetch(request: Request, environment: SiteEnvironment): Promise<Response> {
     const url = new URL(request.url)
-    // wrangler.toml runs the Worker for /api/* only; assets and client routes never reach this.
-    if (!url.pathname.startsWith('/api/')) return environment.ASSETS.fetch(request)
+    if (!url.pathname.startsWith('/api/')) return serveUnmatchedPath(request, url, environment)
     if (crossSiteWrite(request, url)) return error('Cross-site writes are not allowed.', 403)
     configureOwner(environment)
     try {
       const db = environment.DB
+
+      // Fast path for public unpaged GET /api/sessions: avoids auth D1 query and reuses warm isolate snapshot.
+      if (request.method === 'GET' && url.pathname === '/api/sessions' && !url.searchParams.has('limit') && !url.searchParams.has('offset')) {
+        const cache = getDbCache(db)
+        const cached = cache.get('sessions')
+        if (cached && cached.expiresAt > Date.now()) {
+          return responseFromCachedEntry(request, cached)
+        }
+        const sessions = await new D1SessionStore(db).list()
+        return await jsonWithEtag(request, { sessions }, entry => {
+          cache.set('sessions', { ...entry, expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS })
+        })
+      }
+
       const accounts = new D1AccountStore(db)
       const auth = new PasswordAuth(db)
       const user = await auth.user(request)
       const isAdmin = user?.status === 'active' && user.role === 'admin'
+
+      // Fast path for public non-admin GET /api/games: 1-query UNION ALL snapshot + short warm isolate cache.
+      if (request.method === 'GET' && url.pathname === '/api/games' && !isAdmin) {
+        const cache = getDbCache(db)
+        const cached = cache.get('games')
+        if (cached && cached.expiresAt > Date.now()) {
+          return responseFromCachedEntry(request, cached)
+        }
+        const snapshot = await queryGamesSnapshotSingleTrip(db, false)
+        return await jsonWithEtag(request, snapshot, entry => {
+          cache.set('games', { ...entry, expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS })
+        })
+      }
+
       if (url.pathname.startsWith('/api/auth/')) return await passwordRoutes(request, auth, accounts, user, isAdmin)
       const accountResponse = await accountRoutes(request, url, accounts, auth, user, isAdmin)
       if (accountResponse) return accountResponse
@@ -478,6 +842,8 @@ export default {
         sessionDraftStore: new D1SessionDraftStore(db),
         isAdmin: async () => isAdmin,
         getUser: async () => user,
+        loadGamesSnapshot: includeDeletionCandidates => queryGamesSnapshotSingleTrip(db, includeDeletionCandidates),
+        onMutate: scope => invalidateDbCache(db, scope),
       }).fetch(request)
     } catch (cause) {
       console.error('Account or request storage failed', cause instanceof Error ? cause.message : 'Unknown error')

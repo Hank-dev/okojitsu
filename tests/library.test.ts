@@ -3,11 +3,13 @@ import assert from 'node:assert/strict'
 import type { Game } from '../src/types.ts'
 import {
   countGameUsage,
+  countRealSessionUsage,
   filterGames,
   gameMatchesSearch,
   mergeGamesWithOverrides,
-  sortGames,
 } from '../src/library.ts'
+import { RETIRED_SEED_GAMES } from '../src/retiredGames.ts'
+import { cleanGameTitle } from '../src/gameTitles.ts'
 import { gameHasSubcategory, getGameSubcategories, inferGameSubcategory, normalizeGameTaxonomy } from '../src/gameSubcategories.ts'
 
 const mixed: Game = {
@@ -29,12 +31,45 @@ const mixed: Game = {
   progression: null,
 }
 
-test('searches only title, source, starting position, and rationale', () => {
-  for (const query of ['feet off', 'test', 'supine', 'balance']) {
-    assert.equal(gameMatchesSearch(mixed, query), true)
+test('cleans source and catalogue annotations while keeping game names and rule qualifiers', () => {
+  const examples = [
+    ['Stay Behind (Club)', 'Stay Behind'],
+    ['London Seminar — Hips to Shoulders (No Chest-to-Chest) — Day 2', 'Hips to Shoulders (No Chest-to-Chest)'],
+    ['Inside Guard (vs. Standing) (Beginner)', 'Inside Guard (vs. Standing)'],
+    ['Triangle Setup Game 1 - Lock the Bend (Guard)', 'Triangle Setup - Lock the Bend (Guard)'],
+    ['False Grip Capture — Game 2 (Three Conditions)', 'False Grip Capture (Three Conditions)'],
+    ['Rear Hip Control (All-Fours Game, All-Levels)', 'Rear Hip Control (All-Fours Game)'],
+    ['Keep the Club Grip', 'Keep the Club Grip'],
+    ['Game 2', 'Game 2'],
+  ]
+  for (const [original, expected] of examples) {
+    assert.equal(cleanGameTitle(original), expected)
+    assert.equal(cleanGameTitle(expected), expected)
   }
-  for (const query of ['keep the feet', 'touches their butt', 'passer', 'no knees', 'guard-passing', 'warmup', 'after a score']) {
-    assert.equal(gameMatchesSearch(mixed, query), false)
+  const override = { ...mixed, title: 'Feet Off (Club)', source: 'London Seminar', sourceUrl: 'https://example.test/seminar' }
+  const [game] = mergeGamesWithOverrides([mixed], [override])
+  assert.deepEqual(game, { ...override, title: 'Feet Off' })
+  assert.ok(gameMatchesSearch(game, 'London Seminar'))
+})
+
+test('searches title, source, starting position, tasks, constraints, rationale, and optional cues with multi-token matching', () => {
+  for (const query of [
+    'feet off',
+    'test',
+    'supine',
+    'balance',
+    'keep the feet',
+    'passer',
+    'no knees',
+    'after a score',
+    'feet knees balance',
+    'supine knees reset',
+  ]) {
+    assert.equal(gameMatchesSearch(mixed, query), true, `expected match for "${query}"`)
+  }
+  assert.equal(gameMatchesSearch(mixed, 'mat-side cue', 'Mat-side cue: stay heavy'), true)
+  for (const query of ['touches their butt', 'guard-passing', 'warmup', 'feet nonexistent']) {
+    assert.equal(gameMatchesSearch(mixed, query), false, `expected no match for "${query}"`)
   }
 })
 
@@ -70,25 +105,21 @@ test('combines category, level, type, skill, and query filters', () => {
 test('uses same-id custom games as overrides instead of showing duplicate seed games', () => {
   const edited = { ...mixed, title: 'Edited Feet Off', designRationale: 'Updated rationale.' }
   const customOnly = { ...mixed, id: 'custom-only', title: 'Custom only' }
+  const retiredId = Object.keys(RETIRED_SEED_GAMES)[0]
+  const retiredOverride = { ...mixed, id: retiredId, title: 'Historical D1 Taxonomy Override' }
 
   assert.deepEqual(mergeGamesWithOverrides(
     [mixed, { ...mixed, id: 'deleted-seed' }],
-    [edited, customOnly],
+    [edited, customOnly, retiredOverride],
     ['deleted-seed'],
   ), [edited, customOnly])
 })
 
-test('sorts recommended games by session-plan use, then by title', () => {
-  const passing = { ...mixed, id: 'passing', title: 'Beta', category: 'guard-passing' }
-  const back = { ...mixed, id: 'back', title: 'Zulu', category: 'back-control' }
-  const guard = { ...mixed, id: 'guard', title: 'Alpha', category: 'guard' }
-  const games = [passing, back, guard]
-  const labels = { 'guard-passing': 'Passing', 'back-control': 'Back Control', guard: 'Guard' }
-
-  assert.deepEqual(sortGames(games, 'recommended', labels, { back: 3, guard: 3, passing: 1 }).map(game => game.id), ['guard', 'back', 'passing'])
-  assert.deepEqual(sortGames(games, 'title', labels).map(game => game.id), ['guard', 'passing', 'back'])
-  assert.deepEqual(sortGames(games, 'category', labels).map(game => game.id), ['back', 'guard', 'passing'])
-  assert.deepEqual(games.map(game => game.id), ['passing', 'back', 'guard'])
+test('counts only real club sessions separately from seed template sessions', () => {
+  assert.deepEqual(countRealSessionUsage([
+    { id: 'session-1', title: 'Monday', date: '2026-12-07', duration: 12, level: 'beginner', focus: '', notes: '', games: [{ gameId: 'mixed', duration: 6 }] },
+    { id: 'seed-fundamentals', title: 'Template', date: '2026-07-06', duration: 12, level: 'beginner', focus: '', notes: '', games: [{ gameId: 'mixed', duration: 6 }, { gameId: 'template-only', duration: 6 }] },
+  ]), { mixed: 1 })
 })
 
 test('counts every game use across published session plans', () => {

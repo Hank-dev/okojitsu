@@ -123,3 +123,41 @@ export function reorderSessionGames(games: SessionGame[], fromIndex: number, toI
 export function resolveActiveSession(sessions: SessionPlan[], activeId: string): SessionPlan | undefined {
   return sessions.find(session => session.id === activeId) ?? sessions[0]
 }
+
+export type LaunchpadSession = {
+  session: SessionPlan
+  kind: 'today' | 'upcoming' | 'latest'
+}
+
+function localTodayIso(): string {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+/**
+ * Picks the highest-priority session for the Home coach launchpad:
+ * prefers real club sessions over seed templates, prioritizing today's class,
+ * then the soonest upcoming class, otherwise the most recent past class.
+ */
+export function selectLaunchpadSession(
+  sessions: readonly SessionPlan[],
+  todayIso = localTodayIso(),
+): LaunchpadSession | null {
+  if (!sessions.length) return null
+  const clubSessions = sessions.filter(session => !session.id.startsWith('seed-'))
+  const pool = clubSessions.length > 0 ? clubSessions : [...sessions]
+  const sorted = sortSessionsByDateDescending(pool)
+
+  const todayMatch = sorted.find(session => session.date.slice(0, 10) === todayIso)
+  if (todayMatch) return { session: todayMatch, kind: 'today' }
+
+  const upcoming = sorted
+    .filter(session => isValidDateOnly(session.date.slice(0, 10)) && session.date.slice(0, 10) > todayIso)
+    .sort((left, right) => left.date.slice(0, 10).localeCompare(right.date.slice(0, 10)) || left.title.localeCompare(right.title))
+  if (upcoming.length > 0) return { session: upcoming[0], kind: 'upcoming' }
+
+  return { session: sorted[0], kind: 'latest' }
+}

@@ -1,9 +1,19 @@
 import type { Game, SessionGame } from './types.ts'
+import { normalizeGameTitles } from './gameTitles'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
+
+/** Apply the replacement in existing session slots without rewriting their stored IDs. */
+export function sessionCatalogueGameId(id: string): string {
+  return id === 'seated-handfight' ? 'corbe-london-stay-seated' : id
+}
 
 export function resolveSessionGame(slot: SessionGame, games: ReadonlyMap<string, Game>): Game | undefined {
   if (slot.kind === 'technique') return undefined
-  return slot.variation ?? slot.snapshot ?? games.get(slot.gameId)
+  const id = sessionCatalogueGameId(slot.gameId)
+  if (slot.variation) return normalizeGameTitles(slot.variation)
+  const libraryGame = games.get(id)
+  if (id !== slot.gameId && libraryGame) return libraryGame
+  return slot.snapshot ? normalizeGameTitles(slot.snapshot) : libraryGame
 }
 
 export function cloneSessionGame(slot: SessionGame): SessionGame {
@@ -23,7 +33,7 @@ export function createSessionGameVariation(game: Game): Game {
     players: game.players.map((player, index) => ({
       ...structuredClone(player),
       objective: getPresentedTaskObjective(game, index),
-      winCondition: getPresentedTaskObjective(game, index),
+      winCondition: player.winCondition.trim() || getPresentedTaskObjective(game, index),
       taskFocus: [...getPresentedTaskFocus(game, index)],
     })),
   }

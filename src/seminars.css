@@ -585,14 +585,6 @@
   background: var(--accent-glow-strong);
 }
 
-.seminar-game-setup {
-  margin: 0 0 14px;
-  color: var(--text-secondary);
-  font-size: 14px;
-  line-height: 1.55;
-  max-width: 74ch;
-}
-
 .seminar-game-start {
   margin-bottom: 14px;
   padding: 12px 14px;
@@ -715,6 +707,138 @@
   color: var(--text-primary);
 }
 
+.seminar-search-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 300px;
+  justify-content: flex-end;
+}
+
+.seminar-scope-switch {
+  display: inline-flex;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.seminar-scope-switch button {
+  min-height: 36px;
+  padding: 5px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: 600 10.5px var(--font-mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.seminar-scope-switch button + button {
+  border-left: 1px solid var(--border);
+}
+
+.seminar-scope-switch button[aria-pressed="true"] {
+  background: var(--accent-glow);
+  color: var(--accent);
+}
+
+.seminar-scope-switch button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.seminar-selector-matches {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.seminar-selector.is-search-dimmed {
+  opacity: 0.45;
+}
+
+.seminar-cross-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-light);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font: 13px var(--font-sans);
+}
+
+.seminar-cross-summary strong {
+  color: var(--text-primary);
+}
+
+.seminar-cross-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.seminar-cross-group + .seminar-cross-group {
+  margin-top: 10px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+
+.seminar-cross-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.seminar-cross-group-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.seminar-cross-group-head span {
+  display: block;
+  margin-top: 2px;
+  font: 11px var(--font-mono);
+  color: var(--text-muted);
+}
+
+.seminar-cross-jump {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xs);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: 600 11px var(--font-mono);
+}
+
+.seminar-cross-jump:hover,
+.seminar-cross-jump:focus-visible {
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.seminar-cross-jump:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .seminar-no-results {
   margin-top: 24px;
   padding: 32px 20px;
@@ -812,9 +936,23 @@
     position: static;
   }
 
+  .seminar-search-controls {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: stretch;
+  }
+
   .seminar-search {
     max-width: none;
-    flex-basis: 100%;
+    flex: 1 1 100%;
+  }
+
+  .seminar-scope-switch {
+    width: 100%;
+  }
+
+  .seminar-scope-switch button {
+    flex: 1;
   }
 
   .seminar-block {

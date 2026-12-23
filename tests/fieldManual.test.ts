@@ -6,6 +6,7 @@ import {
   getRenderableBlocks,
   presentBlocks,
   presentBlock,
+  resolveArticleId,
   toSectionId,
   type ManualArticle,
   type ManualBlock,
@@ -42,7 +43,7 @@ test('preserves an article that has no duplicate level-one title', () => {
 
 test('keeps quoted coaching sentences in the article flow', () => {
   assert.equal(presentBlock({ type: 'paragraph', text: '"Observe before adjusting."' }, 'coaching').kind, 'paragraph')
-  assert.equal(presentBlock({ type: 'paragraph', text: '"Observe before adjusting."' }, 'theory').kind, 'field-note')
+  assert.equal(presentBlock({ type: 'paragraph', text: '"Observe before adjusting."' }, 'theory').kind, 'quote')
 })
 
 test('classifies explicit step headings as progression steps', () => {
@@ -66,7 +67,7 @@ test('keeps bold-only article sentences as ordinary paragraphs', () => {
 
 test('keeps coach cues as ordinary coaching prose', () => {
   assert.equal(presentBlock({ type: 'paragraph', variant: 'coach-cue', text: 'Watch the hips.' }, 'coaching').kind, 'paragraph')
-  assert.equal(presentBlock({ type: 'paragraph', variant: 'principle', text: 'Options shrink under control.' }, 'theory').kind, 'principle')
+  assert.equal(presentBlock({ type: 'paragraph', variant: 'principle', text: 'Options shrink under control.' }, 'theory').kind, 'paragraph')
 })
 
 test('keeps coaching questions and action prompts in the article flow', () => {
@@ -130,16 +131,16 @@ test('keeps win-condition copy in the article flow while preserving explicit con
   )
 })
 
-test('presents the quick-reference checklist as a scannable semantic section', () => {
+test('presents the quick-reference checklist as an ordinary heading, lead and list', () => {
   const presented = presentBlocks([
     { type: 'heading', level: '2', text: 'Quick Reference: Game Design Checklist' },
     { type: 'paragraph', text: 'Before running any game, confirm:' },
-    { type: 'paragraph', text: 'I know the invariant.' },
+    { type: 'list', items: ['I know the invariant.'] },
     { type: 'heading', level: '2', text: 'Next section' },
     { type: 'paragraph', text: 'Ordinary prose.' },
   ], 'coaching')
 
-  assert.deepEqual(presented.map(block => block.kind), ['checklist', 'checklist', 'checklist', 'heading', 'paragraph'])
+  assert.deepEqual(presented.map(block => block.kind), ['heading', 'paragraph', 'list', 'heading', 'paragraph'])
 })
 
 test('keeps grouped win-condition examples in the article flow', () => {
@@ -268,4 +269,22 @@ test('returns previous and next articles without wrapping', () => {
   assert.deepEqual(getArticleNavigation(articles, 'first'), { previous: null, next: articles[1], index: 0, total: 2 })
   assert.deepEqual(getArticleNavigation(articles, 'second'), { previous: articles[0], next: null, index: 1, total: 2 })
   assert.deepEqual(getArticleNavigation(articles, 'missing'), { previous: null, next: articles[1], index: 0, total: 2 })
+})
+
+test('resolves retired article aliases to their merged Guide chapters', () => {
+  const guideArticles: ManualArticle[] = [
+    { id: 'intro', title: 'Enter the Real Game', blocks: [] },
+    { id: 'ecological-approach', title: 'The Ecological Approach & CLA', blocks: [] },
+    { id: 'invariants', title: 'The Game of Immobilization & Invariants', blocks: [] },
+    { id: 'session-structure', title: 'Running a Class', blocks: [] },
+    { id: 'scaling', title: 'Beginners, Advanced & Mixed Rooms', blocks: [] },
+    { id: 'coaching-cues', title: 'Coaching in Real Time: Cues & Iteration', blocks: [] },
+  ]
+  assert.equal(resolveArticleId(guideArticles, 'cla-theory'), 'ecological-approach')
+  assert.equal(resolveArticleId(guideArticles, 'what-is-bjj'), 'invariants')
+  assert.equal(resolveArticleId(guideArticles, 'enter-real-game'), 'intro')
+  assert.equal(resolveArticleId(guideArticles, 'beginner-guide'), 'session-structure')
+  assert.equal(resolveArticleId(guideArticles, 'beginners-advanced'), 'scaling')
+  assert.equal(resolveArticleId(guideArticles, 'iterative-practice'), 'coaching-cues')
+  assert.equal(resolveArticleId(guideArticles, 'unknown-id'), 'intro')
 })

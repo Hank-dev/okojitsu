@@ -1,10 +1,10 @@
 # AGENTS.md — ØkoJitsu
 
-> Instructions for AI coding agents working in this repository.
+> Instructions for AI coding agents working in this repository. `CLAUDE.md` only imports this file; edit this one.
 
 ## Project overview
 
-ØkoJitsu is a React app for ecological jiu-jitsu coaching, with a Cloudflare Worker API and D1 database. Sessions, live drafts, custom games, categories and coach accounts are server-backed.
+ØkoJitsu is a React app for ecological jiu-jitsu coaching, with a Cloudflare Worker API and D1 database. Sessions, live drafts, custom games, categories and coach accounts are server-backed. Live at https://okojitsu.hanky.workers.dev.
 
 Accounts use application-owned email/password authentication. Open registration creates active coaches; admins can also create private, expiring setup links. Only the active owner administrator can grant administrative access. Roles are `coach`/`admin` and status is `pending`/`active`/`disabled`. Enforce ownership and membership on the server for every write and private draft read. Never grant admin access from an email, browser state, request headers, or open registration. See README.md for owner password recovery.
 
@@ -15,16 +15,22 @@ Accounts use application-owned email/password authentication. Open registration 
 - Tests use Node's test runner, with `tsx` where needed; account tests use real SQLite and all Drizzle migrations.
 - Preserve dependencies declared in package.json, including React, dnd-kit and Drizzle.
 
-## Build & run
+## Build, test & deploy
 
 ```bash
-npm install        # install deps
-npm run dev        # dev server — http://localhost:3099
-npm run build      # tsc -b && vite build → dist/
-npm run preview    # preview production build
+npm install          # install deps
+npm run dev          # dev server — http://localhost:3099 (no API; the app falls back to seed data)
+npm run dev:worker   # built app + Worker + local D1
+npm run build        # tsc --noEmit && vite build → dist/client
+npm test             # full regression suite
+npm run deploy       # test, build, apply remote D1 migrations, deploy the Worker
 ```
 
-The build runs `tsc -b` first — any TypeScript error fails the build. Always verify with `npm run build` after changes.
+- Any TypeScript error fails the build. After changes run `npm run build`, **then** `npm test`: some tests read `dist/`, and the build deletes it first, so never run the two at the same time.
+- Commit, push and deploy only when asked. Deploy from a clean tree that matches the pushed commit; if someone else has uncommitted work in the checkout, use a separate `git worktree`.
+- Before deploying, note the live version (`npx wrangler deployments list`) so it can be rolled back.
+- Migrations in `drizzle/` are additive. Never edit one that has been applied.
+- If a `ubs` pre-commit scan is installed, it cannot pass `tests/visualContract.test.mjs` (the scan hangs) or `tests/builderFinder.test.ts` (flags the `new Function` test harness). Commit those two separately, and ask before using `--no-verify`.
 
 ## Architecture
 
@@ -33,21 +39,25 @@ The build runs `tsc -b` first — any TypeScript error fails the build. Always v
 | File | Responsibility |
 |---|---|
 | `src/App.tsx` | Navigation, account, shared games/sessions state and polling; Home, Memes and the draft start panel. |
-| `src/LibraryPage.tsx` | Game Library: finder, subcategory and series views, game dialog, admin game drafts. |
-| `src/BuilderPage.tsx`, `src/GamePicker.tsx`, `src/PlanningTools.tsx` | Class Builder: session form and slots; "Add Games" sidebar; session generator and suggestions. |
-| `src/GameForm.tsx`, `src/GameDetail.tsx`, `src/TaxonomyManager.tsx` | Live game-draft editor; game card and details; admin category organizer. |
-| `src/browseFilters.ts`, `src/BrowseControls.tsx` | Category, objective, start and series filters shared by the Library and the Builder sidebar. |
+| `src/LibraryPage.tsx` | Game Library: finder, game dialog and admin game drafts. |
+| `src/BuilderPage.tsx`, `src/GamePicker.tsx`, `src/PlanningTools.tsx` | Class Builder: session form and slots; "Add games" list; session generator and suggestions. |
+| `src/GameForm.tsx`, `src/GameDetail.tsx` | Live game-draft editor and game details. |
+| `src/library.ts`, `src/gameObjectives.ts` | Catalogue filters, session usage and objective labels used by game details and the editor. |
 | `src/api.ts` | The only client for the Worker API (`api()` plus typed helpers, `gameDrafts`, `sessionDrafts`). |
+| `src/router.ts` | Page paths and URL parsing. |
 | `src/ResourcesPage.tsx`, `src/data/resources.json` | Resources page and its links. |
 | `src/SeminarsPage.tsx`, `src/seminars.ts`, `src/seminars.css`, `src/data/seminars.json` | Seminar view: chronological seminar games, instructor notes, Q&A, timestamps, and Class Builder handoff. |
 | `src/GameDetailDialog.tsx` | Shared game-detail dialog with focus, Escape, and scroll-lock handling. |
-| `src/GameFinder.tsx` | Library's default view: position → problem → game families (see `docs/game-finder.md`). |
+| `src/GameFinder.tsx` | Library and Class Builder finder UI: Simplified (default) and Econaut (see `docs/game-finder.md`). |
 | `src/finderIndex.ts`, `src/finderGroups.ts` | **Pure logic** for the finder index (placements, families, version ladder) and reviewed placements for turtle, back, submissions, whole-space and stand-up games. |
+| `src/finderCuration.ts`, `src/retiredGames.ts` | Declarative curation: Simplified sections, aliases, exclusions, Econaut extras, and retired seed games. |
+| `src/primaryPosition.ts` | Lightweight engagement label for Sessions, so that page does not bundle the finder. |
 | `src/SessionsPage.tsx` | Saved-session browser, timeline, and class runner. |
-| `src/FieldManualPage.tsx` | Theory and coaching article reader. |
+| `src/sessionTimer.ts`, `src/timerAlerts.ts`, `src/timerWorker.ts`, `public/audio/` | Class timer state, alert sounds (MP3 with a Web Audio fallback) and background ticks. |
+| `src/GuidePage.tsx`, `src/FieldManualPage.tsx`, `src/fieldManual.ts` | Unified Guide page (grouped Theory and Coaching chapters), article reader, internal links, and block presentation logic. |
 | `src/AccountPage.tsx` | Account setup, sign-in, and user administration. |
-| `src/index.css`, `src/themes.css`, `src/sessions.css` | Design tokens, theme switcher (`vercel-dark`, `vercel-light`, `nordic-cobalt`, `graphite`), shared/component styles, and responsive rules. No preprocessor. |
-| `src/theme.ts` | Persisted 4-theme mode helper (`okojitsu:theme` + `?theme=` override). |
+| `src/index.css`, `src/themes.css`, `src/sessions.css` | Design tokens, theme overrides, shared/component styles, and responsive rules. No preprocessor. |
+| `src/theme.ts` | Theme list, default and persistence (`okojitsu:theme` + `?theme=` override). |
 | `src/gameCatalogue.ts` | Seed game catalog and legacy-game normalization. |
 | `src/draftNavigation.ts` | Saves pending draft changes before leaving the editor. |
 | `src/useLiveDraft.ts` | Live draft editing, autosave and server synchronization for game and session drafts. |
@@ -61,27 +71,32 @@ The build runs `tsc -b` first — any TypeScript error fails the build. Always v
 | `src/data/theory-full.json` | Theory articles (parsed from source document). |
 | `src/data/coaching-full.json` | Coaching articles. |
 
-### Design tokens
+### Finder and categories
 
-Base tokens live at `:root` in `src/index.css` (lifted Graphite Green), with Vercel Geist Dark (default), Vercel Geist Light, and Nordic Cobalt overrides in `src/themes.css` toggled via `data-theme` (`src/theme.ts`):
+- Five engagements: **Standing, Guarded** (Guard player | Passer), **Pinning & Finishing, Legs, Whole Space**. The ids are `FinderPositionId` in `src/finderIndex.ts`.
+- `Game.category` is a stored key (`guard-passing`, `leg-locks`, …), not an engagement. `getFinderPlacements` maps a game to its engagement and problem.
+- `category` may be `''`. Those games, and games in custom categories, are listed under Whole Space as "Other games" and are never used as Whole Space rounds by the generator.
+- `getPrimaryPositionId` must agree with `getPrimaryFinderPosition` for every seed game; add an override in `primaryPosition.ts` when a placement changes. `tests/performance.test.ts` checks this.
+- Curate by editing `finderCuration.ts` and `retiredGames.ts`, not by deleting games from `games.json`: saved sessions still refer to them.
+- Vite precomputes the seed catalogue and its placements at build time (`vite.config.ts`). Tests classify at runtime, so check the built app too when placement code changes.
+- Shared games from D1 override seed games with the same id. A change to `games.json` does not show for a game with an override.
 
-```css
-/* Default active theme: vercel-dark (Geist monochrome) */
---bg-primary: #000000;      /* #fafafa in light, #191f2c in cobalt, #181b21 in graphite */
---accent: #ededed;          /* #171717 in light, #5e9eff in cobalt, #27d990 in graphite */
---font-sans: 'Geist';       /* 'DM Sans' in cobalt/graphite */
---font-display: 'Geist';    /* 'Outfit' in cobalt, 'Plus Jakarta Sans' in graphite */
---font-mono: 'Geist Mono';  /* 'JetBrains Mono' in cobalt/graphite */
-```
+### Themes
+
+Set with `data-theme` and listed in `src/theme.ts`. Offered: `coal` ("Coal", dark, **default**), `stone` ("Stone", its light twin), `nordic-cobalt` ("Blue") and `eco-autism` ("Eco-Autism"). `leica-vermilion` ("Orange") and `vercel-light` ("Light") are hidden: their CSS stays, and a saved choice of either falls back to the default. Base tokens are at `:root` in `src/index.css`, overrides in `src/themes.css`. Use tokens (`--bg-*`, `--text-*`, `--accent`, `--font-sans`, `--font-display`, `--font-mono`), never raw colours or font names, and check a light and a dark theme.
 
 ### UI conventions
 
 - **No emoji on game titles, button labels, or home buttons.** Emoji is allowed only on category tabs and meme content.
+- **Keep it plain.** No decorative labels, index numbers, counts, level tags or card blurbs that do not help a coach choose or run a game.
 - **No hardcoded counts** anywhere (e.g., "161 games") — always compute from data.
 - **Session actions**: editing offers Edit this session or Copy & edit; deletion is in the three-dot menu.
-- **Game library**: cards open a full game-detail dialog on desktop and mobile.
-- **Theory and Coaching**: chapter rail on desktop, chapter picker on mobile.
-- **Sessions**: saved-session browser beside the timeline on desktop, collapsible browser on mobile.
+- **Game library**: the first visit in a browser session shows one card per category, name only; after that it reopens in the last category (`sessionStorage`). Game cards open a full game-detail dialog on desktop and mobile.
+- **Create game**: category choices use the library's names and order, and category is optional.
+- **Game text**: every player objective must say how that player wins.
+- **Guide (Theory & Coaching)**: unified `Guide` tab with grouped `Theory` / `Coaching` rail on desktop and `<optgroup>` chapter picker on mobile; legacy `/theory` and `/coaching` paths redirect into it. One plain column: no search, article numbers, boxes or block labels. Quotes are set in “quotation marks”.
+- **Class Builder**: no tab in the header; it opens from the + on Sessions (or Edit / a draft there), and closing it returns to Sessions. One centred page with no tabs: the class on top (title, details, one compact line per game), the games right under it, set larger than in the library. Publish stays in the sticky top bar. When the class has scrolled away, a bar at the bottom lists it (`ClassLineup`), so nobody adds games blind. Adding a game must not move the game list on screen. No time totals or targets, and no "e.g." placeholders. The generator is experimental: a small, explained link after the games, never a main view or button.
+- **Sessions**: saved-session browser beside the timeline on desktop, collapsible browser on mobile. Search and new session are icon buttons; the search field opens on demand.
 
 ### Mobile responsive
 
@@ -89,7 +104,7 @@ The shared layout primarily changes at `max-width: 768px`; individual features a
 
 - Hamburger menu pinned to far right (`margin-left: auto`)
 - Library: game details open in a dialog
-- Theory/Coaching: chapter picker replaces the desktop rail
+- Guide: grouped chapter picker replaces the desktop rail
 - Sessions: sticky browser toggle opens the saved-session list
 - No horizontal overflow permitted (`overflow-x: clip` on html/body)
 
@@ -97,10 +112,10 @@ The shared layout primarily changes at `max-width: 768px`; individual features a
 
 ### DO
 
-- Use the `patch` tool for targeted edits — never rewrite the whole file for a small change.
-- Always run `npm run build` after changes to verify TypeScript compiles.
+- Make targeted edits — never rewrite the whole file for a small change.
+- Update the tests that describe a behaviour when you change that behaviour on purpose, and `docs/game-finder.md` when the finder changes.
 - Check responsive behaviour at `390 × 844` (iPhone 14) and `1440 × 1000` (desktop).
-- Add new CSS classes to the relevant stylesheet (`src/index.css` or `src/sessions.css`), not inline styles (except for genuinely one-off dynamic values).
+- Add new CSS classes to the relevant stylesheet (`src/index.css`, `src/sessions.css` or `src/seminars.css`), not inline styles (except for genuinely one-off dynamic values).
 - Keep `sessionGenerator.ts` and `suggestionEngine.ts` pure — no React imports, no side effects.
 
 ### DON'T
@@ -116,9 +131,11 @@ The shared layout primarily changes at `max-width: 768px`; individual features a
 
 ```typescript
 interface Game {
-  id: string; title: string; category: string; source: string;
+  id: string; title: string; category: string /* '' = none */; source: string;
   level: string; type: string; startingPosition: string;
   players: PlayerRole[]; constraints: string[];
+  subcategories?: string[]; taskFocus?: string[];
+  roundOutcome?: string; progressionNotes?: string;
   designRationale?: string; tags: string[];
   skills: Skill[]; progression: Progression | null;
   sourceUrl?: string | null;
@@ -127,12 +144,12 @@ interface Game {
 type Skill = 'connection' | 'distance' | 'destabilize' | 'segment' | 'isolate' | 'immobilize';
 ```
 
-When adding fields to `Game` or any interface, update **every** construction site (`as Game`, `: Game =`, GameForm, seed data) or the build fails with TS2739.
+When adding fields to `Game` or any interface, update **every** construction site (`as Game`, `: Game =`, GameForm, seed data) or the build fails with TS2739. For `Game`, also add the field to `GAME_KEYS` and the validators in `sharedGames.ts` and `sharedGameDrafts.ts`, and to `cloneGame`: the API rejects unknown keys, and drafts silently drop fields that are not cloned.
 
 ## Verifying changes
 
-1. `npm run build` — must pass with zero TypeScript errors
+1. `npm run build`, then `npm test` — both must pass
 2. Check at 1440×1000 (desktop) and 390×844 (mobile)
 3. Navigate to the affected page and at least one other page to confirm no regressions
-4. If touching the library, verify both list→detail flow and category/skill filters
+4. If touching the library, verify list→detail, search, and both Simplified and Econaut
 5. If touching responsive CSS, verify `overflow-x` is not triggered

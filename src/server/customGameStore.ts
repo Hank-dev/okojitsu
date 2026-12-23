@@ -3,7 +3,8 @@ import type { DraftPublishMode } from '../sharedGameDrafts'
 import type { CategoryMeta, CategoryMetaMap, Game } from '../types'
 import type { D1Database, D1RunResult } from './sessionStore'
 import { createSessionGameVariation, sameGameContent } from '../sessionGameVariations'
-import { SEED_GAMES } from '../gameCatalogue'
+import { getSeedGameById } from './seedCatalogue'
+import { normalizeGameTitles } from '../gameTitles'
 
 export type PendingCategoryPublication = {
   key: string
@@ -18,6 +19,7 @@ export type PendingCategoryPublicationResult =
 
 export interface CustomGameStore {
   list(): Promise<Game[]>
+  get?(id: string): Promise<Game | null>
   updateFromSession(source: Game, game: Game): Promise<Game | null>
   /** Publishes a claimed draft (and its new category) in one transaction. */
   publish(
@@ -31,6 +33,8 @@ export interface CustomGameStore {
   upsertMany(games: Game[]): Promise<number>
   listDeletionCandidates(): Promise<string[]>
   setDeletionCandidate(id: string, candidate: boolean, seed: boolean): Promise<boolean>
+  listSimplifiedGames?(): Promise<string[]>
+  setSimplifiedGame?(id: string, included: boolean, seed: boolean): Promise<boolean>
 }
 
 export interface CategoryStore {
@@ -41,6 +45,7 @@ export interface CategoryStore {
 
 export interface DeletedSeedGameStore {
   list(): Promise<string[]>
+  has?(id: string): Promise<boolean>
 }
 
 function now() {
@@ -79,6 +84,14 @@ export class D1CustomGameStore implements CustomGameStore {
     })
   }
 
+  async get(id: string) {
+    const result = await this.db
+      .prepare('SELECT payload_json FROM custom_games WHERE id = ? LIMIT 1')
+      .bind(id)
+      .all<PayloadRow>()
+    return result.results[0] ? parseGamePayload(result.results[0].payload_json) : null
+  }
+
   async create(game: Game) {
     const timestamp = now()
     const result = await this.db
@@ -103,9 +116,9 @@ export class D1CustomGameStore implements CustomGameStore {
     const previousPayload = rows.results[0]?.payload_json
     if (previousPayload) {
       const previous = parseGamePayload(previousPayload)
-      if (!previous || !sameGameContent(previous, source)) return null
+      if (!previous || !sameGameContent(normalizeGameTitles(previous), source)) return null
     } else {
-      const seed = SEED_GAMES.find(value => value.id === source.id)
+      const seed = await getSeedGameById(source.id)
       if (!seed || !sameGameContent(seed, source)) return null
     }
     const fence = `${previousPayload
@@ -116,6 +129,7 @@ export class D1CustomGameStore implements CustomGameStore {
     const bindings = [source.id, ...(previousPayload ? [previousPayload] : []), source.id, source.id]
     const snapshot = payload(createSessionGameVariation(source))
     const persistedGame = game
+    const timestamp = now()
     // Capture old instructions and replace the library record in one D1 transaction.
     // JSON edits preserve concurrent session metadata, slot order, duration and notes.
     const preserveSessions = this.db.prepare(`UPDATE sessions SET payload_json = json_set(payload_json, '$.games', json((
@@ -123,11 +137,10 @@ export class D1CustomGameStore implements CustomGameStore {
         WHEN json_extract(value, '$.gameId') = ? AND json_type(value, '$.variation') IS NULL AND json_type(value, '$.snapshot') IS NULL
         THEN json_set(value, '$.snapshot', json(?)) ELSE value END))
       FROM json_each(sessions.payload_json, '$.games')
-    ))) WHERE EXISTS (
+    ))), updated_at = ? WHERE EXISTS (
       SELECT 1 FROM json_each(sessions.payload_json, '$.games')
       WHERE json_extract(value, '$.gameId') = ? AND json_type(value, '$.variation') IS NULL AND json_type(value, '$.snapshot') IS NULL
-    ) AND ${fence}`).bind(source.id, snapshot, source.id, ...bindings)
-    const timestamp = now()
+    ) AND ${fence}`).bind(source.id, snapshot, timestamp, source.id, ...bindings)
     const updateGame = this.db.prepare(`INSERT INTO custom_games (id, payload_json, created_at, updated_at)
       SELECT ?, ?, ?, ? WHERE ${fence}
       ON CONFLICT(id) DO UPDATE SET payload_json = excluded.payload_json, updated_at = excluded.updated_at`)
@@ -154,9 +167,16 @@ export class D1CustomGameStore implements CustomGameStore {
     // changes zero rows, no category or game write was eligible to run.
     if (pendingCategory) {
       const categoryFence = mode === 'replace' ? ` AND ${replacementTarget}` : ''
+      const categoryClearBindings = mode === 'replace'
+        ? [pendingCategory.key, draftId, claimedRevision, game.id]
+        : [pendingCategory.key, draftId, claimedRevision]
       const categoryBindings = mode === 'replace'
         ? [pendingCategory.key, payload(pendingCategory.category), timestamp, timestamp, draftId, claimedRevision, game.id]
         : [pendingCategory.key, payload(pendingCategory.category), timestamp, timestamp, draftId, claimedRevision]
+      // Allow recreating a previously deleted category while preserving conflict detection for active ones.
+      statements.push(this.db
+        .prepare(`DELETE FROM custom_categories WHERE id = ? AND payload_json = '{"deleted":true}' AND ${claimFence}${categoryFence}`)
+        .bind(...categoryClearBindings))
       statements.push(this.db
         .prepare(`INSERT INTO custom_categories (id, payload_json, created_at, updated_at) SELECT ?, ?, ?, ? WHERE ${claimFence}${categoryFence}`)
         .bind(...categoryBindings))
@@ -213,18 +233,40 @@ export class D1CustomGameStore implements CustomGameStore {
     return changes(result) > 0
   }
 
+  async listSimplifiedGames() {
+    const rows = await this.db.prepare('SELECT game_id FROM simplified_games ORDER BY created_at ASC, game_id ASC').all<{ game_id: string }>()
+    return rows.results.map(row => row.game_id)
+  }
+
+  async setSimplifiedGame(id: string, included: boolean, seed: boolean) {
+    if (!included) {
+      await this.db.prepare('DELETE FROM simplified_games WHERE game_id = ?').bind(id).run()
+      return true
+    }
+    const timestamp = now()
+    const result = await this.db.prepare(`
+      INSERT INTO simplified_games (game_id, created_at)
+      SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM deleted_seed_games WHERE id = ?)
+        AND (? OR EXISTS (SELECT 1 FROM custom_games WHERE id = ?))
+      ON CONFLICT(game_id) DO UPDATE SET game_id = excluded.game_id
+    `).bind(id, timestamp, id, Number(seed), id).run()
+    return changes(result) > 0
+  }
+
   async delete(id: string, options?: { seed: boolean }) {
     const removal = this.db.prepare('DELETE FROM custom_games WHERE id = ?').bind(id)
     const clearCandidate = this.db.prepare('DELETE FROM game_deletion_candidates WHERE game_id = ?').bind(id)
+    const clearSimplified = this.db.prepare('DELETE FROM simplified_games WHERE game_id = ?').bind(id)
     if (options?.seed) {
       await this.db.batch([
         this.db.prepare('INSERT OR IGNORE INTO deleted_seed_games (id, deleted_at) VALUES (?, ?)').bind(id, now()),
         removal,
         clearCandidate,
+        clearSimplified,
       ])
       return true
     }
-    const [result] = await this.db.batch([removal, clearCandidate])
+    const [result] = await this.db.batch([removal, clearCandidate, clearSimplified])
     return changes(result) > 0
   }
 
@@ -245,6 +287,11 @@ export class D1DeletedSeedGameStore implements DeletedSeedGameStore {
   async list() {
     const result = await this.db.prepare('SELECT id FROM deleted_seed_games').all<{ id: string }>()
     return result.results.map(row => row.id)
+  }
+
+  async has(id: string) {
+    const result = await this.db.prepare('SELECT id FROM deleted_seed_games WHERE id = ? LIMIT 1').bind(id).all<{ id: string }>()
+    return result.results.length > 0
   }
 
 }

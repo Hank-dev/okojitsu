@@ -1,6 +1,6 @@
 import type { Game } from './types'
 import { handLockObjectiveMoves, hasUnfinishedHandLockRules } from './wrestlingHandLocks'
-import { rearWaistOffBalanceGames, reviewedWrestlingGoals, WRESTLING_CONNECTION_GOAL } from './wrestlingBrowse'
+import { rearWaistOffBalanceGames, reviewedWrestlingGoals, WRESTLING_CONNECTION_GOAL } from './wrestlingCatalogue'
 
 const handConnection = /\b(?:clos(?:e|ed|ing)|connect(?:ed|ing)?|lock(?:ed|ing)?|clasp(?:ed|ing)?) (?:both |their |your |the |own )?hands\b|\b(?:close[d]?|locked|clasped)[ -]hand(?:s)? (?:connection|grip|game)\b|\bhands? (?:connect(?:ed)?|locked|clasped)\b/i
 const escapeConnection = /\b(?:free(?:ing)? (?:\w+ ){0,2}(?:leg|ankle)|break(?:ing)? (?:free|(?:the |their )?(?:grip|connection))|separat(?:e|ing) (?:\w+ ){0,2}hands|leg freedom)\b/i

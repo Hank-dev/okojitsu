@@ -27,7 +27,7 @@ test('adds all six beginner games from Phase Transitions 2 Week 3 in one progres
     assert.doesNotMatch(JSON.stringify(game), /\b\d{1,2}:\d{2}\b/)
     assert.deepEqual(game.progression, {
       chain: 'sjj-foundations-pt2-w3',
-      chainLabel: 'Foundations — Phase Transitions 2 Week 3',
+      chainLabel: 'Foundations: phase transitions',
       step: i + 1,
       totalSteps: 6,
       prevId: ids[i - 1] ?? null,
@@ -64,15 +64,15 @@ test('spells out win conditions and key constraints inside player objectives', (
   assert.match(g6.players[0].objective, /do not finish heel hooks/i)
 })
 
-test('places all six games in sensible Finder positions, problems and starts', () => {
+test('places all six games in sensible ecological Finder engagements, problems and starts', () => {
   const index = buildFinderIndex(SEED_GAMES)
   const expected = [
-    [ids[0], 'legs', 'Switch or upgrade the entanglement', ['SLX / standard ashi']],
-    [ids[1], 'legs', 'Finish a submission', ['SLX / standard ashi']],
+    [ids[0], 'legs', 'Keep & upgrade the entanglement', ['SLX / standard ashi']],
+    [ids[1], 'legs', 'Finish a leg break', ['SLX / standard ashi']],
     [ids[2], 'legs', 'Secure a finishing grip', ['Even / double seated']],
     [ids[3], 'legs', 'Enter an entanglement', ['Inside position (no entanglement yet)']],
-    [ids[4], 'half-guard', 'Enter or switch leg entanglements', ['Knee-shield half guard']],
-    [ids[5], 'open', 'Spar with a task focus', []],
+    [ids[4], 'legs', 'Enter an entanglement', ['Knee-shield half guard']],
+    [ids[5], 'whole-space', 'Constrained sparring', []],
   ] as const
 
   for (const [id, position, problem, starts] of expected) {
@@ -81,7 +81,9 @@ test('places all six games in sensible Finder positions, problems and starts', (
     assert.ok(placements.some(p => p.position === position && p.problem === problem), `${id}: got ${JSON.stringify(placements)}`)
     const placement = placements.find(p => p.position === position && p.problem === problem)!
     assert.deepEqual(placement.starts, starts)
-    const problemEntry = index.problems.get(position)?.find(p => p.label === problem)
+    // Curated home: this game is won with a false grip, so Econaut lists it with the finishing grips.
+    const home = id === ids[0] ? 'Secure a finishing grip' : problem
+    const problemEntry = index.problems.get(position)?.find(p => p.label === home)
     assert.ok(problemEntry?.families.some(f => f.versions.some(v => v.game.id === id)), `${id} missing from index`)
   }
 })

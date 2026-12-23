@@ -35,6 +35,8 @@ test('identifies only untouched new-game forms as empty', () => {
   const blank = createBlankGameDraft('draft-empty')
 
   assert.equal(isEmptyGameDraft(blank), true)
+  assert.equal(blank.game.category, '', 'a new game starts without a category')
+  assert.equal(isEmptyGameDraft({ ...blank, game: { ...blank.game, category: 'guard-passing' } }), true, 'untouched drafts from before category was optional')
   assert.equal(isEmptyGameDraft(applyGameDraftPatches(blank, [{ path: 'title', value: 'Leg pummel' }])), false)
   assert.equal(isEmptyGameDraft(applyGameDraftPatches(blank, [{ path: 'startingPosition', value: 'Double seated SLX' }])), false)
   assert.equal(isEmptyGameDraft({ ...blank, game: { ...blank.game, category: 'guard' } }), false)

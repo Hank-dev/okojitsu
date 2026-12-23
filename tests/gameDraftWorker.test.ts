@@ -436,6 +436,17 @@ test('publishes a complete draft with a pending category, preserves difficulty, 
   assert.deepEqual(await listDrafts(worker), [])
 })
 
+test('publishes a complete game without a category', async () => {
+  const { worker, draftStore, gameStore } = makeWorker()
+  const draft = await createDraft(worker, createGameDraftFromGame('draft-no-category', { ...customGame, category: '' }, 'create'))
+
+  const response = await worker.fetch(request(`/api/game-drafts/${draft.id}/publish`, { method: 'POST' }))
+
+  assert.equal(response.status, 201)
+  assert.equal(gameStore.games.get(customGame.id)?.category, '')
+  assert.equal(await draftStore.get(draft.id), null)
+})
+
 test('publishes a complete game with one shared player task and preserves task focus', async () => {
   const { worker, draftStore, gameStore } = makeWorker()
   const draft = await createDraft(worker, createGameDraftFromGame('draft-one-player', onePlayerGame, 'create'))
@@ -850,4 +861,16 @@ test('discards an existing draft and reports a missing draft on repeat deletion'
 
   const repeated = await worker.fetch(request(`/api/game-drafts/${draft.id}`, { method: 'DELETE' }))
   assert.equal(repeated.status, 404)
+})
+
+test('discarding only empty game drafts keeps a draft edited since it was listed', async () => {
+  const { worker } = makeWorker()
+  const draft = await createDraft(worker, createBlankGameDraft('edit-before-discard'))
+  const path = '/api/game-drafts/' + draft.id
+  const patch = await worker.fetch(jsonRequest(path, 'PATCH', { patches: [{ path: 'title', value: 'Keep this draft' }] }))
+  assert.equal(patch.status, 200)
+  assert.equal((await worker.fetch(request(path + '?onlyIfEmpty=1', { method: 'DELETE' }))).status, 409)
+  assert.equal((await worker.fetch(request(path))).status, 200)
+  const blank = await createDraft(worker, createBlankGameDraft('untouched'))
+  assert.equal((await worker.fetch(request('/api/game-drafts/' + blank.id + '?onlyIfEmpty=1', { method: 'DELETE' }))).status, 204)
 })

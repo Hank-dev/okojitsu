@@ -10,8 +10,6 @@ export const PINNING_GROUPS = {
       'standard-jj-0118-hip-control-breakdown-game',
       'standard-jj-0188-floor-pressure-game-hip-and-hand-connections',
       'standard-jj-0375-pinning-games-week-23',
-      'standard-jj-0761-pinning-front-facing-hip-to-shoulder-transition',
-      'standard-jj-0766-pinning-front-facing-hip-to-shoulder-connection',
       'standard-jj-0777-pinning-hip-connection-hip-breakdown-shoulder-connection-hips-covered',
     ],
     'Turn their back to the mat': [
@@ -36,6 +34,8 @@ export const PINNING_GROUPS = {
       'standard-jj-0257-terminal-hip-and-shoulder-cover-kalak-game-2',
       'standard-jj-0260-mount-under-elbow-fight-dion-phase-2',
       'standard-jj-0502-pinning-scenario-shoulder-access-and-hip-cover-game',
+      'standard-jj-0761-pinning-front-facing-hip-to-shoulder-transition',
+      'standard-jj-0766-pinning-front-facing-hip-to-shoulder-connection',
       'standard-jj-0819-hunt-for-hips-and-shoulders-perpendicular-start',
     ],
     'Complete all pin conditions': [
