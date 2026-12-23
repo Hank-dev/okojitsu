@@ -1117,7 +1117,6 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
                   <button type="button" className="session-timeline-trigger" onClick={() => { if (game) onOpenGame(game, { games: sessionGames, index: item.gameIndex }) }} disabled={!game}>
                     <span className="session-sequence">{String(item.index + 1).padStart(2, '0')}</span>
                     <span className="session-timeline-copy"><span className="session-category">{sessionGameCategory(item, game, gameById)}{item.variation && <span className="session-variation-badge">Adjusted</span>}</span><strong>{game?.title ?? item.gameId}</strong>{item.notes && <small>{item.notes}</small>}</span>
-                    <span className="session-expand-icon" aria-hidden="true">→</span>
                   </button>
                 </article>
               )

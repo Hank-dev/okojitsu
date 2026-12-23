@@ -156,19 +156,6 @@
   color: var(--text-muted);
 }
 
-:root[data-theme="vercel-dark"] .hero-rule,
-:root[data-theme="vercel-light"] .hero-rule {
-  width: 36px;
-  height: 1px;
-  background: var(--border-strong);
-}
-
-:root[data-theme="vercel-dark"] .hero-quote,
-:root[data-theme="vercel-light"] .hero-quote {
-  border-left: 2px solid var(--text-primary);
-  font-weight: 400;
-}
-
 :root[data-theme="vercel-dark"] .hero-visual,
 :root[data-theme="vercel-light"] .hero-visual {
   border-radius: 12px;
@@ -472,15 +459,6 @@
   color: var(--accent);
 }
 
-:root[data-theme="leica-vermilion"] .hero-rule {
-  background: var(--accent);
-  border-radius: 0;
-}
-
-:root[data-theme="leica-vermilion"] .hero-quote {
-  border-left: 2px solid var(--accent);
-}
-
 :root[data-theme="leica-vermilion"] .atlas-hero h1,
 :root[data-theme="leica-vermilion"] .session-title-group h1,
 :root[data-theme="leica-vermilion"] .seminar-header h1,
@@ -695,23 +673,6 @@
   color: var(--accent);
 }
 
-:root[data-theme="eco-autism"] .hero-rule {
-  border-radius: 0;
-  height: 1px;
-  width: 48px;
-  background: var(--accent);
-}
-
-:root[data-theme="eco-autism"] .hero-quote {
-  border-radius: 0;
-  border: 1px solid var(--border-light);
-  border-left: 2px solid var(--accent);
-  background: var(--bg-card);
-  font-family: var(--font-mono);
-  font-size: 13.5px;
-  line-height: 1.65;
-}
-
 :root[data-theme="eco-autism"] .hero-visual {
   border-radius: 0;
   padding: 6px;
@@ -749,8 +710,7 @@
 :root[data-theme="eco-autism"] .finder-search-spillover,
 :root[data-theme="eco-autism"] .finder-simple-sides button,
 :root[data-theme="eco-autism"] .finder-mobile-sides button,
-:root[data-theme="eco-autism"] .finder-section-links button,
-:root[data-theme="eco-autism"] .builder-picker-bar .builder-select {
+:root[data-theme="eco-autism"] .finder-section-links button {
   font-family: var(--font-mono);
   font-size: 12px;
   border-radius: 0;

@@ -933,28 +933,6 @@ html, body {
   font-size: 17px;
   line-height: 1.65;
 }
-.hero-rule { width: 48px; height: 2px; border-radius: 2px; margin: 30px 0; background: var(--accent); }
-.hero-quote {
-  max-width: 520px;
-  margin: 0;
-  padding: 18px 20px;
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-card);
-  color: var(--text-primary);
-  font: 500 15.5px/1.6 var(--font-sans);
-  text-align: left;
-}
-.hero-quote cite {
-  display: block;
-  margin-top: 12px;
-  color: var(--text-muted);
-  font: normal 600 11px/1.4 var(--font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
 .hero-actions { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
 .hero-actions .btn { min-height: 44px; padding: 10px 20px; border-radius: var(--radius-sm); }
 
@@ -1384,7 +1362,6 @@ textarea { background-color: var(--bg-secondary); }
 .field-manual-chapter:hover { color: var(--text-primary); }
 .field-manual-chapter[aria-current="page"] { color: var(--accent); font-weight: 600; }
 .field-manual-chapter:focus-visible, .manual-pager button:focus-visible, .field-manual-mobile select:focus-visible, .manual-inline-link:focus-visible,
-.manual-section-heading a:focus-visible, .manual-subheading a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .field-manual-mobile { display: none; }
 /* Articles: one column, one text size, space instead of boxes, rules and labels. */
 .field-manual-article { min-width: 0; background: var(--bg-primary); color: var(--text-secondary); font: 16px/1.7 var(--font-sans); animation: manual-enter .2s ease both; }
@@ -1394,8 +1371,6 @@ textarea { background-color: var(--bg-secondary); }
 .manual-section-heading:first-child { margin-top: 0; }
 .manual-subheading { margin: 28px 0 8px; color: var(--text-primary); font-size: 16.5px; font-weight: 600; line-height: 1.4; }
 .manual-section-heading, .manual-subheading { scroll-margin-top: 84px; }
-.manual-section-heading a, .manual-subheading a { color: inherit; text-decoration: none; }
-.manual-section-heading a:hover, .manual-subheading a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .manual-paragraph { margin: 0 0 16px; }
 .manual-list { margin: 0 0 20px; padding-left: 22px; }
 .manual-list li { margin-bottom: 8px; padding-left: 4px; }
@@ -1590,15 +1565,6 @@ textarea { background-color: var(--bg-secondary); }
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-glow);
 }
-.builder-picker-bar .builder-select {
-  flex: 0 1 auto;
-  width: auto;
-  min-width: 112px;
-  height: 36px;
-  min-height: 36px;
-  padding: 6px 10px;
-  font-size: 12.5px;
-}
 .builder-picker-bar .builder-create-game {
   margin-bottom: 0;
   width: 36px;
@@ -1611,12 +1577,6 @@ textarea { background-color: var(--bg-secondary); }
   line-height: 1;
   flex-shrink: 0;
 }
-.builder-select {
-  flex: 1; font-size: 12px; padding: 6px 10px; border-radius: var(--radius-sm);
-  background: var(--bg-card); border: 1px solid var(--border-light); color: var(--text-secondary);
-  cursor: pointer; font-family: var(--font-sans);
-}
-.builder-select:hover { border-color: var(--border-strong); }
 .builder-add-btn {
   background: var(--accent-glow); color: var(--accent); border: 1px solid var(--accent-border);
   border-radius: var(--radius-xs); padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
@@ -1697,7 +1657,8 @@ button.builder-lineup-title:hover { text-decoration: underline; text-underline-o
 .builder-lineup button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius-xs); }
 .builder-lineup-pair { color: var(--text-muted); font-size: 14px; }
 .builder-plan-empty { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--border); color: var(--text-secondary); font-size: 14px; }
-.builder-plan-foot { padding-top: 6px; }
+.builder-plan-foot { display: flex; border-bottom: 1px solid var(--border); }
+.builder-plan-foot .technique-add { min-height: 44px; padding-left: 34px; text-align: left; flex: 1; }
 .builder-publish-session:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 .builder-session-error { margin-top: 12px; color: var(--orange); font-size: 13px; }
 .builder-notice { margin: 12px 0 0; }
@@ -1781,7 +1742,7 @@ button.session-slot-title:hover { color: var(--accent); }
 @media (min-width: 769px) {
   /* The game list is the point of this page, so it is set larger here than in the library. */
   .builder-workspace .builder-sidebar .builder-picker-bar { align-items: center; padding: 18px 0 14px; }
-  .builder-workspace .builder-sidebar .builder-picker-bar :is(.builder-search, .builder-select, .builder-create-game) { height: 44px; min-height: 44px; font-size: 15px; }
+  .builder-workspace .builder-sidebar .builder-picker-bar :is(.builder-search, .builder-create-game) { height: 44px; min-height: 44px; font-size: 15px; }
   .builder-workspace .builder-sidebar .builder-picker-bar .builder-create-game { width: 44px; font-size: 20px; }
   .builder-workspace .builder-sidebar .finder-tabs button { min-height: 48px; font-size: 15.5px; }
   .builder-workspace .builder-sidebar .finder-positions { gap: 18px; margin-top: 20px; }
@@ -3656,7 +3617,6 @@ html, body, #root {
 
   .builder-picker-bar { gap: 6px; min-height: 0; padding: 0 0 8px; }
   .builder-picker-search { flex: 1 1 100%; min-width: 0; order: 2; }
-  .builder-picker-bar .builder-select { flex: 1 1 calc(50% - 3px); min-width: 0; height: 34px; min-height: 34px; order: 3; }
   .builder-picker-bar .builder-create-game { order: 1; height: 36px; min-height: 36px; }
 
   .finder-positions, .finder-positions.finder-engagements, .finder-positions.finder-threads { grid-template-columns: minmax(0, 1fr); gap: 10px; }

@@ -197,8 +197,8 @@ function ManualBlockView({ presented, articleTitle, blockIndex }: { presented: P
     const id = manualSectionId(title, blockIndex)
     const label = smartQuotes(kind === 'step' ? `${presented.stepNumber}. ${title}` : title)
     return kind === 'step' || block.level === '2'
-      ? <h2 className="manual-section-heading" id={id}><a href={`#${id}`}>{label}</a></h2>
-      : <h3 className="manual-subheading" id={id}><a href={`#${id}`}>{label}</a></h3>
+      ? <h2 className="manual-section-heading" id={id}>{label}</h2>
+      : <h3 className="manual-subheading" id={id}>{label}</h3>
   }
   if (kind === 'table') return <TableBlock block={block} />
   if (kind === 'quote') {

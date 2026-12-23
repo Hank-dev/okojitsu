@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import type { Game, SessionPlan } from './types'
-import { LEVEL_META } from './types'
 import { countGameUsage, countRealSessionUsage, DEFAULT_LIBRARY_FILTERS, filterGames, type LibraryFilters } from './library'
 import GameFinder from './GameFinder'
 import { buildFinderIndex, buildSimplifiedIndex, type FinderFamily } from './gameFinder'
@@ -27,7 +26,7 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
     () => buildSimplifiedIndex(games, finderIndex, realUsage, promotedSet, allSavantGames, finderIndex),
     [games, finderIndex, realUsage, promotedSet, allSavantGames],
   )
-  const hasFilters = search.trim() !== '' || filters.level !== 'all' || filters.type !== 'all' || filters.skill !== 'all'
+  const hasFilters = search.trim() !== ''
   const finderMatchingIds = useMemo(
     () => hasFilters ? new Set(filterGames(games, filters, seminarSearchText).map(game => game.id)) : activeGameIds,
     [hasFilters, games, filters, seminarSearchText, activeGameIds],
@@ -78,16 +77,6 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
             </button>
           )}
         </div>
-        <select aria-label="Difficulty" className="builder-select" value={filters.level} onChange={event => update({ level: event.target.value })}>
-          <option value="all">Any difficulty</option>
-          {Object.entries(LEVEL_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
-        </select>
-        <select aria-label="Game type" className="builder-select" value={filters.type} onChange={event => update({ type: event.target.value })}>
-          <option value="all">All types</option>
-          <option value="continuous">Continuous</option>
-          <option value="terminal">Terminal</option>
-          <option value="mixed">Mixed</option>
-        </select>
         {isAdmin && <button type="button" className="btn btn-secondary builder-create-game" aria-label="Create game" title="Create game" onClick={onCreateGame}>+</button>}
       </div>
       {draftError && <p className="builder-draft-error" role="alert">{draftError}</p>}

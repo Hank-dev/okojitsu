@@ -483,7 +483,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
               </SortableContext>
             </DndContext>
             <div className="builder-plan-foot" ref={classEndRef}>
-              <button type="button" className="builder-quiet-btn technique-add" onClick={addTechnique}>Add text block</button>
+              <button type="button" className="builder-quiet-btn technique-add" onClick={addTechnique}>+ Add text block</button>
             </div>
           </section>
         </div>

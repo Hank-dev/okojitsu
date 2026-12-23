@@ -953,12 +953,6 @@ function HomePage({
           <button className="btn btn-secondary" onPointerEnter={() => prefetchRoute('library')} onClick={() => setPage('library')}>Browse the library</button>
         </div>
 
-        <div className="hero-rule" />
-        <blockquote className="hero-quote">
-          “Exposure and opportunity. You want to expose yourself to the problem.
-          And whatever game you create needs to give you an opportunity to solve it.”
-          <cite>Greg Souders</cite>
-        </blockquote>
       </section>
       <div className="hero-visual">
         <picture>
