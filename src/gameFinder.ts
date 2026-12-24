@@ -359,7 +359,7 @@ const WHOLE_SPACE_PROBLEMS = [
 ] as const
 
 const PINNING_PROBLEMS = [
-  'Break down base & ride',
+  'Breaking base & taking the back',
   'Complete & hold the pin',
   'Isolate & trap limbs',
   'Finish strangles & breaks',
@@ -685,7 +685,7 @@ function classifyReviewed(game: Game, entry: { position: LegacyPos; side: Legacy
     if (problem === 'Finish from the front headlock') {
       return { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles & breaks', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'isolation-finishing' }
     }
-    return { position: 'pinning-finishing', side: 'any', problem: 'Break down base & ride', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'destabilization' }
+    return { position: 'pinning-finishing', side: 'any', problem: 'Breaking base & taking the back', family, starts: [], alignment: 'Turtle & Front headlock', thread: 'destabilization' }
   }
   if (position === 'back') {
     if (problem === 'Trap an arm' || problem === 'Move from the back to a pin or armlock') {
@@ -708,7 +708,7 @@ function fallbackPlacement(game: Game): FinderPlacement {
   const sub = `${game.subcategory ?? ''} ${(game.subcategories ?? []).join(' ')} ${game.title}`
   switch (game.category) {
     case 'turtle':
-      return { position: 'pinning-finishing', side: 'any', problem: 'Break down base & ride', starts: [], alignment: 'Turtle & Front headlock', thread: 'destabilization' }
+      return { position: 'pinning-finishing', side: 'any', problem: 'Breaking base & taking the back', starts: [], alignment: 'Turtle & Front headlock', thread: 'destabilization' }
     case 'back-control':
       return /strangle|choke|rnc/i.test(sub)
         ? { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles & breaks', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
@@ -794,7 +794,7 @@ function computeFinderPlacements(game: Game): FinderPlacement[] {
       const family = getPinningVariations(game, objective)[0]
       const starts = getPinningStarts(game)
       if (objective === BREAK_DOWN) {
-        return [{ position: 'pinning-finishing', side: 'any', problem: 'Break down base & ride', family, starts, alignment: 'Turtle & Front headlock', thread: 'destabilization' }]
+        return [{ position: 'pinning-finishing', side: 'any', problem: 'Breaking base & taking the back', family, starts, alignment: 'Turtle & Front headlock', thread: 'destabilization' }]
       }
       const alignment = starts.includes('Chest-to-back') && !starts.includes('Mount') && !starts.includes('Side control')
         ? 'Chest-to-back & Back'
@@ -1366,7 +1366,7 @@ function defaultSectionFor(position: FinderPositionId, side: FinderSide, problem
     return 'guarded-bottom-destabilize'
   }
   if (position === 'pinning-finishing') {
-    if (problem === 'Break down base & ride' || problem === 'Base up & stand up') return 'pinning-ride'
+    if (problem === 'Breaking base & taking the back' || problem === 'Base up & stand up') return 'pinning-ride'
     if (problem === 'Complete & hold the pin') return 'pinning-hold'
     if (problem === 'Isolate & trap limbs') return 'pinning-isolate'
     return 'pinning-finish'

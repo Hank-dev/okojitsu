@@ -60,6 +60,7 @@ export const SIMPLIFIED_GAME_ALIASES: Readonly<Record<string, string>> = {
 /** Games never auto-injected into Simplified even if referenced in a historical session. */
 export const SIMPLIFIED_EXCLUDED_IDS: ReadonlySet<string> = new Set([
   "custom-03a0ad4f-0503-425b-b57c-55029fbb1dcb",
+  "custom-359df540-2449-4dfa-b691-3e62203a6e8a",
   "greg-hands-down-knee-touch",
   "standard-jj-0094-hand-fight-to-connection-game",
   "standard-jj-0670-single-leg-stay-connected-and-move-your-partner-continuous",
@@ -1056,7 +1057,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
   {
     "position": "pinning-finishing",
     "side": "any",
-    "problem": "Break down base & ride",
+    "problem": "Breaking base & taking the back",
     "title": "Turtle Ride, Belly-Down Breakdown & Turn-Over",
     "representative": "standard-jj-0392-rear-body-lock-grounded-turtle-continuous-control",
     "gameIds": [
@@ -1071,7 +1072,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
   {
     "position": "pinning-finishing",
     "side": "any",
-    "problem": "Break down base & ride",
+    "problem": "Breaking base & taking the back",
     "title": "Turtle & All-Fours: Break Hips Down to Shoulders",
     "representative": "standard-jj-0188-floor-pressure-game-hip-and-hand-connections",
     "gameIds": [
@@ -1085,7 +1086,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
   {
     "position": "pinning-finishing",
     "side": "any",
-    "problem": "Break down base & ride",
+    "problem": "Breaking base & taking the back",
     "title": "Turtle & Rear Ride: Stay Behind & Take the Back",
     "representative": "custom-1787602769475",
     "gameIds": [
@@ -1100,7 +1101,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
   {
     "position": "pinning-finishing",
     "side": "any",
-    "problem": "Break down base & ride",
+    "problem": "Breaking base & taking the back",
     "title": "Dogfight: Grounded Over-Under to Hips & Shoulders",
     "representative": "standard-jj-0238-dogfight-grounded-overhook-underhook",
     "gameIds": [
@@ -1115,7 +1116,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
   {
     "position": "pinning-finishing",
     "side": "any",
-    "problem": "Break down base & ride",
+    "problem": "Breaking base & taking the back",
     "title": "Front Headlock: Keep the Head & Put Hands Down",
     "representative": "front-headlock-open-hands",
     "gameIds": [
@@ -1129,7 +1130,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
   {
     "position": "pinning-finishing",
     "side": "any",
-    "problem": "Break down base & ride",
+    "problem": "Breaking base & taking the back",
     "title": "Front Headlock: Go Behind to Legs & Rear Hips",
     "representative": "standard-jj-0393-grounded-front-headlock-to-rear-hip-control",
     "gameIds": [
@@ -1142,7 +1143,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
   {
     "position": "pinning-finishing",
     "side": "any",
-    "problem": "Break down base & ride",
+    "problem": "Breaking base & taking the back",
     "title": "Front Headlock: Take the Back, Mount or Reverse Guard",
     "representative": "corbe-kaohsiung-headlock-to-reverse-guard",
     "gameIds": [
@@ -1156,7 +1157,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
   {
     "position": "pinning-finishing",
     "side": "any",
-    "problem": "Break down base & ride",
+    "problem": "Breaking base & taking the back",
     "title": "Back Takes from Hip/Arm Connections & Even Scrambles",
     "representative": "seminar-back-take-hip",
     "gameIds": [
@@ -2337,7 +2338,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "id": "pinning-ride",
     "position": "pinning-finishing",
     "side": "any",
-    "label": "Break down base & ride",
+    "label": "Breaking base & taking the back",
     "hint": "Turtle rides, rear bodylocks, back takes from scrambles, get-ups, and pin escapes",
     "items": [
       {
@@ -2483,12 +2484,6 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         "gameId": "standard-jj-0110-chest-to-back-to-precursor-transitions-game",
         "alignment": "Chest-to-back & Back",
         "concept": "Back to chest-to-chest precursors"
-      },
-      {
-        "kind": "game",
-        "gameId": "custom-359df540-2449-4dfa-b691-3e62203a6e8a",
-        "alignment": "Chest-to-back & Back",
-        "concept": "Rear triangle arm threat"
       }
     ]
   },

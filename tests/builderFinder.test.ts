@@ -161,7 +161,7 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   assert.ok(!builderFinder.all().some(node => node.type === 'button' && textOf(node) === 'Rules'))
   assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-used'))
 
-  // Simplified has no alignment dropdown, and get-ups live under "Break down base & ride".
+  // Simplified has no alignment dropdown, and get-ups live under "Breaking base & taking the back".
   assert.ok(!builderFinder.all().some(node => node.type === 'select' && node.props['aria-label'] === 'Alignment'))
   builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Pinning'))!.props.onClick()
   assert.ok(!builderFinder.all().some(node => node.type === 'select' && node.props['aria-label'] === 'Alignment'))

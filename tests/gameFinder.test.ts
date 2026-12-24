@@ -43,7 +43,7 @@ test('every non-excluded seed game can be found under one of the four ecological
 test('the September 21 class is searchable and placed cleanly across the ecological engagements', () => {
   const prefix = 'sjj-all-levels-0921-'
   const paths = [
-    ['chest-to-back-before-they-stand', 'pinning-finishing', 'Break down base & ride'],
+    ['chest-to-back-before-they-stand', 'pinning-finishing', 'Breaking base & taking the back'],
     ['legs-to-mount-back-or-submit', 'legs', 'Come up or take the back'],
     ['north-south-to-mount-back-or-submit', 'pinning-finishing', 'Complete & hold the pin'],
     ['round-mount-back-or-submit', 'whole-space', 'Constrained sparring'],
@@ -141,7 +141,7 @@ test('games without a category get their own Other games group, never Constraine
 test('pinning & finishing, legs and whole space are flat single-side engagements', () => {
   const pinning = index.problems.get('pinning-finishing')!
   assert.deepEqual(pinning.map(problem => problem.label), [
-    'Break down base & ride',
+    'Breaking base & taking the back',
     'Complete & hold the pin',
     'Isolate & trap limbs',
     'Finish strangles & breaks',
@@ -239,7 +239,7 @@ test('games are placed by what the lead player must do to win, not by source cat
   assert.deepEqual(homeOf('-0509-'), ['whole-space', 'any', 'Constrained sparring'])
   // Guard category, but standing, dogfight or a pass.
   assert.deepEqual(homeOf('-0498-'), ['standing', 'any', 'Win grips & inside space'])
-  assert.deepEqual(homeOf('-0248-'), ['pinning-finishing', 'any', 'Break down base & ride'])
+  assert.deepEqual(homeOf('-0248-'), ['pinning-finishing', 'any', 'Breaking base & taking the back'])
   assert.deepEqual(homeOf('halfguard-segmenting-to-pin'), ['guarded', 'top', 'Beat frames & complete the pass'])
   // Guarded games belong to the player with the more developed goal.
   assert.deepEqual(homeOf('-0246-'), ['guarded', 'bottom', 'Destabilize the passer'])
