@@ -18,7 +18,7 @@ import { K_GUARD_ALIGNMENT, K_GUARD_START, getGuardObjectives, getGuardStarts, g
 import { LEG_LOCKS, getLegLockStart, savedLegLockGroup, suggestLegLockGroup } from './legLockTaxonomy'
 import { getPassingObjectives, getPassingStarts, getPassingVariations } from './passingObjectives'
 import { getPinningObjective, getPinningStarts, getPinningVariations } from './pinningObjectives'
-import type { Game } from './types'
+import type { Game, PlayerRole } from './types'
 import { reviewedWrestlingGoals, wrestlingFamilies } from './wrestlingCatalogue'
 import { handLockFamilies } from './wrestlingHandLocks'
 import { LOCK_HANDS_OBJECTIVE, WRESTLING_START_GROUPS, getWrestlingObjectives, getWrestlingStarts, getWrestlingVariations } from './wrestlingObjectives'
@@ -144,6 +144,18 @@ export function getSavantExtraNote(gameId: string): string | undefined {
 
 export function getSavantReplacedById(gameId: string): string | undefined {
   return Object.hasOwn(RETIRED_SEED_GAMES, gameId) ? RETIRED_SEED_GAMES[gameId] : undefined
+}
+
+const noWin = /\b(?:no (?:terminal )?win|continuous|survival|maintenance only|same as)\b/i
+/** Win conditions that only point at options listed in the task, such as "Any of the three." */
+const pointsAtTask = /^(?:(?:first to )?(?:either|any of the) (?:option|three|four)|either win condition counts|(?:all|both)(?: three)? conditions (?:must be )?met(?: to win)?|complete (?:all|either|current|on both)\b.*|first to complete objective wins|achieve chosen difficulty level|same (?:finish|objectives) as .+ game)\.?$/i
+
+/** What the player is trying to do: the win condition, or the task when the win condition does not say it. */
+export function playerGoal(player: PlayerRole): string {
+  const win = (player.winCondition ?? '').trim()
+  const task = (player.objective ?? '').trim()
+  if (task && pointsAtTask.test(win)) return task
+  return win && !(noWin.test(win) && task && !noWin.test(task)) ? win : task || win
 }
 
 export interface FinderFamily {
@@ -962,7 +974,20 @@ function sortProblems(problems: FinderProblem[], position: FinderPosition) {
   })
 }
 
-/** Beginner versions first; within a level, General → Narrow → Expanded, then closest to the family's typical rules. */
+/** Moves each step of a series behind the earlier steps of that series; every other game keeps its place. */
+function keepSeriesOrder(games: readonly Game[]): Game[] {
+  const waiting = [...games]
+  const ordered: Game[] = []
+  const buildsOn = (game: Game, other: Game) => other.id === ECO_SAVANT_EXTRA_BY_ID.get(game.id)?.follows
+    || (!!game.progression && other.progression?.chain === game.progression.chain && other.progression.step < game.progression.step)
+  while (waiting.length) {
+    const next = waiting.findIndex(game => !waiting.some(other => buildsOn(game, other)))
+    ordered.push(...waiting.splice(Math.max(next, 0), 1))
+  }
+  return ordered
+}
+
+/** Beginner versions first; within a level, General → Narrow → Expanded, then closest to the family's typical rules. Steps of a series stay in order. */
 function orderVersions(
   games: Game[],
   getVector: (game: Game) => Vector,
@@ -1007,13 +1032,13 @@ function orderVersions(
     typicality.set(game.id, dot)
     scopes.set(game.id, getGameScope(game))
   }
-  return [...games]
-    .sort((a, b) =>
-      levelRank(a.level) - levelRank(b.level)
-      || SCOPE_RANK[scopes.get(a.id)!] - SCOPE_RANK[scopes.get(b.id)!]
-      || (typicality.get(b.id) ?? 0) - (typicality.get(a.id) ?? 0)
-      || titleCollator.compare(a.title, b.title),
-    )
+  const sorted = [...games].sort((a, b) =>
+    levelRank(a.level) - levelRank(b.level)
+    || SCOPE_RANK[scopes.get(a.id)!] - SCOPE_RANK[scopes.get(b.id)!]
+    || (typicality.get(b.id) ?? 0) - (typicality.get(a.id) ?? 0)
+    || titleCollator.compare(a.title, b.title),
+  )
+  return keepSeriesOrder(sorted)
     .map(game => {
       const savantExtra = markSavantExtras && ECO_SAVANT_EXTRA_IDS.has(game.id)
       const replacedById = savantExtra ? getSavantReplacedById(game.id) : undefined

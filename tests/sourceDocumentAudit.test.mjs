@@ -95,3 +95,16 @@ test('preserves the Rob Cole and scaling game details', () => {
   assert.match(heelHide.players[1].objective, /spin.*extract/i)
   assert.match(finishing.players[0].objective, /any body part.*legs.*under the elbows/i)
 })
+
+test('back control defenders break chest-to-back contact', () => {
+  for (const id of ['back-control-no-subs', 'back-control-with-subs']) {
+    assert.match(gamesById.get(id).players[1].objective, /chest-to-back/i, id)
+  }
+})
+
+test('the arm lock attacker closes guard from the bottom while the top player stays on their knees', () => {
+  const [top, bottom] = games.find((game) => game.id.startsWith('standard-jj-0818-')).players
+  assert.match(top.role, /top/i)
+  assert.match(top.objective, /double knees down/i)
+  assert.match(bottom.objective, /extend it until tap/i)
+})

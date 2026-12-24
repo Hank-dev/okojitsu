@@ -8,7 +8,7 @@ import { K_GUARD_ALIGNMENT, K_GUARD_START, getGuardStarts } from '../src/guardOb
 import { gameMatchesSearch, mergeSavantGames } from '../src/library.ts'
 import {
   COMMON_THREADS, DEFAULT_GAME_COHESION, FINDER_POSITIONS, buildFinderIndex, buildSavantIndex, buildSimplifiedIndex, familyNeighbours, filterFamily,
-  getFinderPlacements, getGameScope, getPrimaryFinderPosition, getRoundShape, hasDefaultGame, levelRank, pickRepresentative, simplifiedSeriesAsFamily, type FinderVersion,
+  getFinderPlacements, getGameScope, getPrimaryFinderPosition, getRoundShape, hasDefaultGame, levelRank, pickRepresentative, playerGoal, simplifiedSeriesAsFamily, type FinderVersion,
 } from '../src/gameFinder.ts'
 import { getPrimaryPositionLabel } from '../src/primaryPosition.ts'
 import type { Game } from '../src/types.ts'
@@ -176,7 +176,11 @@ test('pinning & finishing, legs and whole space are flat single-side engagements
 
 test('versions run from beginner to advanced and carry round-shape and scope tags', () => {
   for (const item of index.families) {
-    const ranks = item.versions.map(version => levelRank(version.game.level))
+    // A step of a series waits for the earlier steps, even when it is marked easier than them.
+    const ranks = item.versions
+      .filter(({ game }) => !item.versions.some(({ game: earlier }) => game.progression && earlier.progression?.chain === game.progression.chain
+        && earlier.progression.step < game.progression.step && levelRank(earlier.level) > levelRank(game.level)))
+      .map(version => levelRank(version.game.level))
     assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), item.key)
   }
   const feetOff = SEED_GAMES.find(item => item.id === 'beginner-feet-off')!
@@ -376,4 +380,55 @@ test('Simplified series list every step in place instead of sending the reader t
     const chain = SEED_GAMES.filter(game => game.progression?.chain === id).sort((a, b) => a.progression!.step - b.progression!.step)
     assert.deepEqual(entry.steps.map(step => step.game.id), chain.map(game => game.id), id)
   }
+})
+
+test('a family never lists a step of a series before the step it builds on', () => {
+  for (const family of index.families) {
+    const furthest = new Map<string, number>()
+    for (const { game } of family.versions) {
+      if (!game.progression) continue
+      const { chain, step } = game.progression
+      assert.ok(step >= (furthest.get(chain) ?? 0), `${family.title}: ${game.title}`)
+      furthest.set(chain, step)
+    }
+  }
+})
+
+test('a card states the goal itself instead of "Any of the three."', () => {
+  const vague = /^(?:first to )?(?:either|any of|all|both) (?:option|win condition|the|three|conditions)\b.{0,30}$|^complete (?:all|either|current|on both)\b/i
+  const shown = index.families.flatMap(item => item.versions.flatMap(({ game }) => game.players.map(player => `${game.id}: ${playerGoal(player)}`)))
+  assert.deepEqual(shown.filter(text => vague.test(text.slice(text.indexOf(': ') + 2))), [])
+  assert.equal(playerGoal({ role: 'A', objective: 'Stand up or sweep.', winCondition: 'Either option.', constraints: [] }), 'Stand up or sweep.')
+  assert.equal(playerGoal({ role: 'A', objective: 'Work to the hips.', winCondition: 'Lock hands.', constraints: [] }), 'Lock hands.')
+})
+
+test('a shown variant is listed after the game it follows', () => {
+  const econaut = buildSavantIndex(mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES))
+  const following = ECO_SAVANT_EXTRAS.filter(spec => spec.follows)
+  assert.ok(following.length)
+  for (const { gameId, follows } of following) {
+    const ids = econaut.families.find(item => item.versions.some(version => version.game.id === gameId))!.versions.map(version => version.game.id)
+    assert.ok(ids.includes(follows!) && ids.indexOf(follows!) < ids.indexOf(gameId), gameId)
+  }
+})
+
+test('the arm lock from closed guard and the seated warm-up sit under their own alignment', () => {
+  const alignmentOf = (id: string) => index.families
+    .filter(item => item.position === 'guarded')
+    .flatMap(item => item.versions)
+    .find(version => version.game.id.startsWith(`standard-jj-${id}-`))?.alignment
+  for (const id of ['0817', '0818', '0831', '0832']) assert.equal(alignmentOf(id), 'Closed guard', id)
+  assert.equal(alignmentOf('0445'), 'Open / Supine & Seated')
+})
+
+test('a card never sends the coach to another game for its start or a task', () => {
+  const pointer = /\b(?:previous|prior) game\b|\b(?:games?|version|progression) \d|\bas before\b/i
+  // The source gives no rules of its own for this Woj variation yet.
+  const unfinished = new Set(['woj-one-arm-controlled'])
+  const shown = [...new Set(index.families.flatMap(item => item.versions.map(version => version.game)))]
+  assert.deepEqual(shown
+    .filter(({ id }) => !unfinished.has(id))
+    .filter(({ startingPosition, players }) => /^same\b/i.test(startingPosition)
+      || [startingPosition, ...players.map(player => player.objective)].some(text => pointer.test(text)))
+    .map(({ id }) => id), [])
 })

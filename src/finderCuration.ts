@@ -2749,6 +2749,8 @@ export interface EcoSavantExtraSpec {
   readonly distinctConstraint: string
   /** Target curated bundle title for non-retired extras (retired extras inherit their replaced game's curated bundle). */
   readonly bundleTitle?: string
+  /** The game this one builds on, which it is listed after. Retired games cannot carry a `progression` of their own. */
+  readonly follows?: string
 }
 
 /**
@@ -2870,6 +2872,7 @@ export const ECO_SAVANT_EXTRAS: readonly EcoSavantExtraSpec[] = [
   {
     gameId: 'standard-jj-0322-george-s-open-guard-assessment-game-phase-2-connected-start',
     distinctConstraint: 'One-ankle guard restriction (second hand cannot grab the other ankle) against the 3-checkpoint passing test.',
+    follows: 'standard-jj-0321-george-s-open-guard-assessment-game-phase-1-free-connection',
   },
   {
     gameId: 'standard-jj-0324-george-s-open-guard-game-phase-4-single-leg-to-double-leg-transition',

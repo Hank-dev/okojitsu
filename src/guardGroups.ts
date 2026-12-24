@@ -3,7 +3,7 @@ export const GUARD_GROUPS = {
   "Keep guard under pressure": {
     "Stay seated and deny flattening": {
       'corbe-london-stay-seated': ['seatedFree'],
-      'standard-jj-0445-butterfly-seated-warm-up-double-inside-hip-control': ['groundClinch'],
+      'standard-jj-0445-butterfly-seated-warm-up-double-inside-hip-control': ['butterfly'],
     },
     "Stay upright or stand free": {
       'seated-denying-supine': ['seatedFree'],
@@ -303,8 +303,8 @@ export const GUARD_GROUPS = {
       'standard-jj-0844-cross-elbow-grip-to-shoulder-control-to-submission-threat': ['closed', 'armGrip'],
     },
     "Finish the isolated arm": {
-      'standard-jj-0831-unlock-breaking-position-direct-finish': ['armGrip'],
-      'standard-jj-0837-unlock-breaking-position-arm-isolation-finish': ['armGrip'],
+      'standard-jj-0831-unlock-breaking-position-direct-finish': ['closed', 'armGrip'],
+      'standard-jj-0837-unlock-breaking-position-arm-isolation-finish': ['closed', 'armGrip'],
     },
     "Find a submission from the ankle-grip scramble": {
       'standard-jj-0130-belly-up-position-game': ['scramble'],

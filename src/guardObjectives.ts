@@ -45,7 +45,7 @@ export const getGuardObjectives = reviewed.objectives
 export const getGuardVariations = reviewed.variations
 
 const startRules = [
-  ['closed', /\bclos(?:e|ed) guard\b/i],
+  ['closed', /\bclos(?:e|es|ed) guard\b/i],
   ['kneeShield', /\bknee[ -]shield\b/i],
   ['half', /\bhalf[ -]guard\b(?![^.!?]*\bknee[ -]shield\b)/i],
   ['kGuard', /\b(?:k[ -]?guard|de la riva|dlr|reverse x)\b/i],
