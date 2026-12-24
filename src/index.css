@@ -2633,7 +2633,7 @@ html, body, #root {
 .finder-position:disabled { opacity: 0.4; cursor: default; }
 
 
-/* Econaut engagement-level persistent alignment bar + browse-all shortcut */
+/* Econaut engagement-level persistent alignment bar + view and filter buttons */
 .finder-econaut-bar {
   display: flex;
   flex-wrap: wrap;
@@ -2670,16 +2670,7 @@ html, body, #root {
   color: var(--accent);
   font-weight: 600;
 }
-.finder-browse-all {
-  margin-left: auto;
-  padding: 4px 2px;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font: 600 11.5px var(--font-mono);
-  white-space: nowrap;
-}
-.finder-browse-all:hover { text-decoration: underline; text-underline-offset: 2px; }
+.finder-econaut-bar .finder-results-actions { margin-left: auto; }
 
 /* Architectural left divider rail (Econaut + Simplified) */
 .finder-body { display: grid; grid-template-columns: 204px minmax(0, 1fr); gap: 28px; align-items: start; padding-top: 0; }
@@ -2698,7 +2689,7 @@ html, body, #root {
   box-shadow: none;
 }
 .finder-side + .finder-side { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
-.finder-side h2, .finder-overview h2 {
+.finder-side h2 {
   margin: 0 0 6px;
   padding: 0;
   color: var(--text-muted);
@@ -2706,7 +2697,6 @@ html, body, #root {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.finder-overview h2 { padding: 0 0 8px; margin-bottom: 0; border-bottom: 1px solid var(--border); }
 .finder-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .finder-side button {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
@@ -2718,6 +2708,7 @@ html, body, #root {
 }
 .finder-side button:hover { color: var(--text-primary); }
 .finder-side button[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
+.finder-side button:disabled { opacity: 0.4; cursor: default; }
 
 /* Mobile compact problem picker (replaces hidden left rail on small screens) */
 .finder-mobile-problem-bar {
@@ -2750,20 +2741,6 @@ html, body, #root {
 .finder-mobile-step:hover:not(:disabled) { border-color: var(--accent-border); color: var(--accent); }
 
 .finder-results { min-width: 0; padding-top: 18px; scroll-margin-top: 120px; }
-.finder-overview { padding-top: 12px; }
-.finder-overview-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px; align-items: start; }
-.finder-overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 36px; align-items: start; }
-.finder-overview section { min-width: 0; }
-.finder-overview-row {
-  display: grid; gap: 4px; width: 100%; padding: 11px 10px; margin-top: 0;
-  border: 0; border-bottom: 1px solid var(--border); border-radius: 0;
-  background: transparent; box-shadow: none; text-align: left;
-  transition: background 0.12s, color 0.12s;
-}
-.finder-overview-row strong { font-size: 14.5px; font-weight: 600; color: var(--text-primary); transition: color 0.12s; }
-.finder-overview-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
-.finder-overview-row:hover { background: var(--bg-card); }
-.finder-overview-row:hover strong { color: var(--accent); }
 
 .finder-results-head { display: flex; justify-content: space-between; align-items: end; gap: 10px 16px; flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
 .finder-results-head h2 { margin: 2px 0 4px; font-family: var(--font-display); font-size: clamp(20px, 2.2vw, 26px); font-weight: 700; letter-spacing: -0.025em; line-height: 1.12; }
@@ -3188,6 +3165,17 @@ html, body, #root {
   min-width: 0;
 }
 .finder-simple-results { min-width: 0; padding-top: 18px; scroll-margin-top: 120px; }
+/* Subcategories lie under each other; each fades in the first time it comes on screen. */
+.finder { scroll-margin-top: 120px; }
+.finder-subcategory {
+  opacity: 0;
+  scroll-margin-top: 122px;
+  transition: opacity 0.45s ease;
+}
+.finder-subcategory:is([data-seen], :focus-within) { opacity: 1; }
+@media print, (prefers-reduced-motion: reduce) {
+  .finder-subcategory { opacity: 1; transition: none; }
+}
 .finder-simple-section { margin-bottom: 32px; }
 .finder-simple-section:last-child { margin-bottom: 0; }
 .finder-simple-section-head {
@@ -3201,6 +3189,8 @@ html, body, #root {
   border-bottom: 1px solid var(--border);
 }
 .finder-simple-section-copy { min-width: 0; flex: 1 1 280px; }
+.finder-simple-section-head h3 button { padding: 0; border: 0; background: none; text-align: left; }
+.finder-simple-section-head h3 button:hover { color: var(--accent); }
 .finder-simple-section-head h2,
 .finder-simple-section-head h3 {
   margin: 0;
@@ -3210,10 +3200,6 @@ html, body, #root {
   letter-spacing: -0.02em;
   line-height: 1.2;
   color: var(--text-primary);
-}
-.finder-simple-section-head.is-focused h2 {
-  font-size: clamp(19px, 2vw, 23px);
-  letter-spacing: -0.025em;
 }
 
 .finder-series-grid {
@@ -3535,12 +3521,19 @@ html, body, #root {
   .finder-econaut-alignments { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: 100%; max-width: 100%; gap: 4px; }
   .finder-econaut-alignments::-webkit-scrollbar { display: none; }
   .finder-econaut-alignments button { min-height: 26px; padding: 3px 8px; font-size: 11.5px; }
-  .finder-browse-all { margin-left: 0; padding: 2px 0; }
 
   .finder-mobile-problem-bar { display: flex; }
   .finder-mobile-problem-bar { gap: 4px; margin-bottom: 4px; }
   .finder-mobile-problem-bar .finder-mobile-problem-select { min-height: 32px; height: 32px; padding: 4px 8px; font-size: 12.5px; }
   .finder-mobile-step { flex: 0 0 32px; min-height: 32px; height: 32px; font-size: 15px; }
+  /* The picker follows along, so it shows the current subcategory while scrolling. */
+  .finder-mobile-problem-bar,
+  .finder-simple-mobile-bar { position: sticky; top: 60px; z-index: 5; padding: 6px 0; background: var(--bg-primary); }
+  .finder-subcategory { scroll-margin-top: 112px; }
+  .finder-simple-results:has(.finder-mobile-sides) .finder-subcategory { scroll-margin-top: 146px; }
+  .builder-sidebar :is(.finder-mobile-problem-bar, .finder-simple-mobile-bar) { top: 108px; }
+  .builder-sidebar .finder-subcategory { scroll-margin-top: 160px; }
+  .builder-sidebar .finder-simple-results:has(.finder-mobile-sides) .finder-subcategory { scroll-margin-top: 194px; }
 
   .finder-simple-results,
   .finder-results { padding-top: 8px; }
@@ -3574,8 +3567,6 @@ html, body, #root {
   .finder-controls { padding: 8px 10px; gap: 8px; }
   .finder-position { padding: 14px 16px; }
   .finder-position-card > .finder-position { padding: 22px 16px; }
-  .finder-overview-columns, .finder-overview-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .finder-overview-grid { gap: 0; }
   .finder-body { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 3px; }
   .finder-problems { display: none; }
   .finder-family { padding: 12px 14px; margin-bottom: 10px; }

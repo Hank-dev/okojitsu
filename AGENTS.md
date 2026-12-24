@@ -91,7 +91,7 @@ Set with `data-theme` and listed in `src/theme.ts`. Offered: `coal` ("Coal", dar
 - **Keep it plain.** No decorative labels, index numbers, counts, level tags or card blurbs that do not help a coach choose or run a game.
 - **No hardcoded counts** anywhere (e.g., "161 games") — always compute from data.
 - **Session actions**: editing offers Edit this session or Copy & edit; deletion is in the three-dot menu.
-- **Game library**: the first visit in a browser session shows one card per category, name only; after that it reopens in the last category (`sessionStorage`). Game cards open a full game-detail dialog on desktop and mobile.
+- **Game library**: the first visit in a browser session shows one card per category, name only; after that it reopens in the last category (`sessionStorage`). A category starts in its uppermost subcategory; the next ones fade in while scrolling, and the rail follows along and scrolls, it does not filter. Game cards open a full game-detail dialog on desktop and mobile.
 - **Create game**: category choices use the library's names and order, and category is optional.
 - **Game text**: every player objective must say how that player wins.
 - **Guide (Theory & Coaching)**: unified `Guide` tab with grouped `Theory` / `Coaching` rail on desktop and `<optgroup>` chapter picker on mobile; legacy `/theory` and `/coaching` paths redirect into it. One plain column: no search, article numbers, boxes or block labels. Quotes are set in “quotation marks”.
