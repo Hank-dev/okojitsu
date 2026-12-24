@@ -3,7 +3,7 @@ import type { Game, PlayerRole, SessionGame, SessionPlan } from './types'
 import { LEVEL_META } from './types'
 import { getPrimaryPositionLabel } from './primaryPosition'
 import { normalizeGameTaxonomy } from './gameSubcategories'
-import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
+import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getPresentedWinCondition, getSourceDocumentRationale } from './sourceDocumentPresentation'
 import type { SessionDraftSummary } from './sharedSessionDrafts'
 import SessionDraftList from './SessionDraftList'
 import { buildSessionTimeline, filterSessions, resolveActiveSession, type SessionTimelineItem } from './sessions'
@@ -119,6 +119,7 @@ function formatSessionDate(value: string) {
 
 function PlayerTask({ game, player, index }: { game: Game; player: PlayerRole; index: number }) {
   const taskFocus = getPresentedTaskFocus(game, index)
+  const winCondition = getPresentedWinCondition(game, index)
   const roleLabel = player.role.trim() || `Player ${index + 1}`
   return (
     <section className={`session-player session-player-${index + 1}`}>
@@ -126,6 +127,7 @@ function PlayerTask({ game, player, index }: { game: Game; player: PlayerRole; i
         <h4>{roleLabel}</h4>
       </div>
       <div className="session-task-block session-objective-block"><span className="session-detail-label">Task objective</span><p>{getPresentedTaskObjective(game, index) || 'Not provided.'}</p></div>
+      {winCondition && <div className="session-task-block session-win-block"><span className="session-detail-label">Wins by</span><p>{winCondition}</p></div>}
       {player.constraints.length > 0 && <div className="session-task-block session-constraints-block">
         <span className="session-detail-label">Constraints</span>
         <ul className="session-constraint-list">{player.constraints.map((constraint, constraintIndex) => <li key={`${constraint}-${constraintIndex}`}>{constraint}</li>)}</ul>

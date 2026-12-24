@@ -73,6 +73,11 @@ test('searches title, source, starting position, tasks, constraints, rationale, 
   }
 })
 
+test('searches the win line when the page shows it, and finds games by former titles and other position names', () => {
+  const formatted: Game = { ...mixed, id: 'turtle-stay-behind', startingPosition: 'Defender in turtle.', instructionsEdited: true }
+  for (const query of ['touches their butt', 'Back Control Entry', 'all fours']) assert.equal(gameMatchesSearch(formatted, query), true, query)
+})
+
 test('does not search category labels or subcategories', () => {
   const standingGame: Game = { ...mixed, category: 'standing' }
   assert.deepEqual(filterGames([{ ...standingGame, subcategory: 'Turtle' }], {

@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'react'
 import type { CategoryMetaMap, Game } from './types'
-import { LEVEL_META } from './types'
+import { LEVEL_META, REVIEW_LABEL } from './types'
 import { SEMINAR_RECORDINGS } from './data/seminar-recordings'
 import { gameDetailSubcategories } from './gameObjectives'
-import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
+import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getPresentedWinCondition, getSourceDocumentRationale } from './sourceDocumentPresentation'
 import { getCachedSeminarAppearances, loadSeminarIndex } from './seminarAppearances'
 import type { SeminarGameAppearance } from './seminars'
+import OriginalGameText from './OriginalGameText'
 
 /** The games of the session or seminar a game was opened from, for previous/next navigation. */
 export type SessionGameContext = { games: (Game | undefined)[]; index: number; label?: string }
 
-export type SimplifiedStatus = 'none' | 'promoted' | 'built-in'
+/** `review`: from Eirik's collection, shown in Simplified until an admin keeps or removes it. */
+export type SimplifiedStatus = 'none' | 'promoted' | 'review' | 'built-in'
 
-export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, onNavigate, onOpenSeminar, seminarAppearances, sessionContext, simplifiedStatus, simplifiedPending, onToggleSimplified }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; onEdit?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; seminarAppearances?: readonly SeminarGameAppearance[]; sessionContext?: SessionGameContext | null; simplifiedStatus?: SimplifiedStatus; simplifiedPending?: boolean; onToggleSimplified?: () => void }) {
+export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, onNavigate, onOpenSeminar, seminarAppearances, sessionContext, inReview, simplifiedStatus, simplifiedPending, onToggleSimplified }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; onEdit?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; seminarAppearances?: readonly SeminarGameAppearance[]; sessionContext?: SessionGameContext | null; inReview?: boolean; simplifiedStatus?: SimplifiedStatus; simplifiedPending?: boolean; onToggleSimplified?: (included: boolean) => void }) {
   const [loadedAppearances, setLoadedAppearances] = useState<readonly SeminarGameAppearance[] | null>(() => {
     if (seminarAppearances !== undefined) return seminarAppearances
     return getCachedSeminarAppearances()?.get(game.id) ?? null
@@ -50,6 +52,15 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
         <div className="detail-header-text">
           <div className="detail-title">{game.title}</div>
           <div className="detail-badges">
+            {inReview && (
+              <div className="detail-review">
+                <span><span className="review-tag" aria-hidden="true">E</span> {REVIEW_LABEL}</span>
+                {simplifiedStatus === 'review' && onToggleSimplified && <>
+                  <button type="button" className="detail-simplify-btn is-promoted" disabled={simplifiedPending} aria-label={`Keep ${game.title} in Simplified`} onClick={() => onToggleSimplified(true)}>{simplifiedPending ? 'Saving…' : 'Keep'}</button>
+                  <button type="button" className="detail-simplify-btn" disabled={simplifiedPending} aria-label={`Remove ${game.title} from Simplified`} onClick={() => onToggleSimplified(false)}>Remove</button>
+                </>}
+              </div>
+            )}
             {cat && <span className="detail-cat-label">{cat.label}</span>}
             <span className={`badge badge-level-${game.level}`}>{LEVEL_META[game.level]?.label ?? game.level}</span>
             {game.tags.includes('source-review') && <span className="badge badge-level-intermediate">Source needs review</span>}
@@ -57,14 +68,14 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
           </div>
         </div>
         <div className="detail-header-actions">
-          {simplifiedStatus && simplifiedStatus !== 'built-in' && onToggleSimplified && (
+          {(simplifiedStatus === 'none' || simplifiedStatus === 'promoted') && onToggleSimplified && (
             <button
               type="button"
               className={simplifiedStatus === 'promoted' ? 'detail-simplify-btn is-promoted' : 'detail-simplify-btn'}
               disabled={simplifiedPending}
               aria-label={simplifiedStatus === 'promoted' ? `Remove ${game.title} from Simplified` : `Add ${game.title} to Simplified`}
               title={simplifiedStatus === 'promoted' ? 'Click to remove from Simplified' : 'Add to Simplified playbook'}
-              onClick={onToggleSimplified}
+              onClick={() => onToggleSimplified(simplifiedStatus !== 'promoted')}
             >
               {simplifiedPending ? 'Saving…' : simplifiedStatus === 'promoted' ? <>In Simplified <span aria-hidden="true">×</span></> : '+ Simplified'}
             </button>
@@ -83,6 +94,7 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
           <div className="detail-players">
             {game.players.map((p, i) => {
               const taskFocus = getPresentedTaskFocus(game, i)
+              const winCondition = getPresentedWinCondition(game, i)
               return (
                 <div key={i} className={`detail-player ${i === 0 ? 'detail-attacker' : 'detail-defender'}`}>
                   <div className="detail-player-role">{p.role}</div>
@@ -90,6 +102,12 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
                     <span className="detail-field-key">Task objective</span>
                     <span className="detail-field-val">{getPresentedTaskObjective(game, i) || 'Not provided.'}</span>
                   </div>
+                  {winCondition && (
+                    <div className="detail-objective">
+                      <span className="detail-field-key">Wins by</span>
+                      <span className="detail-field-val">{winCondition}</span>
+                    </div>
+                  )}
                   {p.constraints.length > 0 && (
                     <div className="detail-player-constraints">
                       <span className="detail-field-key">Constraints</span>
@@ -131,6 +149,7 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
             <div className="detail-rationale">{sourceRationale}</div>
           </div>
         )}
+        <OriginalGameText key={game.id} gameId={game.id} />
         {appearances.length > 0 && (
           <div className="detail-section detail-seminar-section">
             <div className="detail-label">

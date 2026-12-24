@@ -233,7 +233,7 @@ export default function App() {
         const nextIds = included
           ? (list.includes(game.id) ? list : [...list, game.id])
           : list.filter(id => id !== game.id)
-        return { ...current, simplifiedGameIds: nextIds }
+        return { ...current, simplifiedGameIds: nextIds, reviewGameIds: (current.reviewGameIds ?? []).filter(id => id !== game.id) }
       })
       setGameSyncError('')
       await refreshSharedGames()
@@ -251,6 +251,7 @@ export default function App() {
   const seedGames = catalogue?.seedGames ?? EMPTY_GAMES
   const ecoSavantRetired = catalogue?.ecoSavantRetired ?? EMPTY_GAMES
   const promotedSimplifiedIds = shared.simplifiedGameIds ?? EMPTY_IDS
+  const reviewGameIds = shared.reviewGameIds ?? EMPTY_IDS
   const needsExtended = extendedWanted || hasPromotedSimplified || page === 'builder' || page === 'sessions' || (page === 'library' && Boolean(itemId))
   useEffect(() => {
     if (!needsGames) return
@@ -690,7 +691,7 @@ export default function App() {
             onDiscardDraft={draft => { void discardLiveSessionDraft(draft) }}
           />}
           {page === 'guide' && <GuidePage initialArticleId={itemId} onSelectArticle={id => syncSubRoute('guide', id)} onNavigatePath={pathname => { const target = parseRoute({ pathname }); void navTo(target.page, target.itemId) }} />}
-          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={ensureSeminarSearch} onEnsureFullCatalogue={ensureFullCatalogue} categoryMeta={categoryMeta} promotedSimplifiedIds={promotedSimplifiedIds} pendingSimplifiedIds={pendingSimplifiedIds} onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
+          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={ensureSeminarSearch} onEnsureFullCatalogue={ensureFullCatalogue} categoryMeta={categoryMeta} promotedSimplifiedIds={promotedSimplifiedIds} reviewGameIds={reviewGameIds} pendingSimplifiedIds={pendingSimplifiedIds} onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
           {page === 'seminars' && (catalogue ? <SeminarsPage games={allGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} initialSeminarId={itemId} initialBlockId={pendingSeminarBlockId ?? undefined} onBlockConsumed={consumePendingSeminarBlock} onSeminarRouteChange={id => syncSubRoute('seminars', id)} /> : pageFallback)}
           {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
           {page === 'builder' && canPlan && (activeSessionDraft ? (
@@ -705,6 +706,7 @@ export default function App() {
               categoryMeta={categoryMeta}
               isAdmin={isAdmin}
               promotedSimplifiedIds={promotedSimplifiedIds}
+              reviewGameIds={reviewGameIds}
               pendingSimplifiedIds={pendingSimplifiedIds}
               onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined}
               onPublished={session => { void finishLiveSessionDraft(session) }}

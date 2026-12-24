@@ -7,7 +7,7 @@ import * as library from '../src/library.ts'
 import * as gameFinder from '../src/gameFinder.ts'
 import { gameDetailSubcategories } from '../src/gameObjectives.ts'
 import * as sourceDocPresentation from '../src/sourceDocumentPresentation.ts'
-import { CATEGORY_META, LEVEL_META, type Game } from '../src/types.ts'
+import { CATEGORY_META, LEVEL_META, REVIEW_LABEL, type Game } from '../src/types.ts'
 
 type Element = { type: unknown; props: Record<string, any>; children: any[] }
 
@@ -340,7 +340,7 @@ test('the finder starts on the category cards and returns to the last category o
 test('Econaut search counts a game once across its distinct placements and migrates legacy saved depths', () => {
   const gameId = 'standard-jj-0486-reverse-x-hip-collection-game'
   const index = gameFinder.buildFinderIndex(SEED_GAMES)
-  const ui = createHarness(finderCompiled, 'GameFinder', { ...gameFinder, LEVEL_META }, {
+  const ui = createHarness(finderCompiled, 'GameFinder', { ...gameFinder, LEVEL_META, REVIEW_LABEL }, {
     index, matchingIds: new Set([gameId]), searching: true, usageCounts: {}, onOpen: () => {}, storageKey: null,
   })
   ui.all().find(node => node.type === 'button' && node.props.className === 'finder-depth-link' && textOf(node) === 'Full archive (Econaut)')!.props.onClick()
@@ -399,7 +399,7 @@ test('admins can promote Econaut (including distinct-constraint) games into Simp
   assert.equal(promotedSimplified.promotedIds?.has(retiredExtraPick.id), true)
 
   // Both promoted games appear in Simplified search results with unified From Econaut badge, without inline finder buttons.
-  const ui = createHarness(finderCompiled, 'GameFinder', { ...gameFinder, LEVEL_META }, {
+  const ui = createHarness(finderCompiled, 'GameFinder', { ...gameFinder, LEVEL_META, REVIEW_LABEL }, {
     index,
     simplifiedIndex: promotedSimplified,
     savantGames: econautGames,
@@ -415,6 +415,11 @@ test('admins can promote Econaut (including distinct-constraint) games into Simp
   assert.equal(searchNodes.filter(node => node.type === 'span' && !node.props.className && textOf(node) === 'From Econaut').length, 2)
   assert.ok(!searchNodes.some(node => node.type === 'button' && String(node.props.className ?? '').includes('finder-simplify-btn')), 'Simplified finder cards omit inline Simplified toggle buttons')
 
+  // A game from Eirik's collection carries the E tag instead, until an admin keeps or removes it.
+  ui.setProps({ reviewIds: new Set([advPick.id]) })
+  assert.equal(ui.all().filter(node => node.props.className === 'review-tag').length, 1)
+  assert.equal(ui.all().filter(node => node.type === 'span' && !node.props.className && textOf(node) === 'From Econaut').length, 1)
+
   // In Econaut depth, browse rows omit inline + Simplified buttons; the toggle lives inside the opened game detail.
   ui.setProps({
     matchingIds: new Set(SEED_GAMES.map(game => game.id)),
@@ -427,9 +432,11 @@ test('admins can promote Econaut (including distinct-constraint) games into Simp
   assert.ok(!econautNodes.some(node => node.type === 'button' && String(node.props.className ?? '').includes('finder-simplify-btn')), 'Econaut list rows omit inline + Simplified buttons')
 
   // Inside an opened game (GameDetailInline), admins see + Simplified / In Simplified × and can toggle it.
-  let detailToggles = 0
+  let detailToggles = 0, lastToggle: boolean | null = null
   const detailUi = createHarness(detailCompiled, 'GameDetailInline', {
+    OriginalGameText: 'OriginalGameText',
     LEVEL_META,
+    REVIEW_LABEL,
     SEMINAR_RECORDINGS: new Map(),
     gameDetailSubcategories,
     ...sourceDocPresentation,
@@ -441,9 +448,10 @@ test('admins can promote Econaut (including distinct-constraint) games into Simp
     categoryMeta: CATEGORY_META,
     onClose: () => {},
     seminarAppearances: [],
-    simplifiedStatus: 'none' as 'none' | 'promoted' | 'built-in',
+    inReview: false,
+    simplifiedStatus: 'none' as 'none' | 'promoted' | 'review' | 'built-in',
     simplifiedPending: false,
-    onToggleSimplified: () => { detailToggles++ },
+    onToggleSimplified: (included: boolean) => { detailToggles++; lastToggle = included },
   })
   const promoteBtn = detailUi.all().find(node => node.type === 'button' && String(node.props.className ?? '').includes('detail-simplify-btn') && textOf(node) === '+ Simplified')!
   assert.ok(promoteBtn, 'GameDetailInline exposes + Simplified for admins')
@@ -458,4 +466,12 @@ test('admins can promote Econaut (including distinct-constraint) games into Simp
   assert.ok(!detailUi.all().some(node => node.type === 'button' && String(node.props.className ?? '').includes('detail-simplify-btn')), 'GameDetailInline omits disabled In Simplified tag for built-in Simplified games')
   removeBtn.props.onClick()
   assert.equal(detailToggles, 2)
+  assert.equal(lastToggle, false)
+
+  detailUi.setProps({ inReview: true, simplifiedStatus: 'review' })
+  const reviewBtn = (label: string) => detailUi.all().find(node => node.type === 'button' && textOf(node) === label)!
+  reviewBtn('Keep').props.onClick()
+  assert.equal(lastToggle, true)
+  reviewBtn('Remove').props.onClick()
+  assert.equal(lastToggle, false)
 })

@@ -33,7 +33,7 @@ test('accounts for every source row, resolves aliases and validates every new ga
     assert.deepEqual(getIncompleteGameFields(game), [], game.id)
     assert.ok(CATEGORY_META[game.category], game.id)
     assert.ok(LEVEL_META[game.level], game.id)
-    assert.ok(game.roundOutcome?.trim(), game.id)
+    assert.ok(game.roundOutcome?.trim() || game.instructionsEdited, game.id)
     assert.ok(isGameDraft(createGameDraftFromGame(`draft-${game.id}`, game, 'replace')), game.id)
   }
 })

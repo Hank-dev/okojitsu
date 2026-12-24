@@ -38,7 +38,7 @@ export default function SessionGameEditor({ game, libraryTitle, sourceAvailable,
   const playerField = (index: number, field: keyof PlayerRole, next: string | string[]) => setValue(current => ({
     ...current,
     players: current.players.map((player, i) => i === index
-      ? { ...player, [field]: next, ...(field === 'objective' ? { winCondition: String(next) } : {}) }
+      ? { ...player, [field]: next, ...(field === 'objective' && player.winCondition === player.objective ? { winCondition: String(next) } : {}) }
       : player),
   }))
   const validated = () => {
@@ -103,6 +103,7 @@ export default function SessionGameEditor({ game, libraryTitle, sourceAvailable,
               return <section className="gf-player-card" key={index}>
                 <div className="gf-field gf-player-role-field"><label htmlFor={`variation-role-${index}`}>Player {index + 1} role</label><input id={`variation-role-${index}`} value={player.role} required onChange={event => playerField(index, 'role', event.target.value)} /></div>
                 <div className="gf-field"><label htmlFor={`variation-objective-${index}`}>Task objective</label><textarea id={`variation-objective-${index}`} rows={3} value={player.objective} required onChange={event => playerField(index, 'objective', event.target.value)} /></div>
+                <div className="gf-field"><label htmlFor={`variation-win-${index}`}>Wins by</label><textarea id={`variation-win-${index}`} rows={2} value={player.winCondition === player.objective ? '' : player.winCondition} onChange={event => playerField(index, 'winCondition', event.target.value)} /></div>
                 <details className="gf-subdetails" open={Boolean(openPlayerExtras[index])} onToggle={event => {
                   const isOpen = event.currentTarget.open
                   setOpenPlayerExtras(prev => (prev[index] === isOpen ? prev : { ...prev, [index]: isOpen }))

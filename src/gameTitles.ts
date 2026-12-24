@@ -1,5 +1,9 @@
 import type { Game } from './types'
 import { isUnmodifiedSeedGame } from './seedRegistry'
+import formerTitles from './data/formerGameTitles.json'
+
+/** Titles from before docs/game-format.md, so a coach who remembers one still finds the game. */
+export const FORMER_TITLES: Readonly<Record<string, string>> = formerTitles
 
 const sourceLabel = /^(?:club|10p|b-team|diego pato|unified|fundamentals|beginner|intermediate|advanced|all[- ]levels|unnamed|day \d+|week \d+(?: game \d+)?|(?:live class(?: floor)? )?game \d+|(?:london|cebu|munich|quer[eé]taro|singapore|kaohsiung|philippines)(?: day \d+)?|[^()]*\bseminar(?: (?:day )?\d+(?:→\d+)?)?)$/i
 

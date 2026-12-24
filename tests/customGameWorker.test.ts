@@ -27,7 +27,7 @@ test('serves custom games and categories publicly while protecting writes', asyn
   let admin = false
   const { worker, sqlite, bulk, catalogue } = databaseWorker(async () => admin)
   try {
-    assert.deepEqual(await catalogue(), { games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [], simplifiedGameIds: [] })
+    assert.deepEqual(await catalogue(), { games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [], simplifiedGameIds: [], reviewGameIds: [] })
     const writes: [string, string, unknown?][] = [
       ['/api/games/bulk', 'PUT', { games: [game] }],
       ['/api/categories', 'POST', { key: 'turtle', category }],
@@ -47,7 +47,7 @@ test('serves custom games and categories publicly while protecting writes', asyn
     assert.equal(categoryResponse.status, 201)
     assert.equal((await worker.fetch(request('/api/games/beginner-feet-off', { method: 'DELETE' }))).status, 204)
     assert.deepEqual(await catalogue(), {
-      games: [game], categories: { turtle: category }, deletedSeedGameIds: ['beginner-feet-off'], deletedCategoryIds: [], simplifiedGameIds: [], deletionCandidateGameIds: [],
+      games: [game], categories: { turtle: category }, deletedSeedGameIds: ['beginner-feet-off'], deletedCategoryIds: [], simplifiedGameIds: [], reviewGameIds: [], deletionCandidateGameIds: [],
     })
   } finally { sqlite.close() }
 })
@@ -136,6 +136,15 @@ test('admins can add and remove Advanced, retired Eco Savant, and custom games i
     const publicData = await publicRes.json() as { simplifiedGameIds?: string[] }
     assert.deepEqual(new Set(publicData.simplifiedGameIds), new Set([advancedId, retiredSavantId, game.id]))
     assert.equal((await setSimplified(advancedId, false)).status, 401)
+
+    // A game from Eirik's collection is marked for review until an admin keeps or removes it.
+    isAdmin = true
+    sqlite.prepare("UPDATE simplified_games SET review = 'E' WHERE game_id IN (?, ?)").run(advancedId, retiredSavantId)
+    const reviewIds = async () => (await catalogue() as { reviewGameIds?: string[] }).reviewGameIds
+    assert.deepEqual(new Set(await reviewIds()), new Set([advancedId, retiredSavantId]))
+    assert.equal((await setSimplified(advancedId, true)).status, 204)
+    assert.deepEqual(await reviewIds(), [retiredSavantId], 'keeping a game clears the mark')
+    assert.ok((await catalogue()).simplifiedGameIds?.includes(advancedId), 'and leaves it in Simplified')
 
     // Admin can remove games from Simplified; deleting a game also clears its Simplified row.
     isAdmin = true

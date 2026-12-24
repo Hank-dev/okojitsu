@@ -3095,6 +3095,14 @@ export const ECO_SAVANT_EXTRAS: readonly EcoSavantExtraSpec[] = [
     distinctConstraint: 'Whole-game open-guard round explicitly following the sequential task chain: feet line → knee line → chest-to-chest → chest-to-back → sub.',
   },
   {
+    gameId: 'front-headlock-back-to-mat',
+    distinctConstraint: 'Starts with the hands already locked around the head and arm.',
+  },
+  {
+    gameId: 'leglock-supine-entry-vs-standing',
+    distinctConstraint: 'Top player stands, and the bottom player regains inside position before entangling to a heel hook grip.',
+  },
+  {
     gameId: 'standard-jj-0207-cross-leg-to-inside-entanglement-battle',
     distinctConstraint: 'Even 1-hook start where bottom must hit double inside + both ankles + cross-leg + false grip without ever connecting hands.',
   },

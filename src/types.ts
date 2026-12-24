@@ -128,3 +128,6 @@ export const SKILL_META: Record<Skill, { label: string; color: string; icon: str
 };
 
 export const SKILL_ORDER: Skill[] = ['connection', 'distance', 'destabilize', 'segment', 'isolate', 'immobilize'];
+
+/** Explains the "E" tag on games the coaches have not yet decided to keep. */
+export const REVIEW_LABEL = "From Eirik's collection, not decided yet"

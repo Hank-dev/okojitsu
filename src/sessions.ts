@@ -1,4 +1,5 @@
 import type { Game, SessionGame, SessionPlan } from './types.ts'
+import { FORMER_TITLES } from './gameTitles'
 import { resolveSessionGame } from './sessionGameVariations'
 
 export type SessionTimelineItem = SessionGame & {
@@ -76,7 +77,10 @@ export function filterSessions(sessions: SessionPlan[], games: Game[], query: st
   const gameById = new Map(games.map(game => [game.id, game]))
   return sessions.filter(session => {
     const referencedGameTitles = session.games
-      .map(sessionGame => resolveSessionGame(sessionGame, gameById)?.title ?? '')
+      .flatMap(sessionGame => {
+        const game = resolveSessionGame(sessionGame, gameById)
+        return game ? [game.title, FORMER_TITLES[game.id] ?? ''] : []
+      })
       .join(' ')
     const searchableText = [
       session.title,

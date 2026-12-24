@@ -179,6 +179,18 @@ export function getPresentedTaskObjective(game: Game, playerIndex: number): stri
     ?? ''
 }
 
+/**
+ * How the player wins, or '' when there is nothing to add. Games in the format of docs/game-format.md write it as
+ * "Getting …"; older games repeat the task here or only name the round type, so theirs stays hidden until edited.
+ */
+export function getPresentedWinCondition(game: Game, playerIndex: number): string {
+  const player = game.players[playerIndex]
+  const win = player?.winCondition?.trim() ?? ''
+  if (win === getPresentedTaskObjective(game, playerIndex) || win === player?.objective?.trim()) return ''
+  if (/^(?:no (?:terminal )?win\b|continuous\b|(?:either|any of the|same) )/i.test(win)) return ''
+  return game.instructionsEdited || /^[a-z]+ing\b/i.test(win) ? win : ''
+}
+
 function withoutLifecycleLabel(constraint: string): string {
   const trimmed = constraint.trim()
   if (/^(?:the game is )?continuous(?: task| objective| game)?[.;]?$/i.test(trimmed)) return ''

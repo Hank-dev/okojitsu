@@ -91,15 +91,17 @@ test('lets the new game form create a category with a name and emoji', () => {
   assert.match(gameForm, /Emoji/)
 })
 
-test('uses one required task objective and source-backed optional task focus', () => {
+test('uses one required task objective, a separate win line and source-backed optional task focus', () => {
   assert.match(gameForm, /Every player needs one Task objective/)
   assert.match(gameForm, /htmlFor=\{`gf-task-objective-\$\{index\}`\}>Task objective<\/label>/)
   assert.match(gameForm, /id=\{`gf-task-objective-\$\{index\}`\}[\s\S]*?rows=\{3\} required/)
-  assert.doesNotMatch(gameForm, /htmlFor=\{`gf-win-\$\{index\}`\}/)
-  assert.match(gameForm, /updateField\(playerPath\(index, 'objective'\), value\)[\s\S]*?updateField\(playerPath\(index, 'winCondition'\), value\)/)
+  assert.match(gameForm, /htmlFor=\{`gf-win-condition-\$\{index\}`\}>Wins by<\/label>/)
+  assert.match(gameForm, /if \(player\.winCondition && player\.winCondition === player\.objective\) updateField\(playerPath\(index, 'winCondition'\), ''\)/)
   assert.match(gameForm, /Task focus \(one option per line\)/)
   assert.match(app, /getPresentedTaskFocus\(game, i\)/)
   assert.match(sessionsPage, /session-detail-label">Task objective<\/span>/)
+  assert.match(sessionsPage, /session-detail-label">Wins by<\/span>/)
+  assert.match(app, /detail-field-key">Wins by<\/span>/)
   assert.match(sessionsPage, /session-detail-label">Task focus<\/span>/)
   assert.doesNotMatch(sessionsPage, /Win condition|Success condition/)
 })
@@ -288,7 +290,7 @@ test('renders a selected session as a timeline with highlighted game instruction
   assert.match(sessionsCss, /\.session-timeline-trigger\s*\{[^}]*min-height:\s*78px;/s)
   assert.match(sessionsCss, /\.technique-timeline\s*\{[^}]*grid-template-columns:\s*minmax\(0,1fr\);[^}]*padding:\s*19px 16px/s)
   assert.match(sessionsCss, /\.session-run-start\s*\{[^}]*border-left:\s*3px solid var\(--accent\)/s)
-  assert.match(sessionsCss, /\.session-objective-block\s*\{[^}]*border:\s*1px solid var\(--border-light\)/s)
+  assert.match(sessionsCss, /\.session-objective-block,\.session-win-block\s*\{[^}]*border:\s*1px solid var\(--border-light\)/s)
   assert.match(sessionsCss, /\.session-constraints-block,\.session-shared-constraints\s*\{[^}]*background:\s*rgba\(249,115,22,\.08\)/s)
 })
 

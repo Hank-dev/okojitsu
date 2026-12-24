@@ -96,5 +96,5 @@ test('no seed game hides its win options behind a pointer such as "Three options
   const hidden = SEED_GAMES.flatMap(item => item.players.map((_, index) => getPresentedTaskObjective(item, index)).filter(text => pointer.test(text.trim())).map(text => `${item.id}: ${text}`))
   assert.deepEqual(hidden, [])
   const segmenting = SEED_GAMES.find(item => item.id === 'halfguard-segmenting-to-pin')!
-  assert.match(getPresentedTaskObjective(segmenting, 1), /hips touch the mat.*get up to your feet.*closed guard/)
+  assert.match(segmenting.players[1].winCondition, /hips touch the mat.*getting to your feet.*closed guard/)
 })

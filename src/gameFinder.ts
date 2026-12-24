@@ -452,7 +452,16 @@ function standingStartGroups(game: Game) {
   return WRESTLING_START_GROUPS.filter(group => group.starts.some(start => starts.includes(start))).map(group => group.label)
 }
 
+/** Reviewed goals for standing games whose wording points to more than one. */
+const REVIEWED_STANDING_PROBLEMS: Readonly<Record<string, string>> = {
+  'standard-jj-0105-consecutive-touch-hand-fight-game': 'Score consecutive touches',
+  'corbe-singapore-snap-or-lift': 'Off-balance to hands, knees or hips',
+  'standard-jj-0369-leg-shot-finishing-defender-hands-behind-back': 'Get behind or control from behind',
+}
+
 function legacyStandingProblem(game: Game): string {
+  const reviewed = REVIEWED_STANDING_PROBLEMS[game.id]
+  if (reviewed) return reviewed
   if (handLockIds.has(game.id)) return LOCK_HANDS_OBJECTIVE
   const curated = reviewedWrestlingGoals.get(game.id)
   if (curated) return curated

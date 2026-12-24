@@ -6,7 +6,7 @@ import {
   type FinderProblem, type FinderSide, type FinderVersion, type GameScope, type RoundShape,
   type SimplifiedEntry, type SimplifiedGameEntry, type SimplifiedIndex, type SimplifiedSection, type SimplifiedSeriesEntry,
 } from './gameFinder'
-import type { Game } from './types'
+import { REVIEW_LABEL, type Game } from './types'
 
 const STORAGE_KEY = 'okojitsu:finder'
 const SHOW_COMMON_THREAD_MODE = false
@@ -234,9 +234,11 @@ function useCurrentSubcategory(containerId: string, keys: readonly string[]) {
   return { current: current !== null && keys.includes(current) ? current : keys[0] ?? null, jumpTo }
 }
 
-export default function GameFinder({ index: providedIndex, simplifiedIndex: providedSimplified, savantIndex: providedSavant, activeGames, savantGames, matchingIds, savantMatchingIds: providedSavantMatchingIds, searching, usageCounts, onOpen, onAdd, addedIds, onEnsureFullCatalogue, headerTitle, headerActions, headerSearch, headerDrawers, storageKey = STORAGE_KEY, resultsId = 'finder-results' }: {
+export default function GameFinder({ index: providedIndex, simplifiedIndex: providedSimplified, reviewIds, savantIndex: providedSavant, activeGames, savantGames, matchingIds, savantMatchingIds: providedSavantMatchingIds, searching, usageCounts, onOpen, onAdd, addedIds, onEnsureFullCatalogue, headerTitle, headerActions, headerSearch, headerDrawers, storageKey = STORAGE_KEY, resultsId = 'finder-results' }: {
   index?: FinderIndex
   simplifiedIndex?: SimplifiedIndex
+  /** Games from Eirik's collection that the coaches have not yet decided to keep. */
+  reviewIds?: ReadonlySet<string>
   savantIndex?: FinderIndex
   activeGames?: readonly Game[]
   savantGames?: readonly Game[]
@@ -629,16 +631,17 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
   const renderSimplifiedGame = (entry: SimplifiedGameEntry, positionId: FinderPositionId, side: FinderSide, sectionLabel: string) => {
     const { game } = entry
     const goalRows = playerGoalRows(game, side)
-    const hasCardMeta = Boolean(entry.promotedToSimplified || entry.autoFromSession)
+    const inReview = Boolean(entry.promotedToSimplified && reviewIds?.has(game.id))
+    const hasCardMeta = Boolean((entry.promotedToSimplified && !inReview) || entry.autoFromSession)
 
     return (
       <article className="finder-card" key={entry.key}>
         <header className="finder-card-head">
-          <button type="button" className="finder-card-open" aria-label={game.title} onClick={event => openSimplifiedGame(entry, positionId, side, sectionLabel, event.currentTarget)}>
-            <span className="finder-card-title">{game.title}</span>
+          <button type="button" className="finder-card-open" aria-label={inReview ? `${game.title}. ${REVIEW_LABEL}` : game.title} onClick={event => openSimplifiedGame(entry, positionId, side, sectionLabel, event.currentTarget)}>
+            <span className="finder-card-title">{game.title}{inReview && <> <span className="review-tag" title={REVIEW_LABEL}>E</span></>}</span>
             {hasCardMeta && (
               <span className="finder-card-meta">
-                {entry.promotedToSimplified && <span>From Econaut</span>}
+                {entry.promotedToSimplified && !inReview && <span>From Econaut</span>}
                 {entry.autoFromSession && <span>From sessions</span>}
               </span>
             )}

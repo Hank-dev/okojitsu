@@ -26,7 +26,7 @@ test('adds the five games from All Levels 9/21/2026 as intermediate games', () =
 test('the defender wins every hold-down game by standing up with hands off the mat', () => {
   for (const id of ids.slice(0, 3)) {
     const defender = byId.get(id).players[1]
-    assert.match(defender.winCondition, /hands off the mat/i)
+    assert.match(defender.winCondition, /hands off (?:the mat|it)/i)
   }
   assert.match(JSON.stringify(byId.get(ids[0]).players[0].constraints), /no hooks at the start/i)
   assert.match(byId.get(ids[1]).startingPosition, /ankle.*armpit/i)
@@ -35,7 +35,7 @@ test('the defender wins every hold-down game by standing up with hands off the m
 
 test('the score game makes the first scorer finish without conceding a score', () => {
   const game = byId.get(ids[4])
-  assert.match(game.players[0].winCondition, /submit/i)
+  assert.match(game.players[0].winCondition, /submitting your partner before they score/i)
   assert.match(game.players[1].winCondition, /any score/i)
-  assert.match(JSON.stringify(game.constraints), /takedown.*sweep.*pass.*knee on belly.*mount.*back mount/i)
+  assert.match(game.startingPosition, /takedown.*sweep.*pass.*knee on belly.*mount.*back mount/i)
 })

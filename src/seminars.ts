@@ -1,5 +1,5 @@
 import type { Game, SessionGame, SessionPlan } from './types'
-import { getPresentedSharedConstraints, getPresentedTaskObjective } from './sourceDocumentPresentation'
+import { getPresentedSharedConstraints, getPresentedTaskObjective, getPresentedWinCondition } from './sourceDocumentPresentation'
 
 export type SeminarBlockFilter = 'all' | 'games' | 'notes'
 
@@ -142,6 +142,7 @@ function blockSearchText(block: SeminarBlock, gameById: ReadonlyMap<string, Game
     ? game.players.flatMap((player, index) => [
         player.role,
         getPresentedTaskObjective(game, index),
+        getPresentedWinCondition(game, index),
         ...player.constraints,
       ])
     : []

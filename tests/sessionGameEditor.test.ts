@@ -41,18 +41,19 @@ function mount(overrides: Record<string, unknown> = {}) {
   return { original, saved, render, find, button, change, submit, get closed() { return closed }, get restored() { return restored } }
 }
 
-test('saving edits cleans multiline fields and synchronizes the player objective without mutating the original', () => {
+test('saving edits cleans multiline fields and keeps the task and the win line apart without mutating the original', () => {
   const form = mount()
   const before = structuredClone(form.original)
   form.change('variation-title', '  No grips variation  ')
   form.change('variation-objective-0', '  Stand up  ')
+  form.change('variation-win-0', '  Standing free  ')
   form.change('variation-constraints', ' No grips\n\nReset after a stand-up ')
   form.change('variation-focus-0', ' Balance\n\nConnection ')
   form.submit()
   assert.equal(form.saved.length, 1)
   assert.equal(form.saved[0].title, 'No grips variation')
   assert.equal(form.saved[0].players[0].objective, 'Stand up')
-  assert.equal(form.saved[0].players[0].winCondition, 'Stand up')
+  assert.equal(form.saved[0].players[0].winCondition, 'Standing free')
   assert.deepEqual(form.saved[0].constraints, ['No grips', 'Reset after a stand-up'])
   assert.deepEqual(form.saved[0].players[0].taskFocus, ['Balance', 'Connection'])
   assert.deepEqual(form.original, before)

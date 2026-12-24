@@ -7,6 +7,7 @@ import {
   getPresentedSharedConstraints,
   getPresentedTaskFocus,
   getPresentedTaskObjective,
+  getPresentedWinCondition,
 } from './sourceDocumentPresentation'
 import {
   buildSessionPlanFromSeminar,
@@ -131,6 +132,7 @@ function GameBlockCard({
           <div className="seminar-player-grid">
             {game.players.map((player, index) => {
               const taskFocus = getPresentedTaskFocus(game, index)
+              const winCondition = getPresentedWinCondition(game, index)
               return (
                 <section key={index} className={`seminar-player seminar-player-${index + 1}`}>
                   <div className="seminar-player-role">{player.role || `Player ${index + 1}`}</div>
@@ -138,6 +140,12 @@ function GameBlockCard({
                     <span className="seminar-detail-label">Task objective</span>
                     <p>{getPresentedTaskObjective(game, index) || 'Not provided.'}</p>
                   </div>
+                  {winCondition && (
+                    <div className="seminar-player-objective seminar-player-win">
+                      <span className="seminar-detail-label">Wins by</span>
+                      <p>{winCondition}</p>
+                    </div>
+                  )}
                   {player.constraints.length > 0 && (
                     <div className="seminar-player-constraints">
                       <span className="seminar-detail-label">Constraints</span>

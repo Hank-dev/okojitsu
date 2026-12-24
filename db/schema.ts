@@ -83,6 +83,8 @@ export const gameDeletionCandidates = sqliteTable('game_deletion_candidates', {
 export const simplifiedGames = sqliteTable('simplified_games', {
   gameId: text('game_id').primaryKey().notNull(),
   createdAt: text('created_at').notNull(),
+  /** 'E' while the coaches decide whether a game from Eirik's collection stays; empty for a normal promotion. */
+  review: text('review'),
 })
 
 export const customCategories = sqliteTable('custom_categories', {

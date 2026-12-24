@@ -133,8 +133,10 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
   }
 
   const updatePlayerObjective = (index: number, value: string) => {
+    // Older games repeat the task as the win condition. Drop that copy so it does not go stale.
+    const player = game.players[index]
+    if (player.winCondition && player.winCondition === player.objective) updateField(playerPath(index, 'winCondition'), '')
     updateField(playerPath(index, 'objective'), value)
-    updateField(playerPath(index, 'winCondition'), value)
   }
 
   const playerPath = (index: number, field: 'role' | 'objective' | 'winCondition' | 'constraints' | 'taskFocus'): GameDraftPatchPath => {
@@ -332,6 +334,10 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
                     <div className="gf-field">
                       <label htmlFor={`gf-task-objective-${index}`}>Task objective</label>
                       <textarea id={`gf-task-objective-${index}`} value={player.objective} onFocus={() => liveDraft.beginField(playerPath(index, 'objective'))} onBlur={() => liveDraft.endField(playerPath(index, 'objective'))} onChange={e => updatePlayerObjective(index, e.target.value)} rows={3} required />
+                    </div>
+                    <div className="gf-field">
+                      <label htmlFor={`gf-win-condition-${index}`}>Wins by</label>
+                      <textarea id={`gf-win-condition-${index}`} value={player.winCondition === player.objective ? '' : player.winCondition} onFocus={() => liveDraft.beginField(playerPath(index, 'winCondition'))} onBlur={() => liveDraft.endField(playerPath(index, 'winCondition'))} onChange={e => updateField(playerPath(index, 'winCondition'), e.target.value)} rows={2} />
                     </div>
                     <details className="gf-subdetails" open={Boolean(openPlayerExtras[index])} onToggle={event => {
                       const isOpen = event.currentTarget.open

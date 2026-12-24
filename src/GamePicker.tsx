@@ -5,9 +5,9 @@ import GameFinder from './GameFinder'
 import { buildFinderIndex, buildSimplifiedIndex, type FinderFamily } from './gameFinder'
 
 /** The Class Builder's "Add Games" panel. */
-export default function GamePicker({ games, savantGames, sessions, seminarSearchText, onEnsureSeminarSearch, addedGameIds, isAdmin, promotedSimplifiedIds, draftError, inert, onSelect, onAdd, onAddText, onCreateGame }: {
+export default function GamePicker({ games, savantGames, sessions, seminarSearchText, onEnsureSeminarSearch, addedGameIds, isAdmin, promotedSimplifiedIds, reviewGameIds, draftError, inert, onSelect, onAdd, onAddText, onCreateGame }: {
   games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void
-  addedGameIds?: ReadonlySet<string>; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; draftError: string; inert: boolean
+  addedGameIds?: ReadonlySet<string>; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; reviewGameIds?: readonly string[]; draftError: string; inert: boolean
   onSelect: (game: Game, family?: FinderFamily | null) => void; onAdd: (game: Game) => void; onAddText: () => void; onCreateGame: () => void
 }) {
   const [filters, setFilters] = useState(DEFAULT_LIBRARY_FILTERS)
@@ -19,6 +19,7 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
   const usage = useMemo(() => countGameUsage(sessions), [sessions])
   const realUsage = useMemo(() => countRealSessionUsage(sessions), [sessions])
   const promotedSet = useMemo(() => new Set(promotedSimplifiedIds ?? []), [promotedSimplifiedIds])
+  const reviewIds = useMemo(() => new Set(reviewGameIds ?? []), [reviewGameIds])
   const allSavantGames = savantGames ?? games
   const activeGameIds = useMemo(() => new Set(games.map(game => game.id)), [games])
   const savantOnlyGames = useMemo(() => allSavantGames.filter(game => !activeGameIds.has(game.id)), [allSavantGames, activeGameIds])
@@ -102,6 +103,7 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
         headerActions={headerActions}
         index={finderIndex}
         simplifiedIndex={simplifiedIndex}
+        reviewIds={reviewIds}
         savantGames={allSavantGames}
         matchingIds={finderMatchingIds}
         savantMatchingIds={savantMatchingIds}

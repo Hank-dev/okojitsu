@@ -28,6 +28,7 @@ type GamesSnapshotPayload = {
   deletedCategoryIds: string[]
   deletedSeedGameIds: string[]
   simplifiedGameIds: string[]
+  reviewGameIds: string[]
   deletionCandidateGameIds?: string[]
 }
 
@@ -106,7 +107,7 @@ async function queryGamesSnapshotSingleTrip(db: D1Database, includeDeletionCandi
        UNION ALL
        SELECT 'deleted' AS kind, id, '' AS payload_json, '' AS sort_key FROM deleted_seed_games
        UNION ALL
-       SELECT 'simplified' AS kind, game_id AS id, '' AS payload_json, created_at AS sort_key FROM simplified_games
+       SELECT 'simplified' AS kind, game_id AS id, COALESCE(review, '') AS payload_json, created_at AS sort_key FROM simplified_games
        UNION ALL
        SELECT 'candidate' AS kind, game_id AS id, '' AS payload_json, '' AS sort_key FROM game_deletion_candidates`
     : `SELECT 'game' AS kind, id, payload_json, updated_at AS sort_key FROM custom_games
@@ -115,7 +116,7 @@ async function queryGamesSnapshotSingleTrip(db: D1Database, includeDeletionCandi
        UNION ALL
        SELECT 'deleted' AS kind, id, '' AS payload_json, '' AS sort_key FROM deleted_seed_games
        UNION ALL
-       SELECT 'simplified' AS kind, game_id AS id, '' AS payload_json, created_at AS sort_key FROM simplified_games`
+       SELECT 'simplified' AS kind, game_id AS id, COALESCE(review, '') AS payload_json, created_at AS sort_key FROM simplified_games`
   const [rowsResult, retiredIds] = await Promise.all([
     db.prepare(sql).all<UnionRow>(),
     getRetiredSeedGameIds(),
@@ -124,6 +125,7 @@ async function queryGamesSnapshotSingleTrip(db: D1Database, includeDeletionCandi
   const categoryRows: { sortKey: string; id: string; payload: string }[] = []
   const deletedSeedGameIds: string[] = []
   const simplifiedRows: { sortKey: string; id: string }[] = []
+  const reviewGameIds: string[] = []
   const deletionCandidateGameIds: string[] = []
 
   for (const row of rowsResult.results) {
@@ -137,6 +139,7 @@ async function queryGamesSnapshotSingleTrip(db: D1Database, includeDeletionCandi
       deletedSeedGameIds.push(row.id)
     } else if (row.kind === 'simplified') {
       simplifiedRows.push({ sortKey: row.sort_key, id: row.id })
+      if (row.payload_json) reviewGameIds.push(row.id)
     } else if (row.kind === 'candidate') {
       deletionCandidateGameIds.push(row.id)
     }
@@ -163,6 +166,7 @@ async function queryGamesSnapshotSingleTrip(db: D1Database, includeDeletionCandi
     deletedCategoryIds,
     deletedSeedGameIds,
     simplifiedGameIds: simplifiedRows.map(entry => entry.id),
+    reviewGameIds,
     ...(includeDeletionCandidates ? { deletionCandidateGameIds } : {}),
   }
 }
@@ -624,11 +628,12 @@ async function gameRoutes({ request, url, deps, admin }: Context) {
       const snapshot = await deps.loadGamesSnapshot(admin)
       return jsonWithEtag(request, snapshot)
     }
-    const [custom, categories, deletedSeedGameIds, simplifiedGameIds, deletionCandidateGameIds, retiredIds] = await Promise.all([
+    const [custom, categories, deletedSeedGameIds, simplifiedGameIds, reviewGameIds, deletionCandidateGameIds, retiredIds] = await Promise.all([
       games.list(),
       deps.categoryStore.snapshot(),
       deps.deletedSeedGameStore.list(),
       games.listSimplifiedGames ? games.listSimplifiedGames() : Promise.resolve([]),
+      games.listReviewGames ? games.listReviewGames() : Promise.resolve([]),
       admin ? games.listDeletionCandidates() : undefined,
       getRetiredSeedGameIds(),
     ])
@@ -637,6 +642,7 @@ async function gameRoutes({ request, url, deps, admin }: Context) {
       ...categories,
       deletedSeedGameIds,
       simplifiedGameIds,
+      reviewGameIds,
       ...(deletionCandidateGameIds ? { deletionCandidateGameIds } : {}),
     })
   }

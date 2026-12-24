@@ -195,6 +195,7 @@ export type SharedGames = {
   deletedSeedGameIds: string[]
   deletedCategoryIds: string[]
   simplifiedGameIds?: string[]
+  reviewGameIds?: string[]
   deletionCandidateGameIds?: string[]
 }
 

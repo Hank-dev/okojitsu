@@ -34,6 +34,7 @@ export interface CustomGameStore {
   listDeletionCandidates(): Promise<string[]>
   setDeletionCandidate(id: string, candidate: boolean, seed: boolean): Promise<boolean>
   listSimplifiedGames?(): Promise<string[]>
+  listReviewGames?(): Promise<string[]>
   setSimplifiedGame?(id: string, included: boolean, seed: boolean): Promise<boolean>
 }
 
@@ -238,6 +239,12 @@ export class D1CustomGameStore implements CustomGameStore {
     return rows.results.map(row => row.game_id)
   }
 
+  async listReviewGames() {
+    const rows = await this.db.prepare('SELECT game_id FROM simplified_games WHERE review IS NOT NULL ORDER BY game_id ASC').all<{ game_id: string }>()
+    return rows.results.map(row => row.game_id)
+  }
+
+  /** Including a game that is under review keeps it for good. */
   async setSimplifiedGame(id: string, included: boolean, seed: boolean) {
     if (!included) {
       await this.db.prepare('DELETE FROM simplified_games WHERE game_id = ?').bind(id).run()
@@ -248,7 +255,7 @@ export class D1CustomGameStore implements CustomGameStore {
       INSERT INTO simplified_games (game_id, created_at)
       SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM deleted_seed_games WHERE id = ?)
         AND (? OR EXISTS (SELECT 1 FROM custom_games WHERE id = ?))
-      ON CONFLICT(game_id) DO UPDATE SET game_id = excluded.game_id
+      ON CONFLICT(game_id) DO UPDATE SET review = NULL
     `).bind(id, timestamp, id, Number(seed), id).run()
     return changes(result) > 0
   }

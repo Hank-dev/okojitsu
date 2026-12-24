@@ -635,6 +635,10 @@
   line-height: 1.55;
 }
 
+.seminar-player-win {
+  margin-top: 10px;
+}
+
 .seminar-player-constraints,
 .seminar-player-focus {
   margin-top: 10px;

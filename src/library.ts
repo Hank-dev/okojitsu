@@ -1,12 +1,13 @@
 import type { Game, SessionPlan, Skill } from './types'
 import { RETIRED_SEED_GAMES } from './retiredGames'
 import { sessionCatalogueGameId } from './sessionGameVariations'
-import { normalizeGameTitles } from './gameTitles'
+import { FORMER_TITLES, normalizeGameTitles } from './gameTitles'
 import {
   getPresentedGameTaskFocus,
   getPresentedSharedConstraints,
   getPresentedTaskFocus,
   getPresentedTaskObjective,
+  getPresentedWinCondition,
   getSourceDocumentRationale,
 } from './sourceDocumentPresentation'
 
@@ -50,6 +51,15 @@ export function mergeSavantGames(
   ]
 }
 
+/** Other names coaches may search for. They stay out of the game text, which uses one name per position. */
+const POSITION_SEARCH_NAMES: ReadonlyArray<readonly [position: RegExp, names: string]> = [
+  [/\bstraight (?:entanglement|(?:or|to) (?:an? )?outside entanglement)\b/i, 'straight ashi SLX single leg X standard entanglement'],
+  [/\boutside entanglement\b/i, 'outside ashi'],
+  [/\bcross entanglement\b/i, 'cross ashi saddle 411'],
+  [/\binside entanglement\b/i, 'inside ashi'],
+  [/\bin turtle\b/i, 'all fours'],
+]
+
 const searchHaystackCache = new WeakMap<Game, string>()
 const normalizedExtraMapCache = new WeakMap<ReadonlyMap<string, string>, Map<string, string>>()
 
@@ -74,6 +84,7 @@ function gameSearchHaystack(game: Game): string {
   if (cached !== undefined) return cached
   const parts: string[] = [
     game.title,
+    FORMER_TITLES[game.id] ?? '',
     game.source,
     game.startingPosition,
     getSourceDocumentRationale(game) ?? game.designRationale ?? '',
@@ -89,11 +100,14 @@ function gameSearchHaystack(game: Game): string {
       player.role,
       getPresentedTaskObjective(game, i),
       player.objective,
+      getPresentedWinCondition(game, i),
       ...player.constraints,
       ...getPresentedTaskFocus(game, i),
     )
   }
-  const haystack = normalizeSearchText(parts.filter(Boolean).join(' '))
+  const text = parts.filter(Boolean).join(' ')
+  const names = POSITION_SEARCH_NAMES.filter(([position]) => position.test(text)).map(([, other]) => other)
+  const haystack = normalizeSearchText([text, ...names].join(' '))
   searchHaystackCache.set(game, haystack)
   return haystack
 }
