@@ -296,8 +296,8 @@
     "players": [
       {
         "role": "Both players",
-        "objective": "Collect as many points as you can: make your partner's hands touch the mat, touch behind their knees, or connect your hands around their body.",
-        "winCondition": "Continuous task.",
+        "objective": "Collect as many points as you can: make your partner's hands touch the mat, touch behind their knees, or connect your hands around their body. Each one is a point.",
+        "winCondition": "Getting the most points in the round.",
         "constraints": []
       }
     ],
@@ -624,21 +624,21 @@
     "category": "standing",
     "source": "PJ Barch Session",
     "level": "beginner",
-    "type": "continuous",
+    "type": "terminal",
     "startingPosition": "Both players standing in neutral, with no grips.",
     "players": [
       {
         "role": "Both players",
-        "objective": "Get both elbows inside your partner's elbows and your head on them.",
-        "winCondition": "Continuous task.",
+        "objective": "Get both elbows inside your partner's elbows and your head on them, then shuffle a step forward.",
+        "winCondition": "Stepping forward with your elbows inside and your head connected, or touching behind your partner's knee.",
         "constraints": [],
         "taskFocus": [
-          "Bonus: once you are inside with your head connected, shuffle a step forward to create urgency."
+          "The step forward creates urgency."
         ]
       }
     ],
     "constraints": [],
-    "designRationale": "A continuous warm-up game.",
+    "designRationale": "Made as a continuous warm-up game.",
     "tags": [
       "warmup",
       "standing",
@@ -702,7 +702,7 @@
       {
         "role": "Top player",
         "objective": "Keep your partner's knees facing the ceiling right after the takedown. If they turn their knees to the mat, take the back or pass.",
-        "winCondition": "Keeping their knees facing the ceiling, or getting both hooks, a body triangle or a guard pass.",
+        "winCondition": "Keeping their knees facing the ceiling for 3 seconds, or getting both hooks, a body triangle or a guard pass.",
         "constraints": []
       },
       {
@@ -2122,20 +2122,21 @@
     "category": "seated-guard",
     "source": "Seated Guard",
     "level": "beginner",
-    "type": "mixed",
+    "type": "terminal",
     "startingPosition": "The bottom player is in seated guard. The top player stands.",
     "players": [
       {
         "role": "Bottom player",
-        "objective": "Connect to a leg first. Then wrestle up, or go to your back and pull the top player off balance.",
-        "winCondition": "Wrestling up from your connection all the way to their hips. Or, after you pull them off balance from your back, entangling at the hip or getting their hands to the mat.",
+        "objective": "Connect to a leg first. Then wrestle up, or go to your back and put the top player down.",
+        "winCondition": "Standing up, or getting their hips on the mat and entangling a leg.",
         "constraints": [
           "Connect to a leg before anything else.",
-          "An entanglement only counts after you pull them off balance."
+          "An entanglement only counts after you put them down."
         ],
         "taskFocus": [
           "First priority: keep the top player's hands off you. Remove them as soon as they reach in.",
-          "Second priority: connect leg to leg, with any mix of your legs and hands."
+          "Second priority: connect leg to leg, with any mix of your legs and hands.",
+          "When you wrestle up, go from your connection all the way to their hips."
         ]
       },
       {
@@ -3671,7 +3672,7 @@
       {
         "role": "Top player",
         "objective": "Stay on top and hold your partner down. Cover the head with your leg, move to the armbar breaking position, and separate and isolate the arm.",
-        "winCondition": "Continuous task.",
+        "winCondition": "Reaching the armbar position with the arm separated.",
         "constraints": []
       },
       {
@@ -6919,13 +6920,13 @@
     "category": "pinning",
     "source": "Session Plans",
     "level": "beginner",
-    "type": "mixed",
+    "type": "terminal",
     "startingPosition": "The top player is in side control.",
     "players": [
       {
         "role": "Top player",
-        "objective": "Keep your partner down and move between the pins. Get to mount twice, and to the back with a seatbelt grip and both hooks.",
-        "winCondition": "Continuous task.",
+        "objective": "Keep your partner down and move between the pins.",
+        "winCondition": "Getting to mount twice and to the back with a seatbelt grip and both hooks.",
         "constraints": []
       },
       {
@@ -7593,7 +7594,7 @@
   },
   {
     "id": "okojitsu-part-2-hips-to-shoulders",
-    "title": "Back Taking — From Crab Ride to the Back, Then Submit",
+    "title": "Back Taking — From Crab Ride to the Back",
     "category": "back-control",
     "source": "ADCC Camp @ 10p South Bay with Greg Souders Part 2 - Full Session",
     "level": "all-levels",
@@ -7602,17 +7603,17 @@
     "players": [
       {
         "role": "Attacker",
-        "objective": "Climb your partner's arms from the hands to the elbows, then move your locked connection from the hips to the shoulders. Get chest-to-back and submit.",
-        "winCondition": "Submitting with an attack that starts from chest-to-back. Attacks on the arms and legs also count.",
+        "objective": "Climb your partner's arms from the hands to the elbows, then move your locked connection from the hips to the shoulders. Get chest-to-back.",
+        "winCondition": "Getting both hooks or a body triangle on the back.",
         "constraints": [
           "Go in order: hips, hands, elbows, shoulders.",
-          "Do not start or finish an attack from chest-to-chest. If they show you their chest, work your way back to chest-to-back first."
+          "Do not settle chest-to-chest. If they show you their chest, work your way back to chest-to-back."
         ]
       },
       {
         "role": "Defender",
-        "objective": "Control your partner's hands so they cannot climb to your shoulders. Then face them, get up, reverse or counterattack.",
-        "winCondition": "Turning to face them, getting on top, standing up and breaking the connection, or finishing a counter-submission.",
+        "objective": "Control your partner's hands so they cannot climb to your shoulders. Then face them, get up or reverse.",
+        "winCondition": "Turning to face them, getting on top, or standing up and breaking the connection.",
         "constraints": []
       }
     ],
@@ -7634,7 +7635,8 @@
     ],
     "progression": null,
     "sourceUrl": "https://www.youtube.com/watch?v=CToduYRgjcs&t=445s",
-    "instructionsEdited": true
+    "instructionsEdited": true,
+    "progressionNotes": "The original game goes on to a submission: the attack must start from chest-to-back, never chest-to-chest, and attacks on the arms and legs also count. The defender can also win with a counter-submission."
   },
   {
     "id": "corbe-london-stay-seated",

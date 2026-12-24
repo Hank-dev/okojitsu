@@ -142,7 +142,7 @@ Hver spiller har en rolle og én oppgave. Spillere som kan vinne runden, har ogs
 - Start med -ing-form: «Making …», «Getting …», «Pulling …».
 - Linjen må gi mening alene, for kortene i biblioteket viser startposisjonen og denne linjen, men ikke oppgaven. Uten «Wins by» viser kortet oppgaven.
 - Den må kunne sees av en som ser på. Skriv hva som teller, og hva som ikke teller hvis det er lett å misforstå.
-- **Kan ikke spilleren vinne, skal det ikke stå noen «Wins by».** Det gjelder når spilleren bare holder på noe, eller når kilden sier «continuous» eller «no win condition». Da må oppgaven si alt spilleren skal gjøre, gjerne med «for as long as you can». Ikke lag en seier som treneren ikke har skrevet.
+- **Kan ikke spilleren vinne, skal det ikke stå noen «Wins by».** Det gjelder når spilleren bare holder på noe, eller når kilden sier «continuous» eller «no win condition». Da må oppgaven si alt spilleren skal gjøre, gjerne med «for as long as you can». Ikke lag en seier som ingen trener har skrevet eller godkjent.
 - Ikke gjenta oppgaven ord for ord.
 
 | Ikke slik | Slik |

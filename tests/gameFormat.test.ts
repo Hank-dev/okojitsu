@@ -17,6 +17,9 @@ const POSITIONS = [
   'Armbar', 'Kimura', 'Triangle', 'Open Round',
 ]
 
+/** The source has no win here, but the coaches chose the win Eirik wrote. */
+const CHOSEN_WINS = new Set(['pj-hand-fighting-inside-position', 'tournament-pinning'])
+
 type SeedGame = typeof SEED_GAMES[number]
 const defaultIds = new Set<string>(SIMPLIFIED_SECTIONS.flatMap(section => section.items.flatMap(item => item.kind === 'series' ? [...item.stepIds] : [item.gameId])))
 /** Default games, plus the rewritten games from Eirik's collection. */
@@ -40,7 +43,7 @@ test('every default game stands on its own, and only players who can win get a w
   assert.deepEqual(problems(game => game.players.some(player => !player.objective.trim()) || wins(game).some(win => win && !/^[A-Z][a-z]+ing\b/.test(win))), [])
   assert.deepEqual(problems(game => wins(game).some(win => /until the round ends|as (?:long|many times) as you can/i.test(win))), [])
   const originals = originalTexts as Record<string, { players: { win?: string }[] }>
-  assert.deepEqual(problems(game => originals[game.id].players.length === game.players.length
+  assert.deepEqual(problems(game => !CHOSEN_WINS.has(game.id) && originals[game.id].players.length === game.players.length
     && originals[game.id].players.some((player, index) => /\bno (?:terminal )?win/i.test(player.win ?? '') && wins(game)[index])), [])
   const text = (game: SeedGame) => [game.startingPosition, ...game.constraints, ...game.players.flatMap(player => [player.objective, player.winCondition, ...player.constraints])].join(' ')
   assert.deepEqual(problems(game => /\b(?:all fours|(?:switch|swap|change) (?:roles|partners))\b/i.test(text(game))), [])
