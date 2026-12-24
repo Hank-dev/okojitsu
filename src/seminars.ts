@@ -142,6 +142,7 @@ function blockSearchText(block: SeminarBlock, gameById: ReadonlyMap<string, Game
     ? game.players.flatMap((player, index) => [
         player.role,
         getPresentedTaskObjective(game, index),
+        player.winCondition,
         ...player.constraints,
       ])
     : []

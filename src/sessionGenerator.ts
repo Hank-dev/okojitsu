@@ -1072,7 +1072,7 @@ export function generateSession(
           gameId: game.id,
           duration: 8,
           phase: 'focus',
-          reason: `Focus: ${game.category} (${game.level})`,
+          reason: `Focus: ${game.category}`,
           roundShape: getRoundShape(game),
           scope: getGameScope(game),
         })

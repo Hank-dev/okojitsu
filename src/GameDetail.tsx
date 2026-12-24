@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { CategoryMetaMap, Game } from './types'
-import { LEVEL_META } from './types'
+import { BEGINNER_FRIENDLY_LABEL, isBeginnerFriendly } from './beginnerFriendly'
 import { SEMINAR_RECORDINGS } from './data/seminar-recordings'
 import { gameDetailSubcategories } from './gameObjectives'
-import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
+import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getPresentedWinCondition, getSourceDocumentRationale } from './sourceDocumentPresentation'
 import { getCachedSeminarAppearances, loadSeminarIndex } from './seminarAppearances'
 import type { SeminarGameAppearance } from './seminars'
 
@@ -51,7 +51,7 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
           <div className="detail-title">{game.title}</div>
           <div className="detail-badges">
             {cat && <span className="detail-cat-label">{cat.label}</span>}
-            <span className={`badge badge-level-${game.level}`}>{LEVEL_META[game.level]?.label ?? game.level}</span>
+            {isBeginnerFriendly(game) && <span className="badge badge-level-beginner">{BEGINNER_FRIENDLY_LABEL}</span>}
             {game.tags.includes('source-review') && <span className="badge badge-level-intermediate">Source needs review</span>}
             {subcategories.map(value => <span key={value} className="detail-subcategory-label">{value}</span>)}
           </div>
@@ -83,6 +83,7 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
           <div className="detail-players">
             {game.players.map((p, i) => {
               const taskFocus = getPresentedTaskFocus(game, i)
+              const winCondition = getPresentedWinCondition(game, i)
               return (
                 <div key={i} className={`detail-player ${i === 0 ? 'detail-attacker' : 'detail-defender'}`}>
                   <div className="detail-player-role">{p.role}</div>
@@ -90,6 +91,12 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
                     <span className="detail-field-key">Task objective</span>
                     <span className="detail-field-val">{getPresentedTaskObjective(game, i) || 'Not provided.'}</span>
                   </div>
+                  {winCondition && (
+                    <div className="detail-objective detail-win-condition">
+                      <span className="detail-field-key">Wins by</span>
+                      <span className="detail-field-val">{winCondition}</span>
+                    </div>
+                  )}
                   {p.constraints.length > 0 && (
                     <div className="detail-player-constraints">
                       <span className="detail-field-key">Constraints</span>

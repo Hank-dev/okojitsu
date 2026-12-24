@@ -91,6 +91,7 @@ export function inferGameSubcategory(game: Game): string {
     case 'leg-locks':
       if (id.includes('leg-drag')) return 'Leg-drag back takes'
       if (includesAny(id, ['straight-ashi', 'inside-heel', 'inside-position'])) return 'Inside position & ashi'
+      if (id.startsWith('rob-cole-saddle')) return 'Leg-entanglement systems'
       if (includesAny(id, ['outside-heel', '9010', '5050', 'saddle'])) return 'Outside entanglements & upgrades'
       if (id.includes('ankle-heel')) return 'Ankle-lock & heel-hook dilemmas'
       if (id.startsWith('supine-') || id.startsWith('diego-')) return 'Supine entries & wrestle-up'

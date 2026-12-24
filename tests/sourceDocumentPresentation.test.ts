@@ -5,7 +5,7 @@ import {
   getPresentedSharedConstraints,
   getPresentedTaskFocus,
   getPresentedTaskObjective,
-  getSourceDocumentGameTaskFocus,
+  getPresentedWinCondition,
   getSourceDocumentRationale,
   getSourceDocumentTaskFocus,
 } from '../src/sourceDocumentPresentation.ts'
@@ -40,7 +40,6 @@ test('website-only games retain their existing objective without invented option
   const websiteGame = game()
   assert.equal(getPresentedTaskObjective(websiteGame, 0), 'Reach the target.')
   assert.deepEqual(getSourceDocumentTaskFocus(websiteGame.id, 0), [])
-  assert.deepEqual(getSourceDocumentGameTaskFocus(websiteGame.id), [])
   assert.equal(getSourceDocumentRationale(websiteGame), undefined)
 })
 
@@ -68,10 +67,13 @@ test('presents task focus saved on a custom game and removes blank duplicates', 
   assert.deepEqual(getPresentedTaskFocus(customGame, 0), ['Stay connected'])
 })
 
-test('keeps shared source focus separate when the document does not assign it to one player', () => {
-  assert.deepEqual(getSourceDocumentGameTaskFocus('kguard-dlr-closed-guard-together'), [
-    'Players choose their own focus — shoulder connections, leg connections, or entanglements — based on what they want to develop.',
-  ])
+test('shows how a player wins only when it adds something to the task', () => {
+  const win = (winCondition: string) => getPresentedWinCondition(game({ players: [{ ...game().players[0], winCondition }] }), 0)
+  assert.equal(win('Touching the target with both hands.'), 'Touching the target with both hands.')
+  assert.equal(win('Reach the target.'), '')
+  assert.equal(win('No win condition.'), '')
+  assert.equal(win('Continuous — keep going.'), '')
+  assert.equal(win('  '), '')
 })
 
 test('removes lifecycle labels, generic winner role flips, and exact player-constraint duplicates', () => {
@@ -96,5 +98,5 @@ test('no seed game hides its win options behind a pointer such as "Three options
   const hidden = SEED_GAMES.flatMap(item => item.players.map((_, index) => getPresentedTaskObjective(item, index)).filter(text => pointer.test(text.trim())).map(text => `${item.id}: ${text}`))
   assert.deepEqual(hidden, [])
   const segmenting = SEED_GAMES.find(item => item.id === 'halfguard-segmenting-to-pin')!
-  assert.match(getPresentedTaskObjective(segmenting, 1), /hips touch the mat.*get up to your feet.*closed guard/)
+  assert.match(getPresentedWinCondition(segmenting, 1), /hips touch the mat.*getting to your feet.*closed guard/)
 })

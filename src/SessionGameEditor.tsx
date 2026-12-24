@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import type { Game, PlayerRole } from './types'
-import { LEVEL_META } from './types'
 import GameDetailDialog from './GameDetailDialog'
 import { getIncompleteGameFields } from './sharedGames'
 
@@ -38,7 +37,7 @@ export default function SessionGameEditor({ game, libraryTitle, sourceAvailable,
   const playerField = (index: number, field: keyof PlayerRole, next: string | string[]) => setValue(current => ({
     ...current,
     players: current.players.map((player, i) => i === index
-      ? { ...player, [field]: next, ...(field === 'objective' ? { winCondition: String(next) } : {}) }
+      ? { ...player, [field]: next, ...(field === 'objective' && player.winCondition === player.objective ? { winCondition: String(next) } : {}) }
       : player),
   }))
   const validated = () => {
@@ -84,7 +83,6 @@ export default function SessionGameEditor({ game, libraryTitle, sourceAvailable,
         <fieldset disabled={Boolean(operation)}>
           <div className="gf-row-title-meta">
             <div className="gf-field"><label htmlFor="variation-title">Game title</label><input id="variation-title" value={value.title} required onChange={event => setValue({ ...value, title: event.target.value })} /></div>
-            <div className="gf-field"><label htmlFor="variation-level">Difficulty</label><select id="variation-level" value={value.level} onChange={event => setValue({ ...value, level: event.target.value })}>{Object.entries(LEVEL_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}</select></div>
             <div className="gf-field"><label htmlFor="variation-type">Type</label><select id="variation-type" value={value.type} onChange={event => setValue({ ...value, type: event.target.value })}><option value="continuous">Continuous</option><option value="terminal">Terminal</option><option value="mixed">Mixed</option></select></div>
           </div>
           <div className="gf-field"><label htmlFor="variation-start">Starting position</label><textarea id="variation-start" rows={2} value={value.startingPosition} required onChange={event => setValue({ ...value, startingPosition: event.target.value })} /></div>
@@ -103,6 +101,7 @@ export default function SessionGameEditor({ game, libraryTitle, sourceAvailable,
               return <section className="gf-player-card" key={index}>
                 <div className="gf-field gf-player-role-field"><label htmlFor={`variation-role-${index}`}>Player {index + 1} role</label><input id={`variation-role-${index}`} value={player.role} required onChange={event => playerField(index, 'role', event.target.value)} /></div>
                 <div className="gf-field"><label htmlFor={`variation-objective-${index}`}>Task objective</label><textarea id={`variation-objective-${index}`} rows={3} value={player.objective} required onChange={event => playerField(index, 'objective', event.target.value)} /></div>
+                <div className="gf-field"><label htmlFor={`variation-win-${index}`}>Wins by</label><textarea id={`variation-win-${index}`} rows={2} value={player.winCondition === player.objective ? '' : player.winCondition} onChange={event => playerField(index, 'winCondition', event.target.value)} /></div>
                 <details className="gf-subdetails" open={Boolean(openPlayerExtras[index])} onToggle={event => {
                   const isOpen = event.currentTarget.open
                   setOpenPlayerExtras(prev => (prev[index] === isOpen ? prev : { ...prev, [index]: isOpen }))

@@ -2,6 +2,7 @@ import type { Game, SessionPlan, Skill } from './types'
 import { RETIRED_SEED_GAMES } from './retiredGames'
 import { sessionCatalogueGameId } from './sessionGameVariations'
 import { normalizeGameTitles } from './gameTitles'
+import { BEGINNER_FRIENDLY_LABEL, isBeginnerFriendly } from './beginnerFriendly'
 import {
   getPresentedGameTaskFocus,
   getPresentedSharedConstraints,
@@ -50,6 +51,15 @@ export function mergeSavantGames(
   ]
 }
 
+/** Other names coaches may search for. They stay out of the game text, which uses one name per position. */
+const POSITION_SEARCH_NAMES: ReadonlyArray<readonly [position: RegExp, names: string]> = [
+  [/\bstraight (?:entanglement|(?:or|to) outside entanglement)\b/i, 'straight ashi SLX single leg X standard entanglement'],
+  [/\boutside entanglement\b/i, 'outside ashi'],
+  [/\bcross entanglement\b/i, 'cross ashi saddle 411'],
+  [/\binside entanglement\b/i, 'inside ashi'],
+  [/\bone hand and one knee\b/i, 'quadpod'],
+]
+
 const searchHaystackCache = new WeakMap<Game, string>()
 const normalizedExtraMapCache = new WeakMap<ReadonlyMap<string, string>, Map<string, string>>()
 
@@ -82,6 +92,7 @@ function gameSearchHaystack(game: Game): string {
     ...getPresentedSharedConstraints(game),
     ...game.constraints,
     ...getPresentedGameTaskFocus(game),
+    isBeginnerFriendly(game) ? BEGINNER_FRIENDLY_LABEL : '',
   ]
   for (let i = 0; i < game.players.length; i += 1) {
     const player = game.players[i]
@@ -89,11 +100,13 @@ function gameSearchHaystack(game: Game): string {
       player.role,
       getPresentedTaskObjective(game, i),
       player.objective,
+      player.winCondition,
       ...player.constraints,
       ...getPresentedTaskFocus(game, i),
     )
   }
-  const haystack = normalizeSearchText(parts.filter(Boolean).join(' '))
+  const text = parts.filter(Boolean).join(' ')
+  const haystack = normalizeSearchText([text, ...POSITION_SEARCH_NAMES.filter(([position]) => position.test(text)).map(([, names]) => names)].join(' '))
   searchHaystackCache.set(game, haystack)
   return haystack
 }

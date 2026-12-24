@@ -1917,7 +1917,7 @@ button.session-slot-title:hover { color: var(--accent); }
 }
 .gf-row-title-meta {
   display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(0, 0.85fr) minmax(0, 0.85fr);
+  grid-template-columns: minmax(0, 2.65fr) minmax(0, 0.85fr);
   gap: 12px;
 }
 .gf-placement-hint {
@@ -2129,6 +2129,12 @@ button.session-slot-title:hover { color: var(--accent); }
   outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow);
 }
 .gf-field textarea { resize: vertical; }
+.gf-field .gf-check {
+  display: flex; align-items: center; gap: 8px; min-height: 38px; margin: 18px 0 0;
+  color: var(--text-primary); font: 14px var(--font-sans); letter-spacing: 0; text-transform: none; cursor: pointer;
+}
+.gf-field .gf-check input { flex: none; width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); }
+@media (max-width: 768px) { .gf-field .gf-check { margin-top: 0; } }
 .gf-row-2, .gf-row-3 { display: grid; gap: 12px; }
 .gf-row-2 { grid-template-columns: 1fr 1fr; }
 .gf-row-3 { grid-template-columns: 1fr 1fr 1fr; }

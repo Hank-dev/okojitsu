@@ -57,11 +57,11 @@ test('preserves the Submit from Behind starts and terminal outcomes', () => {
   const text = JSON.stringify(game)
   assert.match(text, /front headlock/i)
   assert.match(text, /rear body/i)
-  assert.match(text, /single-leg/i)
-  assert.match(text, /closed-hands connection/i)
+  assert.match(text, /single leg/i)
+  assert.match(text, /keep your hands locked around them while you stand/i)
   assert.match(text, /hooks and leg entanglements are allowed/i)
-  assert.match(text, /turn to face and get on top/i)
-  assert.match(text, /return to the feet/i)
+  assert.match(game.players[0].winCondition, /submitting from chest-to-back/i)
+  assert.match(game.players[1].winCondition, /facing them on top or on your feet/i)
 })
 
 test('preserves both player win sets in Finding Closed Connections', () => {

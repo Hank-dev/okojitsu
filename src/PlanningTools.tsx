@@ -133,7 +133,7 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, ca
       gameId: replacement.id,
       roundShape: nextShape,
       scope: nextScope,
-      reason: `Swapped · ${SHAPE_SHORT[nextShape]} · ${SCOPE_SHORT[nextScope]} (${LEVEL_META[replacement.level]?.label ?? replacement.level})`,
+      reason: `Swapped · ${SHAPE_SHORT[nextShape]} · ${SCOPE_SHORT[nextScope]}`,
     }
     setSwapCounts(current => ({ ...current, [index]: cursor + 1 }))
     setResult({ ...result, games: next })

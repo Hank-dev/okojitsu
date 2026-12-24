@@ -95,8 +95,8 @@ test('uses one required task objective and source-backed optional task focus', (
   assert.match(gameForm, /Every player needs one Task objective/)
   assert.match(gameForm, /htmlFor=\{`gf-task-objective-\$\{index\}`\}>Task objective<\/label>/)
   assert.match(gameForm, /id=\{`gf-task-objective-\$\{index\}`\}[\s\S]*?rows=\{3\} required/)
-  assert.doesNotMatch(gameForm, /htmlFor=\{`gf-win-\$\{index\}`\}/)
-  assert.match(gameForm, /updateField\(playerPath\(index, 'objective'\), value\)[\s\S]*?updateField\(playerPath\(index, 'winCondition'\), value\)/)
+  assert.match(gameForm, /htmlFor=\{`gf-win-condition-\$\{index\}`\}>Wins by<\/label>/)
+  for (const view of [source('GameDetail'), source('SeminarsPage'), sessionsPage]) assert.match(view, />Wins by<\/span>/)
   assert.match(gameForm, /Task focus \(one option per line\)/)
   assert.match(app, /getPresentedTaskFocus\(game, i\)/)
   assert.match(sessionsPage, /session-detail-label">Task objective<\/span>/)
@@ -119,13 +119,15 @@ test('requires a session date and shows focus in the session browser', () => {
   assert.match(sessionsPage, /sortSessionsByDateDescending|formatSessionDate/)
 })
 
-test('presents restored game difficulties consistently across the library and builder', () => {
+test('labels games only as Beginner friendly, while a class keeps its level', () => {
   assert.ok(games.length > 0)
   assert.ok(games.every(game => ['beginner', 'intermediate', 'advanced', 'all-levels'].includes(game.level)))
   assert.match(types, /['"]intermediate['"]\s*:/)
   assert.match(types, /['"]advanced['"]\s*:/)
   assert.match(app, /Object\.entries\(LEVEL_META\)\.map/)
-  assert.match(source('GameDetail'), /LEVEL_META\[game\.level\]/)
+  for (const name of ['GameDetail', 'SeminarsPage', 'GameForm', 'SessionGameEditor']) assert.doesNotMatch(source(name), /LEVEL_META/)
+  assert.doesNotMatch(sessionsPage, /LEVEL_META\[(?:game|runGame)\.level\]/)
+  assert.match(source('GameDetail'), /isBeginnerFriendly\(game\) && <span/)
 })
 
 test('does not publish the Hidden Logic theory article', () => {

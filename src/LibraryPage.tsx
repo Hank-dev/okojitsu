@@ -398,7 +398,7 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
               {' · '}
               {focusedLadder.family.key.startsWith('simplified-series|')
                 ? `step ${focusedLadder.index + 1} of ${focusedLadder.total}`
-                : `${hasDefaultGame(focusedLadder.family) ? 'version' : 'game'} ${focusedLadder.index + 1} of ${focusedLadder.total}, beginner first`}
+                : `${hasDefaultGame(focusedLadder.family) ? 'version' : 'game'} ${focusedLadder.index + 1} of ${focusedLadder.total}`}
             </span>
             <button type="button" disabled={!focusedLadder.simpler} onClick={() => focusedLadder.simpler && navigateFocusedGame(focusedLadder.simpler.id, true)}>← Previous</button>
             <button type="button" disabled={!focusedLadder.harder} onClick={() => focusedLadder.harder && navigateFocusedGame(focusedLadder.harder.id, true)}>Next →</button>

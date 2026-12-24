@@ -5,6 +5,7 @@ import ts from 'typescript'
 import { ECO_SAVANT_RETIRED_SEED_GAMES } from '../src/gameCatalogue.ts'
 import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import * as library from '../src/library.ts'
+import * as beginnerFriendly from '../src/beginnerFriendly.ts'
 import * as gameFinder from '../src/finderIndex.ts'
 import { gameDetailSubcategories } from '../src/gameObjectives.ts'
 import * as sourceDocPresentation from '../src/sourceDocumentPresentation.ts'
@@ -435,7 +436,7 @@ test('admins can promote Econaut (including distinct-constraint) games into Simp
   // Inside an opened game (GameDetailInline), admins see + Simplified / In Simplified × and can toggle it.
   let detailToggles = 0
   const detailUi = createHarness(detailCompiled, 'GameDetailInline', {
-    LEVEL_META,
+    ...beginnerFriendly,
     SEMINAR_RECORDINGS: new Map(),
     gameDetailSubcategories,
     ...sourceDocPresentation,

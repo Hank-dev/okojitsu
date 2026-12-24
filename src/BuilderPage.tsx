@@ -520,7 +520,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
                 {' · '}
                 {pickerLadder.family.key.startsWith('simplified-series|')
                   ? `step ${pickerLadder.index + 1} of ${pickerLadder.total}`
-                  : `${hasDefaultGame(pickerLadder.family) ? 'version' : 'game'} ${pickerLadder.index + 1} of ${pickerLadder.total}, beginner first`}
+                  : `${hasDefaultGame(pickerLadder.family) ? 'version' : 'game'} ${pickerLadder.index + 1} of ${pickerLadder.total}`}
               </span>
               <button type="button" disabled={!pickerLadder.simpler} onClick={() => pickerLadder.simpler && setPickerDetail(current => current ? { ...current, gameId: pickerLadder.simpler!.id } : null)}>← Previous</button>
               <button type="button" disabled={!pickerLadder.harder} onClick={() => pickerLadder.harder && setPickerDetail(current => current ? { ...current, gameId: pickerLadder.harder!.id } : null)}>Next →</button>

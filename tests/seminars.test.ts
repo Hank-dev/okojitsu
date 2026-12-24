@@ -90,7 +90,7 @@ test('all nine curated seminars resolve every game to SEED_GAMES with coach note
   assert.equal(day2Ids.length, 9)
   for (let i = 0; i < day2Ids.length; i++) {
     const game = gameById.get(day2Ids[i])!
-    assert.equal(game.level, 'beginner')
+    assert.ok(['beginner', 'intermediate'].includes(game.level))
     assert.equal(game.sourceUrl, 'https://youtu.be/Y6sRkU28PDw')
     assert.doesNotMatch(JSON.stringify(game), /\b\d{1,2}:\d{2}\b/)
     assert.equal(game.progression?.step, i + 1)
@@ -120,7 +120,7 @@ test('filters seminar blocks by kind and searches across games, coach cues, note
   assert.ok(notesOnly.every(block => block.kind !== 'game'))
 
   // Matches text inside a resolved library game (not only the seminar wrapper).
-  const kneeMatch = filterSeminarBlocks(seminar.blocks, 'games', 'slide grip from knee to ankle', gameById)
+  const kneeMatch = filterSeminarBlocks(seminar.blocks, 'games', 'slide your grip from the knee out to the ankle', gameById)
   assert.deepEqual(kneeMatch.map(block => block.id), ['game-2-out-to-the-ankle'])
 
   // Matches Q&A content.

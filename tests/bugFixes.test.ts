@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import ts from 'typescript'
+import gamesJson from '../src/data/games.json' with { type: 'json' }
 import { SEED_GAMES } from '../src/gameCatalogue.ts'
 import { getRoundShape } from '../src/finderIndex.ts'
 import { createSessionGameVariation, updateLibraryGameFromVariation } from '../src/sessionGameVariations.ts'
@@ -103,7 +104,7 @@ test('preserves distinct winCondition when editing non-objective fields and resp
   // Library edits mark instructionsEdited: true so source overrides never mask published edits
   const library = read('LibraryPage.tsx')
   assert.match(library, /instructionsEdited:\s*true/)
-  const overriddenSeed = SEED_GAMES.find(game => game.id === 'pj-adcc-simulation')!
+  const overriddenSeed = (gamesJson as Game[]).find(game => game.id === 'pj-adcc-simulation')!
   const edited = { ...structuredClone(overriddenSeed), instructionsEdited: true }
   edited.players[0].objective = 'Custom coach objective'
   assert.equal(getPresentedTaskObjective(edited, 0), 'Custom coach objective')

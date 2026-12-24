@@ -56,7 +56,8 @@ test('seminar game index surfaces all 145 coach cues, timestamps, and multi-semi
       assert.match(entry.videoUrl, /^https:\/\/www\.youtube\.com\/watch\?v=|^https:\/\/youtu\.be\//)
     }
   }
-  assert.equal(index.size, 57)
+  // One game appears twice in the same seminar, and one appears in two seminars.
+  assert.equal(index.size, 56)
   assert.equal(totalAppearances, 58)
   assert.equal(totalCues, 145)
 

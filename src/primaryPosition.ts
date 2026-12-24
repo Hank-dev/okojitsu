@@ -36,7 +36,7 @@ const POSITION_OVERRIDES: Readonly<Record<string, PrimaryPositionId>> = {
   'standard-jj-0630-full-standing-round-all-connections-open': 'standing',
   'standard-jj-0813-inside-position-and-cross-leg-toggling': 'legs',
   'sjj-foundations-pt2-w3-knee-shield-lift-to-entangle': 'legs',
-  'crab-ride-hips-shoulders': 'guarded',
+  'crab-ride-hips-shoulders': 'pinning-finishing',
   'diego-pato-inside-vs-standing': 'guarded',
   'standard-jj-0222-disconnected-start-shoulder-connection-to-entangle-chain': 'guarded',
   'standard-jj-0248-grounded-over-under-to-hips': 'pinning-finishing',

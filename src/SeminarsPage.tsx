@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import seminarsData from './data/seminars.json'
 import type { CategoryMetaMap, Game, SessionPlan } from './types'
-import { LEVEL_META } from './types'
+import { BEGINNER_FRIENDLY_LABEL, isBeginnerFriendly } from './beginnerFriendly'
 import type { SessionGameContext } from './GameDetail'
 import {
   getPresentedSharedConstraints,
   getPresentedTaskFocus,
   getPresentedTaskObjective,
+  getPresentedWinCondition,
 } from './sourceDocumentPresentation'
 import {
   buildSessionPlanFromSeminar,
@@ -106,7 +107,7 @@ function GameBlockCard({
         <div className="seminar-game-meta-left">
           <span className="seminar-block-kicker is-game">Game {String(block.gameNumber).padStart(2, '0')}</span>
           {block.label && <span className="seminar-game-sublabel">{block.label}</span>}
-          {game && <span className={`badge badge-level-${game.level}`}>{LEVEL_META[game.level]?.label ?? game.level}</span>}
+          {game && isBeginnerFriendly(game) && <span className="badge badge-level-beginner">{BEGINNER_FRIENDLY_LABEL}</span>}
           {category && <span className="seminar-game-category" style={{ color: category.color }}>{category.label}</span>}
         </div>
         <div className="seminar-game-meta-right">
@@ -131,6 +132,7 @@ function GameBlockCard({
           <div className="seminar-player-grid">
             {game.players.map((player, index) => {
               const taskFocus = getPresentedTaskFocus(game, index)
+              const winCondition = getPresentedWinCondition(game, index)
               return (
                 <section key={index} className={`seminar-player seminar-player-${index + 1}`}>
                   <div className="seminar-player-role">{player.role || `Player ${index + 1}`}</div>
@@ -138,6 +140,12 @@ function GameBlockCard({
                     <span className="seminar-detail-label">Task objective</span>
                     <p>{getPresentedTaskObjective(game, index) || 'Not provided.'}</p>
                   </div>
+                  {winCondition && (
+                    <div className="seminar-player-objective seminar-player-win">
+                      <span className="seminar-detail-label">Wins by</span>
+                      <p>{winCondition}</p>
+                    </div>
+                  )}
                   {player.constraints.length > 0 && (
                     <div className="seminar-player-constraints">
                       <span className="seminar-detail-label">Constraints</span>

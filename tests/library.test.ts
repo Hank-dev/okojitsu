@@ -64,11 +64,13 @@ test('searches title, source, starting position, tasks, constraints, rationale, 
     'after a score',
     'feet knees balance',
     'supine knees reset',
+    'touches their butt',
   ]) {
     assert.equal(gameMatchesSearch(mixed, query), true, `expected match for "${query}"`)
   }
   assert.equal(gameMatchesSearch(mixed, 'mat-side cue', 'Mat-side cue: stay heavy'), true)
-  for (const query of ['touches their butt', 'guard-passing', 'warmup', 'feet nonexistent']) {
+  assert.equal(gameMatchesSearch({ ...mixed, tags: ['beginner-friendly'] }, 'beginner friendly'), true)
+  for (const query of ['beginner friendly', 'guard-passing', 'warmup', 'feet nonexistent']) {
     assert.equal(gameMatchesSearch(mixed, query), false, `expected no match for "${query}"`)
   }
 })

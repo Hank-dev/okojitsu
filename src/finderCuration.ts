@@ -1047,7 +1047,6 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "gameIds": [
       "seminar-guard-pass-hips-shoulders",
       "standard-jj-0319-hip-to-shoulder-connection-game-three-starting-positions",
-      "crab-ride-hips-shoulders",
       "standard-jj-0359-chest-to-chest-hips-to-shoulders-head-and-arm-attachment",
       "standard-jj-0848-phase-shifted-finish-condition-game"
     ],
@@ -1251,6 +1250,8 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "representative": "pinning-stopping-rotation-back",
     "gameIds": [
       "pinning-stopping-rotation-back",
+      "crab-ride-hips-shoulders",
+      "okojitsu-part-2-hips-to-shoulders",
       "standard-jj-0833-chest-to-back-hip-coverage-chase",
       "standard-jj-0821-back-control-elbow-management-no-hooks",
       "standard-jj-0854-back-control-maintenance"
@@ -1496,7 +1497,6 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
       "back-control-with-subs",
       "standard-jj-0792-chest-to-back-submit-from-behind-or-defend",
       "okojitsu-submit-from-behind",
-      "okojitsu-part-2-hips-to-shoulders",
       "back-arm-trap-finish",
       "custom-359df540-2449-4dfa-b691-3e62203a6e8a"
     ],
@@ -1904,7 +1904,6 @@ export const GRIPFIGHT_OPENER_IDS: ReadonlySet<string> = new Set([
   'grip-fighting-more-grips',
   'standard-jj-0621-hand-fight-inside-or-outside-with-head-continuous',
   'pj-hand-fighting-inside-position',
-  'pj-hand-fighting-post-round',
 ])
 
 /** Default Simplified playbook: one prototype per concept + intact & unified progressions + linked club custom games. */
@@ -2420,14 +2419,9 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         ]
       },
       {
-        "kind": "series",
-        "id": "seminar-pinning-prog",
-        "label": "Complete the pin from side",
-        "alignment": "Chest-to-chest",
-        "stepIds": [
-          "seminar-segmentation-to-pin",
-          "seminar-completing-full-pin-side"
-        ]
+        "kind": "game",
+        "gameId": "seminar-completing-full-pin-side",
+        "alignment": "Chest-to-chest"
       },
       {
         "kind": "game",

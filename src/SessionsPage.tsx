@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from 'react'
 import type { Game, PlayerRole, SessionGame, SessionPlan } from './types'
 import { LEVEL_META } from './types'
+import { BEGINNER_FRIENDLY_LABEL, isBeginnerFriendly } from './beginnerFriendly'
 import { getPrimaryPositionLabel } from './primaryPosition'
 import { normalizeGameTaxonomy } from './gameSubcategories'
-import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
+import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getPresentedWinCondition, getSourceDocumentRationale } from './sourceDocumentPresentation'
 import type { SessionDraftSummary } from './sharedSessionDrafts'
 import SessionDraftList from './SessionDraftList'
 import { buildSessionTimeline, filterSessions, resolveActiveSession, type SessionTimelineItem } from './sessions'
@@ -119,6 +120,7 @@ function formatSessionDate(value: string) {
 
 function PlayerTask({ game, player, index }: { game: Game; player: PlayerRole; index: number }) {
   const taskFocus = getPresentedTaskFocus(game, index)
+  const winCondition = getPresentedWinCondition(game, index)
   const roleLabel = player.role.trim() || `Player ${index + 1}`
   return (
     <section className={`session-player session-player-${index + 1}`}>
@@ -126,6 +128,7 @@ function PlayerTask({ game, player, index }: { game: Game; player: PlayerRole; i
         <h4>{roleLabel}</h4>
       </div>
       <div className="session-task-block session-objective-block"><span className="session-detail-label">Task objective</span><p>{getPresentedTaskObjective(game, index) || 'Not provided.'}</p></div>
+      {winCondition && <div className="session-task-block session-win-block"><span className="session-detail-label">Wins by</span><p>{winCondition}</p></div>}
       {player.constraints.length > 0 && <div className="session-task-block session-constraints-block">
         <span className="session-detail-label">Constraints</span>
         <ul className="session-constraint-list">{player.constraints.map((constraint, constraintIndex) => <li key={`${constraint}-${constraintIndex}`}>{constraint}</li>)}</ul>
@@ -157,7 +160,6 @@ function GameSupportingDetails({ game, gameById }: { game: Game; gameById: Reado
   const gameTaskFocus = getPresentedGameTaskFocus(game)
   return <>
     <GameSeriesDetails game={game} gameById={gameById} />
-    <div className="session-game-focus"><span className="session-detail-label">Difficulty</span><p>{LEVEL_META[game.level]?.label ?? game.level}</p></div>
     {gameTaskFocus.length > 0 && <div className="session-game-focus"><span className="session-detail-label">Task focus</span><p>{gameTaskFocus.join(' · ')}</p></div>}
     {sourceRationale && <div className="session-game-rationale"><span className="session-detail-label">Game rationale</span><p>{sourceRationale}</p></div>}
   </>
@@ -302,7 +304,7 @@ function RunStation({
         <p className="session-run-game-number">{entry.kind === 'technique' ? 'Technique' : `Game${stationNumber ? ` ${stationNumber}` : ''}`}<span className="session-run-block-of-desktop"> · Block {block.index + 1} of {blockCount}</span> · {formatDurationMinutes(entry.duration)} min</p>
         {entry.kind !== 'technique' && runGame && (
           <div className="session-run-badges">
-            <span className={`badge badge-level-${runGame.level}`}>{LEVEL_META[runGame.level]?.label ?? runGame.level}</span>
+            {isBeginnerFriendly(runGame) && <span className="badge badge-level-beginner">{BEGINNER_FRIENDLY_LABEL}</span>}
             {runGame.tags.includes('source-review') && <span className="badge badge-level-intermediate">Source needs review</span>}
           </div>
         )}

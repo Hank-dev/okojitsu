@@ -574,7 +574,7 @@ function legSkillFamily(game: Game, objective: string): string {
     }
     case 'Keep the entanglement':
     case 'Switch or upgrade the entanglement': {
-      if (/\b(?:50[ /-]?50|80[ /-]?20|90[ /-]?10|saddle|cross ashi|woj|upgrade)\b/i.test(title)) {
+      if (/\b(?:50[ /-]?50|80[ /-]?20|90[ /-]?10|saddle|woj|upgrade)\b/i.test(title)) {
         return 'Upgrade to dominant ashi (50/50, 90/10, saddle)'
       }
       if (/\b(?:second(?:ary)? leg|both legs|foot separation|three[- ]condition|space fill)\b/i.test(text)) {

@@ -13,7 +13,7 @@ import { D1SessionDraftStore } from '../src/server/sessionDraftStore.ts'
 import { D1SessionStore } from '../src/server/sessionStore.ts'
 import { sqliteDatabase } from './support/sqlite.ts'
 
-const source = SEED_GAMES.find(game => game.id === 'seminar-segmentation-to-pin')!
+const source = SEED_GAMES.find(game => game.id === 'seminar-completing-full-pin-side')!
 
 function adjustedSlot(): SessionGame {
   const variation = createSessionGameVariation(source)

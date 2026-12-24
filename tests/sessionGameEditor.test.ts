@@ -46,16 +46,30 @@ test('saving edits cleans multiline fields and synchronizes the player objective
   const before = structuredClone(form.original)
   form.change('variation-title', '  No grips variation  ')
   form.change('variation-objective-0', '  Stand up  ')
+  form.change('variation-win-0', '  Getting to your feet.  ')
   form.change('variation-constraints', ' No grips\n\nReset after a stand-up ')
   form.change('variation-focus-0', ' Balance\n\nConnection ')
   form.submit()
   assert.equal(form.saved.length, 1)
   assert.equal(form.saved[0].title, 'No grips variation')
   assert.equal(form.saved[0].players[0].objective, 'Stand up')
-  assert.equal(form.saved[0].players[0].winCondition, 'Stand up')
+  assert.equal(form.saved[0].players[0].winCondition, 'Getting to your feet.')
   assert.deepEqual(form.saved[0].constraints, ['No grips', 'Reset after a stand-up'])
   assert.deepEqual(form.saved[0].players[0].taskFocus, ['Balance', 'Connection'])
   assert.deepEqual(form.original, before)
+})
+
+test('a win condition that only repeats the task follows the task; a separate one is kept', () => {
+  const original = createSessionGameVariation(SEED_GAMES[0])
+  original.players[0].winCondition = original.players[0].objective
+  const separate = original.players[1].winCondition
+  const form = mount({ game: original })
+  assert.equal(form.find(node => node.props.id === 'variation-win-0').props.value, '')
+  form.change('variation-objective-0', 'Stand up')
+  form.change('variation-objective-1', 'Hold them down')
+  form.submit()
+  assert.equal(form.saved[0].players[0].winCondition, 'Stand up')
+  assert.equal(form.saved[0].players[1].winCondition, separate)
 })
 
 test('incomplete player tasks keep the editor open and do not save', () => {

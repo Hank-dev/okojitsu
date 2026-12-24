@@ -14,7 +14,7 @@ import { getPresentedSharedConstraints, getPresentedTaskObjective, getPresentedT
 import type { Game, SessionPlan } from '../src/types.ts'
 import { sqliteDatabase } from './support/sqlite.ts'
 
-const source = SEED_GAMES.find(game => game.id === 'seminar-segmentation-to-pin')!
+const source = SEED_GAMES.find(game => game.id === 'seminar-completing-full-pin-side')!
 function variation() {
   const result = createSessionGameVariation(source)
   result.title = 'Improved game'

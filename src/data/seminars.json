@@ -44,7 +44,7 @@
         "gameNumber": 1,
         "gameId": "whole-space-main",
         "label": "Whole-space progression · 1 of 3",
-        "title": "Playing the Whole Space",
+        "title": "Inside Position — Entangle, Stand Up or Take the Hips",
         "timestampSeconds": 204,
         "setupNote": "Greg introduces 'playing the whole space' as the answer to the heel-height question: whether on your back, seated, or standing, keep connections that hold your partner down so you control where they go.",
         "coachCues": [
@@ -74,7 +74,7 @@
         "gameNumber": 2,
         "gameId": "whole-space-out-to-ankle",
         "label": "Whole-space progression · 2 of 3",
-        "title": "Out to the Ankle",
+        "title": "Single Leg — Out to the Ankle, Then Entangle or Take the Hips",
         "timestampSeconds": 502,
         "setupNote": "Same three win conditions as Game 1, now starting standing with a leg grip at the knee and adding a precursor task: move the grip from the knee out to the ankle before finishing.",
         "coachCues": [
@@ -106,7 +106,7 @@
         "gameNumber": 3,
         "gameId": "whole-space-even-start",
         "label": "Whole-space progression · 3 of 3",
-        "title": "Even Start",
+        "title": "Double Seated — Stand Up, Entangle or Take the Hips",
         "timestampSeconds": 1112,
         "setupNote": "Symmetrical grounded start (both players have one foot inside) with all four outcomes live for both players simultaneously — neither knows who will wrestle up or entangle first.",
         "coachCues": [
@@ -404,7 +404,7 @@
         "gameNumber": 1,
         "gameId": "sjj-queretaro-day2-single-leg-hold-and-move",
         "label": "Standing Foundations · 1 of 3",
-        "title": "Single Leg — Knee-to-Ankle Movement Capacity",
+        "title": "Single Leg — Work Out to the Ankle and Move Them",
         "timestampSeconds": 32,
         "setupNote": "Starts beginners already holding the leg off the mat at the knee with no takedowns yet — purely building connection and knee-to-ankle movement capacity while the defender fights to free the leg.",
         "coachCues": [
@@ -446,7 +446,7 @@
         "gameNumber": 3,
         "gameId": "sjj-queretaro-day2-over-under-to-single-leg",
         "label": "Standing Foundations · 3 of 3",
-        "title": "Over-Under Clinch — Get to a Leg and Put Hips Down",
+        "title": "Standing Over/Under — Get to a Leg and Put Hips Down",
         "timestampSeconds": 532,
         "setupNote": "Now that beginners know how to hold and finish the leg, Greg backs one step out to a symmetrical over-under clinch where both players must stay connected and fight down to a leg.",
         "coachCues": [
@@ -475,7 +475,7 @@
         "gameNumber": 4,
         "gameId": "sjj-queretaro-day2-entanglement-outside-and-inside",
         "label": "Guard Foundations · 1 of 3",
-        "title": "Standard Entanglement — Switch to Outside and Inside",
+        "title": "Straight Ashi — Switch to Outside and Cross Ashi",
         "timestampSeconds": 832,
         "setupNote": "Starts inside standard entanglement (foot and knee on the hip, ankle in armpit) so beginners experience switching between stereotypical outside and cross-leg inside entanglements without submissions.",
         "coachCues": [
@@ -547,7 +547,7 @@
         "gameNumber": 6,
         "gameId": "sjj-queretaro-day2-standing-destabilize-then-entangle",
         "label": "Guard Foundations · 3 of 3",
-        "title": "Inside Guard vs. Standing — Put Down First, Then Entangle",
+        "title": "Inside Position — Put Them Down, Then Entangle",
         "timestampSeconds": 1886,
         "setupNote": "Applies beginner safety rules directly to a standing passer: bottom must destabilize the standing player to the floor before entangling, and once top falls they cannot stand back up to win — they must counter by reclaiming inside position.",
         "coachCues": [
@@ -575,7 +575,7 @@
         "gameNumber": 7,
         "gameId": "sjj-queretaro-day2-front-headlock-strangle-grips",
         "label": "Pinning & Subs · 1 of 2",
-        "title": "Front Headlock — High Hand or Outside-Shoulder Grip",
+        "title": "Front Headlock — High Hand or Outside Shoulder Grip",
         "timestampSeconds": 2426,
         "setupNote": "Starts on all fours with open hands (chin and elbow) and wins immediately on reaching either strangle-ready alignment (chin hand high above the shoulder + connected hands, OR hands connected outside the shoulder with body shifted to that side).",
         "coachCues": [
@@ -603,7 +603,7 @@
         "gameNumber": 8,
         "gameId": "sjj-queretaro-day2-front-headlock-grip-and-legs",
         "label": "Pinning & Subs · 2 of 2",
-        "title": "Front Headlock — Strangle Grip Plus Leg or Hip Capture",
+        "title": "Front Headlock — Strangle Grip Plus a Leg or the Hips",
         "timestampSeconds": 2815,
         "setupNote": "Adds lower-body immobilization onto Game 7: attacker must hold one of the two strangle grips AND capture a leg, wrap the waist, or cover the hips (in either order).",
         "coachCues": [
@@ -617,7 +617,7 @@
         "gameNumber": 9,
         "gameId": "sjj-queretaro-day2-standing-headlock-to-strangle-or-entangle",
         "label": "Capstone · Whole Space",
-        "title": "Standing Front Headlock — Hands-Down Strangle or Leg Entanglement",
+        "title": "Standing Front Headlock — Strangle or Entangle a Leg",
         "timestampSeconds": 3307,
         "setupNote": "Integrates all three Foundations tracks into one live whole-space game from a standing front headlock: force hands to the mat then complete the strangle grip + leg/hip capture, OR drop to a leg, take the partner down, and entangle.",
         "coachCues": [
@@ -775,7 +775,7 @@
         "gameNumber": 1,
         "gameId": "beginner-feet-off",
         "label": "Passing session · 1 of 2",
-        "title": "Feet Off Body & Mat (Continuous Capacity)",
+        "title": "Supine Guard — Keep the Feet Off You",
         "timestampSeconds": 149,
         "setupNote": "Kaohsiung variation of Feet Off: bottom player starts supine with legs up facing a standing passer. Continuous capacity game centered on 'stay on top, keep them down' — top player cannot win and must keep the guard player's feet off BOTH their body AND the mat. Top may drop one knee (no double knees down) and cannot go chest-to-chest, though they may follow an exposed back chest-to-back without hooks. Bottom wins by making top's hips touch the mat OR standing up to their feet; switch roles after either outcome.",
         "coachCues": [
@@ -932,7 +932,7 @@
         "gameNumber": 1,
         "gameId": "pinning-stopping-rotation-back",
         "label": "Back progression · 1 of 6",
-        "title": "Maintaining Chest-to-Back (No Hooks)",
+        "title": "Back Taking — Stop Them Turning, No Hooks",
         "timestampSeconds": 30,
         "setupNote": "Cebu variation of Stopping Rotation — Back Mount: alternate between two starts — seated chest-to-back (connected at the shoulders, no hooks) and all fours/turtle with the same upper-body start. Continuous capacity game: the attacker cannot win and cannot use hooks. The defender scores as soon as they hide their back (breaking chest-to-back contact, e.g., putting their back on the mat), even if the attacker ends up on top in mount; switch roles after each escape.",
         "coachCues": [
@@ -2762,9 +2762,9 @@
         "id": "game-1-holding-under-elbows-mount",
         "kind": "game",
         "gameNumber": 1,
-        "gameId": "pinning-holding-elbows-mount",
+        "gameId": "armbar-holding-from-mount",
         "label": "Backward-chaining pins · 1 of 4",
-        "title": "Holding Under the Elbows — Mount",
+        "title": "Mount — Keep Your Arms Under the Elbows",
         "timestampSeconds": 185,
         "setupNote": "Starts all the way at the end of the chain — mount with chest-to-chest, hips covered, and shoulders covered via double underhooks — so even a day-one beginner immediately experiences holding a resisting body.",
         "coachCues": [
@@ -2794,7 +2794,7 @@
         "gameNumber": 2,
         "gameId": "pinning-getting-elbows-mount",
         "label": "Backward-chaining pins · 2 of 4",
-        "title": "Getting Under the Elbows — Mount",
+        "title": "Mount — Get Your Arms Under the Elbows",
         "timestampSeconds": 465,
         "setupNote": "Steps one link back from Game 1: same mounted start with hips and shoulders covered, but without underhooks — now top must fight past pushing arms to win.",
         "coachCues": [
@@ -2823,7 +2823,7 @@
         "gameNumber": 3,
         "gameId": "pinning-stopping-rotation-back",
         "label": "Backward-chaining pins · 3 of 4",
-        "title": "Stopping Rotation — Back Mount (No Hooks)",
+        "title": "Back Taking — Stop Them Turning, No Hooks",
         "timestampSeconds": 648,
         "setupNote": "Games 1–2 exposed limb retraction and pushing; Game 3 turns the partner away into chest-to-back (one arm over, one under) and bans hooks to isolate stopping rotation.",
         "coachCues": [
@@ -2867,7 +2867,7 @@
         "gameNumber": 4,
         "gameId": "seminar-completing-full-pin-side",
         "label": "Backward-chaining pins · 4 of 4",
-        "title": "Completing the Full Pin — Side Start",
+        "title": "Pin — Get Under Both Elbows and Cover the Hips",
         "timestampSeconds": 1167,
         "setupNote": "Backs out so only one condition is met — hands locked around the waist with partner on their side — exposing the top player to all four escape problems simultaneously (knees can retract, arms can push/base, free shoulders can rotate).",
         "coachCues": [
@@ -2895,9 +2895,9 @@
         "id": "game-5-segmentation-to-pin",
         "kind": "game",
         "gameNumber": 5,
-        "gameId": "seminar-segmentation-to-pin",
+        "gameId": "seminar-completing-full-pin-side",
         "label": "Segmentation · 1 of 3",
-        "title": "Segmentation to Pin (Side Start)",
+        "title": "Pin — Get Under Both Elbows and Cover the Hips",
         "timestampSeconds": 1429,
         "setupNote": "Repeats the exact starting position and win conditions of Game 4 to bridge pinning into passing via segmentation: attacking the periphery (hands/wrists → elbows → shoulders) to gain access to center mass.",
         "coachCues": [
@@ -2911,7 +2911,7 @@
         "gameNumber": 6,
         "gameId": "seminar-standing-to-locked-hands",
         "label": "Guard passing · 2 of 3",
-        "title": "Standing to Locked Hands (One Leg Inside)",
+        "title": "Supine Guard — Lock Your Hands Around the Hips or Shoulders",
         "timestampSeconds": 1631,
         "setupNote": "Transfers the segmentation framework to the legs: top starts standing in front of a supine partner with one leg already between partner's knees and hands touching partner's body.",
         "coachCues": [
@@ -2954,7 +2954,7 @@
         "gameNumber": 7,
         "gameId": "seminar-denying-feet-disconnected",
         "label": "Guard passing · 3 of 3",
-        "title": "Denying the Feet — Fully Disconnected",
+        "title": "Supine Guard — Deny the Feet, Then Lock Your Hands",
         "timestampSeconds": 1900,
         "setupNote": "Backs completely outside the legs (top standing, fully disconnected vs. supine partner) to run lower-body segmentation from the outermost periphery: feet → knees → hips/shoulders.",
         "coachCues": [
@@ -2983,7 +2983,7 @@
         "gameNumber": 8,
         "gameId": "seminar-full-process-seated",
         "label": "Full integration · 8 of 8",
-        "title": "Full Process — Seated Start",
+        "title": "Seated Guard — Put Them Down or Get Behind, Then Pin",
         "timestampSeconds": 2104,
         "setupNote": "Recaps the full framework — attack the periphery to access center mass, hold center mass still to re-attack the periphery, managing distance via segmentation and immobilization — then runs the complete process live from disconnected standing vs. seated guard.",
         "coachCues": [

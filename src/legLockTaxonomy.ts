@@ -30,9 +30,9 @@ const startPatterns: Array<[string, RegExp]> = [
   ['80/20 or 90/10', /\b(?:80[ /-]?20|90[ /-]?10)\b/i],
   ['50/50', /\b50[ /-]?50\b/i],
   ['Woj lock', /\bwoj(?: lock)?\b/i],
-  ['Saddle / cross ashi', /\b(?:saddle|cross ashi|411|honey hole|inside sankaku)\b|(?:inside entanglement|feet inside).{0,65}(?:leg across|leg crossed|cross leg)/i],
+  ['Saddle / cross ashi', /\b(?:cross entanglement|saddle|cross ashi|411|honey hole|inside sankaku)\b|(?:inside entanglement|feet inside).{0,65}(?:leg across|leg crossed|cross leg)/i],
   ['Outside ashi', /\boutside (?:ashi|entanglement)\b|(?:both )?feet (?:are )?(?:on )?(?:the )?outside.{0,24}(?:hip|partner.s body)|outside position with a heel grip/i],
-  ['SLX / standard ashi', /\b(?:slx|single[ -]leg[ -]x|straight ashi|standard entanglement)\b|foot (?:and|\/)\s*knee|one foot tucked.{0,55}(?:on|stepping)/i],
+  ['SLX / standard ashi', /\b(?:slx|single[ -]leg[ -]x|straight ashi|(?:standard|straight) entanglement)\b|foot (?:and|\/)\s*knee|one foot tucked.{0,55}(?:on|stepping)/i],
   ['Inside entanglement', /\binside (?:leg )?entangl|\bentangled.{0,36}(?:inside feet|feet inside)/i],
   ['Leg drag / rear hip connection', /\bleg drag\b|behind (?:the )?(?:partner|opponent)\b(?!['’]s)|rear hip|chest.to.back/i],
   ['Knee shield / half guard', /\b(?:knee shield|half guard)\b/i],
@@ -74,7 +74,17 @@ const toTop = /\b(?:wrestle[ -]?up|back[ -]?tak(?:e|ing)|tak(?:e|ing) (?:the |th
 const transition = /\b(?:transition|switch(?:ing)?|toggle|upgrad\w+|transformation|cross (?:the )?leg|move (?:the |their |partner.s )?leg (?:across|to (?:the )?(?:opposite|other) side)|straight to cross|leg across)\b/i
 const retention = /\b(?:stay attached|stay connected|maintain (?:the |your )?(?:false grip|connection|entanglement|control)|hold(?:ing)? (?:the |them |partner )?down|keep (?:the |them |partner )?down|control (?:the )?(?:entanglement|secondary leg)|retention|maintenance)\b/i
 
+/** Reviewed goals for games whose wording points to more than one. */
+const REVIEWED_GOALS: Readonly<Record<string, LegLockGroup>> = {
+  'leglock-supine-entry-vs-standing': { objective: cap.enter, subcategory: 'Off-balance first' },
+  'leglock-inside-heel-no-release': { objective: cap.grip, subcategory: 'Keep both ankle grips' },
+  'rob-cole-upgrade-race-5050': { objective: cap.switch, subcategory: 'Open or unspecified rules' },
+  'rob-cole-saddle-9010-upgrade': { objective: cap.switch, subcategory: 'Open or unspecified rules' },
+}
+
 export function suggestLegLockGroup(game: Game): LegLockGroup | null {
+  const reviewed = REVIEWED_GOALS[game.id]
+  if (reviewed) return reviewed
   const title = game.title.replace(/\s+/g, ' ')
   const conditions = game.players.map(player => player.winCondition).join(' ')
   const tasks = game.players.map(player => player.objective).join(' ')

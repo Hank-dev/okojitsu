@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type React from 'react'
 import type { CategoryMetaMap, Game } from './types'
-import { LEVEL_META } from './types'
+import { BEGINNER_FRIENDLY_LABEL, BEGINNER_FRIENDLY_TAG, isBeginnerFriendly, setBeginnerFriendlyTag } from './beginnerFriendly'
 import { gameDrafts } from './api'
 import { useLiveDraft, type LiveDraftModel } from './useLiveDraft'
 import { applyGameDraftPatches, isEmptyGameDraft, mergeRemoteDraft, type GameDraft, type GameDraftPatch, type GameDraftPatchPath } from './sharedGameDrafts'
@@ -48,7 +48,7 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
     Boolean(draft.game.designRationale?.trim())
     || Boolean(draft.game.progressionNotes?.trim())
     || getManualGameSubcategories(draft.game).length > 0
-    || draft.game.tags.length > 0,
+    || draft.game.tags.some(tag => tag !== BEGINNER_FRIENDLY_TAG),
   )
   const publishedGameRef = useRef<Game | null>(null)
   const terminalHandledRef = useRef(false)
@@ -133,8 +133,16 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
   }
 
   const updatePlayerObjective = (index: number, value: string) => {
+    // Older games repeat the task as the win condition. Drop that copy so it does not go stale.
+    const player = game.players[index]
+    if (player.winCondition && player.winCondition === player.objective) updateField(playerPath(index, 'winCondition'), '')
     updateField(playerPath(index, 'objective'), value)
-    updateField(playerPath(index, 'winCondition'), value)
+  }
+
+  // The level still guides the session generator, so it follows the one label coaches see.
+  const updateBeginnerFriendly = (on: boolean) => {
+    updateField('tags', setBeginnerFriendlyTag(game.tags, on))
+    updateField('level', on ? 'beginner' : 'intermediate')
   }
 
   const playerPath = (index: number, field: 'role' | 'objective' | 'winCondition' | 'constraints' | 'taskFocus'): GameDraftPatchPath => {
@@ -218,7 +226,7 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
     (game.designRationale?.trim() ? 1 : 0)
     + (game.progressionNotes?.trim() ? 1 : 0)
     + (manualSubcategories.length > 0 ? 1 : 0)
-    + (game.tags.length > 0 ? 1 : 0)
+    + (game.tags.some(tag => tag !== BEGINNER_FRIENDLY_TAG) ? 1 : 0)
 
   return (
     <div className="modal-overlay" onPointerDown={closeFromBackdrop}>
@@ -289,10 +297,10 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
 
             <div className="gf-row-3 gf-meta-strip">
               <div className="gf-field">
-                <label htmlFor="game-level">Level</label>
-                <select id="game-level" value={game.level} onFocus={() => liveDraft.beginField('level')} onBlur={() => liveDraft.endField('level')} onChange={e => updateField('level', e.target.value)}>
-                  {Object.entries(LEVEL_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
-                </select>
+                <label className="gf-check">
+                  <input id="game-beginner-friendly" type="checkbox" checked={isBeginnerFriendly(game)} onChange={e => updateBeginnerFriendly(e.target.checked)} />
+                  {BEGINNER_FRIENDLY_LABEL}
+                </label>
               </div>
               <div className="gf-field">
                 <label htmlFor="game-type">Round type</label>
@@ -332,6 +340,10 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
                     <div className="gf-field">
                       <label htmlFor={`gf-task-objective-${index}`}>Task objective</label>
                       <textarea id={`gf-task-objective-${index}`} value={player.objective} onFocus={() => liveDraft.beginField(playerPath(index, 'objective'))} onBlur={() => liveDraft.endField(playerPath(index, 'objective'))} onChange={e => updatePlayerObjective(index, e.target.value)} rows={3} required />
+                    </div>
+                    <div className="gf-field">
+                      <label htmlFor={`gf-win-condition-${index}`}>Wins by</label>
+                      <textarea id={`gf-win-condition-${index}`} value={player.winCondition === player.objective ? '' : player.winCondition} onFocus={() => liveDraft.beginField(playerPath(index, 'winCondition'))} onBlur={() => liveDraft.endField(playerPath(index, 'winCondition'))} onChange={e => updateField(playerPath(index, 'winCondition'), e.target.value)} rows={2} />
                     </div>
                     <details className="gf-subdetails" open={Boolean(openPlayerExtras[index])} onToggle={event => {
                       const isOpen = event.currentTarget.open
@@ -435,7 +447,7 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
                   </div>
                   <div className="gf-field">
                     <label htmlFor="game-tags">Tags (comma separated)</label>
-                    <input id="game-tags" value={game.tags.join(', ')} onFocus={() => liveDraft.beginField('tags')} onBlur={() => liveDraft.endField('tags')} onChange={e => updateField('tags', e.target.value.split(',').map(tag => tag.trim()).filter(Boolean))} placeholder="Optional search keywords …" />
+                    <input id="game-tags" value={game.tags.filter(tag => tag !== BEGINNER_FRIENDLY_TAG).join(', ')} onFocus={() => liveDraft.beginField('tags')} onBlur={() => liveDraft.endField('tags')} onChange={e => updateField('tags', setBeginnerFriendlyTag(e.target.value.split(',').map(tag => tag.trim()).filter(Boolean), isBeginnerFriendly(game)))} placeholder="Optional search keywords …" />
                   </div>
                 </div>
               </details>
