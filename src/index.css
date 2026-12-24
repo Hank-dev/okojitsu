@@ -842,22 +842,13 @@ html, body {
   display: flex; align-items: center; gap: 24px;
 }
 .header-logo {
-  display: flex; align-items: center; gap: 10px; cursor: pointer;
+  display: flex; align-items: center; cursor: pointer;
   font-family: var(--font-display); font-weight: 700; font-size: 16px;
   letter-spacing: -0.025em; text-decoration: none;
   color: var(--text-primary); white-space: nowrap;
   border-radius: var(--radius-xs);
 }
 .header-logo:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.header-logo-icon {
-  width: 30px; height: 30px;
-  border: 1px solid var(--accent-border); border-radius: 8px;
-  background: var(--accent-glow);
-  color: var(--accent);
-  display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-mono); font-size: 15px; font-weight: 700;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
 .header-nav { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; }
 @media (min-width: 769px) and (max-width: 1180px) {
   .header { padding: 0 14px; gap: 10px; }
@@ -1816,8 +1807,7 @@ button.session-slot-title:hover { color: var(--accent); }
 
   /* Header */
   .header { padding: 0 16px; }
-  .header-logo { font-size: 16px; gap: 8px; }
-  .header-logo-icon { width: 28px; height: 28px; font-size: 16px; }
+  .header-logo { font-size: 16px; }
 
   /* Live drafts: keep each action easy to reach without crowding the queue. */
   .live-draft-row { align-items: stretch; flex-direction: column; padding: 10px; }

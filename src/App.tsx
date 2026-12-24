@@ -614,7 +614,6 @@ export default function App() {
             void navTo('home')
           }}
         >
-          <span className="header-logo-icon">Ø</span>
           <span>ØkoJitsu</span>
         </a>
         <nav className={`header-nav ${mobileMenuOpen ? 'open' : ''}`}>

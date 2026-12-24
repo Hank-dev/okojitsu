@@ -97,15 +97,6 @@
   background: rgba(250, 250, 250, 0.94);
 }
 
-:root[data-theme="vercel-dark"] .header-logo-icon,
-:root[data-theme="vercel-light"] .header-logo-icon {
-  background: var(--text-primary);
-  color: var(--bg-primary);
-  border-color: var(--text-primary);
-  border-radius: 6px;
-  box-shadow: none;
-}
-
 :root[data-theme="vercel-dark"] .header-logo,
 :root[data-theme="vercel-light"] .header-logo {
   font-weight: 600;
@@ -421,14 +412,6 @@
   background: rgba(31, 33, 36, 0.95);
 }
 
-:root[data-theme="leica-vermilion"] .header-logo-icon {
-  background: var(--accent-glow);
-  color: var(--accent);
-  border-color: var(--accent-border);
-  border-radius: 2px;
-  box-shadow: none;
-}
-
 :root[data-theme="leica-vermilion"] .header-logo {
   font-family: var(--font-display);
   font-size: 16px;
@@ -614,14 +597,6 @@
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-}
-
-:root[data-theme="eco-autism"] .header-logo-icon {
-  border-radius: 0;
-  border: 1.5px solid var(--accent);
-  background: rgba(0, 236, 131, 0.06);
-  color: var(--accent);
-  box-shadow: none;
 }
 
 :root[data-theme="eco-autism"] .nav-item {
@@ -1115,7 +1090,6 @@
 :root:is([data-theme="stone"], [data-theme="coal"]) .seminar-toolbar,
 :root:is([data-theme="stone"], [data-theme="coal"]) .finder-sticky-chrome { background: rgba(236, 235, 230, 0.95); }
 
-:root:is([data-theme="stone"], [data-theme="coal"]) .header-logo-icon { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg-primary); box-shadow: none; }
 :root:is([data-theme="stone"], [data-theme="coal"]) .nav-item { height: 60px; padding: 0 11px; border-radius: 0; }
 :root:is([data-theme="stone"], [data-theme="coal"]) .nav-item:hover,
 :root:is([data-theme="stone"], [data-theme="coal"]) .nav-item.active { background: transparent; color: var(--text-primary); }
