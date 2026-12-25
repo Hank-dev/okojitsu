@@ -150,7 +150,7 @@ export type BuilderDraftActions = {
   discard: () => Promise<boolean>
 }
 
-export default function BuilderPage({ draft, games, savantGames: providedSavantGames, sessions, seminarSearchText, onEnsureSeminarSearch, categoryMeta, isAdmin, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onGamePublished, onOpenSeminar, registerExitGuard, onDraftSaved, builderActionsRef }: { draft: SessionDraft; games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void; categoryMeta: CategoryMetaMap; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onRefreshSessions: () => Promise<void>; onSelect: (g: Game, context?: SessionGameContext) => void; onGamePublished?: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; onDraftSaved: (draft: SessionDraft) => void; builderActionsRef?: MutableRefObject<BuilderDraftActions | null> }) {
+export default function BuilderPage({ draft, games, savantGames: providedSavantGames, viewableGames = games, sessions, seminarSearchText, onEnsureSeminarSearch, categoryMeta, isAdmin, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onGamePublished, onOpenSeminar, registerExitGuard, onDraftSaved, builderActionsRef }: { draft: SessionDraft; games: Game[]; savantGames?: Game[]; viewableGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void; categoryMeta: CategoryMetaMap; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onRefreshSessions: () => Promise<void>; onSelect: (g: Game, context?: SessionGameContext) => void; onGamePublished?: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; onDraftSaved: (draft: SessionDraft) => void; builderActionsRef?: MutableRefObject<BuilderDraftActions | null> }) {
   const liveDraft = useLiveDraft(draft, onPublished, SESSION_DRAFT_MODEL)
   const latestLiveDraft = useRef(liveDraft)
   latestLiveDraft.current = liveDraft
@@ -200,7 +200,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
     [providedSavantGames, games],
   )
   const activeGameById = useMemo(() => new Map(games.map(game => [game.id, game])), [games])
-  const gameById = useMemo(() => new Map(allSavantGames.map(game => [game.id, game])), [allSavantGames])
+  const gameById = useMemo(() => new Map([...viewableGames, ...allSavantGames].map(game => [game.id, game])), [viewableGames, allSavantGames])
   const addedGameIds = useMemo(() => new Set(slots.filter(slot => slot.kind !== 'technique').map(slot => sessionCatalogueGameId(slot.gameId))), [slots])
   const pickerGame = pickerDetail ? gameById.get(pickerDetail.gameId) ?? null : null
   const pickerSavantNote = pickerGame && isSavantExtra(pickerGame.id) ? getSavantExtraNote(pickerGame.id) : undefined
@@ -494,7 +494,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
           {generating && <GameSuggestions slots={slots} games={games} savantGames={allSavantGames} onAdd={addGame} />}
         </section>
       </div>
-      <GamePicker games={games} savantGames={allSavantGames} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={onEnsureSeminarSearch} addedGameIds={addedGameIds} isAdmin={isAdmin} promotedSimplifiedIds={promotedSimplifiedIds} draftError={draftError} inert={locked}
+      <GamePicker games={games} savantGames={allSavantGames} viewableGames={viewableGames} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={onEnsureSeminarSearch} addedGameIds={addedGameIds} isAdmin={isAdmin} promotedSimplifiedIds={promotedSimplifiedIds} draftError={draftError} inert={locked}
         onSelect={(game, family = null) => setPickerDetail({ gameId: game.id, family })} onAdd={addGame} onAddText={addTechnique} onCreateGame={() => void openNewGameDraft()} />
       {!generating && <p className="builder-experimental"><button type="button" className="builder-quiet-btn" onClick={openGenerator}>Generate a class</button> Experimental: suggests a set of games you can edit.</p>}
       {!generating && classScrolledAway && <ClassLineup blocks={blocks} gameById={gameById} inert={locked} onEdit={() => window.scrollTo({ top: 0, behavior: 'instant' })} onOpen={openSlotGame} onRemove={removeFromLineup} />}
@@ -553,7 +553,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
           <GameDetailInline
             key={pickerGame.id}
             game={pickerGame}
-            games={allSavantGames}
+            games={viewableGames}
             categoryMeta={categoryMeta}
             onClose={() => setPickerDetail(null)}
             onNavigate={game => setPickerDetail({ gameId: game.id, family: null })}

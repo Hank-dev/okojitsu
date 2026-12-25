@@ -1,6 +1,8 @@
 import { SEED_GAMES } from './seedCatalogueData'
 import { SIMPLIFIED_SECTIONS } from '../finderCuration'
 import seminarsData from './seminars.json'
+import { ARCHIVED_SEED_GAMES } from './archivedSeedData'
+import { findRemovedSeriesGames } from '../seriesSteps'
 import type { Game } from '../types'
 
 // Replaced at Vite build time with a lean pre-normalized ~174-game JSON bundle
@@ -23,3 +25,6 @@ for (const seminar of seminarsData as Array<{ blocks?: Array<{ kind?: string; ga
 }
 
 export const CORE_SEED_GAMES: Game[] = SEED_GAMES.filter(game => coreIds.has(game.id))
+
+/** Games outside the library that still show as steps in a series. */
+export const REMOVED_SERIES_GAMES: Game[] = findRemovedSeriesGames(SEED_GAMES, ARCHIVED_SEED_GAMES)

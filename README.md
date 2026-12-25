@@ -129,7 +129,7 @@ The API owns shared games, categories, sessions, drafts, and accounts.
 
 Each game follows the `Game` interface in `src/types.ts`:
 
-- `players[]` with role, objective, win condition, and constraints
+- `players[]` with role, win condition (`winType`: terminal, shown as "Wins by", or continuous, shown as "Wins while"), optional task focus (`objective`), and constraints
 - `skills[]` mapped to the six CLA invariants
 - `progression` chain linking related games in a sequence
 - `category` (may be empty: listed under Whole Space → Other games), `level` (beginner, intermediate, advanced, all-levels), and `type` (continuous, terminal, mixed)

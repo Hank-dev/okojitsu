@@ -8,6 +8,7 @@ import { SIMPLIFIED_SECTIONS } from './src/finderCuration.ts'
 import { inferGameSubcategory, normalizeGameTaxonomy } from './src/gameSubcategories.ts'
 import { normalizeGameTitles } from './src/gameTitles.ts'
 import { getFinderPlacements, getGameScope, getRoundShape, type PrecomputedSeedFinderMeta } from './src/finderIndex.ts'
+import { findRemovedSeriesGames } from './src/seriesSteps.ts'
 import type { Game } from './src/types.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -139,8 +140,11 @@ function precomputeSeedCatalogue(): Plugin {
         return `export const ARCHIVED_SEED_GAMES = JSON.parse(${JSON.stringify(JSON.stringify(compute().archivedGames))})\n`
       }
       if (clean === coreSeedDataPath) {
-        const { coreSeedGames } = compute()
-        return `export const CORE_SEED_GAMES = JSON.parse(${JSON.stringify(JSON.stringify(coreSeedGames))})\n`
+        const { coreSeedGames, seedGames, archivedGames } = compute()
+        return [
+          `export const CORE_SEED_GAMES = JSON.parse(${JSON.stringify(JSON.stringify(coreSeedGames))})`,
+          `export const REMOVED_SERIES_GAMES = JSON.parse(${JSON.stringify(JSON.stringify(findRemovedSeriesGames(seedGames, archivedGames)))})`,
+        ].join('\n')
       }
       if (clean === extendedSeedDataPath) {
         const { extendedSeedGames, savantGames } = compute()

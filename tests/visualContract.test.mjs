@@ -91,16 +91,19 @@ test('lets the new game form create a category with a name and emoji', () => {
   assert.match(gameForm, /Emoji/)
 })
 
-test('uses one required task objective and source-backed optional task focus', () => {
-  assert.match(gameForm, /Every player needs one Task objective/)
-  assert.match(gameForm, /htmlFor=\{`gf-task-objective-\$\{index\}`\}>Task objective<\/label>/)
-  assert.match(gameForm, /id=\{`gf-task-objective-\$\{index\}`\}[\s\S]*?rows=\{3\} required/)
-  assert.match(gameForm, /htmlFor=\{`gf-win-condition-\$\{index\}`\}>Wins by<\/label>/)
-  for (const view of [source('GameDetail'), source('SeminarsPage'), sessionsPage]) assert.match(view, />Wins by<\/span>/)
-  assert.match(gameForm, /Task focus \(one option per line\)/)
-  assert.match(app, /getPresentedTaskFocus\(game, i\)/)
-  assert.match(sessionsPage, /session-detail-label">Task objective<\/span>/)
-  assert.match(sessionsPage, /session-detail-label">Task focus<\/span>/)
+test('requires a win condition and shows task focus only when a player has one', () => {
+  assert.match(gameForm, /Every player needs a win condition\. Task focus is optional/)
+  assert.match(gameForm, /htmlFor=\{`gf-task-objective-\$\{index\}`\}>Task focus \(optional\)<\/label>/)
+  assert.doesNotMatch(gameForm, /id=\{`gf-task-objective-\$\{index\}`\}[^\n]*required/)
+  assert.match(gameForm, /htmlFor=\{`gf-win-condition-\$\{index\}`\}>\{winLabel\(getWinType\(game, index\)\)\}<\/label>/)
+  assert.match(gameForm, /id=\{`gf-win-condition-\$\{index\}`\}[^\n]*required/)
+  assert.match(gameForm, /id=\{`gf-win-type-\$\{index\}`\}[^\n]* required>/)
+  for (const view of [source('GameDetail'), source('SeminarsPage'), sessionsPage]) assert.match(view, />\{winLabel\(winType\)\}<\/span>/)
+  for (const view of [source('GameDetail'), source('SeminarsPage'), sessionsPage]) {
+    assert.match(view, /getTaskFocusLines\(game, i(?:ndex)?\)/)
+    assert.match(view, /taskFocus\.length > 0 && [\s\S]{0,200}?>Task focus<\/span>/)
+    assert.doesNotMatch(view, /Task objective/)
+  }
   assert.doesNotMatch(sessionsPage, /Win condition|Success condition/)
 })
 
@@ -290,7 +293,7 @@ test('renders a selected session as a timeline with highlighted game instruction
   assert.match(sessionsCss, /\.session-timeline-trigger\s*\{[^}]*min-height:\s*78px;/s)
   assert.match(sessionsCss, /\.technique-timeline\s*\{[^}]*grid-template-columns:\s*minmax\(0,1fr\);[^}]*padding:\s*19px 16px/s)
   assert.match(sessionsCss, /\.session-run-start\s*\{[^}]*border-left:\s*3px solid var\(--accent\)/s)
-  assert.match(sessionsCss, /\.session-objective-block\s*\{[^}]*border:\s*1px solid var\(--border-light\)/s)
+  assert.match(sessionsCss, /\.session-objective-block p,\.session-win-block p\s*\{[^}]*color:\s*var\(--text-primary\)/s)
   assert.match(sessionsCss, /\.session-constraints-block,\.session-shared-constraints\s*\{[^}]*background:\s*rgba\(249,115,22,\.08\)/s)
 })
 

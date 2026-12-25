@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import gamesData from '../src/data/games.json' with { type: 'json' }
+import seminars from '../src/data/seminars.json' with { type: 'json' }
 import { ECO_SAVANT_RETIRED_SEED_GAMES, normalizeLegacyGame } from '../src/gameCatalogue.ts'
 import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import { ADVANCED_CURATED_BUNDLES } from '../src/finderCuration.ts'
@@ -14,6 +15,8 @@ import { isGame, getIncompleteGameFields } from '../src/sharedGames.ts'
 import { createLibraryGameFromVariation, createSessionGameVariation, updateLibraryGameFromVariation } from '../src/sessionGameVariations.ts'
 import { generateSession } from '../src/sessionGenerator.ts'
 import { getSuggestions } from '../src/suggestionEngine.ts'
+import { REMOVED_SERIES_GAMES } from '../src/data/coreSeedData.ts'
+import { RETIRED_SEED_GAMES } from '../src/retiredGames.ts'
 import { D1CustomGameStore } from '../src/server/customGameStore.ts'
 import { sqliteDatabase } from './support/sqlite.ts'
 
@@ -22,6 +25,9 @@ const audit = JSON.parse(readFileSync(new URL('../docs/standard-jj-import.json',
 const records = (gamesData as Game[]).map(normalizeLegacyGame)
 const imported = records.filter(game => game.id.startsWith('standard-jj-'))
 const byId = new Map(records.map(game => [game.id, game]))
+// Games in the library, or shown in a series or a seminar, are rewritten to its own format; the others keep their source grade and outcome.
+const shownIds = new Set([...REMOVED_SERIES_GAMES.map(game => game.id), ...seminars.flatMap(seminar => seminar.blocks.map(block => block.gameId ?? ''))])
+const isRewritten = (id: string) => shownIds.has(id) || !Object.hasOwn(RETIRED_SEED_GAMES, id)
 
 test('accounts for every source row, resolves aliases and validates every new game', () => {
   assert.equal(audit.sourceCount, 863)
@@ -35,7 +41,7 @@ test('accounts for every source row, resolves aliases and validates every new ga
     assert.deepEqual(getIncompleteGameFields(game), [], game.id)
     assert.ok(CATEGORY_META[game.category], game.id)
     assert.ok(LEVEL_META[game.level], game.id)
-    assert.ok(game.roundOutcome?.trim(), game.id)
+    assert.ok(isRewritten(game.id) || game.roundOutcome?.trim(), game.id)
     assert.ok(isGameDraft(createGameDraftFromGame(`draft-${game.id}`, game, 'replace')), game.id)
   }
 })
@@ -62,8 +68,9 @@ test('every imported ladder is contiguous, reciprocal, acyclic and usable by sug
 
 test('all source difficulty tiers filter and survive drafts and session-only edits', () => {
   for (const level of ['beginner', 'intermediate', 'advanced']) {
-    const pool = filterGames(imported, { category: 'all', level, type: 'all', skill: 'all', query: '' })
-    assert.equal(pool.length, audit.difficultyCounts[level])
+    const pool = filterGames(imported.filter(game => !isRewritten(game.id)), { category: 'all', level, type: 'all', skill: 'all', query: '' })
+    const rewritten = audit.rows.filter((row: { gameId: string; disposition: string; sourceDifficulty: string }) => row.disposition === 'added' && isRewritten(row.gameId) && row.sourceDifficulty.toLowerCase().includes(level))
+    assert.equal(pool.length, audit.difficultyCounts[level] - rewritten.length)
     const game = pool[0]
     const draft = applyGameDraftPatches(createGameDraftFromGame('draft', game, 'create'), [
       { path: 'roundOutcome', value: 'Reset after each score.' },
@@ -118,7 +125,7 @@ test('continuous rounds and asymmetric games retain their distinct endpoint styl
 })
 
 test('different workbook grades do not get flattened into existing beginner games', () => {
-  for (const number of [297, 345, 349, 651]) {
+  for (const number of [297, 349, 651]) {
     const record = audit.rows.find((r: { row: number }) => r.row === number)
     assert.equal(record.disposition, 'added')
     assert.equal(byId.get(record.gameId)!.level, number === 651 ? 'intermediate' : 'advanced')

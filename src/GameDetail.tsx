@@ -3,7 +3,8 @@ import type { CategoryMetaMap, Game } from './types'
 import { BEGINNER_FRIENDLY_LABEL, isBeginnerFriendly } from './beginnerFriendly'
 import { SEMINAR_RECORDINGS } from './data/seminar-recordings'
 import { gameDetailSubcategories } from './gameObjectives'
-import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getPresentedWinCondition, getSourceDocumentRationale } from './sourceDocumentPresentation'
+import { getWinType, winLabel } from './winType'
+import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedWinCondition, getSourceDocumentRationale, getTaskFocusLines } from './sourceDocumentPresentation'
 import { getCachedSeminarAppearances, loadSeminarIndex } from './seminarAppearances'
 import type { SeminarGameAppearance } from './seminars'
 
@@ -82,33 +83,30 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
           <div className="detail-label">Players</div>
           <div className="detail-players">
             {game.players.map((p, i) => {
-              const taskFocus = getPresentedTaskFocus(game, i)
+              const taskFocus = getTaskFocusLines(game, i)
               const winCondition = getPresentedWinCondition(game, i)
+              const winType = getWinType(game, i)
               return (
                 <div key={i} className={`detail-player ${i === 0 ? 'detail-attacker' : 'detail-defender'}`}>
                   <div className="detail-player-role">{p.role}</div>
-                  <div className="detail-objective">
-                    <span className="detail-field-key">Task objective</span>
-                    <span className="detail-field-val">{getPresentedTaskObjective(game, i) || 'Not provided.'}</span>
-                  </div>
-                  {winCondition && (
+                  {taskFocus.length > 0 && (
+                    <div className="detail-objective">
+                      <span className="detail-field-key">Task focus</span>
+                      {taskFocus.length === 1
+                        ? <span className="detail-field-val">{taskFocus[0]}</span>
+                        : <ul>{taskFocus.map((focus, focusIndex) => <li key={focusIndex}>{focus}</li>)}</ul>}
+                    </div>
+                  )}
+                  {(winCondition || winType === 'continuous') && (
                     <div className="detail-objective detail-win-condition">
-                      <span className="detail-field-key">Wins by</span>
-                      <span className="detail-field-val">{winCondition}</span>
+                      <span className="detail-field-key">{winLabel(winType)}</span>
+                      <span className="detail-field-val">{winCondition || 'Keeping the task going.'}</span>
                     </div>
                   )}
                   {p.constraints.length > 0 && (
                     <div className="detail-player-constraints">
                       <span className="detail-field-key">Constraints</span>
                       <ul className="detail-constraints">{p.constraints.map((constraint, constraintIndex) => <li key={constraintIndex}>{constraint}</li>)}</ul>
-                    </div>
-                  )}
-                  {taskFocus.length > 0 && (
-                    <div className="detail-task-focus">
-                      <span className="detail-field-key">Task focus</span>
-                      {taskFocus.length === 1
-                        ? <span className="detail-field-val">{taskFocus[0]}</span>
-                        : <ul>{taskFocus.map((focus, focusIndex) => <li key={focusIndex}>{focus}</li>)}</ul>}
                     </div>
                   )}
                 </div>

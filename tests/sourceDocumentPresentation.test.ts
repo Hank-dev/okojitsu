@@ -97,6 +97,7 @@ test('no seed game hides its win options behind a pointer such as "Three options
   const pointer = /^(?:(?:one|two|three|four|five)\s+(?:options?|ways?)(?: to win)?|(?:either|any) (?:option|of (?:the )?(?:two|three|four|five)))[.:]?$/i
   const hidden = SEED_GAMES.flatMap(item => item.players.map((_, index) => getPresentedTaskObjective(item, index)).filter(text => pointer.test(text.trim())).map(text => `${item.id}: ${text}`))
   assert.deepEqual(hidden, [])
-  const segmenting = SEED_GAMES.find(item => item.id === 'halfguard-segmenting-to-pin')!
+  const { FULL_SEED_GAMES } = await import('./support/fullCatalogue.ts')
+  const segmenting = FULL_SEED_GAMES.find(item => item.id === 'halfguard-segmenting-to-pin')!
   assert.match(getPresentedWinCondition(segmenting, 1), /hips touch the mat.*getting to your feet.*closed guard/)
 })

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type React from 'react'
-import type { CategoryMetaMap, Game } from './types'
+import type { CategoryMetaMap, Game, WinType } from './types'
+import { getWinType, WIN_TYPE_LABELS, winLabel, withWinType } from './winType'
 import { BEGINNER_FRIENDLY_LABEL, BEGINNER_FRIENDLY_TAG, isBeginnerFriendly, setBeginnerFriendlyTag } from './beginnerFriendly'
 import { gameDrafts } from './api'
 import { useLiveDraft, type LiveDraftModel } from './useLiveDraft'
@@ -139,13 +140,22 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
     updateField(playerPath(index, 'objective'), value)
   }
 
+  // Writing every player's type keeps the others in place when the round type changes with this one.
+  const updateWinType = (index: number, winType: WinType) => {
+    const next = withWinType(game, index, winType)
+    next.players.forEach((player, i) => {
+      if (player.winType !== game.players[i].winType) updateField(playerPath(i, 'winType'), player.winType ?? '')
+    })
+    if (next.type !== game.type) updateField('type', next.type)
+  }
+
   // The level still guides the session generator, so it follows the one label coaches see.
   const updateBeginnerFriendly = (on: boolean) => {
     updateField('tags', setBeginnerFriendlyTag(game.tags, on))
     updateField('level', on ? 'beginner' : 'intermediate')
   }
 
-  const playerPath = (index: number, field: 'role' | 'objective' | 'winCondition' | 'constraints' | 'taskFocus'): GameDraftPatchPath => {
+  const playerPath = (index: number, field: 'role' | 'objective' | 'winCondition' | 'winType' | 'constraints' | 'taskFocus'): GameDraftPatchPath => {
     return ('players.' + index + '.' + field) as GameDraftPatchPath
   }
 
@@ -295,20 +305,12 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
               </div>
             )}
 
-            <div className="gf-row-3 gf-meta-strip">
+            <div className="gf-row-2 gf-meta-strip">
               <div className="gf-field">
                 <label className="gf-check">
                   <input id="game-beginner-friendly" type="checkbox" checked={isBeginnerFriendly(game)} onChange={e => updateBeginnerFriendly(e.target.checked)} />
                   {BEGINNER_FRIENDLY_LABEL}
                 </label>
-              </div>
-              <div className="gf-field">
-                <label htmlFor="game-type">Round type</label>
-                <select id="game-type" value={game.type} onFocus={() => liveDraft.beginField('type')} onBlur={() => liveDraft.endField('type')} onChange={e => updateField('type', e.target.value)}>
-                  <option value="continuous">Continuous</option>
-                  <option value="terminal">Terminal</option>
-                  <option value="mixed">Mixed</option>
-                </select>
               </div>
               <div className="gf-field">
                 <label htmlFor="game-source">Source</label>
@@ -323,7 +325,7 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
 
             <div className="gf-section-bar">
               <div className="gf-section-heading">Players</div>
-              <span className="gf-inline-hint">Every player needs one Task objective.</span>
+              <span className="gf-inline-hint">Every player needs a win condition. Task focus is optional.</span>
             </div>
 
             <div className="gf-players">
@@ -338,19 +340,26 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
                       <input id={`gf-player-role-${index}`} value={player.role} onFocus={() => liveDraft.beginField(playerPath(index, 'role'))} onBlur={() => liveDraft.endField(playerPath(index, 'role'))} onChange={e => updateField(playerPath(index, 'role'), e.target.value)} placeholder={`Player ${index + 1}`} required />
                     </div>
                     <div className="gf-field">
-                      <label htmlFor={`gf-task-objective-${index}`}>Task objective</label>
-                      <textarea id={`gf-task-objective-${index}`} value={player.objective} onFocus={() => liveDraft.beginField(playerPath(index, 'objective'))} onBlur={() => liveDraft.endField(playerPath(index, 'objective'))} onChange={e => updatePlayerObjective(index, e.target.value)} rows={3} required />
+                      <label htmlFor={`gf-task-objective-${index}`}>Task focus (optional)</label>
+                      <textarea id={`gf-task-objective-${index}`} value={player.objective} onFocus={() => liveDraft.beginField(playerPath(index, 'objective'))} onBlur={() => liveDraft.endField(playerPath(index, 'objective'))} onChange={e => updatePlayerObjective(index, e.target.value)} placeholder="What the player should focus on to win. Leave it empty when the win condition says it all." rows={3} />
                     </div>
                     <div className="gf-field">
-                      <label htmlFor={`gf-win-condition-${index}`}>Wins by</label>
-                      <textarea id={`gf-win-condition-${index}`} value={player.winCondition === player.objective ? '' : player.winCondition} onFocus={() => liveDraft.beginField(playerPath(index, 'winCondition'))} onBlur={() => liveDraft.endField(playerPath(index, 'winCondition'))} onChange={e => updateField(playerPath(index, 'winCondition'), e.target.value)} rows={2} />
+                      <label htmlFor={`gf-win-type-${index}`}>Win condition</label>
+                      <select id={`gf-win-type-${index}`} value={getWinType(game, index) ?? ''} onChange={e => updateWinType(index, e.target.value as WinType)} required>
+                        <option value="" disabled>Choose terminal or continuous</option>
+                        {Object.entries(WIN_TYPE_LABELS).map(([type, label]) => <option key={type} value={type}>{label}</option>)}
+                      </select>
+                    </div>
+                    <div className="gf-field">
+                      <label htmlFor={`gf-win-condition-${index}`}>{winLabel(getWinType(game, index))}</label>
+                      <textarea id={`gf-win-condition-${index}`} value={player.winCondition === player.objective ? '' : player.winCondition} onFocus={() => liveDraft.beginField(playerPath(index, 'winCondition'))} onBlur={() => liveDraft.endField(playerPath(index, 'winCondition'))} onChange={e => updateField(playerPath(index, 'winCondition'), e.target.value)} rows={2} required />
                     </div>
                     <details className="gf-subdetails" open={Boolean(openPlayerExtras[index])} onToggle={event => {
                       const isOpen = event.currentTarget.open
                       setOpenPlayerExtras(prev => (prev[index] === isOpen ? prev : { ...prev, [index]: isOpen }))
                     }}>
                       <summary>
-                        <span>Constraints &amp; focus</span>
+                        <span>Constraints</span>
                         {extrasCount > 0 && <span className="gf-drawer-count">{extrasCount}</span>}
                       </summary>
                       <div className="gf-subdetails-body">
@@ -361,13 +370,13 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
                             liveDraft.endField(playerPath(index, 'constraints'))
                           }} onChange={e => updateField(playerPath(index, 'constraints'), e.target.value.split('\n'))} placeholder="Rules or limits for this player …" rows={2} />
                         </div>
-                        <div className="gf-field">
-                          <label htmlFor={`gf-task-focus-${index}`}>Task focus (one option per line)</label>
+                        {(player.taskFocus ?? []).length > 0 && <div className="gf-field">
+                          <label htmlFor={`gf-task-focus-${index}`}>More task focus (one per line)</label>
                           <textarea id={`gf-task-focus-${index}`} value={(player.taskFocus ?? []).join('\n')} onFocus={() => liveDraft.beginField(playerPath(index, 'taskFocus'))} onBlur={e => {
                             updateField(playerPath(index, 'taskFocus'), e.currentTarget.value.split('\n').map(focus => focus.trim()).filter(Boolean))
                             liveDraft.endField(playerPath(index, 'taskFocus'))
-                          }} onChange={e => updateField(playerPath(index, 'taskFocus'), e.target.value.split('\n'))} placeholder="Optional cues or areas to emphasize …" rows={2} />
-                        </div>
+                          }} onChange={e => updateField(playerPath(index, 'taskFocus'), e.target.value.split('\n'))} rows={2} />
+                        </div>}
                       </div>
                     </details>
                   </div>

@@ -86,7 +86,8 @@ export function suggestLegLockGroup(game: Game): LegLockGroup | null {
   const reviewed = REVIEWED_GOALS[game.id]
   if (reviewed) return reviewed
   const title = game.title.replace(/\s+/g, ' ')
-  const conditions = game.players.map(player => player.winCondition).join(' ')
+  // "Getting a false grip, no finish" is a grip game, not a finish.
+  const conditions = game.players.map(player => player.winCondition.replace(/,? \bno finish\b/gi, '')).join(' ')
   const tasks = game.players.map(player => player.objective).join(' ')
   const goals = [conditions, tasks].join(' ')
   const constraints = [...game.constraints, ...game.players.flatMap(player => player.constraints)].join(' ')

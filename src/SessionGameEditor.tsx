@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import type { Game, PlayerRole } from './types'
+import type { Game, PlayerRole, WinType } from './types'
+import { getWinType, WIN_TYPE_LABELS, winLabel, withWinType } from './winType'
 import GameDetailDialog from './GameDetailDialog'
 import { getIncompleteGameFields } from './sharedGames'
 
@@ -81,10 +82,7 @@ export default function SessionGameEditor({ game, libraryTitle, sourceAvailable,
       </header>
       <form onSubmit={event => { event.preventDefault(); if (operation || confirmingUpdate) return; const result = validated(); if (result) onSave(result) }}>
         <fieldset disabled={Boolean(operation)}>
-          <div className="gf-row-title-meta">
-            <div className="gf-field"><label htmlFor="variation-title">Game title</label><input id="variation-title" value={value.title} required onChange={event => setValue({ ...value, title: event.target.value })} /></div>
-            <div className="gf-field"><label htmlFor="variation-type">Type</label><select id="variation-type" value={value.type} onChange={event => setValue({ ...value, type: event.target.value })}><option value="continuous">Continuous</option><option value="terminal">Terminal</option><option value="mixed">Mixed</option></select></div>
-          </div>
+          <div className="gf-field"><label htmlFor="variation-title">Game title</label><input id="variation-title" value={value.title} required onChange={event => setValue({ ...value, title: event.target.value })} /></div>
           <div className="gf-field"><label htmlFor="variation-start">Starting position</label><textarea id="variation-start" rows={2} value={value.startingPosition} required onChange={event => setValue({ ...value, startingPosition: event.target.value })} /></div>
           <div className="gf-section-bar">
             <div className="gf-section-heading">Players</div>
@@ -100,19 +98,20 @@ export default function SessionGameEditor({ game, libraryTitle, sourceAvailable,
                 + ((player.taskFocus ?? []).some(item => item.trim()) ? 1 : 0)
               return <section className="gf-player-card" key={index}>
                 <div className="gf-field gf-player-role-field"><label htmlFor={`variation-role-${index}`}>Player {index + 1} role</label><input id={`variation-role-${index}`} value={player.role} required onChange={event => playerField(index, 'role', event.target.value)} /></div>
-                <div className="gf-field"><label htmlFor={`variation-objective-${index}`}>Task objective</label><textarea id={`variation-objective-${index}`} rows={3} value={player.objective} required onChange={event => playerField(index, 'objective', event.target.value)} /></div>
-                <div className="gf-field"><label htmlFor={`variation-win-${index}`}>Wins by</label><textarea id={`variation-win-${index}`} rows={2} value={player.winCondition === player.objective ? '' : player.winCondition} onChange={event => playerField(index, 'winCondition', event.target.value)} /></div>
+                <div className="gf-field"><label htmlFor={`variation-objective-${index}`}>Task focus (optional)</label><textarea id={`variation-objective-${index}`} rows={3} value={player.objective} onChange={event => playerField(index, 'objective', event.target.value)} /></div>
+                <div className="gf-field"><label htmlFor={`variation-win-type-${index}`}>Win condition</label><select id={`variation-win-type-${index}`} value={getWinType(value, index) ?? ''} onChange={event => setValue(withWinType(value, index, event.target.value as WinType))}><option value="" disabled>Choose terminal or continuous</option>{Object.entries(WIN_TYPE_LABELS).map(([type, label]) => <option key={type} value={type}>{label}</option>)}</select></div>
+                <div className="gf-field"><label htmlFor={`variation-win-${index}`}>{winLabel(getWinType(value, index))}</label><textarea id={`variation-win-${index}`} rows={2} required={!player.objective.trim()} value={player.winCondition === player.objective ? '' : player.winCondition} onChange={event => playerField(index, 'winCondition', event.target.value)} /></div>
                 <details className="gf-subdetails" open={Boolean(openPlayerExtras[index])} onToggle={event => {
                   const isOpen = event.currentTarget.open
                   setOpenPlayerExtras(prev => (prev[index] === isOpen ? prev : { ...prev, [index]: isOpen }))
                 }}>
                   <summary>
-                    <span>Constraints &amp; focus</span>
+                    <span>Constraints</span>
                     {extrasCount > 0 && <span className="gf-drawer-count">{extrasCount}</span>}
                   </summary>
                   <div className="gf-subdetails-body">
                     <div className="gf-field"><label htmlFor={`variation-player-constraints-${index}`}>Player constraints (one per line)</label><textarea id={`variation-player-constraints-${index}`} rows={2} value={player.constraints.join('\n')} onChange={event => playerField(index, 'constraints', lines(event.target.value))} /></div>
-                    <div className="gf-field"><label htmlFor={`variation-focus-${index}`}>Task focus (one per line)</label><textarea id={`variation-focus-${index}`} rows={2} value={(player.taskFocus ?? []).join('\n')} onChange={event => playerField(index, 'taskFocus', lines(event.target.value))} /></div>
+                    {(player.taskFocus ?? []).length > 0 && <div className="gf-field"><label htmlFor={`variation-focus-${index}`}>More task focus (one per line)</label><textarea id={`variation-focus-${index}`} rows={2} value={(player.taskFocus ?? []).join('\n')} onChange={event => playerField(index, 'taskFocus', lines(event.target.value))} /></div>}
                   </div>
                 </details>
               </section>

@@ -1206,8 +1206,7 @@ textarea { background-color: var(--bg-secondary); }
 .detail-field-key { flex-shrink: 0; font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); min-width: 110px; padding-top: 3px; }
 .detail-field-val { color: var(--text-primary); flex: 1; }
 .detail-objective,
-.detail-player-constraints,
-.detail-task-focus { display: flex; gap: 12px; line-height: 1.6; }
+.detail-player-constraints { display: flex; gap: 12px; line-height: 1.6; }
 .detail-objective {
   padding: 2px 0 8px; margin-bottom: 6px;
   background: transparent; border: 0;
@@ -1220,12 +1219,7 @@ textarea { background-color: var(--bg-secondary); }
   border-radius: var(--radius-sm);
 }
 .detail-player-constraints .detail-field-key { color: var(--orange); }
-.detail-task-focus {
-  padding: 8px 0 0; border-top: 1px solid var(--border); color: var(--text-secondary); font-size: 14px;
-}
-.detail-task-focus .detail-field-val,
-.detail-task-focus ul { color: var(--text-secondary); font-style: italic; }
-.detail-task-focus ul { margin: 0; padding-left: 18px; }
+.detail-objective ul { flex: 1; margin: 0; padding-left: 18px; }
 .detail-constraints { list-style: none; padding: 0; margin: 0; }
 .detail-constraints li { font-size: 14px; color: var(--text-primary); padding: 2px 0 2px 14px; position: relative; line-height: 1.55; }
 .detail-constraints li::before { content: '•'; position: absolute; left: 0; color: var(--orange); font-weight: 800; }
@@ -1915,11 +1909,6 @@ button.session-slot-title:hover { color: var(--accent); }
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 12px;
 }
-.gf-row-title-meta {
-  display: grid;
-  grid-template-columns: minmax(0, 2.65fr) minmax(0, 0.85fr);
-  gap: 12px;
-}
 .gf-placement-hint {
   margin: 5px 0 0;
   color: var(--text-muted);
@@ -2135,9 +2124,7 @@ button.session-slot-title:hover { color: var(--accent); }
 }
 .gf-field .gf-check input { flex: none; width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); }
 @media (max-width: 768px) { .gf-field .gf-check { margin-top: 0; } }
-.gf-row-2, .gf-row-3 { display: grid; gap: 12px; }
-.gf-row-2 { grid-template-columns: 1fr 1fr; }
-.gf-row-3 { grid-template-columns: 1fr 1fr 1fr; }
+.gf-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
 .gf-actions {
   display: flex;
@@ -2178,9 +2165,7 @@ button.session-slot-title:hover { color: var(--accent); }
   .game-form-header { padding: 12px 14px; }
   .gf-body { padding: 14px; }
   .gf-row-title-cat,
-  .gf-row-title-meta,
   .gf-row-2,
-  .gf-row-3,
   .gf-players { grid-template-columns: 1fr; }
   .gf-meta-strip { grid-template-columns: 1fr 1fr; }
   .gf-meta-strip > :last-child { grid-column: 1 / -1; }
@@ -2358,8 +2343,7 @@ html, body, #root {
   .detail-edit-btn, .detail-simplify-btn { padding: 6px 10px; }
   .detail-close-btn { position: static; padding: 6px 9px; }
   .detail-objective,
-  .detail-player-constraints,
-  .detail-task-focus { flex-direction: column; gap: 5px; }
+  .detail-player-constraints { flex-direction: column; gap: 5px; }
   .detail-field-key { min-width: 0; }
 }
 /* Personal coach accounts */
@@ -3336,16 +3320,18 @@ html, body, #root {
   font: 400 13px/1.45 var(--font-sans);
   overflow-wrap: anywhere;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.win-type { font-weight: 600; }
 :is(.finder-card-rules, .finder-rules) div.finder-rule-start dt {
   color: var(--text-muted);
   font-weight: 500;
 }
 :is(.finder-card-rules, .finder-rules) div.finder-rule-start dd {
   color: var(--text-secondary);
+  -webkit-line-clamp: 2;
   font-size: 12.5px;
   line-height: 1.42;
 }
@@ -3400,6 +3386,7 @@ html, body, #root {
 }
 .finder-series-step:has(.finder-add-btn) .finder-step-open { padding-right: 4px; }
 .finder-step-title { overflow-wrap: anywhere; font-size: 13.5px; font-weight: 550; color: var(--text-primary); line-height: 1.35; }
+.finder-series-step.is-removed .finder-step-title { font-weight: 450; color: var(--text-secondary); }
 :is(.finder-card-open, .finder-step-open, .finder-pick, .atlas-card, .wrestling-game):is(:hover, :focus-visible) :is(.finder-card-title, .finder-step-title, .finder-pick-title, .atlas-card-title) {
   text-decoration: underline;
   text-underline-offset: 3px;

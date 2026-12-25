@@ -59,6 +59,7 @@ function getCoreCatalogueBundle(): Promise<CatalogueBundle> {
   if (!coreCataloguePromise) {
     coreCataloguePromise = loadCoreCatalogue().then(mod => ({
       seedGames: mod.CORE_SEED_GAMES,
+      removedSeriesGames: mod.REMOVED_SERIES_GAMES,
       ecoSavantRetired: EMPTY_GAMES,
       extendedLoaded: false,
       mergeGamesWithOverrides: mod.mergeGamesWithOverrides,
@@ -121,6 +122,7 @@ const EMPTY_GAMES: Game[] = []
 
 type CatalogueBundle = {
   seedGames: Game[]
+  removedSeriesGames: Game[]
   ecoSavantRetired: Game[]
   extendedLoaded: boolean
   mergeGamesWithOverrides: (seedGames: Game[], customGames: Game[], deletedSeedGameIds?: string[]) => Game[]
@@ -355,7 +357,7 @@ export default function App() {
     setSessionDraftsLoaded(false)
   }, [canPlan])
 
-  // ---------- Games outside the library, for seminars and older sessions ----------
+  // ---------- Games outside the library, for series, seminars and older sessions ----------
   const [archivedGames, setArchivedGames] = useState<Game[]>(EMPTY_GAMES)
   const libraryIds = useMemo(() => new Set(allGames.map(game => game.id)), [allGames])
   const needsArchive = page === 'seminars' || (page === 'sessions' && Boolean(catalogue?.extendedLoaded) && sessions.some(session =>
@@ -366,10 +368,11 @@ export default function App() {
     void getArchivedGames().then(games => { if (!cancelled) setArchivedGames(games) }).catch(() => {})
     return () => { cancelled = true }
   }, [needsArchive, archivedGames])
-  const viewableGames = useMemo(
-    () => archivedGames.length ? [...allGames, ...archivedGames.filter(game => !libraryIds.has(game.id))] : allGames,
-    [allGames, archivedGames, libraryIds],
-  )
+  const viewableGames = useMemo(() => {
+    const removed = new Map([...archivedGames, ...(catalogue?.removedSeriesGames ?? EMPTY_GAMES), ...seedGames]
+      .filter(game => !libraryIds.has(game.id)).map(game => [game.id, game]))
+    return removed.size ? [...allGames, ...removed.values()] : allGames
+  }, [allGames, archivedGames, catalogue, seedGames, libraryIds])
 
   const openSessionDraft = async (load: () => Promise<SessionDraft>, failure: string) => {
     setSessionDraftError('')
@@ -394,10 +397,12 @@ export default function App() {
       }
     }
     let draftSource = source
-    if (source?.games.some(slot => slot.kind !== 'technique' && !slot.variation && !slot.snapshot && !libraryIds.has(slot.gameId))) {
+    // The Class Builder always has the library and its series; other games bring their own copy.
+    const builderIds = new Set([...libraryIds, ...(catalogue?.removedSeriesGames ?? EMPTY_GAMES).map(game => game.id)])
+    if (source?.games.some(slot => slot.kind !== 'technique' && !slot.variation && !slot.snapshot && !builderIds.has(slot.gameId))) {
       try {
         const archived = new Map((await getArchivedGames()).map(game => [game.id, game]))
-        draftSource = { ...source, games: embedArchivedGames(source.games, libraryIds, archived) }
+        draftSource = { ...source, games: embedArchivedGames(source.games, builderIds, archived) }
       } catch (cause) {
         setSessionDraftError(errorMessage(cause, 'Unable to load the games in this session.'))
         return
@@ -695,7 +700,7 @@ export default function App() {
             onDiscardDraft={draft => { void discardLiveSessionDraft(draft) }}
           />}
           {page === 'guide' && <GuidePage initialArticleId={itemId} onSelectArticle={id => syncSubRoute('guide', id)} onNavigatePath={pathname => { const target = parseRoute({ pathname }); void navTo(target.page, target.itemId) }} />}
-          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={ensureSeminarSearch} onEnsureFullCatalogue={ensureFullCatalogue} categoryMeta={categoryMeta} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
+          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} viewableGames={viewableGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={ensureSeminarSearch} onEnsureFullCatalogue={ensureFullCatalogue} categoryMeta={categoryMeta} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
           {page === 'seminars' && (catalogue ? <SeminarsPage games={viewableGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} initialSeminarId={itemId} initialBlockId={pendingSeminarBlockId ?? undefined} onBlockConsumed={consumePendingSeminarBlock} onSeminarRouteChange={id => syncSubRoute('seminars', id)} /> : pageFallback)}
           {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
           {page === 'builder' && canPlan && (activeSessionDraft ? (
@@ -704,6 +709,7 @@ export default function App() {
               draft={activeSessionDraft}
               games={allGames}
               savantGames={savantGames}
+              viewableGames={viewableGames}
               sessions={sessions}
               seminarSearchText={seminarSearchText}
               onEnsureSeminarSearch={ensureSeminarSearch}
@@ -762,7 +768,7 @@ export default function App() {
         </Suspense>
         </LoadErrorBoundary>
       </main>
-      {selectedGame && <LazyGameDetailModal game={selectedGame} games={allGames} categoryMeta={categoryMeta} context={selected?.context} onClose={closeSelectedGame} onNavigate={selectGame} onOpenSeminar={openSeminarBlock} />}
+      {selectedGame && <LazyGameDetailModal game={selectedGame} games={viewableGames} categoryMeta={categoryMeta} context={selected?.context} onClose={closeSelectedGame} onNavigate={selectGame} onOpenSeminar={openSeminarBlock} />}
       {pendingLeaveNav && (
         <div className="session-leave-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !pendingLeaveNav.publishing) setPendingLeaveNav(null) }}>
           <section className="session-leave-prompt" role="dialog" aria-modal="true" aria-labelledby="session-leave-prompt-title">

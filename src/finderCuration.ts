@@ -1716,7 +1716,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "position": "legs",
     "side": "any",
     "problem": "Secure a finishing grip",
-    "title": "Capture toes & build the false grip",
+    "title": "Get the false grip",
     "representative": "standard-jj-0738-inside-entanglement-false-grip-capture-game-1",
     "gameIds": [
       "standard-jj-0738-inside-entanglement-false-grip-capture-game-1",
@@ -2630,7 +2630,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "position": "legs",
     "side": "any",
     "label": "Finishing grips & leg breaks",
-    "hint": "Ankle-vs-heel dilemmas, false grip to connected hands, hiding the heel, outside heel hook, and kneebar",
+    "hint": "Ankle-vs-heel dilemmas, connecting the hands in the false grip, hiding the heel, outside heel hook, and kneebar",
     "items": [
       {
         "kind": "game",
@@ -2645,7 +2645,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "game",
         "gameId": "standard-jj-0548-inside-entanglement-false-grip-to-connected-hands",
-        "concept": "False grip to connected hands"
+        "concept": "Connect the hands in the false grip"
       },
       {
         "kind": "game",
@@ -3047,7 +3047,7 @@ export const ECO_SAVANT_EXTRAS: readonly EcoSavantExtraSpec[] = [
   {
     gameId: 'standard-jj-0588-cross-leg-orientation-with-foot-precursor',
     distinctConstraint: 'Must move both feet outside or inside as a precursor, cross leg for false grip, then reverse all the way back to start.',
-    bundleTitle: 'Capture toes & build the false grip',
+    bundleTitle: 'Get the false grip',
   },
   {
     gameId: 'standard-jj-0535-entanglement-series-mixed-outside-inside-progression',
@@ -3084,7 +3084,7 @@ export const ECO_SAVANT_EXTRAS: readonly EcoSavantExtraSpec[] = [
   },
   {
     gameId: 'standard-jj-0206-false-grip-heel-hook-maintenance',
-    distinctConstraint: 'Continuous open-hand false-grip maintenance (cannot lock hands) with defender limited to straight extraction (no standing/rolling).',
+    distinctConstraint: 'Continuous open-hand false grip maintenance (cannot lock hands) with defender limited to straight extraction (no standing/rolling).',
   },
   {
     gameId: 'standard-jj-0290-whole-game-round-open-guard-starting-position',

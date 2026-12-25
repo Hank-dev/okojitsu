@@ -6,7 +6,7 @@ const GAME_KEYS: ReadonlySet<string> = new Set([
   'startingPosition', 'players', 'constraints', 'taskFocus', 'designRationale',
   'roundOutcome', 'progressionNotes', 'instructionsEdited', 'tags', 'skills', 'progression', 'sourceUrl',
 ])
-const PLAYER_KEYS: ReadonlySet<string> = new Set(['role', 'objective', 'winCondition', 'constraints', 'taskFocus'])
+const PLAYER_KEYS: ReadonlySet<string> = new Set(['role', 'objective', 'winCondition', 'winType', 'constraints', 'taskFocus'])
 const PROGRESSION_KEYS: ReadonlySet<string> = new Set(['chain', 'chainLabel', 'step', 'totalSteps', 'prevId', 'nextId'])
 const CATEGORY_KEYS: ReadonlySet<string> = new Set(['label', 'emoji', 'color', 'description', 'image', 'subcategories'])
 
@@ -53,6 +53,7 @@ function isPlayerRole(value: unknown): value is PlayerRole {
     && isNonEmptyString(value.role)
     && isBoundedString(value.objective)
     && isBoundedString(value.winCondition)
+    && (value.winType === undefined || value.winType === 'terminal' || value.winType === 'continuous')
     && isStringArray(value.constraints)
     && (value.taskFocus === undefined || isStringArray(value.taskFocus))
 }
@@ -108,7 +109,7 @@ export function getIncompleteGameFields(game: Game): string[] {
   if (!game.players.length) fields.push('At least one player task')
   game.players.forEach((player, index) => {
     if (!player.role.trim()) fields.push(`Player ${index + 1} role`)
-    if (!player.objective.trim()) fields.push(`Player ${index + 1} task objective`)
+    if (!player.winCondition.trim() && !player.objective.trim()) fields.push(`Player ${index + 1} win condition`)
   })
   return fields
 }

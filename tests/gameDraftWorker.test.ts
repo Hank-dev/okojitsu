@@ -733,7 +733,7 @@ test('rejects an incomplete draft publication and keeps it available for editing
 
   assert.equal(response.status, 400)
   assert.deepEqual(await response.json(), {
-    error: 'Complete the following: Title, Starting position, Player 1 task objective, Player 2 task objective.',
+    error: 'Complete the following: Title, Starting position, Player 1 win condition, Player 2 win condition.',
   })
   assert.equal(gameStore.createCalls, 0)
   assert.ok(await draftStore.get(draft.id))

@@ -11,10 +11,14 @@ export interface Progression {
   nextId: string | null
 }
 
+/** Terminal: the player wins by reaching something. Continuous: by keeping something up for the whole round. */
+export type WinType = 'terminal' | 'continuous'
+
 export interface PlayerRole {
   role: string;
-  objective: string;
+  objective: string; // shown as "Task focus"; '' when the win condition says it all
   winCondition: string;
+  winType?: WinType;
   constraints: string[];
   taskFocus?: string[];
 }

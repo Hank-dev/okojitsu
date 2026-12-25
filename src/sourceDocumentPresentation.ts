@@ -17,14 +17,8 @@ const TASK_FOCUS_BY_PLAYER: Readonly<Record<string, Readonly<Record<number, read
   'bteam-stay-under-elbows-submit': {
     0: ['Stay under at least one elbow at all times — even a head counts'],
   },
-  'just-stand-up-chest-free-grip': {
-    1: ['Grip fighting — deny attachments while escaping'],
-  },
   'woj-control-no-submit': {
     0: ['Focus on control only.'],
-  },
-  'fundamentals-inside-one-leg': {
-    0: ['Treat feet like hands – probe with one leg, retract, use it to close distance.'],
   },
   'alllevels-leg-entanglements': {
     0: [
@@ -93,6 +87,11 @@ export function getPresentedTaskObjective(game: Game, playerIndex: number): stri
   return TASK_OBJECTIVE_BY_PLAYER[game.id]?.[playerIndex]
     ?? game.players[playerIndex]?.objective?.trim()
     ?? ''
+}
+
+/** What the player should focus on to win. Empty when the win condition says it all; older games also have lines in `taskFocus`. */
+export function getTaskFocusLines(game: Game, playerIndex: number): string[] {
+  return Array.from(new Set([getPresentedTaskObjective(game, playerIndex), ...getPresentedTaskFocus(game, playerIndex)].filter(Boolean)))
 }
 
 /** How the player wins, or '' when there is nothing to add: older games repeat the task here or only name the round type. */

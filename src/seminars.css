@@ -536,7 +536,7 @@
 .seminar-takeaways ul,
 .seminar-coach-cues ul,
 .seminar-player-constraints ul,
-.seminar-player-focus ul,
+.seminar-player-objective ul,
 .seminar-game-constraints ul {
   margin: 0;
   padding-left: 18px;
@@ -635,12 +635,11 @@
   line-height: 1.55;
 }
 
-.seminar-player-win {
+.seminar-player-objective + .seminar-player-win {
   margin-top: 10px;
 }
 
-.seminar-player-constraints,
-.seminar-player-focus {
+.seminar-player-constraints {
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid var(--border);
@@ -649,13 +648,6 @@
 .seminar-player-constraints .seminar-detail-label,
 .seminar-game-constraints .seminar-detail-label {
   color: var(--orange);
-}
-
-.seminar-player-focus p {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-style: italic;
 }
 
 .seminar-game-extra,

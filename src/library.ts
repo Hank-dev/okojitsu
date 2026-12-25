@@ -58,6 +58,7 @@ const POSITION_SEARCH_NAMES: ReadonlyArray<readonly [position: RegExp, names: st
   [/\bcross entanglement\b/i, 'cross ashi saddle 411'],
   [/\binside entanglement\b/i, 'inside ashi'],
   [/\bone hand and one knee\b/i, 'quadpod'],
+  [/\b(?:false|heel hook) grip\b/i, 'false grip heel hook grip'],
 ]
 
 const searchHaystackCache = new WeakMap<Game, string>()

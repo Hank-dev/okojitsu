@@ -16,7 +16,7 @@ import type { RegisterDraftExitGuard } from './draftNavigation'
 const GAME_DRAFT_LIST_REFRESH_MS = 5_000
 const GAME_DRAFT_IDLE_REFRESH_MS = 30_000
 
-export default function LibraryPage({ isAdmin, games: allGames, savantGames: providedSavantGames, customGames, sessions, seminarSearchText, onEnsureSeminarSearch, onEnsureFullCatalogue, categoryMeta, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, refreshSharedGames, onGamePublished, onOpenSeminar, registerExitGuard, initialGameId, onGameRouteChange }: { isAdmin: boolean; games: Game[]; savantGames?: Game[]; customGames: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void; onEnsureFullCatalogue?: () => void; categoryMeta: CategoryMetaMap; promotedSimplifiedIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; refreshSharedGames: () => Promise<void>; onGamePublished?: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; initialGameId?: string; onGameRouteChange?: (gameId: string | null) => void }) {
+export default function LibraryPage({ isAdmin, games: allGames, savantGames: providedSavantGames, viewableGames = allGames, customGames, sessions, seminarSearchText, onEnsureSeminarSearch, onEnsureFullCatalogue, categoryMeta, promotedSimplifiedIds, pendingSimplifiedIds, onToggleSimplified, refreshSharedGames, onGamePublished, onOpenSeminar, registerExitGuard, initialGameId, onGameRouteChange }: { isAdmin: boolean; games: Game[]; savantGames?: Game[]; viewableGames?: Game[]; customGames: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void; onEnsureFullCatalogue?: () => void; categoryMeta: CategoryMetaMap; promotedSimplifiedIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; refreshSharedGames: () => Promise<void>; onGamePublished?: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; initialGameId?: string; onGameRouteChange?: (gameId: string | null) => void }) {
   const [filters, setFilters] = useState(DEFAULT_LIBRARY_FILTERS)
   const [focused, setFocused] = useState<string | null>(initialGameId ?? null)
   const [focusedFamily, setFocusedFamily] = useState<FinderFamily | null>(null)
@@ -82,8 +82,9 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
   const activeGameIds = useMemo(() => new Set(allGames.map(game => game.id)), [allGames])
   const savantOnlyGames = useMemo(() => allSavantGames.filter(game => !activeGameIds.has(game.id)), [allSavantGames, activeGameIds])
   const allSavantGameIds = useMemo(() => new Set(allSavantGames.map(game => game.id)), [allSavantGames])
-  const focusedGame = focused ? allSavantGames.find(game => game.id === focused) ?? null : null
-  const focusedSavantNote = focusedGame && isSavantExtra(focusedGame.id) ? getSavantExtraNote(focusedGame.id) : undefined
+  const focusedLibraryGame = focused ? allSavantGames.find(game => game.id === focused) ?? null : null
+  const focusedGame = focusedLibraryGame ?? viewableGames.find(game => game.id === focused) ?? null
+  const focusedSavantNote = focusedLibraryGame && isSavantExtra(focusedLibraryGame.id) ? getSavantExtraNote(focusedLibraryGame.id) : undefined
   const focusedReplacedById = focusedGame ? getSavantReplacedById(focusedGame.id) : undefined
   const focusedReplacement = focusedReplacedById ? allGames.find(game => game.id === focusedReplacedById) ?? null : null
   const focusedIsRetired = focusedGame ? !activeGameIds.has(focusedGame.id) : false
@@ -92,8 +93,8 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
   // Always built, so a game stays in the same section whether or not the coach is searching.
   const finderIndex = useMemo(() => buildFinderIndex(allSavantGames), [allSavantGames])
   const simplifiedIndex = useMemo(
-    () => buildSimplifiedIndex(allGames, finderIndex, realUsageCounts, promotedSet, allSavantGames, finderIndex),
-    [allGames, finderIndex, realUsageCounts, promotedSet, allSavantGames],
+    () => buildSimplifiedIndex(allGames, finderIndex, realUsageCounts, promotedSet, allSavantGames, finderIndex, viewableGames),
+    [allGames, finderIndex, realUsageCounts, promotedSet, allSavantGames, viewableGames],
   )
   const finderMatchingIds = useMemo(
     () => hasActiveFilters ? new Set(filterGames(allGames, filters, seminarSearchText).map(game => game.id)) : activeGameIds,
@@ -108,8 +109,8 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
     return combined
   }, [hasActiveFilters, allSavantGameIds, savantOnlyGames, filters, seminarSearchText, finderMatchingIds])
   const focusedLadder = focused && focusedFamily ? familyNeighbours(focusedFamily, focused) : null
-  const focusedSimplifiedStatus = isAdmin && onToggleSimplified && focusedGame
-    ? ((simplifiedIndex.promotedIds ?? promotedSet).has(focusedGame.id) ? 'promoted' : simplifiedIndex.gameIds.has(focusedGame.id) ? 'built-in' : 'none')
+  const focusedSimplifiedStatus = isAdmin && onToggleSimplified && focusedLibraryGame
+    ? ((simplifiedIndex.promotedIds ?? promotedSet).has(focusedLibraryGame.id) ? 'promoted' : simplifiedIndex.gameIds.has(focusedLibraryGame.id) ? 'built-in' : 'none')
     : undefined
 
   const openFocusedGame = (gameId: string, trigger: HTMLElement, family: FinderFamily | null = null) => {
@@ -423,7 +424,7 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
         <GameDetailInline
           key={focusedGame.id}
           game={focusedGame}
-          games={allSavantGames}
+          games={viewableGames}
           categoryMeta={categoryMeta}
           onClose={closeFocusedGame}
           onEdit={isAdmin && !focusedIsRetired ? editFocusedGame : undefined}

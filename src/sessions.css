@@ -77,15 +77,11 @@
 .session-player h4{margin:0;font-family:var(--font-display);font-size:17px;font-weight:700}
 .session-task-block{margin-top:12px}
 .session-task-block p,.session-notes p{margin:6px 0 0;font-size:15px;color:var(--text-secondary);line-height:1.6}
-.session-objective-block{padding:12px 14px;border:1px solid var(--border-light);border-radius:var(--radius-sm);background:var(--bg-secondary)}
-.session-objective-block p{color:var(--text-primary);font-size:15.5px;font-weight:500}
-.session-win-block p{color:var(--text-primary)}
+.session-objective-block p,.session-win-block p{color:var(--text-primary);font-size:15.5px;font-weight:500}
 .session-constraints-block,.session-shared-constraints{padding:12px 14px;border:1px solid rgba(245,158,86,.26);border-radius:var(--radius-sm);background:rgba(249,115,22,.08)}
 .session-constraints-block .session-detail-label,.session-shared-constraints .session-detail-label{color:var(--orange)}
 .session-constraint-list{margin:6px 0 0;padding-left:18px;color:var(--text-primary);line-height:1.55}
-.session-focus-block{padding:2px}
-.session-focus-block p,.session-focus-list{color:var(--text-secondary);font-style:italic}
-.session-focus-list{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.55}
+.session-focus-list{margin:6px 0 0;padding-left:18px;color:var(--text-primary);font-size:15.5px;font-weight:500;line-height:1.55}
 .session-shared-constraints{margin-top:14px}
 .session-game-series{margin-top:14px;padding:14px 16px;border:1px solid var(--accent-border);border-left:3px solid var(--accent);border-radius:var(--radius-sm);background:color-mix(in srgb,var(--accent) 5%,var(--bg-card))}
 .session-game-series-heading{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-top:6px}
@@ -389,9 +385,7 @@
 .session-run-content .session-player-heading{padding-bottom:0}
 .session-run-content .session-player h4{margin:0;font-size:15px;line-height:1.3}
 .session-run-content .session-task-block{margin-top:7px}
-.session-run-content .session-objective-block{padding:0;border:0;background:transparent}
-.session-run-content .session-objective-block .session-detail-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.session-run-content .session-objective-block p{margin:2px 0 0;font-size:15px;line-height:1.48}
+.session-run-content .session-objective-block p,.session-run-content .session-win-block p{margin:2px 0 0;font-size:15px;line-height:1.48}
 .session-run-content .session-constraints-block{padding:8px 10px}
 .session-run-content .session-constraint-list,.session-run-content .session-focus-list{margin-top:4px;font-size:14px;line-height:1.45}
 .session-run-content .session-shared-constraints{margin-top:10px;padding:10px 12px}

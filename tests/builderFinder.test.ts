@@ -2,12 +2,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import ts from 'typescript'
-import { ECO_SAVANT_RETIRED_SEED_GAMES } from '../src/gameCatalogue.ts'
+import { ECO_SAVANT_RETIRED_SEED_GAMES, SEED_GAMES as LIBRARY_GAMES } from '../src/gameCatalogue.ts'
+import { REMOVED_SERIES_GAMES } from '../src/data/coreSeedData.ts'
 import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import * as library from '../src/library.ts'
 import * as beginnerFriendly from '../src/beginnerFriendly.ts'
 import * as gameFinder from '../src/finderIndex.ts'
 import { gameDetailSubcategories } from '../src/gameObjectives.ts'
+import * as winType from '../src/winType.ts'
 import * as sourceDocPresentation from '../src/sourceDocumentPresentation.ts'
 import { CATEGORY_META, LEVEL_META, type Game } from '../src/types.ts'
 
@@ -41,6 +43,7 @@ function createHarness<P>(compiled: string, name: string, extraBindings: Record<
     useMemo: (fn: () => unknown) => fn(),
     useEffect: () => {},
     window: { localStorage: { getItem: () => null, setItem: () => {} }, requestAnimationFrame: () => {} },
+    ...winType,
     ...extraBindings,
   }
   const component = new Function(...Object.keys(bindings), `${compiled}\nreturn ${name}`)(...Object.values(bindings))
@@ -384,6 +387,26 @@ test('the finder has one view: no Econaut link, badge or saved Econaut depth', (
     assert.ok(!nodes.some(node => /Econaut/.test(textOf(node))))
     if (searching) assert.equal(textOf(nodes.find(node => node.props.className === 'finder-summary')), `${SEED_GAMES.length} games match in Simplified.`)
   }
+})
+
+test('removed games show in their series, but never as a search hit', () => {
+  const viewable = [...LIBRARY_GAMES, ...REMOVED_SERIES_GAMES]
+  const index = gameFinder.buildFinderIndex(LIBRARY_GAMES)
+  const simplifiedIndex = gameFinder.buildSimplifiedIndex(LIBRARY_GAMES, index, {}, undefined, LIBRARY_GAMES, index, viewable)
+  const removed = REMOVED_SERIES_GAMES.find(game => game.id === 'outside-camping-line-holding')!
+  const opened: Array<{ game: Game; family: any }> = []
+  const search = (ids: string[]) => createHarness(singleViewCompiled, 'GameFinder', { ...gameFinder, LEVEL_META }, {
+    index, simplifiedIndex, savantGames: LIBRARY_GAMES, matchingIds: new Set(ids), searching: true, usageCounts: {}, storageKey: null,
+    onOpen: (game: Game, family: unknown) => opened.push({ game, family }),
+  }).all()
+
+  const whole = search(['outside-camping-knee-line', 'outside-camping-outside-knee'])
+  assert.equal(textOf(whole.find(node => node.props.className === 'finder-summary')), '2 games match in Simplified.')
+  whole.find(node => node.type === 'button' && node.props['aria-label'] === removed.title)!.props.onClick({ currentTarget: null })
+  assert.equal(opened[0].game.id, removed.id)
+  assert.deepEqual(opened[0].family.versions.map((version: { game: Game }) => version.game.id), ['outside-camping-knee-line', 'outside-camping-outside-knee', removed.id])
+
+  assert.ok(!search(['outside-camping-knee-line']).some(node => node.props['aria-label'] === removed.title))
 })
 
 test('admins can promote Econaut (including distinct-constraint) games into Simplified and remove them back out', () => {

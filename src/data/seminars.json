@@ -134,7 +134,7 @@
         "gameNumber": 4,
         "gameId": "standard-jj-0412-cross-leg-entanglement-three-conditions-to-win",
         "label": "Entanglement to back · 1 of 3",
-        "title": "Back Takes from Entanglements (Cross-Leg Three Conditions)",
+        "title": "Double Seated — Cross the Leg and Collect the Second One",
         "timestampSeconds": 1382,
         "setupNote": "Starts from the same even footsies position (one foot inside each) and narrows the target to the three structural prerequisites for attacking the back from an entanglement.",
         "coachCues": [
@@ -165,7 +165,7 @@
         "gameNumber": 5,
         "gameId": "standard-jj-0413-cross-leg-entanglement-toes-capture-or-hip-lock-win",
         "label": "Entanglement to back · 2 of 3",
-        "title": "Dual Threat (Toes Capture or Hip Lock)",
+        "title": "Double Seated — Cross the Leg, Then the Heel or the Hips",
         "timestampSeconds": 1752,
         "setupNote": "Drops the 'collect both legs' requirement and replaces it with a two-way dilemma once cross-leg + feet inside are established: defend the leg and you expose the hips/back; defend the hips and you expose the toes.",
         "coachCues": [
@@ -194,7 +194,7 @@
         "gameNumber": 6,
         "gameId": "standard-jj-0414-body-lock-transition-rear-hip-lock-to-shoulder-or-entanglement",
         "label": "Entanglement to back · 3 of 3",
-        "title": "Hips to Shoulders (No Chest-to-Chest)",
+        "title": "Back Taking — From the Hips to the Shoulders or the Legs",
         "timestampSeconds": 2062,
         "setupNote": "Starts from the rear hip lock reached in Game 5 (partner facing away, elbow crossed in front) and connects upper-body back control with lower-body cross-leg entanglements by banning chest-to-chest pinning.",
         "coachCues": [
@@ -806,7 +806,7 @@
         "gameNumber": 2,
         "gameId": "standard-jj-0304-guard-passing-left-right-condition-game",
         "label": "Passing session · 2 of 2",
-        "title": "Both-Sides Shin Touch to Center Connection",
+        "title": "Supine Guard — Touch Both Sides, Then Lock Your Hands",
         "timestampSeconds": 463,
         "setupNote": "Kaohsiung variation of Guard Passing Left-Right Condition Game: starts from the same supine-vs-standing setup with the same core task (feet off you, feet off the mat), now terminal for the passer with a precursor task. Before winning, the passer must touch EACH side of the guard player's body (anywhere from foot to head) at least once from the outside with a shin — left and right, without requiring a third alternation — then win by connecting hands to the hips or shoulders past at least one leg. Guard player wins by putting the passer's hips on the mat, standing up, OR closing guard.",
         "coachCues": [
@@ -867,7 +867,7 @@
         "gameNumber": 4,
         "gameId": "corbe-kaohsiung-reverse-guard-to-pin-or-entangle",
         "label": "Leg-entry session · 2 of 2",
-        "title": "Reverse Closed Guard — Mount, Back Mount, or Entangle",
+        "title": "Reverse Closed Guard — Mount, Back Control or a Leg",
         "timestampSeconds": 1190,
         "setupNote": "Starts directly inside the reverse closed guard earned in Game 3 (attacker's legs closed around the defender's torso, head pointing toward the hips), alternating two orientations to the ground: defender on all fours, and the exact same lock flipped upside down. Attacker wins three ways: mount, back mount, OR leg entanglement (defined here as closed legs isolating one leg above the knee). Defender wins by returning to any guard (legs in front with back off the mat/unentangled — e.g., half guard or butterfly) or anything better.",
         "coachCues": [
@@ -963,7 +963,7 @@
         "gameNumber": 2,
         "gameId": "corbe-cebu-back-arm-trap-to-shoulders",
         "label": "Back progression · 2 of 6",
-        "title": "Trapped Arm — Strangle or Capture Shoulders",
+        "title": "Back Control — Trap the Head and Arm with Your Legs",
         "timestampSeconds": 505,
         "setupNote": "Starts directly at the end-game in back control with one of the defender's arms already trapped by the attacker's legs. Attacker wins two ways: finish a strangle, OR bring the legs above the shoulders and close them around the head and one arm. Defender wins solely by hiding their back completely (losing chest-to-back contact = loss for attacker, even if attacker lands in mount).",
         "coachCues": [
@@ -994,7 +994,7 @@
         "gameNumber": 3,
         "gameId": "corbe-cebu-back-cross-grip-arm-trap",
         "label": "Back progression · 3 of 6",
-        "title": "Cross Grips — Strangle or Arm Trap",
+        "title": "Back Taking — Trap an Arm from Cross Grips",
         "timestampSeconds": 933,
         "setupNote": "Steps one layer back from Game 2. Start chest-to-back with one arm over, one arm under, cross grips on the defender's wrists (instead of seatbelt), and no hooks at the start (hooks are allowed once live). Attacker wins by finishing any strangle OR trapping an arm between closed legs (going straight to capturing the shoulders also counts). Defender wins by completely hiding the back.",
         "coachCues": [
@@ -1023,7 +1023,7 @@
         "gameNumber": 4,
         "gameId": "corbe-cebu-back-figure-four-back-take",
         "label": "Back progression · 4 of 6",
-        "title": "Far-Arm Figure Four — Resolving Legs or Upper-Body Sub",
+        "title": "Turtle — Far-Arm Figure Four to the Back or a Submission",
         "timestampSeconds": 1362,
         "setupNote": "Defender starts on all fours; attacker starts perpendicular across the back with a figure-four grip on the far arm and the defender's hips outside the attacker's knees. Attacker wins by resolving legs to get the defender between the knees with hooks in (full back take) OR finishing any upper-body submission (strangles, straight or bent arm locks). Defender must satisfy BOTH conditions to win: back unoccupied AND nothing under the elbows.",
         "coachCues": [
@@ -1052,7 +1052,7 @@
         "gameNumber": 5,
         "gameId": "corbe-cebu-back-arm-or-leg-start",
         "label": "Back progression · 5 of 6",
-        "title": "Four Side Starts (Arm or Leg) — Back Take or Any Submission",
+        "title": "Turtle — Arm or Leg to the Back or a Submission",
         "timestampSeconds": 1832,
         "setupNote": "Longer round rotating through four perpendicular starts: defender belly-down (all fours) or belly-up, paired with attacker connected via a figure-four on an arm or an initial connection around a leg. Attacker wins by taking the back (hips between knees) OR finishing any submission — now opening lower-body leg locks (including heel hooks to a controlled tap) alongside upper-body subs. Mid-round rule refinement at 34:51: Deandre simplifies the defender's win from three simultaneous checks (back hidden + elbows safe + legs unentangled) to returning to any guard OR standing up to neutral.",
         "coachCues": [
@@ -1081,7 +1081,7 @@
         "gameNumber": 6,
         "gameId": "corbe-cebu-back-even-scramble",
         "label": "Back progression · 6 of 6",
-        "title": "Even Scramble — Mount, Back Mount, or Submission",
+        "title": "Scramble — First to Points or a Submission",
         "timestampSeconds": 2329,
         "setupNote": "Alternates two mirrored starts: both players on all fours connected symmetrically, or both belly-up with one leg raised. Both players hunt the same wins: mount, back mount, or any submission. Anti-negation rule: neither player may break complete contact to disengage — if contact breaks, restart immediately so grappling stays live.",
         "coachCues": [
@@ -1231,7 +1231,7 @@
         "gameNumber": 1,
         "gameId": "corbe-london-stay-seated",
         "label": "Guard foundation · 1 of 5",
-        "title": "Stay Seated — Deny the Lock, Back and Flattening",
+        "title": "Seated Guard — Stay Seated",
         "timestampSeconds": 137,
         "setupNote": "Continuous diagnostic game (approx. 5-minute clock) to test and build bottom's capacity to stay seated. Bottom cannot win or stand up; top wins immediately via closed hands around hips/body/shoulders (including front headlock), chest-to-back contact, or flattening both shoulders even briefly.",
         "coachCues": [
@@ -1294,7 +1294,7 @@
         "gameNumber": 3,
         "gameId": "corbe-london-two-on-one",
         "label": "Precursors & center access · 3 of 5",
-        "title": "Two-on-One — Shoulder Connection or Entanglement",
+        "title": "Seated Guard — Two-on-One to the Shoulders or a Leg",
         "timestampSeconds": 1395,
         "setupNote": "Top starts on both knees (free to rise) while bottom starts with any two-on-one grip. Deandre simplifies bottom's target mid-setup to either closing hands around the shoulders (single-arm, head-and-arm, double unders, or front headlock) OR entangling a leg with top's hips down. Top wins via body lock + back on mat (half guard or better — closed guard does not count) or chest-to-back.",
         "coachCues": [
@@ -1325,7 +1325,7 @@
         "gameNumber": 4,
         "gameId": "corbe-london-hands-and-hips",
         "label": "Chaining destabilizations · 4 of 5",
-        "title": "Hands AND Hips — Earn Guard Offense",
+        "title": "Seated Guard — Hands and Hips Down, Then Attack",
         "timestampSeconds": 2252,
         "setupNote": "Experimental game requiring bottom to make top's hand(s) AND hips touch the mat at least once (in any order, including during the finish) to earn any offensive win (entangle with hips down, wrestle up to connection, get on top, get behind, or submit). Top wins by putting bottom on their back with at least one leg inside, locking hands + back on mat, chest-to-back, or completing a full guard pass/pin.",
         "coachCues": [
@@ -1339,7 +1339,7 @@
         "gameNumber": 5,
         "gameId": "corbe-london-stand-to-neutral",
         "label": "Fatigued-state capstone · 5 of 5",
-        "title": "Supine Guard — Stand to Neutral Before the Lock",
+        "title": "Supine Guard — Stand Up Free",
         "timestampSeconds": 2866,
         "setupNote": "Simple end-of-session game starting belly-up with one leg in the middle (same-side or cross-side). Bottom must stand all the way up to disconnected, facing neutral; top wins by closing hands around hips, body, or shoulders (front or rear) at any point before bottom disconnects.",
         "coachCues": [
@@ -1587,7 +1587,7 @@
         "gameNumber": 1,
         "gameId": "corbe-singapore-head-covered",
         "label": "Short offense progression · 1 of 5",
-        "title": "Head Covered, Hands Down — Open-Hand Capacity",
+        "title": "Turtle — Cover the Head and Keep the Hands Down",
         "timestampSeconds": 83,
         "setupNote": "Continuous capacity game starting with defender on all fours and attacker covering the head with hands behind the elbows/in the armpits — hands cannot connect. Attacker cannot win and simply keeps the head covered and hands down as long as possible while moving anywhere around the body; defender tries to break free to standing neutral.",
         "coachCues": [
@@ -1602,7 +1602,7 @@
         "gameNumber": 2,
         "gameId": "corbe-singapore-two-hip-touches",
         "label": "Short offense progression · 2 of 5",
-        "title": "Two Hip Touches — Rear Lock or Lift a Leg",
+        "title": "Turtle — Two Hip Touches Plus a Rear Lock or a Leg",
         "timestampSeconds": 687,
         "setupNote": "Transitions from holding the connection to attacking from it (hands may now lock). Alternates three starts — defender on all fours with no grip, head-inside single, and head-outside single. Attacker must put defender's hips on the mat at least twice AND either lock hands behind the hips or lift a leg off the floor; defender wins by breaking to neutral, standing with a leg, locking behind, or putting attacker's hips down and covering on top.",
         "coachCues": [
@@ -1635,7 +1635,7 @@
         "gameNumber": 3,
         "gameId": "corbe-singapore-triangle-or-legs",
         "label": "Short offense progression · 3 of 5",
-        "title": "Short Offense — Head-and-Arm Trap or Inside Entanglement",
+        "title": "Turtle — Trap Head and Arm or Entangle Both Legs",
         "timestampSeconds": 1873,
         "setupNote": "Removes the mandatory two-hip-touches precursor and aims short offense at two convergent targets: closing the legs around the defender's head and one arm (any orientation — front, rear, etc.) OR reaching an inside leg entanglement with both legs collected. Defender wins by breaking free, locking behind, or reversing to top (standing with a leg alone no longer ends the round).",
         "coachCues": [
@@ -1666,7 +1666,7 @@
         "gameNumber": 4,
         "gameId": "corbe-singapore-strangle-scale",
         "label": "Short offense progression · 4 of 5",
-        "title": "Short Offense — Strangle and Earn the Harder Start",
+        "title": "Turtle — Strangle to Earn a Harder Start",
         "timestampSeconds": 2754,
         "setupNote": "Self-scaling strangle game (arm or leg strangles only; arm/leg locks don't win). Attacker must preserve chest-to-back contact (front headlock counts) or an active strangle threat; losing the threat while off the back loses the round. Defender wins by hiding their back (including standing free or reversing). Attacker climbs a 3-rung start ladder only after earning a strangle: (1) broken base (defender on hip, posted on elbow) → (2) based all-fours → (3) defender connected on a single leg.",
         "coachCues": [
@@ -1695,7 +1695,7 @@
         "gameNumber": 5,
         "gameId": "corbe-singapore-snap-or-lift",
         "label": "Standing entry · 5 of 5",
-        "title": "Standing — Hands Down or Two Leg Lifts",
+        "title": "Standing — Hand on the Mat or Two Leg Lifts",
         "timestampSeconds": 3539,
         "setupNote": "Symmetrical neutral standing game designed for coaches to develop snapping into short offense without prescribing hand placements. Win by forcing any one hand (elbows or shoulders also count) to touch the mat OR lifting a partner's leg off the floor in two separate events.",
         "coachCues": [
@@ -1845,7 +1845,7 @@
         "gameNumber": 1,
         "gameId": "carvalho-foot-contact-capacity",
         "label": "Clinch foot sweeps · 1 of 3",
-        "title": "Foot-to-Foot Contact (Overhook Capacity)",
+        "title": "Standing Over/Under — Find Foot Contact",
         "timestampSeconds": 68,
         "setupNote": "Starts in an overhook/underhook clinch to force upper-body connection and movement. Overhooker plays continuously to build foot-finding capacity without trying to put their partner down.",
         "coachCues": [
@@ -1876,7 +1876,7 @@
         "gameNumber": 2,
         "gameId": "carvalho-stick-pull-or-lift",
         "label": "Clinch foot sweeps · 2 of 3",
-        "title": "Stick and Pull vs. Lift or Go Behind",
+        "title": "Standing Over/Under — Stick and Pull Against the Lift",
         "timestampSeconds": 379,
         "setupNote": "Keeps the overhook/underhook clinch and layers terminal wins onto both roles: 'stick and pull' for the overhooker and a follow-through finish after connecting hands for the underhooker.",
         "coachCues": [
@@ -1919,7 +1919,7 @@
         "gameNumber": 3,
         "gameId": "carvalho-inside-behind-foot-sweeps",
         "label": "Clinch foot sweeps · 3 of 3",
-        "title": "Foot Sweeps — Lead Leg Inside or Behind",
+        "title": "Standing Over/Under — Sweep from Inside or Behind the Legs",
         "timestampSeconds": 722,
         "setupNote": "After general exploration in Games 1–2 (debriefed at 8:57), Greg narrows foot-sweep 'type' to general alignment: where the attacker places their lead leg relative to the partner's legs.",
         "coachCues": [
@@ -1994,7 +1994,7 @@
         "gameNumber": 4,
         "gameId": "carvalho-rear-palm-back-control",
         "label": "Rear strangle · 1 of 2",
-        "title": "Rear Strangle Depth — Keep Palm on Back",
+        "title": "Back Control — Keep Your Palm on Their Back",
         "timestampSeconds": 1406,
         "setupNote": "Starts directly at the desired endpoint: back control with hooks in, over/under grip, and the over-arm wrapped around the neck with its palm resting on the defender's back.",
         "coachCues": [
@@ -2025,7 +2025,7 @@
         "gameNumber": 5,
         "gameId": "carvalho-rear-touch-back-lock",
         "label": "Rear strangle · 2 of 2",
-        "title": "Rear Strangle — Touch Back, Then Lock Wrist to Elbow",
+        "title": "Back Control — Touch the Back, Then Lock the Choke",
         "timestampSeconds": 1872,
         "setupNote": "Steps one layer back from Game 4's endpoint: both players start in back control with feet in and hands connected (not yet around the neck), introducing hand-fighting and body rotation.",
         "coachCues": [
@@ -2055,7 +2055,7 @@
         "gameNumber": 6,
         "gameId": "standard-jj-0344-front-headlock-back-to-mat-game",
         "label": "Head-and-arm strangles · 1 of 2",
-        "title": "Front Headlock Back-to-Mat",
+        "title": "Front Headlock — Put Their Back on the Mat",
         "timestampSeconds": 2321,
         "setupNote": "Follows a crowd request at 37:45 for d'arce and anaconda chokes. Greg notes all arm-included chokes share the same head-and-arm function, and opens with a precursor game that strips the defender's base before introducing finishing grips.",
         "coachCues": [
@@ -2070,7 +2070,7 @@
         "gameNumber": 7,
         "gameId": "standard-jj-0345-front-headlock-strangle-finishing-game",
         "label": "Head-and-arm strangles · 2 of 2",
-        "title": "Front Headlock Strangle Finishing",
+        "title": "Front Headlock — Back Down, Strangle Grip and Finish",
         "timestampSeconds": 2515,
         "setupNote": "Extends Game 6 to test whether real strangle finishes emerge without any step-by-step choking instruction, simply by combining three structural conditions.",
         "coachCues": [
@@ -2145,7 +2145,7 @@
         "gameNumber": 8,
         "gameId": "carvalho-heel-hip-false-grip",
         "label": "Submission defense · Heel hooks",
-        "title": "Heel to Hip — Hide vs. One-Hand False Grip",
+        "title": "Any Ashi — Defender Only Hides the Heel",
         "timestampSeconds": 3480,
         "setupNote": "Gives students safe exposure to heel-hook defense so they reduce fear while training lower-body heel hiding inside an entanglement. Greg checks the room for leg-entanglement familiarity before starting.",
         "coachCues": [
@@ -2321,7 +2321,7 @@
         "gameNumber": 1,
         "gameId": "standard-jj-0053-under-elbow-connection-game-closed-guard",
         "label": "Guard attacks · 1 of 3",
-        "title": "Under-Elbow Connection Game (Closed Guard)",
+        "title": "Closed Guard — Stay Under an Elbow",
         "timestampSeconds": 116,
         "setupNote": "Closed guard reduces movement variability while starting locked underneath both armpits immediately exposes the bottom player to an attackable upper body without fighting for entry first.",
         "coachCues": [
@@ -2352,7 +2352,7 @@
         "gameNumber": 2,
         "gameId": "standard-jj-0054-guard-attack-with-leg-and-arm-options",
         "label": "Guard attacks · 2 of 3",
-        "title": "Shoulder Connections (Arm & Leg Options)",
+        "title": "Supine Guard — Trap a Shoulder with Your Arms or Legs",
         "timestampSeconds": 620,
         "setupNote": "Introduces leg involvement at the shoulder line by starting open but tightly connected: both of top player's arms are on one side, bottom grabs the outside armpit with partner's shoulder pressed to their chest.",
         "coachCues": [
@@ -2416,7 +2416,7 @@
         "gameNumber": 3,
         "gameId": "standard-jj-0417-wrist-and-elbow-control-to-shoulder-underhook-connection-closed-guard",
         "label": "Guard attacks · 3 of 3",
-        "title": "Finding Our Connections (Wrist & Elbow Control)",
+        "title": "Closed Guard — Post the Hands, Then Connect",
         "timestampSeconds": 1331,
         "setupNote": "Backs out from pre-set shoulder connections to closed guard with the top player seated upright and hands on the body, so the bottom player must now create the posting that opens Games 1–2.",
         "coachCues": [
@@ -2477,7 +2477,7 @@
         "gameNumber": 4,
         "gameId": "standard-jj-0418-inside-position-and-leg-entanglement-game-standing-vs-ground",
         "label": "Leg entanglements · 1 of 2",
-        "title": "Inside Position & Entanglement (Outside-Hip / K-Guard Start)",
+        "title": "K-Guard — Feet Inside and Hips Down Before You Entangle",
         "timestampSeconds": 2031,
         "setupNote": "After checking the room's prior exposure to inside position and entanglements, Greg opens the leg-attack track from supine open guard with both feet outside the standing partner's hips and a grip on the knee.",
         "coachCues": [
@@ -2523,7 +2523,7 @@
         "gameNumber": 5,
         "gameId": "standard-jj-0419-cross-hook-and-same-side-grip-entanglement-game-standing-vs-ground",
         "label": "Leg entanglements · 2 of 2",
-        "title": "Entangling from a Cross Hook & Same-Side Ankle Grip",
+        "title": "Supine Guard — From a Cross Hook to an Entanglement",
         "timestampSeconds": 2717,
         "setupNote": "Same win conditions as Game 4, now starting from a cross hook (foot across partner's centerline), a same-side grip on the other ankle, and the free foot underneath.",
         "coachCues": [
@@ -2566,7 +2566,7 @@
         "gameNumber": 6,
         "gameId": "standard-jj-0420-full-closed-guard-combination-game-guard-attacks-and-leg-entanglements",
         "label": "Integration · 6 of 6",
-        "title": "Putting It All Together (Closed Guard Attacks & Leg Entanglements)",
+        "title": "Closed Guard — Shoulders, Head and Arm, or the Legs",
         "timestampSeconds": 3259,
         "setupNote": "Reunites both seminar tracks in closed guard: top can now stand, open the legs, and hunt shin-to-body contact outside the legs, while bottom chooses dynamically between upper-body traps and grounded leg entanglements.",
         "coachCues": [
@@ -2713,7 +2713,7 @@
         "gameNumber": 7,
         "gameId": "standard-jj-0421-post-and-hook-destabilization-game-guard-retention",
         "label": "Q&A Demo · Positive Constraint",
-        "title": "Post & Hook Destabilization (Guard Retention)",
+        "title": "Supine Guard — Put Hips Down with Posts and Hooks Only",
         "timestampSeconds": 5394,
         "setupNote": "Demonstrated live during the final Q&A to show how to eliminate entanglements without using a confusing 'don't entangle' rule — constraining bottom to posts and hooks only.",
         "coachCues": [

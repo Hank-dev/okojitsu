@@ -592,7 +592,7 @@ function legSkillFamily(game: Game, objective: string): string {
       if (/\b(?:connect(?:ed|ing)? (?:the )?(?:hands|palms)|palm[- ]to[- ]palm|hand connection|figure[- ]four|lock(?:ing)? hands)\b/i.test(text)) {
         return 'Connect hands on the breaking grip'
       }
-      return 'Capture the toes & build false grip'
+      return 'Get the false grip'
     }
     case 'Finish a submission': {
       const hasHeel = /\b(?:heel hook|twist)\b/i.test(text)
@@ -606,7 +606,7 @@ function legSkillFamily(game: Game, objective: string): string {
       return 'Wrestle up to top & pass'
     }
     case 'Escape or defend the leg': {
-      if (/\b(?:heel|toe|ankle|false grip|hide)\b/i.test(text)) return 'Hide the heel & deny toe capture'
+      if (/\b(?:heel|toe|ankle|false grip|hide)\b/i.test(text)) return 'Hide the heel & deny the grip'
       return 'Win inside position & clear the knee line'
     }
     case 'Keep them down':
@@ -1274,6 +1274,8 @@ export interface SimplifiedGameEntry {
 }
 
 export interface SimplifiedSeriesStep {
+  /** Taken out of the library, but still part of its series. */
+  readonly removed?: boolean
   readonly stepNumber: number
   readonly totalSteps: number
   readonly game: Game
@@ -1386,8 +1388,11 @@ export function buildSimplifiedIndex(
   promotedIds?: ReadonlySet<string>,
   savantGames?: readonly Game[],
   savantIndex?: FinderIndex,
+  /** Lookup for series steps that are no longer in the library. */
+  viewableGames: readonly Game[] = [],
 ): SimplifiedIndex {
   const byId = new Map(games.map(game => [game.id, game]))
+  const viewableById = new Map(viewableGames.map(game => [game.id, game]))
   const savantById = new Map((savantGames ?? []).map(game => [game.id, game]))
 
   // Map each game ID to its Advanced (and optionally Savant) family and version metadata.
@@ -1457,16 +1462,21 @@ export function buildSimplifiedIndex(
         const firstPlacement = firstFamily ? undefined : getFinderPlacements(presentGames[0])[0]
         const thread: CommonThreadId = firstFamily?.thread ?? firstPlacement?.thread ?? 'connection'
         const alignment = item.alignment ?? advVersionByGameId.get(presentGames[0].id)?.alignment ?? firstPlacement?.alignment
-        const steps: SimplifiedSeriesStep[] = presentGames.map((game, index) => {
-          placedOwnIds.add(game.id)
-          allSimplifiedIds.add(game.id)
+        const seriesGames = item.stepIds.map(id => byId.get(id) ?? viewableById.get(id)).filter((game): game is Game => Boolean(game))
+        const steps: SimplifiedSeriesStep[] = seriesGames.map((game, index) => {
+          const removed = !byId.has(game.id)
+          if (!removed) {
+            placedOwnIds.add(game.id)
+            allSimplifiedIds.add(game.id)
+          }
           const family = familyOf(game.id) ?? null
           const extraVariants = family
             ? family.versions.filter(version => !seriesStepSet.has(version.game.id))
             : []
           return {
+            ...(removed ? { removed } : {}),
             stepNumber: index + 1,
-            totalSteps: presentGames.length,
+            totalSteps: seriesGames.length,
             game,
             usageCount: rolledUsage[game.id] ?? 0,
             roundShape: getRoundShape(game),

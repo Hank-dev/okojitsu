@@ -4,7 +4,8 @@ import { LEVEL_META } from './types'
 import { BEGINNER_FRIENDLY_LABEL, isBeginnerFriendly } from './beginnerFriendly'
 import { getPrimaryPositionLabel } from './primaryPosition'
 import { normalizeGameTaxonomy } from './gameSubcategories'
-import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getPresentedWinCondition, getSourceDocumentRationale } from './sourceDocumentPresentation'
+import { getWinType, winLabel } from './winType'
+import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedWinCondition, getSourceDocumentRationale, getTaskFocusLines } from './sourceDocumentPresentation'
 import type { SessionDraftSummary } from './sharedSessionDrafts'
 import SessionDraftList from './SessionDraftList'
 import { buildSessionTimeline, filterSessions, resolveActiveSession, type SessionTimelineItem } from './sessions'
@@ -119,23 +120,23 @@ function formatSessionDate(value: string) {
 }
 
 function PlayerTask({ game, player, index }: { game: Game; player: PlayerRole; index: number }) {
-  const taskFocus = getPresentedTaskFocus(game, index)
+  const taskFocus = getTaskFocusLines(game, index)
   const winCondition = getPresentedWinCondition(game, index)
+  const winType = getWinType(game, index)
   const roleLabel = player.role.trim() || `Player ${index + 1}`
   return (
     <section className={`session-player session-player-${index + 1}`}>
       <div className="session-player-heading">
         <h4>{roleLabel}</h4>
       </div>
-      <div className="session-task-block session-objective-block"><span className="session-detail-label">Task objective</span><p>{getPresentedTaskObjective(game, index) || 'Not provided.'}</p></div>
-      {winCondition && <div className="session-task-block session-win-block"><span className="session-detail-label">Wins by</span><p>{winCondition}</p></div>}
+      {taskFocus.length > 0 && <div className="session-task-block session-objective-block">
+        <span className="session-detail-label">Task focus</span>
+        {taskFocus.length === 1 ? <p>{taskFocus[0]}</p> : <ul className="session-focus-list">{taskFocus.map((focus, focusIndex) => <li key={focusIndex}>{focus}</li>)}</ul>}
+      </div>}
+      {(winCondition || winType === 'continuous') && <div className="session-task-block session-win-block"><span className="session-detail-label">{winLabel(winType)}</span><p>{winCondition || 'Keeping the task going.'}</p></div>}
       {player.constraints.length > 0 && <div className="session-task-block session-constraints-block">
         <span className="session-detail-label">Constraints</span>
         <ul className="session-constraint-list">{player.constraints.map((constraint, constraintIndex) => <li key={`${constraint}-${constraintIndex}`}>{constraint}</li>)}</ul>
-      </div>}
-      {taskFocus.length > 0 && <div className="session-task-block session-focus-block">
-        <span className="session-detail-label">Task focus</span>
-        {taskFocus.length === 1 ? <p>{taskFocus[0]}</p> : <ul className="session-focus-list">{taskFocus.map((focus, focusIndex) => <li key={focusIndex}>{focus}</li>)}</ul>}
       </div>}
     </section>
   )

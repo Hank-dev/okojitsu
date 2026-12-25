@@ -9,6 +9,7 @@ import { getRoundShape } from '../src/finderIndex.ts'
 import { createSessionGameVariation, updateLibraryGameFromVariation } from '../src/sessionGameVariations.ts'
 import { getPresentedTaskObjective } from '../src/sourceDocumentPresentation.ts'
 import { getIncompleteGameFields } from '../src/sharedGames.ts'
+import { getWinType, WIN_TYPE_LABELS, winLabel, withWinType } from '../src/winType.ts'
 import { LEVEL_META, type Game } from '../src/types.ts'
 import * as sessionModel from '../src/sharedSessionDrafts.ts'
 import { mountHook } from './support/hookHarness.mjs'
@@ -67,7 +68,7 @@ test('offline editors expose Retry, Leave/Close without saving, and auto-retry p
 })
 
 test('preserves distinct winCondition when editing non-objective fields and respects instructionsEdited on library seed edits', () => {
-  const contTermSeed = SEED_GAMES.find(game => game.id === 'scott-back-single-back')!
+  const contTermSeed = SEED_GAMES.find(game => game.id === 'seated-handfight')!
   assert.equal(getRoundShape(contTermSeed), 'cont-term')
 
   const variation = createSessionGameVariation(contTermSeed)
@@ -87,7 +88,7 @@ test('preserves distinct winCondition when editing non-objective fields and resp
   }
   type Node = { type: unknown; props: Record<string, any>; children: Node[] }
   const React = { createElement: (type: unknown, props: Record<string, any> | null, ...children: Node[]): Node => ({ type, props: props ?? {}, children }) }
-  const Component = new Function('React', 'useState', 'GameDetailDialog', 'getIncompleteGameFields', 'LEVEL_META', `${compiled}\nreturn SessionGameEditor`)(React, useState, 'Dialog', getIncompleteGameFields, LEVEL_META)
+  const Component = new Function('React', 'useState', 'GameDetailDialog', 'getIncompleteGameFields', 'LEVEL_META', 'getWinType', 'WIN_TYPE_LABELS', 'winLabel', 'withWinType', `${compiled}\nreturn SessionGameEditor`)(React, useState, 'Dialog', getIncompleteGameFields, LEVEL_META, getWinType, WIN_TYPE_LABELS, winLabel, withWinType)
   const saved: Game[] = []
   const props = { game: variation, libraryTitle: contTermSeed.title, sourceAvailable: true, isAdjusted: false, canCreate: true, canUpdate: true, onSave: (g: Game) => saved.push(g), onRestore: () => {}, onCreate: async () => {}, onUpdate: async () => {}, onClose: () => {} }
   const descendants = (tree: any): Node[] => Array.isArray(tree) ? tree.flatMap(descendants) : (!tree || typeof tree !== 'object' || !('children' in tree)) ? [] : [tree, ...descendants(tree.children)]

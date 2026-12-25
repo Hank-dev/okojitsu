@@ -5,6 +5,7 @@ import ts from 'typescript'
 import { SEED_GAMES } from '../src/gameCatalogue.ts'
 import { createSessionGameVariation } from '../src/sessionGameVariations.ts'
 import { getIncompleteGameFields } from '../src/sharedGames.ts'
+import { getWinType, WIN_TYPE_LABELS, winLabel, withWinType } from '../src/winType.ts'
 import type { Game } from '../src/types.ts'
 import { LEVEL_META } from '../src/types.ts'
 
@@ -23,7 +24,7 @@ function mount(overrides: Record<string, unknown> = {}) {
     return [values[index], (next: any) => { values[index] = typeof next === 'function' ? next(values[index]) : next }]
   }
   const React = { createElement: (type: unknown, props: Record<string, any> | null, ...children: Node[]): Node => ({ type, props: props ?? {}, children }) }
-  const Component = new Function('React', 'useState', 'GameDetailDialog', 'getIncompleteGameFields', 'LEVEL_META', `${compiled}\nreturn SessionGameEditor`)(React, useState, 'Dialog', getIncompleteGameFields, LEVEL_META)
+  const Component = new Function('React', 'useState', 'GameDetailDialog', 'getIncompleteGameFields', 'LEVEL_META', 'getWinType', 'WIN_TYPE_LABELS', 'winLabel', 'withWinType', `${compiled}\nreturn SessionGameEditor`)(React, useState, 'Dialog', getIncompleteGameFields, LEVEL_META, getWinType, WIN_TYPE_LABELS, winLabel, withWinType)
   const saved: Game[] = []
   let closed = 0, restored = 0
   const original = createSessionGameVariation(SEED_GAMES[0])
@@ -42,7 +43,10 @@ function mount(overrides: Record<string, unknown> = {}) {
 }
 
 test('saving edits cleans multiline fields and synchronizes the player objective without mutating the original', () => {
-  const form = mount()
+  // Older games have task focus lines of their own; only those games show the field.
+  const older = createSessionGameVariation(SEED_GAMES[0])
+  older.players[0].taskFocus = ['Balance']
+  const form = mount({ game: older })
   const before = structuredClone(form.original)
   form.change('variation-title', '  No grips variation  ')
   form.change('variation-objective-0', '  Stand up  ')
@@ -72,12 +76,17 @@ test('a win condition that only repeats the task follows the task; a separate on
   assert.equal(form.saved[0].players[1].winCondition, separate)
 })
 
-test('incomplete player tasks keep the editor open and do not save', () => {
+test('task focus is optional, but a player without a win condition keeps the editor open', () => {
   const form = mount()
+  assert.equal(form.find(node => node.props.id === 'variation-focus-0'), undefined)
   form.change('variation-objective-0', '   ')
   form.submit()
-  assert.equal(form.saved.length, 0)
-  assert.ok(form.find(node => node.props.role === 'alert').children.join('').includes('task objective'))
+  assert.equal(form.saved.length, 1)
+  assert.equal(form.saved[0].players[0].objective, '')
+  form.change('variation-win-0', '   ')
+  form.submit()
+  assert.equal(form.saved.length, 1)
+  assert.ok(form.find(node => node.props.role === 'alert').children.join('').includes('Player 1 win condition'))
 })
 
 test('new game creation disables editing while pending, reports failure and preserves edits for retry', async () => {

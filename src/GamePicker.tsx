@@ -5,8 +5,8 @@ import GameFinder from './GameFinder'
 import { buildFinderIndex, buildSimplifiedIndex, type FinderFamily } from './finderIndex'
 
 /** The Class Builder's "Add Games" panel. */
-export default function GamePicker({ games, savantGames, sessions, seminarSearchText, onEnsureSeminarSearch, addedGameIds, isAdmin, promotedSimplifiedIds, draftError, inert, onSelect, onAdd, onAddText, onCreateGame }: {
-  games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void
+export default function GamePicker({ games, savantGames, viewableGames, sessions, seminarSearchText, onEnsureSeminarSearch, addedGameIds, isAdmin, promotedSimplifiedIds, draftError, inert, onSelect, onAdd, onAddText, onCreateGame }: {
+  games: Game[]; savantGames?: Game[]; viewableGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void
   addedGameIds?: ReadonlySet<string>; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; draftError: string; inert: boolean
   onSelect: (game: Game, family?: FinderFamily | null) => void; onAdd: (game: Game) => void; onAddText: () => void; onCreateGame: () => void
 }) {
@@ -25,8 +25,8 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
   const allSavantGameIds = useMemo(() => new Set(allSavantGames.map(game => game.id)), [allSavantGames])
   const finderIndex = useMemo(() => buildFinderIndex(allSavantGames), [allSavantGames])
   const simplifiedIndex = useMemo(
-    () => buildSimplifiedIndex(games, finderIndex, realUsage, promotedSet, allSavantGames, finderIndex),
-    [games, finderIndex, realUsage, promotedSet, allSavantGames],
+    () => buildSimplifiedIndex(games, finderIndex, realUsage, promotedSet, allSavantGames, finderIndex, viewableGames),
+    [games, finderIndex, realUsage, promotedSet, allSavantGames, viewableGames],
   )
   const hasFilters = search.trim() !== ''
   const finderMatchingIds = useMemo(
