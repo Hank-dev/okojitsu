@@ -122,7 +122,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "Builds on keeping the feet off you, and adds covering the hips as the win.",
+    "designRationale": "",
     "tags": [
       "feet",
       "hips",
@@ -541,7 +541,7 @@
     "players": [
       {
         "role": "Both players",
-        "objective": "Collect three touches: your partner's hands on the mat, or your hand behind their knee. Then connect your hands around them, anywhere.",
+        "objective": "Collect three touches: your partner's hands on the mat, or your hand behind their knee. Then connect your hands around them.",
         "winCondition": "Connecting your hands after three touches.",
         "constraints": []
       }
@@ -1753,14 +1753,11 @@
     "players": [
       {
         "role": "Top player",
-        "objective": "Stay past the feet for the whole round, and keep them off your body and off the mat.",
+        "objective": "Stay past the feet, and keep them off your body and off the mat.",
         "winCondition": "Continuous task.",
         "constraints": [
           "No knees on the mat.",
           "No chest-to-chest. Chest-to-back is fine."
-        ],
-        "taskFocus": [
-          "\"If the bottom player made your hip touch, that means their feet were on you somehow.\""
         ]
       },
       {
@@ -1771,7 +1768,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "",
+    "designRationale": "If your hip touched the mat, their feet were on you somehow.",
     "tags": [
       "guard-passing",
       "line-holding",
@@ -2708,12 +2705,12 @@
       {
         "role": "Top player",
         "objective": "Get to your feet, open the guard and get outside the legs.",
-        "winCondition": "Touching your partner's body anywhere with your shin.",
+        "winCondition": "Touching your partner's body with your shin.",
         "constraints": []
       }
     ],
     "constraints": [],
-    "designRationale": "Several ways to win, to cover the full range of connections.",
+    "designRationale": "",
     "tags": [
       "closed-guard",
       "entanglement",
@@ -2727,10 +2724,7 @@
     ],
     "progression": null,
     "sourceUrl": "https://youtu.be/X_DMrrud25I",
-    "instructionsEdited": true,
-    "taskFocus": [
-      "Choose your own focus: shoulder connections, leg connections or entanglements, based on what you want to develop."
-    ]
+    "instructionsEdited": true
   },
   {
     "id": "seated-upper-stay-connected",
@@ -3175,7 +3169,7 @@
     "source": "Greg @ B-Team Day 1",
     "level": "beginner",
     "type": "terminal",
-    "startingPosition": "The top player is past the legs and chest-to-chest on the same side, with the hands locked around the hips.",
+    "startingPosition": "The top player is past the legs and chest-to-chest, with the hands locked around the hips.",
     "players": [
       {
         "role": "Top player",
@@ -3561,7 +3555,7 @@
     "players": [
       {
         "role": "Top player",
-        "objective": "Stay on top, hold your partner down and keep your arms under their elbows.",
+        "objective": "Stay on top and keep your arms under your partner's elbows.",
         "winCondition": "Continuous task.",
         "constraints": []
       },
@@ -3944,7 +3938,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "On someone's back, your arms have to stay attached and threaten a submission at the same time. When your legs trap an arm, you can use your own arms differently.",
+    "designRationale": "When your legs hold an arm, your own arms are free to attack.",
     "tags": [
       "back-control",
       "arm-trap",
@@ -4252,7 +4246,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "Leads to arm-in strangles, where the arm is squeezed together with the neck. A 'naked' strangle has nothing between the squeeze and the neck.",
+    "designRationale": "Leads to arm-in strangles, where the arm is squeezed together with the neck.",
     "tags": [
       "front-headlock",
       "arm-in-strangle",
@@ -4485,7 +4479,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "Goes through all four steps: threat, lock, angle and finish.",
+    "designRationale": "",
     "tags": [
       "triangle",
       "finish",
@@ -5502,7 +5496,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "Entries to leg entanglements start to show up on their own.",
+    "designRationale": "",
     "tags": [
       "leg-locks",
       "stand-up",
@@ -5540,7 +5534,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "Do not demonstrate anything first. Let the solutions show up in the game.",
+    "designRationale": "",
     "tags": [
       "leg-locks",
       "three-way",
@@ -5714,14 +5708,11 @@
         "winCondition": "Getting any leg entanglement, or being the first to stand up free.",
         "constraints": [
           "No running away."
-        ],
-        "taskFocus": [
-          "If your partner tries to stand, you can go for a leg entry to stop them."
         ]
       }
     ],
     "constraints": [],
-    "designRationale": "A neutral way into any leg entanglement, or to simply stand up.",
+    "designRationale": "",
     "tags": [
       "leg-locks",
       "double-butt-scoot",
@@ -7353,14 +7344,14 @@
       {
         "role": "Defender",
         "objective": "Turn to face your partner, then get on top or back to your feet.",
-        "winCondition": "Facing them on top or on your feet, getting behind them, or submitting them on the way out.",
+        "winCondition": "Facing them on top or on your feet, getting behind them, or submitting them.",
         "constraints": [
           "Only use guard to stand up or get on top."
         ]
       }
     ],
     "constraints": [],
-    "designRationale": "Trains keeping the connection when you are tired, which is where it usually fails. The attacker links front headlock, rear body and leg connections into submissions from behind. The defender learns to face, get up, reverse or submit while escaping.",
+    "designRationale": "Trains keeping the connection when you are tired, which is where it usually fails.",
     "tags": [
       "okojitsu",
       "transcript",
@@ -7597,7 +7588,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "Moving from the hips to the shoulders is the hard part, so the defender has the hands from the start. Climbing from the hands to the elbows takes away the frames in the way and makes a safer path to the shoulders.",
+    "designRationale": "Moving from the hips to the shoulders is the hard part. Climbing the arms takes away the frames in the way.",
     "tags": [
       "okojitsu",
       "hips-to-shoulders",
@@ -48415,12 +48406,12 @@
     "source": "Greg Souders — Querétaro Seminar Day 2 (Foundations)",
     "level": "beginner",
     "type": "terminal",
-    "startingPosition": "Both players seated. The attacker has a straight entanglement, with the partner's ankle in the armpit and a foot and a knee on the hip. To set it up: both feet inside, pick an ankle into the armpit, then kick the same leg through.",
+    "startingPosition": "Both players seated. The attacker has a straight entanglement, with the partner's ankle in the armpit and a foot and a knee on the hip.",
     "players": [
       {
         "role": "Attacker",
         "objective": "Stay attached to the hip and ankle and switch between two foot positions, in any order.",
-        "winCondition": "Holding each for a second: both feet outside the hip, and the leg crossed over to the other side with both feet inside.",
+        "winCondition": "Holding each for a second: both feet outside the hip, and the leg crossed over with both feet inside.",
         "constraints": [
           "No submissions."
         ]
@@ -48435,7 +48426,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "Gives beginners a first feel for what an entanglement is. The defender fights for inside position instead of pulling away, which keeps the knees safer and lets both players work on inside position.",
+    "designRationale": "Gives beginners a first feel for entanglements. The defender fights for inside position instead of pulling away, which keeps the knees safer.",
     "tags": [
       "standard-jj",
       "foundations",
@@ -48636,7 +48627,7 @@
       {
         "role": "Attacker",
         "objective": "Get a strangle grip (chin hand high above the shoulder, or hands connected outside it) and use your legs to hold your partner still. Any order.",
-        "winCondition": "Holding a strangle grip while your legs capture a leg, wrap the waist, or cover the hips if they fall over.",
+        "winCondition": "Holding a strangle grip while your legs capture a leg, wrap the waist or cover the hips.",
         "constraints": []
       },
       {
