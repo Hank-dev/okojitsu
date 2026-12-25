@@ -7,6 +7,7 @@
 // Every game is also classified by practice-design Round Shape (Cont/Term, Terminal, Cont/Cont) and
 // Constraint Scope (General, Narrow, Expanded, Self-scaled) so coaches can sequence Game 1 → 2 → 3.
 import { FINDER_GROUPS } from './finderGroups'
+import { FINDER_PLACES, findPlace, getPickedPlace, withPickedPlace, type FinderPlace } from './finderPlace'
 import { PRECOMPUTED_SEED_FINDER_META } from './data/seedFinderMeta'
 import { isUnmodifiedSeedGame } from './seedRegistry'
 import {
@@ -330,53 +331,8 @@ export function getGameScope(game: Game): GameScope {
 
 const SCOPE_RANK: Record<GameScope, number> = { general: 0, narrow: 1, expanded: 2, 'self-scaled': 3 }
 
-// ---------------------------------------------------------------- key problem lists
-
-const STANDING_PROBLEMS = [
-  'Win grips & inside space',
-  'Lock hands around center mass',
-  'Destabilize to hands, knees or hips',
-  'Attack & finish legs',
-  'Get behind & control from behind',
-] as const
-
-const GUARDED_BOTTOM_PROBLEMS = [
-  'Keep connection & inside space',
-  'Destabilize the passer',
-  'Build height & wrestle up',
-  'Attach to upper body & attack',
-] as const
-
-const GUARDED_TOP_PROBLEMS = [
-  'Clear feet & hold the knee line',
-  'Advance past legs to hips',
-  'Beat frames & complete the pass',
-] as const
-
-const LEG_PROBLEMS = [
-  'Enter an entanglement',
-  'Keep & upgrade the entanglement',
-  'Come up or take the back',
-  'Secure a finishing grip',
-  'Finish a leg break',
-] as const
-
 /** Games with no category, or one the finder does not know. Only shown when there are any. */
 export const OTHER_GAMES = 'Other games'
-
-const WHOLE_SPACE_PROBLEMS = [
-  'Control across heights',
-  'Constrained sparring',
-  OTHER_GAMES,
-] as const
-
-const PINNING_PROBLEMS = [
-  'Breaking base & taking the back',
-  'Complete & hold the pin',
-  'Isolate & trap limbs',
-  'Finish strangles & breaks',
-  'Base up & stand up',
-] as const
 
 // ---------------------------------------------------------------- legacy placement mapping → ecological engagements
 
@@ -776,6 +732,26 @@ export function getFinderPlacements(game: Game): FinderPlacement[] {
 }
 
 function computeFinderPlacements(game: Game): FinderPlacement[] {
+  const inferred = inferPlacements(game)
+  const picked = getPickedPlace(game)
+  return picked ? placementsAt(picked, game, inferred, inferred) : inferred
+}
+
+/** The placements that already are at the picked place, keeping their family, or else one new placement there. */
+function placementsAt<T extends FinderPlacement>(picked: FinderPlace, game: Game, placements: readonly T[], inferred: readonly FinderPlacement[]): (T | FinderPlacement)[] {
+  const fitting = placements.filter(item => item.position === picked.position && item.side === picked.side && item.problem === picked.problem)
+  if (fitting.length) return fitting
+  return [{
+    position: picked.position,
+    side: picked.side,
+    problem: picked.problem,
+    starts: [...new Set(inferred.flatMap(item => item.starts))],
+    alignment: curatedAlignment(game, picked, inferred),
+    thread: picked.thread,
+  }]
+}
+
+function inferPlacements(game: Game): FinderPlacement[] {
   switch (game.category) {
     case 'standing': {
       const legacy = legacyStandingProblem(game)
@@ -963,13 +939,7 @@ export const levelRank = (level: string) => LEVEL_RANK[level] ?? 2
 // ---------------------------------------------------------------- index
 
 function problemOrder(position: FinderPositionId, side: FinderSide): readonly string[] {
-  switch (position) {
-    case 'standing': return STANDING_PROBLEMS
-    case 'guarded': return side === 'bottom' ? GUARDED_BOTTOM_PROBLEMS : GUARDED_TOP_PROBLEMS
-    case 'pinning-finishing': return PINNING_PROBLEMS
-    case 'legs': return LEG_PROBLEMS
-    case 'whole-space': return WHOLE_SPACE_PROBLEMS
-  }
+  return FINDER_PLACES.filter(item => item.position === position && item.side === side).map(item => item.problem)
 }
 
 function sortProblems(problems: FinderProblem[], position: FinderPosition) {
@@ -1110,14 +1080,39 @@ for (const spec of ECO_SAVANT_EXTRAS) {
   }
 }
 
+/** Where a game stands when no coach has picked a place for it, as far as possible named as Simplified names it. */
+export function getAutomaticPlace(game: Game): FinderPlace | undefined {
+  const section = SIMPLIFIED_SECTIONS.find(spec => spec.items.some(item => item.kind === 'series'
+    ? item.stepIds.includes(game.id)
+    : item.gameId === game.id || item.preferIds?.includes(game.id)))
+  const places = [
+    ...(curatedBundlesByGameId.get(game.id) ?? []),
+    ...getFinderPlacements({ ...game, subcategories: withPickedPlace(game.subcategories, null) }),
+  ].map(item => findPlace(item.position, item.side, item.problem)).filter(item => item !== undefined)
+  if (!section) return places[0]
+  return places.find(item => item.section === section.id) ?? FINDER_PLACES.find(item => item.section === section.id)
+}
+
+/**
+ * The place to save when a coach changes the category: null (automatic) unless the
+ * curation holds the game in another part of the library than the new category.
+ */
+export function placeForCategory(game: Game, category: string): FinderPlace | null {
+  const moved = { ...game, category, subcategories: withPickedPlace(game.subcategories, null) }
+  const [target] = getFinderPlacements(moved)
+  const automatic = getAutomaticPlace(moved)
+  if (automatic && automatic.position === target.position && automatic.side === target.side) return null
+  return findPlace(target.position, target.side, target.problem) ?? null
+}
+
 /** The Finder's curated engagement takes priority over the inferred classification. */
 export function getPrimaryFinderPosition(game: Game): FinderPosition | undefined {
-  const id = curatedBundlesByGameId.get(game.id)?.[0]?.position ?? getFinderPlacements(game)[0]?.position
+  const id = getPickedPlace(game)?.position ?? curatedBundlesByGameId.get(game.id)?.[0]?.position ?? getFinderPlacements(game)[0]?.position
   return FINDER_POSITIONS.find(position => position.id === id)
 }
 
 /** Alignments differ per engagement, so an inferred one only counts when the game was not moved to another engagement. */
-function curatedAlignment(game: Game, bundle: CuratedAdvancedBundle, inferred: readonly FinderPlacement[]): string | undefined {
+function curatedAlignment(game: Game, bundle: { position: FinderPositionId; alignment?: string }, inferred: readonly FinderPlacement[]): string | undefined {
   const own = inferred.find(placement => placement.position === bundle.position && placement.alignment)?.alignment
   if (own) return own
   if (bundle.position !== 'guarded') return bundle.alignment
@@ -1143,7 +1138,7 @@ function buildProblemIndex(games: readonly Game[]): FinderIndex {
     if (Object.hasOwn(RETIRED_SEED_GAMES, game.id) && !isSavant) continue
     const curatedBundles = curatedBundlesByGameId.get(game.id)
     const fallback = getFinderPlacements(game)
-    const placements: (FinderPlacement & { curatedRep?: string; skipSplit?: boolean })[] = curatedBundles
+    const curated: (FinderPlacement & { curatedRep?: string; skipSplit?: boolean })[] = curatedBundles
       ? curatedBundles.map(curatedBundle => ({
           position: curatedBundle.position,
           side: curatedBundle.side,
@@ -1157,6 +1152,8 @@ function buildProblemIndex(games: readonly Game[]): FinderIndex {
           skipSplit: true,
         }))
       : fallback
+    const picked = getPickedPlace(game)
+    const placements: typeof curated = picked ? placementsAt(picked, game, curated, fallback) : curated
 
     for (const placement of placements) {
       const key = `${placement.position}|${placement.side}|${placement.problem}`
@@ -1383,34 +1380,6 @@ export function simplifiedSeriesAsFamily(
   }
 }
 
-function defaultSectionFor(position: FinderPositionId, side: FinderSide, problem: string): string {
-  if (position === 'standing') {
-    if (problem === 'Lock hands around center mass') return 'standing-clinch'
-    if (problem === 'Attack & finish legs' || problem === 'Destabilize to hands, knees or hips') return 'standing-legs'
-    if (problem === 'Get behind & control from behind') return 'standing-behind'
-    return 'standing-handfight'
-  }
-  if (position === 'guarded') {
-    if (side === 'top') {
-      if (problem === 'Clear feet & hold the knee line') return 'guarded-top-clear'
-      return 'guarded-top-finish'
-    }
-    if (problem === 'Keep connection & inside space') return 'guarded-bottom-connection'
-    if (problem === 'Attach to upper body & attack') return 'guarded-bottom-upper'
-    return 'guarded-bottom-destabilize'
-  }
-  if (position === 'pinning-finishing') {
-    if (problem === 'Breaking base & taking the back' || problem === 'Base up & stand up') return 'pinning-ride'
-    if (problem === 'Complete & hold the pin') return 'pinning-hold'
-    if (problem === 'Isolate & trap limbs') return 'pinning-isolate'
-    return 'pinning-finish'
-  }
-  if (position === 'whole-space') return problem === 'Control across heights' ? 'ws-across' : problem === OTHER_GAMES ? 'ws-other' : 'ws-open'
-  if (problem === 'Enter an entanglement') return 'ws-enter'
-  if (problem === 'Secure a finishing grip' || problem === 'Finish a leg break') return 'ws-finish'
-  return 'ws-control'
-}
-
 export const EMPTY_FINDER_INDEX: FinderIndex = {
   families: [],
   problems: new Map(),
@@ -1481,13 +1450,21 @@ export function buildSimplifiedIndex(
 
   const placedOwnIds = new Set<string>()
   const allSimplifiedIds = new Set<string>()
+  // Games a coach moved out of the section that lists them. They keep their place in Simplified, in the picked section.
+  const movedGames = new Map<string, Game>()
+  const staysIn = (game: Game, sectionId: string) => {
+    const picked = getPickedPlace(game)
+    if (!picked || picked.section === sectionId) return true
+    movedGames.set(game.id, game)
+    return false
+  }
   const sectionBuckets = new Map<string, { spec: typeof SIMPLIFIED_SECTIONS[number]; items: SimplifiedEntry[] }>()
 
   for (const spec of SIMPLIFIED_SECTIONS) {
     const items: SimplifiedEntry[] = []
     for (const item of spec.items) {
       if (item.kind === 'series') {
-        const presentGames = item.stepIds.map(id => byId.get(id)).filter((game): game is Game => Boolean(game))
+        const presentGames = item.stepIds.map(id => byId.get(id)).filter((game): game is Game => Boolean(game) && staysIn(game!, spec.id))
         if (!presentGames.length) continue
         const seriesStepSet = new Set(presentGames.map(game => game.id))
         const familyOf = (id: string) => advFamilyByPositionAndGameId.get(`${spec.position}|${id}`) ?? advFamilyByGameId.get(id)
@@ -1525,7 +1502,7 @@ export function buildSimplifiedIndex(
       } else {
         const chosenId = item.preferIds?.find(id => byId.has(id)) ?? item.gameId
         const game = byId.get(chosenId)
-        if (!game) continue
+        if (!game || !staysIn(game, spec.id)) continue
         allSimplifiedIds.add(game.id)
         placedOwnIds.add(game.id)
         const family = advFamilyByPositionAndGameId.get(`${spec.position}|${game.id}`) ?? advFamilyByGameId.get(game.id) ?? null
@@ -1553,6 +1530,27 @@ export function buildSimplifiedIndex(
     sectionBuckets.set(spec.id, { spec, items })
   }
 
+  for (const game of movedGames.values()) {
+    if (placedOwnIds.has(game.id)) continue // also listed in the picked section itself
+    const picked = getPickedPlace(game)!
+    const family = advFamilyByGameId.get(game.id) ?? null
+    const version = advVersionByGameId.get(game.id)
+    placedOwnIds.add(game.id)
+    allSimplifiedIds.add(game.id)
+    sectionBuckets.get(picked.section)?.items.push({
+      kind: 'game',
+      key: `${picked.section}|picked|${game.id}`,
+      game,
+      alignment: version?.alignment ?? getFinderPlacements(game)[0]?.alignment,
+      usageCount: rolledUsage[game.id] ?? 0,
+      roundShape: version?.roundShape ?? getRoundShape(game),
+      scope: version?.scope ?? getGameScope(game),
+      thread: family?.thread ?? picked.thread,
+      advancedFamily: family,
+      extraVariants: family ? family.versions.filter(candidate => candidate.game.id !== game.id) : [],
+    })
+  }
+
   // Admin-promoted games from Advanced or Eco Savant bypass heuristic exclusions/aliases.
   const placedPromotedIds = new Set<string>()
   if (promotedIds && promotedIds.size > 0) {
@@ -1566,7 +1564,7 @@ export function buildSimplifiedIndex(
         ? { position: family.position, side: family.side, problem: family.problem, thread: family.thread, alignment: version?.alignment }
         : getFinderPlacements(game)[0]
       if (!placement) continue
-      const targetSectionId = defaultSectionFor(placement.position, placement.side, placement.problem)
+      const targetSectionId = findPlace(placement.position, placement.side, placement.problem)?.section ?? 'ws-other'
       const bucket = sectionBuckets.get(targetSectionId)
       if (!bucket) continue
       placedOwnIds.add(game.id)
@@ -1606,7 +1604,7 @@ export function buildSimplifiedIndex(
       ? { position: family.position, side: family.side, problem: family.problem, thread: family.thread, alignment: advVersionByGameId.get(game.id)?.alignment }
       : getFinderPlacements(game)[0]
     if (!placement) continue
-    const targetSectionId = defaultSectionFor(placement.position, placement.side, placement.problem)
+    const targetSectionId = findPlace(placement.position, placement.side, placement.problem)?.section ?? 'ws-other'
     const bucket = sectionBuckets.get(targetSectionId)
     if (!bucket) continue
     placedOwnIds.add(game.id)

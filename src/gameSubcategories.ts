@@ -1,3 +1,4 @@
+import { isPlaceLabel } from './finderPlace'
 import type { Game } from './types'
 
 function uniqueLabels(values: Array<string | undefined>) {
@@ -18,9 +19,9 @@ export function getManualGameSubcategories(game: Game): string[] {
   return uniqueLabels([...(game.subcategories ?? []), game.subcategory]).filter(isTaxonomySubcategory)
 }
 
-/** Ignore series labels saved by the old combined category/series picker. */
+/** Ignore series labels saved by the old combined category/series picker, and the picked finder place. */
 export function isTaxonomySubcategory(label: string): boolean {
-  return !/^Series:\s/i.test(label)
+  return !/^Series:\s/i.test(label) && !isPlaceLabel(label)
 }
 
 /** Topic memberships only. Ordered series have their own browser. */

@@ -16,6 +16,14 @@ The library and Class Builder open directly on the ecological finder, with a sin
    - Protected verbatim duplicates (inside series/seminars) stay intact in `Seminars` while being hidden from Econaut browse lists via `ADVANCED_EXCLUDED_IDS` in `src/finderCuration.ts` (except the 12 curated distinct-constraint variants).
    - Over-split families are consolidated into crisp skill bundles (`ADVANCED_CURATED_BUNDLES`), with engagement-level persistent Alignment filters, a `Cards | List` scan toggle, a compact collapsible `Refine` panel (`Round`, `Scope`, `Distinct only`, plus `Focus` and `Start` when one subcategory is shown alone), a sticky problem rail on desktop, and a sticky mobile problem picker with prev/next stepping.
 
+## Picking a subcategory by hand
+
+The game editor has a **Subcategory** list with every subcategory of the library (`FINDER_PLACES` in `src/finderPlace.ts`). “Automatic” is the place from the curation tables or, for other games, from the game's text. A picked place wins over all of that, in Simplified, Econaut, the Class Builder and the session labels. A game that Simplified lists in one section moves to the picked one, also out of a series; a game that only Econaut has stays Econaut only. Where Simplified covers several Econaut subcategories with one heading, the choice names both.
+
+Category and subcategory follow each other: a subcategory from another part of the library sets the matching category (custom categories stay), and a new category moves a curated game too.
+
+The place is saved in the game's `subcategories` as `Place: <id>`, so older Workers can still read the game. The ids are permanent; labels can change.
+
 ## Moving through a category
 
 Both depths open a category in its uppermost subcategory, with the others under it. Each subcategory fades in the first time it comes on screen (`Subcategory`), and the rail or mobile picker marks the one being read (`useCurrentSubcategory`). Choosing a subcategory scrolls to it; it does not filter. In Econaut, the heading of a subcategory shows it alone. A new category or side starts at the top. With reduced motion everything is shown at once.

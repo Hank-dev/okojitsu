@@ -1,3 +1,4 @@
+import { getPickedPlace } from './finderPlace'
 import type { Game } from './types'
 
 export type PrimaryPositionId = 'standing' | 'guarded' | 'pinning-finishing' | 'legs' | 'whole-space'
@@ -91,7 +92,7 @@ const POSITION_OVERRIDES: Readonly<Record<string, PrimaryPositionId>> = {
 
 /** Lightweight engagement label lookup for views (e.g. Sessions) that should not bundle the full Game Finder. */
 export function getPrimaryPositionId(game: Game): PrimaryPositionId {
-  const override = POSITION_OVERRIDES[game.id]
+  const override = getPickedPlace(game)?.position ?? POSITION_OVERRIDES[game.id]
   if (override) return override
   switch (game.category) {
     case 'standing':
@@ -119,5 +120,5 @@ export function getPrimaryPositionId(game: Game): PrimaryPositionId {
 }
 
 export function getPrimaryPositionLabel(game: Game): string {
-  return game.category ? POSITION_LABELS[getPrimaryPositionId(game)] : 'Other'
+  return game.category || getPickedPlace(game) ? POSITION_LABELS[getPrimaryPositionId(game)] : 'Other'
 }

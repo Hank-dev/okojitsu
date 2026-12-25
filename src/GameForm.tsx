@@ -5,10 +5,9 @@ import { LEVEL_META } from './types'
 import { gameDrafts } from './api'
 import { useLiveDraft, type LiveDraftModel } from './useLiveDraft'
 import { applyGameDraftPatches, isEmptyGameDraft, mergeRemoteDraft, type GameDraft, type GameDraftPatch, type GameDraftPatchPath } from './sharedGameDrafts'
-import { getManualGameSubcategories, isTaxonomySubcategory } from './gameSubcategories'
+import { categoryForPlace, FINDER_PLACES, getPickedPlace, placeArea, placeOptionLabel, withPickedPlace } from './finderPlace'
 import { getIncompleteGameFields } from './sharedGames'
-import { objectiveOptionsByCategory } from './gameObjectives'
-import { FINDER_POSITIONS, getFinderPlacements } from './gameFinder'
+import { FINDER_POSITIONS, getAutomaticPlace, placeForCategory } from './gameFinder'
 import type { RegisterDraftExitGuard } from './draftNavigation'
 
 const CATEGORY_CREATE_VALUE = '__create-category__'
@@ -21,15 +20,18 @@ const CATEGORY_GROUPS: readonly { label: string | null; options: readonly (reado
   { label: null, options: [['leg-locks', 'Legs'], ['whole-space', 'Whole Space']] },
 ]
 
-const POSITION_LABEL_BY_ID = new Map(FINDER_POSITIONS.map(position => [position.id, position.label]))
+/** Subcategory choices in library order, under the name of their part of the library. */
+const PLACE_GROUPS = FINDER_POSITIONS.flatMap(position => position.sides.map(side => ({
+  label: position.sides.length > 1 ? `${position.label}: ${side.label}` : position.label,
+  options: FINDER_PLACES.filter(item => placeArea(item) === placeArea({ position: position.id, side: side.id })),
+})))
 
 const GAME_DRAFT_MODEL: LiveDraftModel<GameDraft, GameDraftPatchPath, GameDraftPatch, Game> = {
   ...gameDrafts, apply: applyGameDraftPatches, mergeRemote: mergeRemoteDraft,
 }
 
-export default function GameForm({ draft, games, onClose, onTerminal, categoryMeta, registerExitGuard }: { draft: GameDraft; games: Game[]; onClose: () => void; onTerminal: (state: 'published' | 'discarded', game: Game | null) => void | Promise<void>; categoryMeta: CategoryMetaMap; registerExitGuard: RegisterDraftExitGuard }) {
+export default function GameForm({ draft, onClose, onTerminal, categoryMeta, registerExitGuard }: { draft: GameDraft; onClose: () => void; onTerminal: (state: 'published' | 'discarded', game: Game | null) => void | Promise<void>; categoryMeta: CategoryMetaMap; registerExitGuard: RegisterDraftExitGuard }) {
   const [isCreatingCategory, setIsCreatingCategory] = useState(draft.pendingCategory !== null)
-  const [subcategoryInput, setSubcategoryInput] = useState('')
   const [categoryError, setCategoryError] = useState('')
   const [formError, setFormError] = useState('')
   const [openPlayerExtras, setOpenPlayerExtras] = useState<Record<number, boolean>>(() => {
@@ -47,7 +49,6 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
   const [notesOpen, setNotesOpen] = useState(() =>
     Boolean(draft.game.designRationale?.trim())
     || Boolean(draft.game.progressionNotes?.trim())
-    || getManualGameSubcategories(draft.game).length > 0
     || draft.game.tags.length > 0,
   )
   const publishedGameRef = useRef<Game | null>(null)
@@ -91,45 +92,22 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
     return custom
   }, [categoryMeta, game.category])
 
-  const placementPreview = useMemo(() => {
-    if (isCreatingCategory) return null
-    const primary = getFinderPlacements(game)[0]
-    if (!primary) return null
-    const positionLabel = POSITION_LABEL_BY_ID.get(primary.position) ?? primary.position
-    return `${positionLabel} · ${primary.problem}`
-  }, [game, isCreatingCategory])
+  const pickedPlace = getPickedPlace(game)
+  const automaticPlace = useMemo(() => getAutomaticPlace(isCreatingCategory ? { ...game, category: '' } : game), [game, isCreatingCategory])
 
-  const manualSubcategories = getManualGameSubcategories(game)
-  const existingSubcategories = useMemo(() => {
-    if (isCreatingCategory) return []
-    const selected = new Set(manualSubcategories)
-    return Array.from(new Set([
-      ...(categoryMeta[game.category]?.subcategories ?? []),
-      ...(objectiveOptionsByCategory.get(game.category) ?? []),
-      ...games
-        .filter(item => item.category === game.category)
-        .flatMap(getManualGameSubcategories),
-    ]))
-      .filter(value => isTaxonomySubcategory(value) && !selected.has(value))
-      .sort((left, right) => left.localeCompare(right))
-  }, [games, isCreatingCategory, game.category, manualSubcategories, categoryMeta])
-
-  const addExistingSubcategory = (value: string) => {
-    if (!value) return
-    updateField('subcategories', Array.from(new Set([...manualSubcategories, value])))
-    if (game.subcategory) updateField('subcategory', '')
+  const savePlace = (id: string | null) => {
+    if (id !== (pickedPlace?.id ?? null)) updateField('subcategories', withPickedPlace(game.subcategories, id))
   }
-  const addSubcategory = () => {
-    const value = subcategoryInput.trim()
-    if (!value) return
-    const next = Array.from(new Set([...manualSubcategories, value]))
-    updateField('subcategories', next)
-    if (game.subcategory) updateField('subcategory', '')
-    setSubcategoryInput('')
+  const changePlace = (id: string) => {
+    const next = FINDER_PLACES.find(item => item.id === id)
+    savePlace(next?.id ?? null)
+    if (!next || isCreatingCategory) return
+    const category = categoryForPlace(game.category, next, pickedPlace ?? automaticPlace)
+    if (category !== game.category) updateField('category', category)
   }
-  const removeSubcategory = (value: string) => {
-    updateField('subcategories', manualSubcategories.filter(subcategory => subcategory !== value))
-    if (game.subcategory) updateField('subcategory', '')
+  const changeCategory = (category: string) => {
+    updateField('category', category)
+    savePlace(placeForCategory(game, category)?.id ?? null)
   }
 
   const updatePlayerObjective = (index: number, value: string) => {
@@ -219,7 +197,6 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
   const notesFilledCount =
     (game.designRationale?.trim() ? 1 : 0)
     + (game.progressionNotes?.trim() ? 1 : 0)
-    + (manualSubcategories.length > 0 ? 1 : 0)
     + (game.tags.length > 0 ? 1 : 0)
 
   return (
@@ -246,11 +223,11 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
         )}
         <form className="gf-form" onSubmit={submit}>
           <div className="gf-body">
-            <div className="gf-row-title-cat">
-              <div className="gf-field">
-                <label htmlFor="game-title">Title</label>
-                <input id="game-title" autoFocus value={game.title} onFocus={() => liveDraft.beginField('title')} onBlur={() => liveDraft.endField('title')} onChange={e => updateField('title', e.target.value)} placeholder="e.g. Chest-to-back pin & retain" required />
-              </div>
+            <div className="gf-field">
+              <label htmlFor="game-title">Title</label>
+              <input id="game-title" autoFocus value={game.title} onFocus={() => liveDraft.beginField('title')} onBlur={() => liveDraft.endField('title')} onChange={e => updateField('title', e.target.value)} placeholder="e.g. Chest-to-back pin & retain" required />
+            </div>
+            <div className="gf-row-2">
               <div className="gf-field">
                 <label htmlFor="game-category">Category (optional)</label>
                 <select id="game-category" value={isCreatingCategory ? CATEGORY_CREATE_VALUE : game.category} onFocus={() => liveDraft.beginField('category')} onBlur={() => liveDraft.endField('category')} onChange={e => {
@@ -261,7 +238,7 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
                   }
                   setIsCreatingCategory(false)
                   updateField('pendingCategory', null)
-                  updateField('category', e.target.value)
+                  changeCategory(e.target.value)
                   setCategoryError('')
                 }}>
                   <option value="">No category</option>
@@ -274,7 +251,17 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
                     <option value={CATEGORY_CREATE_VALUE}>＋ Create new category…</option>
                   </optgroup>
                 </select>
-                {placementPreview && <p className="gf-placement-hint" title={`Lands in ${placementPreview}`}>Lands in <span>{placementPreview}</span></p>}
+              </div>
+              <div className="gf-field">
+                <label htmlFor="game-subcategory">Subcategory</label>
+                <select id="game-subcategory" value={pickedPlace?.id ?? ''} onFocus={() => liveDraft.beginField('subcategories')} onBlur={() => liveDraft.endField('subcategories')} onChange={e => changePlace(e.target.value)}>
+                  <option value="">Automatic{automaticPlace ? `: ${placeOptionLabel(automaticPlace)}` : ''}</option>
+                  {PLACE_GROUPS.map(group => (
+                    <optgroup key={group.label} label={group.label}>
+                      {group.options.map(item => <option key={item.id} value={item.id}>{placeOptionLabel(item)}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
               </div>
             </div>
 
@@ -410,33 +397,6 @@ export default function GameForm({ draft, games, onClose, onTerminal, categoryMe
                     <div className="gf-field">
                       <label htmlFor="game-progression-notes">Progression &amp; scaling</label>
                       <textarea id="game-progression-notes" value={game.progressionNotes ?? ''} onFocus={() => liveDraft.beginField('progressionNotes')} onBlur={() => liveDraft.endField('progressionNotes')} onChange={e => updateField('progressionNotes', e.target.value)} placeholder="How to scale harder or easier …" rows={2} />
-                    </div>
-                  </div>
-                  <div className="gf-field gf-subcategories">
-                    <label htmlFor="game-existing-subcategory">Subcategories (optional)</label>
-                    {manualSubcategories.length > 0 && (
-                      <div className="gf-subcategory-tags" aria-label="Selected subcategories">
-                        {manualSubcategories.map(value => (
-                          <span key={value}>
-                            {value}
-                            <button type="button" aria-label={`Remove subcategory ${value}`} onClick={() => removeSubcategory(value)}>Remove</button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    <div className="gf-row-2 gf-subcategory-controls">
-                      <select id="game-existing-subcategory" className="gf-existing-subcategory" value="" disabled={existingSubcategories.length === 0} onChange={event => addExistingSubcategory(event.target.value)}>
-                        <option value="">{existingSubcategories.length > 0 ? 'Choose an existing subcategory…' : 'No other subcategories'}</option>
-                        {existingSubcategories.map(value => <option key={value} value={value}>{value}</option>)}
-                      </select>
-                      <div className="gf-subcategory-entry">
-                        <input id="game-subcategory" aria-label="New subcategory" value={subcategoryInput} onChange={e => setSubcategoryInput(e.target.value)} onKeyDown={event => {
-                          if (event.key !== 'Enter' && event.key !== ',') return
-                          event.preventDefault()
-                          addSubcategory()
-                        }} placeholder="New subcategory" />
-                        <button type="button" onClick={addSubcategory} disabled={!subcategoryInput.trim()}>Add</button>
-                      </div>
                     </div>
                   </div>
                   <div className="gf-field">

@@ -168,15 +168,13 @@ test('offers edit-in-place or copy-and-edit for an existing session', () => {
   assert.match(sessionsCss, /\.session-edit-choice-actions/)
 })
 
-test('opens full game details from session games and supports additive subcategories', () => {
+test('opens full game details from session games and lets an admin pick the subcategory', () => {
   assert.match(sessionsPage, /Game series/)
   assert.match(sessionsPage, /Game \{game\.progression\.step\} of \{game\.progression\.totalSteps\}/)
   assert.match(sessionsPage, /if \(game\) onOpenGame\(game, \{ games: sessionGames, index: item\.gameIndex \}\)/)
   assert.doesNotMatch(sessionsPage, /aria-controls=\{detailId\}/)
-  assert.match(gameForm, /flatMap\(getManualGameSubcategories\)/)
-  assert.match(app, /Subcategories \(optional\)/)
-  assert.match(app, /Choose an existing subcategory/)
-  assert.match(app, /aria-label=\{`Remove subcategory \$\{value\}`\}[\s\S]*?>Remove<\/button>/)
+  assert.match(gameForm, /<label htmlFor="game-subcategory">Subcategory<\/label>/)
+  assert.match(gameForm, /PLACE_GROUPS\.map/)
 })
 
 test('omits the legacy Organize categories control from the finder-based library toolbar', () => {

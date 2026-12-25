@@ -1907,26 +1907,11 @@ button.session-slot-title:hover { color: var(--accent); }
   overscroll-behavior: contain;
 }
 .gf-field { margin-bottom: 12px; min-width: 0; }
-.gf-row-title-cat {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 12px;
-}
 .gf-row-title-meta {
   display: grid;
   grid-template-columns: minmax(0, 1.8fr) minmax(0, 0.85fr) minmax(0, 0.85fr);
   gap: 12px;
 }
-.gf-placement-hint {
-  margin: 5px 0 0;
-  color: var(--text-muted);
-  font: 11px var(--font-mono);
-  line-height: 1.35;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.gf-placement-hint span { color: var(--text-secondary); }
 .gf-section-bar {
   display: flex;
   align-items: baseline;
@@ -2069,49 +2054,6 @@ button.session-slot-title:hover { color: var(--accent); }
 .gf-drawer-body .gf-row-2 { margin-bottom: 12px; }
 .gf-drawer-body .gf-row-2:last-child { margin-bottom: 0; }
 
-.gf-subcategory-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
-.gf-subcategory-tags > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 6px 3px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xs);
-  background: var(--bg-secondary);
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-.gf-subcategory-tags button {
-  display: grid;
-  place-items: center;
-  min-height: 22px;
-  padding: 0 7px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: var(--bg-hover);
-  color: var(--text-muted);
-  cursor: pointer;
-  font: 700 10px var(--font-mono);
-  text-transform: uppercase;
-}
-.gf-subcategory-tags button:hover,
-.gf-subcategory-tags button:focus-visible { color: var(--text-primary); background: var(--bg-hover); }
-.gf-subcategory-controls { align-items: stretch; }
-.gf-subcategory-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.gf-existing-subcategory { margin-bottom: 0; }
-.gf-subcategory-entry button {
-  min-width: 58px;
-  padding: 0 12px;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-sm);
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  cursor: pointer;
-  font-size: 12.5px;
-  font-weight: 600;
-}
-.gf-subcategory-entry button:disabled { cursor: not-allowed; opacity: .45; }
-
 .gf-field label {
   font-family: var(--font-mono);
   font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
@@ -2168,7 +2110,6 @@ button.session-slot-title:hover { color: var(--accent); }
   }
   .game-form-header { padding: 12px 14px; }
   .gf-body { padding: 14px; }
-  .gf-row-title-cat,
   .gf-row-title-meta,
   .gf-row-2,
   .gf-row-3,

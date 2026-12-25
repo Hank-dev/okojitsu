@@ -439,6 +439,6 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
         />
       </GameDetailDialog>
     )}
-    {activeDraft && <GameForm key={activeDraft.id} draft={activeDraft} games={allGames} categoryMeta={categoryMeta} onTerminal={handleDraftTerminal} onClose={closeActiveDraft} registerExitGuard={registerExitGuard} />}
+    {activeDraft && <GameForm key={activeDraft.id} draft={activeDraft} categoryMeta={categoryMeta} onTerminal={handleDraftTerminal} onClose={closeActiveDraft} registerExitGuard={registerExitGuard} />}
   </>)
 }

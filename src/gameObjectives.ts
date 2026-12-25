@@ -1,14 +1,12 @@
 import type { Game } from './types'
+import { getPickedPlace } from './finderPlace'
 import { getGameSubcategories } from './gameSubcategories'
-import { GUARD, GUARD_OBJECTIVES, getGuardObjectives } from './guardObjectives'
-import { PASSING, PASSING_OBJECTIVES, getPassingObjectives } from './passingObjectives'
-
-export const objectiveOptionsByCategory = new Map<string, readonly string[]>([
-  [PASSING, PASSING_OBJECTIVES],
-  [GUARD, GUARD_OBJECTIVES],
-])
+import { GUARD, getGuardObjectives } from './guardObjectives'
+import { PASSING, getPassingObjectives } from './passingObjectives'
 
 export function gameDetailSubcategories(game: Game) {
+  const picked = getPickedPlace(game)
+  if (picked) return [picked.label]
   if (game.category === PASSING) return getPassingObjectives(game)
   if (game.category === GUARD) return getGuardObjectives(game)
   return getGameSubcategories(game)
