@@ -35,7 +35,7 @@ test('preserves the original B-Team day 2 game conditions', () => {
   assert.match(toeCapture.players[0].winCondition, /on both legs, without losing the connection/i)
   assert.match(progressiveFinishing.players[0].constraints.join(' '), /first from a straight entanglement: get to cross-leg with your feet inside/i)
   assert.match(progressiveFinishing.players[0].constraints.join(' '), /next from inside position: entangle, get your feet inside, cross the leg/i)
-  assert.match(keepThemDown.players[0].objective, /full space/i)
+  assert.match(keepThemDown.players[0].objective, /stand up if you need to/i)
 })
 
 test('allows the Just Stand Up hand-denial attacker to connect their hands', () => {

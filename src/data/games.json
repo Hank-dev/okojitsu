@@ -156,7 +156,7 @@
     "players": [
       {
         "role": "Top player",
-        "objective": "Stay on top and hold your partner down. Move around them as you like, but do not let them up.",
+        "objective": "Stay on top and hold your partner down. Move around them as you like.",
         "winCondition": "Continuous task.",
         "constraints": []
       },
@@ -200,7 +200,7 @@
     "players": [
       {
         "role": "Top player",
-        "objective": "Stay on top, hold your partner down and work one arm under their elbows.",
+        "objective": "Hold your partner down and work one arm under their elbows.",
         "winCondition": "Connecting your hands with one arm under the elbows.",
         "constraints": []
       },
@@ -296,13 +296,13 @@
     "players": [
       {
         "role": "Both players",
-        "objective": "Collect as many points as you can: make your partner's hands touch the mat, touch behind their knees, or connect your hands around their body. Each one is a point.",
+        "objective": "Make your partner's hands touch the mat, touch behind their knee, or connect your hands around their body. Each one is a point.",
         "winCondition": "Getting the most points in the round.",
         "constraints": []
       }
     ],
     "constraints": [],
-    "designRationale": "When the head is low the legs are hard to reach, and when the head is high they are open. Adding knee touches to hands-down makes your partner defend the legs by dropping the head and hands, which sets up the snapdown.",
+    "designRationale": "When the head is low the legs are hard to reach, and when the head is high they are open. Threatening the knees brings the head and hands down for a snapdown.",
     "tags": [
       "warmup",
       "snapdown",
@@ -580,19 +580,15 @@
     "players": [
       {
         "role": "Attacker",
-        "objective": "Stay connected and keep cycling between the three connections.",
+        "objective": "Stay connected and cycle between the three connections. Make your partner's hands touch the mat before each switch.",
         "winCondition": "Continuous task.",
-        "constraints": [
-          "Make your partner's hands touch the mat before each switch."
-        ]
+        "constraints": []
       },
       {
         "role": "Defender",
-        "objective": "Break the connection and turn to face.",
+        "objective": "Break the connection and turn to face. If you are put on your hip, get straight back up.",
         "winCondition": "Breaking the connection and facing your partner.",
-        "constraints": [
-          "If you are put on your hip, get straight back up."
-        ]
+        "constraints": []
       }
     ],
     "constraints": [],
@@ -625,20 +621,17 @@
     "source": "PJ Barch Session",
     "level": "beginner",
     "type": "terminal",
-    "startingPosition": "Both players standing in neutral, with no grips.",
+    "startingPosition": "Both players standing, no grips.",
     "players": [
       {
         "role": "Both players",
         "objective": "Get both elbows inside your partner's elbows and your head on them, then shuffle a step forward.",
         "winCondition": "Stepping forward with your elbows inside and your head connected, or touching behind your partner's knee.",
-        "constraints": [],
-        "taskFocus": [
-          "The step forward creates urgency."
-        ]
+        "constraints": []
       }
     ],
     "constraints": [],
-    "designRationale": "Made as a continuous warm-up game.",
+    "designRationale": "",
     "tags": [
       "warmup",
       "standing",
@@ -846,7 +839,7 @@
         "objective": "Stick your feet to your partner's feet and follow them. Use the overhook to make their hands touch the mat and stay there.",
         "winCondition": "Continuous task.",
         "constraints": [
-          "Keep the overhook at all times."
+          "Keep the overhook."
         ]
       },
       {
@@ -854,7 +847,7 @@
         "objective": "Connect your hands around your partner.",
         "winCondition": "Connecting your hands, anywhere from under the armpits to the ankles.",
         "constraints": [
-          "Keep the underhook at all times."
+          "Keep the underhook."
         ]
       }
     ],
@@ -899,7 +892,7 @@
       },
       {
         "role": "Underhook player",
-        "objective": "Connect your hands first. Then split and twist (step between their legs and twist to the back), or block and lift (block a leg and lift).",
+        "objective": "Connect your hands first. Then step between their legs and twist, or block a leg and lift.",
         "winCondition": "Putting them on their butt or back.",
         "constraints": []
       }
@@ -939,7 +932,7 @@
     "players": [
       {
         "role": "Shooter",
-        "objective": "Connect to a leg. Then go out to the ankle, go up to the hips, or get behind.",
+        "objective": "Connect to a leg, then finish from there.",
         "winCondition": "Getting the ankle into your armpit, lifting both of their feet off the mat from the hips, or getting behind them.",
         "constraints": []
       },
@@ -1162,12 +1155,12 @@
         "winCondition": "Connecting to a single leg from the two-on-one.",
         "constraints": [],
         "taskFocus": [
-          "Go for the leg closest to the arm you hold. The closer, the better."
+          "Go for the leg closest to the arm you hold."
         ]
       },
       {
         "role": "Defender",
-        "objective": "Break the two-on-one and stay neutral.",
+        "objective": "Break the two-on-one.",
         "winCondition": "Getting free and back to neutral.",
         "constraints": []
       }
@@ -1366,7 +1359,7 @@
       {
         "role": "Top player",
         "objective": "Stay on top and hold your partner down.",
-        "winCondition": "Locking your hands around their hips or shoulders. Any closed-hand connection counts.",
+        "winCondition": "Locking your hands around their hips or shoulders.",
         "constraints": []
       },
       {
@@ -1512,7 +1505,7 @@
       },
       {
         "role": "Bottom player",
-        "objective": "Keep your frames extended and hold the top player away.",
+        "objective": "Keep your arms extended and hold the top player away.",
         "winCondition": "Continuous task.",
         "constraints": [
           "Keep the half guard closed.",
@@ -1604,7 +1597,7 @@
     "players": [
       {
         "role": "Top player",
-        "objective": "Control the wrists and cover the hips, then use any opening to get an arm under an elbow.",
+        "objective": "Control the wrists and cover the hips, then get an arm under an elbow.",
         "winCondition": "Locking your hands chest-to-chest with an arm under at least one elbow.",
         "constraints": [
           "Only stand up while you control the wrists."
@@ -1702,7 +1695,7 @@
     "players": [
       {
         "role": "Top player",
-        "objective": "Get past the feet to the knee line. Stay outside the legs and hold your partner down.",
+        "objective": "Stay past the feet and outside the legs, and hold your partner down.",
         "winCondition": "Continuous task.",
         "constraints": [
           "No chest-to-chest.",
@@ -1819,12 +1812,12 @@
       {
         "role": "Bottom player",
         "objective": "Get out of the double under.",
-        "winCondition": "Getting both feet inside their arms or legs, closing your legs around their shoulders, or sitting up and pushing away until you are disconnected.",
+        "winCondition": "Getting both feet inside their arms or legs, closing your legs around their shoulders, or sitting up and disconnecting.",
         "constraints": []
       }
     ],
     "constraints": [],
-    "designRationale": "Working under both legs gives you a wider margin before you lose the position: you can switch between one leg and two and still be on task.",
+    "designRationale": "Working under both legs gives you more room for mistakes, because you can switch between one leg and two.",
     "tags": [
       "guard-passing",
       "double-under",
@@ -1865,12 +1858,12 @@
       {
         "role": "Bottom player",
         "objective": "Get out of the double under.",
-        "winCondition": "Getting both feet inside their arms or legs, closing your legs around their shoulders, or sitting up and pushing away until you are disconnected.",
+        "winCondition": "Getting both feet inside their arms or legs, closing your legs around their shoulders, or sitting up and disconnecting.",
         "constraints": []
       }
     ],
     "constraints": [],
-    "designRationale": "The hips and shoulders are strong points of connection that control rotation. Where rotation is possible, connecting there stops the bottom player from moving.",
+    "designRationale": "The hips and shoulders control rotation, so connecting there stops the bottom player from turning.",
     "tags": [
       "guard-passing",
       "double-under",
@@ -1957,13 +1950,11 @@
         "role": "Top player",
         "objective": "Get outside the legs three times, switching side each time.",
         "winCondition": "Locking your hands anywhere from the hips to the shoulders after the third pass.",
-        "constraints": [
-          "You must alternate sides: left, right, left, or right, left, right."
-        ]
+        "constraints": []
       },
       {
         "role": "Bottom player",
-        "objective": "Pull the top player off balance, or get up and wrestle.",
+        "objective": "Pull the top player off balance, or get up.",
         "winCondition": "Making them fall on their butt, or getting up and connecting your hands around them.",
         "constraints": []
       }
@@ -2078,12 +2069,12 @@
     "source": "Seated Guard",
     "level": "beginner",
     "type": "terminal",
-    "startingPosition": "The bottom player is in seated guard. The top player stands. Start with grips in place to change the difficulty.",
+    "startingPosition": "The bottom player is in seated guard. The top player stands.",
     "players": [
       {
         "role": "Bottom player",
         "objective": "Pull the top player off balance, or wrestle up.",
-        "winCondition": "Making their butt or both hands touch the mat, or wrestling up until you both stand and you have a strong closed-hand connection.",
+        "winCondition": "Making their butt or both hands touch the mat, or standing up with your hands connected around them.",
         "constraints": []
       },
       {
@@ -2114,7 +2105,8 @@
       "nextId": "seated-wrestling-up-connection"
     },
     "sourceUrl": null,
-    "instructionsEdited": true
+    "instructionsEdited": true,
+    "progressionNotes": "Start with grips in place to change the difficulty."
   },
   {
     "id": "seated-wrestling-up-connection",
@@ -2129,10 +2121,7 @@
         "role": "Bottom player",
         "objective": "Connect to a leg first. Then wrestle up, or go to your back and put the top player down.",
         "winCondition": "Standing up, or getting their hips on the mat and entangling a leg.",
-        "constraints": [
-          "Connect to a leg before anything else.",
-          "An entanglement only counts after you put them down."
-        ],
+        "constraints": [],
         "taskFocus": [
           "First priority: keep the top player's hands off you. Remove them as soon as they reach in.",
           "Second priority: connect leg to leg, with any mix of your legs and hands.",
@@ -2142,7 +2131,7 @@
       {
         "role": "Top player",
         "objective": "Get outside the legs and put the bottom player on their back.",
-        "winCondition": "Touching their body with your shin, anywhere from the hips to the shoulders.",
+        "winCondition": "Touching their body with your shin, anywhere from hips to shoulders.",
         "constraints": []
       }
     ],
@@ -2280,11 +2269,9 @@
       },
       {
         "role": "Top player",
-        "objective": "Get both feet outside the legs and touch your partner's body with your shin.",
+        "objective": "Get both feet outside the legs and touch your partner's body with your shin. Switch side each time.",
         "winCondition": "Getting three outside passes first.",
-        "constraints": [
-          "Switch side every time. The same side twice in a row does not count."
-        ]
+        "constraints": []
       }
     ],
     "constraints": [],
@@ -2373,7 +2360,7 @@
       },
       {
         "role": "Top player",
-        "objective": "Get your own feet inside, at any time.",
+        "objective": "Get your own feet inside.",
         "winCondition": "Getting both feet inside the bottom player's legs.",
         "constraints": []
       }
@@ -2591,7 +2578,7 @@
         "objective": "Clear one line at a time: feet, knees, hips, hands and elbows, then shoulders.",
         "winCondition": "Connecting your hands around the shoulders, under one or both arms, past the legs. Mount, side control and the back all count.",
         "constraints": [
-          "Stay ahead of each line. Do not let your partner get back past one you have cleared."
+          "Do not let your partner get back past a line you have cleared."
         ]
       },
       {
@@ -2631,9 +2618,7 @@
         "role": "Bottom player",
         "objective": "Get your feet inside with a grip on both ankles, facing their front or their back, and put the top player down. Any order.",
         "winCondition": "Entangling a leg after you get inside and put them down.",
-        "constraints": [
-          "Do not entangle before both are done."
-        ]
+        "constraints": []
       },
       {
         "role": "Top player",
@@ -2676,9 +2661,7 @@
         "role": "Bottom player",
         "objective": "Get your feet inside with a grip on both ankles, facing their front or their back, and put the top player down. Any order.",
         "winCondition": "Entangling a leg after you get inside and put them down.",
-        "constraints": [
-          "Do not entangle before both are done."
-        ]
+        "constraints": []
       },
       {
         "role": "Top player",
@@ -2760,19 +2743,19 @@
     "players": [
       {
         "role": "Bottom player",
-        "objective": "Keep your hands connected at all times and hold the top player as close as you can.",
+        "objective": "Keep your hands connected and hold the top player as close as you can.",
         "winCondition": "Continuous task.",
         "constraints": []
       },
       {
         "role": "Top player",
         "objective": "Put both hands on your partner's chest and push away.",
-        "winCondition": "Breaking the grip open and making space between their head and your chest.",
+        "winCondition": "Breaking the grip and making space between their head and your chest.",
         "constraints": []
       }
     ],
     "constraints": [],
-    "designRationale": "The bottom player is only exploring how to stay connected.",
+    "designRationale": "",
     "tags": [
       "seated-guard",
       "connection",
@@ -2851,7 +2834,7 @@
         "winCondition": "Getting behind them, getting on top, or putting them on their back.",
         "constraints": [],
         "taskFocus": [
-          "Work on the wrists, hands and elbows, in any combination."
+          "Work on the wrists, hands and elbows."
         ]
       },
       {
@@ -2944,7 +2927,7 @@
       {
         "role": "Bottom player",
         "objective": "Keep your partner down and their arms apart.",
-        "winCondition": "Locking the head and arm together, which completes the overhook trap.",
+        "winCondition": "Locking the head and arm together.",
         "constraints": []
       },
       {
@@ -3150,7 +3133,7 @@
     "source": "Greg Souders Seminar Session 1 (10th Planet South Bay)",
     "level": "beginner",
     "type": "mixed",
-    "startingPosition": "The attacker is chest-to-back with a seatbelt grip, one arm over and one arm under the shoulder. No hooks.",
+    "startingPosition": "The attacker is chest-to-back with a seatbelt grip, one arm over and one arm under. No hooks.",
     "players": [
       {
         "role": "Attacker",
@@ -3671,7 +3654,7 @@
     "players": [
       {
         "role": "Top player",
-        "objective": "Stay on top and hold your partner down. Cover the head with your leg, move to the armbar breaking position, and separate and isolate the arm.",
+        "objective": "Hold your partner down, then cover the head with your leg and separate the arm.",
         "winCondition": "Reaching the armbar position with the arm separated.",
         "constraints": []
       },
@@ -3810,7 +3793,7 @@
     "players": [
       {
         "role": "Top player",
-        "objective": "Stay attached to the arm and use your legs to hold your partner down. Straighten the arm when the hands come apart.",
+        "objective": "Stay attached to the arm and use your legs to hold your partner down. Straighten the arm when it comes loose.",
         "winCondition": "Getting the tap.",
         "constraints": []
       },
@@ -3822,7 +3805,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "The same hold as in the armbar holding games, now with a submission.",
+    "designRationale": "",
     "tags": [
       "armbar",
       "submission",
@@ -3903,14 +3886,14 @@
     "players": [
       {
         "role": "Attacker",
-        "objective": "Keep your chest glued to your partner's back and the arm trapped with your legs.",
+        "objective": "Keep your chest on your partner's back and the arm trapped with your legs.",
         "winCondition": "Continuous task.",
         "constraints": []
       },
       {
         "role": "Defender",
         "objective": "Get out of the arm trap.",
-        "winCondition": "Freeing the arm, or breaking the chest contact by putting your back on the mat.",
+        "winCondition": "Freeing the arm, or putting your back on the mat.",
         "constraints": []
       }
     ],
@@ -4094,7 +4077,7 @@
       },
       {
         "role": "Defender",
-        "objective": "Break the connection and free your head, any way you can.",
+        "objective": "Break the connection and free your head.",
         "winCondition": "Freeing your head with the connection broken.",
         "constraints": []
       }
@@ -4131,7 +4114,7 @@
       },
       {
         "role": "Defender",
-        "objective": "Break the connection and free your head at any point.",
+        "objective": "Break the connection and free your head.",
         "winCondition": "Freeing your head with the connection broken.",
         "constraints": []
       }
@@ -4169,7 +4152,7 @@
         "winCondition": "Continuous task.",
         "constraints": [
           "Keep your hands open.",
-          "Stay in front of them. Do not go behind."
+          "Stay in front of them."
         ]
       },
       {
@@ -4303,12 +4286,9 @@
     "players": [
       {
         "role": "Attacker",
-        "objective": "Use the kimura grip to keep the arm bent.",
+        "objective": "Separate the arm from the body and keep it bent.",
         "winCondition": "Continuous task.",
-        "constraints": [],
-        "taskFocus": [
-          "Separate the bent arm from the rest of the body."
-        ]
+        "constraints": []
       },
       {
         "role": "Defender",
@@ -4352,13 +4332,12 @@
     "players": [
       {
         "role": "Attacker",
-        "objective": "Attack while the arm is exposed. The kimura, armbar, triangle and others are all open.",
+        "objective": "Separate the arm from the body and attack. The kimura, armbar and triangle are all open.",
         "winCondition": "Getting the submission, or taking the back.",
         "constraints": [
-          "Do not rip the kimura. Shoulder flexibility varies a lot."
+          "Turn the kimura slowly. Shoulder flexibility varies a lot."
         ],
         "taskFocus": [
-          "Separate the arm from the rest of the body.",
           "For the kimura, get the hand behind the back and twist the arm."
         ]
       },
@@ -4457,12 +4436,12 @@
         "objective": "Get out before the legs lock.",
         "winCondition": "Pulling the trapped arm out, or getting the free arm back in.",
         "constraints": [
-          "Stay on both knees. Do not stand up."
+          "Stay on both knees."
         ]
       }
     ],
     "constraints": [],
-    "designRationale": "Ryan Hall split the triangle into four conditions: threat, lock, angle and finish. This game is about the first two. Submissions have low variability.",
+    "designRationale": "A triangle has four steps: threat, lock, angle and finish. This game is about the first two.",
     "tags": [
       "triangle",
       "threat",
@@ -5105,13 +5084,13 @@
     "players": [
       {
         "role": "Attacker",
-        "objective": "Cross the leg to the other side of your body, put both feet between your partner's knees and capture the second leg. Any order. Then do all three on the other leg.",
+        "objective": "Cross the leg to the other side of your body, put both feet between your partner's knees and capture the second leg. Any order.",
         "winCondition": "Crossing the leg with both feet inside and the second leg captured, on both sides, without losing the connection.",
         "constraints": []
       },
       {
         "role": "Defender",
-        "objective": "Free your leg, at any time.",
+        "objective": "Free your leg.",
         "winCondition": "Breaking every connection.",
         "constraints": []
       }
@@ -5244,8 +5223,8 @@
     "players": [
       {
         "role": "Attacker",
-        "objective": "Entangle, catch the toes and connect your hands. Use the full space, and stand up if you need to keep their hips down.",
-        "winCondition": "Getting a heel hook grip while they are on the mat. No finish is needed.",
+        "objective": "Entangle, catch the toes and connect your hands. Stand up if you need to keep their hips down. No finish.",
+        "winCondition": "Getting a heel hook grip while they are on the mat.",
         "constraints": []
       },
       {
@@ -5256,7 +5235,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "The most frustrating thing when you attack the legs is that people get up and come off the mat.",
+    "designRationale": "The most common problem when you attack the legs is that your partner gets up.",
     "tags": [
       "leg-locks",
       "keep-down",
@@ -5296,10 +5275,10 @@
       },
       {
         "role": "Defender",
-        "objective": "Fight the hands and push out to free your knee.",
+        "objective": "Fight the hands and push out.",
         "winCondition": "Getting your knee free.",
         "constraints": [
-          "Keep your foot active: pointed like a ballerina, or flexed like a side kick. No floppy feet."
+          "Keep the foot tense, either pointed or flexed like a side kick."
         ]
       }
     ],
@@ -5338,19 +5317,18 @@
     "players": [
       {
         "role": "Attacker",
-        "objective": "Stay connected to the hip, control the other leg and go for the heel.",
+        "objective": "Stay connected to the hip, control the other leg and go for the heel. No submissions.",
         "winCondition": "Getting a false grip on the heel.",
         "constraints": [
-          "Use only one arm on the heel.",
-          "Stop when you have the grip. No submissions."
+          "Use only one arm on the heel."
         ]
       },
       {
         "role": "Defender",
-        "objective": "Fight the hands and hide your heel, so they do not get the grip.",
+        "objective": "Fight the hands and hide your heel.",
         "winCondition": "",
         "constraints": [
-          "Keep your foot active: pointed like a ballerina, or flexed like a side kick. No floppy feet."
+          "Keep the foot tense, either pointed or flexed like a side kick."
         ]
       }
     ],
@@ -5434,10 +5412,10 @@
     "players": [
       {
         "role": "Both players",
-        "objective": "Protect your own heel first. Then get closer to your partner's hip and come across the body. Take the heel if they give it to you.",
+        "objective": "Protect your own heel first. Then get closer to your partner's hip and come across the body.",
         "winCondition": "Getting the better position, or a false grip on the heel.",
         "constraints": [
-          "Keep your legs open and active. Do not cross or lock your feet."
+          "Do not cross or lock your feet."
         ]
       }
     ],
@@ -5854,7 +5832,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "Wherever you are going: if you can get to your partner's ankles and keep them off the mat, you can reach the whole space.",
+    "designRationale": "If you hold the ankles and keep them off the mat, you can reach the whole space.",
     "tags": [
       "guard",
       "whole-space",
@@ -5900,7 +5878,7 @@
       {
         "role": "Defender",
         "objective": "Free the leg. If you fall, get back up.",
-        "winCondition": "Freeing the leg and standing with no connections left.",
+        "winCondition": "Standing with no connections left.",
         "constraints": []
       }
     ],
@@ -5942,7 +5920,7 @@
       {
         "role": "Both players",
         "objective": "Attack at the same time and go for whichever win opens up.",
-        "winCondition": "Standing up free, entangling and putting them down, locking your hands around the hips, or putting their back on the mat, before your partner wins.",
+        "winCondition": "Standing up free, entangling and putting them down, locking your hands around the hips, or putting their back on the mat.",
         "constraints": []
       }
     ],
@@ -6114,7 +6092,7 @@
     "source": "Just Stand Up (Rob Cole - Ecopalooza Spring 2024)",
     "level": "beginner",
     "type": "continuous",
-    "startingPosition": "Defender in turtle (referee position). The attacker has any grip, but the hands are not connected.",
+    "startingPosition": "Defender in turtle. The attacker has any grip, but the hands are not connected.",
     "players": [
       {
         "role": "Attacker",
@@ -6257,7 +6235,7 @@
     "source": "Just Stand Up (Rob Cole - Ecopalooza Spring 2024)",
     "level": "beginner",
     "type": "terminal",
-    "startingPosition": "Quarter guard, a looser version of half guard. The attacker has a crossface, an underhook and one knee trapped. Start from half guard to make it harder.",
+    "startingPosition": "Quarter guard, a looser version of half guard. The attacker has a crossface, an underhook and one knee trapped.",
     "players": [
       {
         "role": "Attacker",
@@ -6287,7 +6265,8 @@
     ],
     "progression": null,
     "sourceUrl": "https://www.youtube.com/watch?v=X3D4bp_cOCo",
-    "instructionsEdited": true
+    "instructionsEdited": true,
+    "progressionNotes": "Start from half guard to make it harder."
   },
   {
     "id": "just-stand-up-guard-standup",
@@ -6504,7 +6483,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "The basic job of the guard is to manage distance, and that starts with making connections.",
+    "designRationale": "Guard is about managing distance, and that starts with making connections.",
     "tags": [
       "guard",
       "fundamentals",
@@ -6650,7 +6629,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "Changes the context from guard work to pinning.",
+    "designRationale": "",
     "tags": [
       "pinning",
       "side-control",
@@ -6843,8 +6822,8 @@
         "winCondition": "Getting the submission.",
         "constraints": [],
         "taskFocus": [
-          "Go for the bottom arm underhook above all else.",
-          "Clear the hands that push you away: beat the push and stay chest-to-chest."
+          "Go for the bottom arm underhook first.",
+          "Clear the hands that push you away and stay chest-to-chest."
         ]
       },
       {
@@ -6886,8 +6865,8 @@
         "winCondition": "Getting the submission.",
         "constraints": [],
         "taskFocus": [
-          "Always stay higher than their back, and never drop below their hips.",
-          "Take away their base step by step: feet, knees, then hips, or hands, elbows, then shoulders."
+          "Stay higher than their back and never drop below their hips.",
+          "Take away their base from the outside in: feet, knees, hips, or hands, elbows, shoulders."
         ]
       },
       {
@@ -48289,21 +48268,21 @@
     "players": [
       {
         "role": "Attacker",
-        "objective": "Work from the knee out to the ankle and move your partner around the mat without letting go.",
+        "objective": "Work from the knee out to the ankle and move your partner around without letting go.",
         "winCondition": "Continuous task.",
         "constraints": [
-          "No takedowns. If your partner falls, keep the leg and make them get back up."
+          "No takedowns. If your partner falls, keep the leg and let them get up."
         ]
       },
       {
         "role": "Defender",
-        "objective": "Stay balanced and free your leg. If you fall, get back up.",
+        "objective": "Stay on your feet and free your leg.",
         "winCondition": "Pulling your leg completely free.",
         "constraints": []
       }
     ],
     "constraints": [],
-    "designRationale": "A first look at the single leg. Beginners start with the leg, so they build connection and movement before they fight for takedowns or entries.",
+    "designRationale": "Builds connection and movement before beginners fight for the takedown.",
     "tags": [
       "standard-jj",
       "foundations",
@@ -48351,13 +48330,13 @@
       },
       {
         "role": "Defender",
-        "objective": "Stay balanced and use your hands to fight the attacker's hands.",
+        "objective": "Stay on your feet and fight the attacker's hands.",
         "winCondition": "Pulling your leg completely free.",
         "constraints": []
       }
     ],
     "constraints": [],
-    "designRationale": "Adds the takedown to the movement from the knee to the ankle. Shows how lifting and controlling the ankle brings the hips down to the mat.",
+    "designRationale": "Shows how lifting and controlling the ankle brings the hips down to the mat.",
     "tags": [
       "standard-jj",
       "foundations",
@@ -48402,7 +48381,7 @@
     "constraints": [
       "Stay connected. If you come completely apart, start again from the clinch."
     ],
-    "designRationale": "One step back from holding the leg: shows how to reach the single leg from an upper-body clinch, once you know what to do with it.",
+    "designRationale": "Shows how to reach the leg from the upper body, once you know what to do with it.",
     "tags": [
       "standard-jj",
       "foundations",
@@ -48504,8 +48483,8 @@
       },
       {
         "role": "Defender",
-        "objective": "Fight your own feet back inside at any time.",
-        "winCondition": "Getting both feet between the attacker's knees before they entangle both legs.",
+        "objective": "Fight your own feet back inside.",
+        "winCondition": "Getting both feet between the attacker's knees.",
         "constraints": [
           "Separate their feet and pull straight back. With beginners, do not stand up or spin to free the leg."
         ]
@@ -48610,9 +48589,7 @@
         "role": "Attacker",
         "objective": "Fight your way to one of two strangle grips. No finish.",
         "winCondition": "Connecting your hands with the chin hand high above the shoulder, or connecting them outside the shoulder and moving your body to that side to sit. It counts even if your partner falls over.",
-        "constraints": [
-          "Start with open hands, not already locked."
-        ]
+        "constraints": []
       },
       {
         "role": "Defender",
@@ -48709,13 +48686,11 @@
         "role": "Attacker",
         "objective": "Use the whole space. Make their hands touch the mat and go for the strangle grip, or leave the head and take them down by a leg.",
         "winCondition": "Getting a high-hand strangle grip plus a leg or the hips after their hands touch the mat, or entangling a leg after the takedown.",
-        "constraints": [
-          "For the strangle, their hands must touch the mat before you get the grip and the leg or hips."
-        ]
+        "constraints": []
       },
       {
         "role": "Defender",
-        "objective": "Break every connection and get back to your feet, at any time.",
+        "objective": "Break every connection and get back to your feet.",
         "winCondition": "Standing with no connections left.",
         "constraints": []
       }

@@ -22,10 +22,10 @@ Målet er at et spill skal være
 > - Task focus: You can take them to their hands first.
 >
 > **Defender**
-> - Task: Stay balanced and use your hands to fight the attacker's hands.
+> - Task: Stay on your feet and fight the attacker's hands.
 > - Wins by: Pulling your leg completely free.
 >
-> **Game rationale:** Adds the takedown to the movement from the knee to the ankle. Shows how lifting and controlling the ankle brings the hips down to the mat.
+> **Game rationale:** Shows how lifting and controlling the ankle brings the hips down to the mat.
 
 ## Mal
 
