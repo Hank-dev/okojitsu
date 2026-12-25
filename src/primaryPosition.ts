@@ -5,7 +5,7 @@ export type PrimaryPositionId = 'standing' | 'guarded' | 'pinning-finishing' | '
 const POSITION_LABELS: Readonly<Record<PrimaryPositionId, string>> = {
   standing: 'Standing',
   guarded: 'Guarded',
-  'pinning-finishing': 'Pinning & Finishing',
+  'pinning-finishing': 'Pinning',
   legs: 'Legs',
   'whole-space': 'Whole Space',
 }

@@ -1,4 +1,3 @@
-import { getManualGameSubcategories } from './gameSubcategories'
 import type { Game } from './types'
 
 type ReviewedGroups = Record<string, Record<string, readonly string[] | Record<string, unknown>>>
@@ -16,19 +15,15 @@ export function indexReviewedGroups(groups: ReviewedGroups) {
 }
 
 /**
- * Objective and variation lookups for a hand-sorted category. A game's own
- * subcategory wins when it names an objective; otherwise the reviewed placement
- * applies, and unreviewed games keep their manual subcategories.
+ * Objective and variation lookups for a hand-sorted category. Games that are
+ * not in the reviewed groups have no objective.
  */
 export function reviewedObjectives(category: string, groups: ReviewedGroups) {
   const index = indexReviewedGroups(groups)
   const objectives = (game: Game): string[] => {
     if (game.category !== category) return []
-    const manual = getManualGameSubcategories(game)
-    const explicit = manual.filter(label => Object.hasOwn(groups, label))
-    if (explicit.length) return explicit
     const reviewed = index.get(game.id)
-    return reviewed ? [reviewed.objective] : manual
+    return reviewed ? [reviewed.objective] : []
   }
   const variations = (game: Game, objective: string): readonly string[] => {
     const reviewed = index.get(game.id)

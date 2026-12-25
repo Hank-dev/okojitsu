@@ -170,19 +170,19 @@ test('category deletion checks normalized seeds and respects saved category chan
     await bulk(SEED_GAMES.filter(game => game.category === 'turtle' && game.id !== 'turtle-stay-behind').map(game => ({ ...game, category: 'standing' })))
     assert.equal((await worker.fetch(request('/api/categories/turtle', { method: 'DELETE' }))).status, 409)
     const lastTurtle = SEED_GAMES.find(game => game.id === 'turtle-stay-behind')!
-    await bulk([{ ...lastTurtle, category: 'standing', subcategory: '' }])
+    await bulk([{ ...lastTurtle, category: 'standing' }])
     const shared = await catalogue()
     assert.equal(shared.games.find(game => game.id === lastTurtle.id)?.category, 'standing')
     assert.equal((await worker.fetch(request('/api/categories/turtle', { method: 'DELETE' }))).status, 204)
   } finally { sqlite.close() }
 })
 
-test('published guard membership remains explicitly empty after reload', async () => {
+test('saved games that still have the old topic labels load like before', async () => {
   const { sqlite, bulk, catalogue } = databaseWorker()
   try {
     const guard = SEED_GAMES.find(game => game.category === 'guard')!
-    await bulk([{ ...guard, subcategory: '', subcategories: [] }])
+    await bulk([{ ...guard, title: 'Edited', subcategory: 'Closed guard', subcategories: ['Armbar'] } as typeof guard])
     const shared = await catalogue()
-    assert.equal(mergeGamesWithOverrides(SEED_GAMES, shared.games).find(game => game.id === guard.id)?.subcategory, '')
+    assert.equal(mergeGamesWithOverrides(SEED_GAMES, shared.games).find(game => game.id === guard.id)?.title, 'Edited')
   } finally { sqlite.close() }
 })

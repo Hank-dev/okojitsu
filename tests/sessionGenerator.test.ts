@@ -123,7 +123,7 @@ test('GameSuggestions balances across ecological engagements including guard gam
   const standingGame = SEED_GAMES.find(game => getPrimaryFinderPosition(game)?.id === 'standing' && !ADVANCED_EXCLUDED_IDS.has(game.id))!
   const suggestions = getSuggestions([standingGame.id], SEED_GAMES)
   assert.ok(suggestions.some(s => s.type === 'balance' && /Guarded/i.test(s.reason)))
-  assert.ok(suggestions.some(s => s.type === 'balance' && /Pinning & Finishing/i.test(s.reason)))
+  assert.ok(suggestions.some(s => s.type === 'balance' && /Pinning/i.test(s.reason)))
   assert.ok(suggestions.every(s => !ADVANCED_EXCLUDED_IDS.has(s.gameId)))
 })
 

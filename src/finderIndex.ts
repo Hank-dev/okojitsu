@@ -1,8 +1,8 @@
 // Pure logic for the ecological game finder. No React imports.
 //
 // Two ecological lenses over the same catalogue:
-// 1. By Engagement (Standing · Guarded · Pinning & Finishing · Legs · Whole Space) → Key Problem (by side) → Game Families
-// 2. By Common Thread (Greg Souders' invariant cycle across Standing → Guarded → Pinning & Finishing → Legs → Whole Space)
+// 1. By Engagement (Standing · Guarded · Pinning · Legs · Whole Space) → Key Problem (by side) → Game Families
+// 2. By Common Thread (Greg Souders' invariant cycle across Standing → Guarded → Pinning → Legs → Whole Space)
 //
 // Every game is also classified by practice-design Round Shape (Cont/Term, Terminal, Cont/Cont) and
 // Constraint Scope (General, Narrow, Expanded, Self-scaled) so coaches can sequence Game 1 → 2 → 3.
@@ -15,7 +15,7 @@ import {
 } from './finderCuration'
 import { RETIRED_SEED_GAMES } from './retiredGames'
 import { K_GUARD_ALIGNMENT, K_GUARD_START, getGuardObjectives, getGuardStarts, getGuardVariations } from './guardObjectives'
-import { LEG_LOCKS, getLegLockStart, savedLegLockGroup, suggestLegLockGroup } from './legLockTaxonomy'
+import { LEG_LOCKS, getLegLockStart, suggestLegLockGroup } from './legLockTaxonomy'
 import { getPassingObjectives, getPassingStarts, getPassingVariations } from './passingObjectives'
 import { getPinningObjective, getPinningStarts, getPinningVariations } from './pinningObjectives'
 import type { Game } from './types'
@@ -66,7 +66,7 @@ export const FINDER_POSITIONS: readonly FinderPosition[] = [
   },
   {
     id: 'pinning-finishing',
-    label: 'Pinning & Finishing',
+    label: 'Pinning',
     hint: 'Past the legs — chest-to-chest, chest-to-back, turtle, get-ups, upper-body breaks & strangles',
     sides: [{ id: 'any', label: 'Either player' }],
     alignments: ['Chest-to-chest', 'Chest-to-back & Back', 'Turtle & Front headlock'],
@@ -114,7 +114,7 @@ export interface FinderPlacement {
   /** Reviewed family title; a game without one is a family of its own. */
   family?: string
   starts: readonly string[]
-  /** Ecological alignment cluster within Guarded or Pinning & Finishing. */
+  /** Ecological alignment cluster within Guarded or Pinning. */
   alignment?: string
   /** Optional sub-focus pill inside large problems (e.g. Inside ties vs. Touches). */
   subfocus?: string
@@ -200,7 +200,7 @@ export interface FinderIndex {
   /** Every family once. */
   families: FinderFamily[]
   problems: Map<FinderPositionId, FinderProblem[]>
-  /** Families grouped by Common Thread, ordered Standing → Guarded → Pinning & Finishing → Legs → Whole Space. */
+  /** Families grouped by Common Thread, ordered Standing → Guarded → Pinning → Legs → Whole Space. */
   threads: Map<CommonThreadId, FinderThreadGroup[]>
 }
 
@@ -617,7 +617,7 @@ function legSkillFamily(game: Game, objective: string): string {
 }
 
 function classifyLegLock(game: Game): FinderPlacement {
-  const group = savedLegLockGroup(game) ?? suggestLegLockGroup(game)
+  const group = suggestLegLockGroup(game)
   const objective = group?.objective ?? 'Other leg-lock games'
   const start = getLegLockStart(game)
   const starts = [start]
@@ -705,14 +705,13 @@ function classifyReviewed(game: Game, entry: { position: LegacyPos; side: Legacy
 
 function fallbackPlacement(game: Game): FinderPlacement {
   const text = `${game.title} ${game.startingPosition}`
-  const sub = `${game.subcategory ?? ''} ${(game.subcategories ?? []).join(' ')} ${game.title}`
   switch (game.category) {
     case 'turtle':
       return { position: 'pinning-finishing', side: 'any', problem: 'Break down base & ride', starts: [], alignment: 'Turtle & Front headlock', thread: 'destabilization' }
     case 'back-control':
-      return /strangle|choke|rnc/i.test(sub)
+      return /strangle|choke|rnc/i.test(game.title)
         ? { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles & breaks', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
-        : /arm[ -]?trap/i.test(sub)
+        : /arm[ -]?trap/i.test(game.title)
           ? { position: 'pinning-finishing', side: 'any', problem: 'Isolate & trap limbs', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
           : { position: 'pinning-finishing', side: 'any', problem: 'Complete & hold the pin', starts: [], alignment: 'Chest-to-back & Back', thread: 'immobilization' }
     case 'submissions':
@@ -1347,7 +1346,43 @@ export function simplifiedSeriesAsFamily(
   }
 }
 
-function defaultSectionFor(position: FinderPositionId, side: FinderSide, problem: string): string {
+/** The position a title starts with decides the subcategory, within the engagement the game is already in. */
+const SECTION_BY_TITLE: Readonly<Record<string, readonly (readonly [RegExp, string])[]>> = {
+  standing: [
+    [/^Rear Body Lock\b/i, 'standing-behind'],
+    [/^Standing Over\/Under\b/i, 'standing-clinch'],
+    [/^(?:Single|Double) Leg\b/i, 'standing-legs'],
+  ],
+  'guarded-bottom': [
+    [/^(?:K-Guard|(?:Reverse )?De La Riva)\b/i, 'guarded-bottom-outside'],
+    [/^(?:Half|Quarter) Guard\b/i, 'guarded-bottom-half'],
+    [/^(?:(?:Reverse )?Closed Guard|Triangle|Armbar|Kimura)\b/i, 'guarded-bottom-closed'],
+    [/^(?:Seated Guard|Butterfly Guard|Double Seated)\b/i, 'guarded-bottom-seated'],
+    [/^(?:Supine Guard|Inside Position|Reverse X)\b/i, 'guarded-bottom-supine'],
+  ],
+  'guarded-top': [
+    [/^(?:(?:Passing )?Half Guard|Quarter Guard|Knee Cut)\b/i, 'guarded-top-half'],
+    [/^Double Under\b/i, 'guarded-top-under'],
+  ],
+  'pinning-finishing': [
+    [/^(?:Front Headlock|Triangle|Armbar|Kimura)\b/i, 'pinning-submissions'],
+    [/^Turtle\b/i, 'pinning-turtle'],
+    [/^Back (?:Control|Taking)\b/i, 'pinning-back'],
+    [/^(?:Pin|Mount)\b/i, 'pinning-hold'],
+  ],
+  legs: [
+    [/^(?:Double Seated )?Leg Drag\b/i, 'ws-comeup'],
+    [/^Knee Bar\b/i, 'ws-finish'],
+  ],
+}
+
+type SectionPlacement = Pick<FinderPlacement, 'position' | 'side' | 'problem' | 'alignment'>
+
+/** Subcategory for a game that is not listed in SIMPLIFIED_SECTIONS, such as one a coach just made. */
+export function defaultSectionFor(title: string, { position, side, problem, alignment }: SectionPlacement): string {
+  const byTitle = SECTION_BY_TITLE[position === 'guarded' ? `guarded-${side === 'top' ? 'top' : 'bottom'}` : position]
+    ?.find(([pattern]) => pattern.test(title))
+  if (byTitle) return byTitle[1]
   if (position === 'standing') {
     if (problem === 'Lock hands around center mass') return 'standing-clinch'
     if (problem === 'Attack & finish legs' || problem === 'Destabilize to hands, knees or hips') return 'standing-legs'
@@ -1356,23 +1391,36 @@ function defaultSectionFor(position: FinderPositionId, side: FinderSide, problem
   }
   if (position === 'guarded') {
     if (side === 'top') {
-      if (problem === 'Clear feet & hold the knee line') return 'guarded-top-clear'
-      return 'guarded-top-finish'
+      if (alignment === 'Half & Knee shield') return 'guarded-top-half'
+      return problem === 'Clear feet & hold the knee line' ? 'guarded-top-clear' : 'guarded-top-hips'
     }
-    if (problem === 'Keep connection & inside space') return 'guarded-bottom-connection'
-    if (problem === 'Attach to upper body & attack') return 'guarded-bottom-upper'
-    return 'guarded-bottom-destabilize'
+    if (alignment === 'Closed guard') return 'guarded-bottom-closed'
+    if (alignment === 'Half & Knee shield') return 'guarded-bottom-half'
+    if (alignment === K_GUARD_ALIGNMENT) return 'guarded-bottom-outside'
+    return problem === 'Build height & wrestle up' || problem === 'Attach to upper body & attack' ? 'guarded-bottom-seated' : 'guarded-bottom-supine'
   }
   if (position === 'pinning-finishing') {
-    if (problem === 'Break down base & ride' || problem === 'Base up & stand up') return 'pinning-ride'
-    if (problem === 'Complete & hold the pin') return 'pinning-hold'
-    if (problem === 'Isolate & trap limbs') return 'pinning-isolate'
-    return 'pinning-finish'
+    if (problem === 'Finish strangles & breaks') return 'pinning-submissions'
+    if (alignment === 'Chest-to-back & Back') return 'pinning-back'
+    if (alignment === 'Turtle & Front headlock') return 'pinning-turtle'
+    return problem === 'Isolate & trap limbs' ? 'pinning-submissions' : 'pinning-hold'
   }
-  if (position === 'whole-space') return problem === 'Control across heights' ? 'ws-across' : problem === OTHER_GAMES ? 'ws-other' : 'ws-open'
+  if (position === 'whole-space') return problem === OTHER_GAMES ? 'ws-other' : 'ws-across'
   if (problem === 'Enter an entanglement') return 'ws-enter'
+  if (problem === 'Come up or take the back') return 'ws-comeup'
   if (problem === 'Secure a finishing grip' || problem === 'Finish a leg break') return 'ws-finish'
   return 'ws-control'
+}
+
+const sectionById = new Map(SIMPLIFIED_SECTIONS.map(section => [section.id, section]))
+
+/** Where the library shows a game, such as "Guarded › Outside Guards". A listed game gives its first place. */
+export function getLibraryPlace(game: Game): string | null {
+  const placement = getFinderPlacements(game)[0]
+  const section = SIMPLIFIED_SECTIONS.find(({ items }) => items.some(item => item.kind === 'series' ? item.stepIds.includes(game.id) : item.gameId === game.id))
+    ?? (placement && sectionById.get(defaultSectionFor(game.title, placement)))
+  if (!section) return null
+  return `${FINDER_POSITIONS.find(position => position.id === section.position)!.label} › ${section.label}`
 }
 
 export const EMPTY_FINDER_INDEX: FinderIndex = {
@@ -1538,7 +1586,7 @@ export function buildSimplifiedIndex(
         ? { position: family.position, side: family.side, problem: family.problem, thread: family.thread, alignment: version?.alignment }
         : getFinderPlacements(game)[0]
       if (!placement) continue
-      const targetSectionId = defaultSectionFor(placement.position, placement.side, placement.problem)
+      const targetSectionId = defaultSectionFor(game.title, placement)
       const bucket = sectionBuckets.get(targetSectionId)
       if (!bucket) continue
       placedOwnIds.add(game.id)
@@ -1573,7 +1621,7 @@ export function buildSimplifiedIndex(
       ? { position: family.position, side: family.side, problem: family.problem, thread: family.thread, alignment: advVersionByGameId.get(game.id)?.alignment }
       : getFinderPlacements(game)[0]
     if (!placement) continue
-    const targetSectionId = defaultSectionFor(placement.position, placement.side, placement.problem)
+    const targetSectionId = defaultSectionFor(game.title, placement)
     const bucket = sectionBuckets.get(targetSectionId)
     if (!bucket) continue
     placedOwnIds.add(game.id)

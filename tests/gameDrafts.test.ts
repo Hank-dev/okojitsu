@@ -251,24 +251,13 @@ test('rejects an unapproved draft patch path', () => {
   assert.equal(isGameDraftPatch({ path: 'game.id', value: 'other-id' }), false)
 })
 
-test('persists a free subcategory through draft patches and remote merges', () => {
-  const blank = createBlankGameDraft('draft-subcategory')
-  const local = applyGameDraftPatches(blank, [{ path: 'subcategory', value: 'Butterfly guard' }])
-  const remote = applyGameDraftPatches(blank, [{ path: 'subcategory', value: 'Knee shield' }])
-
-  assert.equal(isGameDraftPatch({ path: 'subcategory', value: 'Butterfly guard' }), true)
-  assert.equal(local.game.subcategory, 'Butterfly guard')
-  assert.equal(mergeRemoteDraft(local, remote, 'subcategory').game.subcategory, 'Butterfly guard')
-})
-
-test('persists multiple subcategories through draft patches and remote merges', () => {
-  const blank = createBlankGameDraft('draft-subcategories')
-  const local = applyGameDraftPatches(blank, [{ path: 'subcategories', value: ['Butterfly guard', 'Wrestle-up'] }])
-  const remote = applyGameDraftPatches(blank, [{ path: 'subcategories', value: ['Passing'] }])
-
-  assert.equal(isGameDraftPatch({ path: 'subcategories', value: ['Butterfly guard', 'Wrestle-up'] }), true)
-  assert.deepEqual(local.game.subcategories, ['Butterfly guard', 'Wrestle-up'])
-  assert.deepEqual(mergeRemoteDraft(local, remote, 'subcategories').game.subcategories, ['Butterfly guard', 'Wrestle-up'])
+test('a draft saved with the old topic labels still opens, and the first change drops them', () => {
+  const blank = createBlankGameDraft('draft-old-labels')
+  const saved = { ...blank, game: { ...blank.game, subcategory: 'Butterfly guard', subcategories: ['Wrestle-up'] } }
+  assert.equal(isGameDraft(saved), true)
+  const changed = applyGameDraftPatches(saved, [{ path: 'title', value: 'Butterfly — Wrestle Up' }])
+  assert.ok(!('subcategory' in changed.game) && !('subcategories' in changed.game))
+  assert.equal(isGameDraftPatch({ path: 'subcategory', value: 'Butterfly guard' }), false)
 })
 
 test('persists player task focus through draft patches and remote merges', () => {

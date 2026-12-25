@@ -1,6 +1,7 @@
 import type { CategoryMeta, Game, PlayerRole, Progression } from './types'
 
 const SKILLS: ReadonlySet<string> = new Set(['connection', 'distance', 'destabilize', 'segment', 'isolate', 'immobilize'])
+// subcategory and subcategories are old labels that saved games and categories may still have. Nothing reads them.
 const GAME_KEYS: ReadonlySet<string> = new Set([
   'id', 'title', 'category', 'subcategory', 'subcategories', 'source', 'level', 'type',
   'startingPosition', 'players', 'constraints', 'taskFocus', 'designRationale',

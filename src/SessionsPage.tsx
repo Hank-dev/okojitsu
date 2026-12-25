@@ -3,13 +3,14 @@ import type { Game, PlayerRole, SessionGame, SessionPlan } from './types'
 import { LEVEL_META } from './types'
 import { BEGINNER_FRIENDLY_LABEL, isBeginnerFriendly } from './beginnerFriendly'
 import { getPrimaryPositionLabel } from './primaryPosition'
-import { normalizeGameTaxonomy } from './gameSubcategories'
+import { normalizeLegacyGame } from './legacyCategories'
 import { getWinType, winLabel } from './winType'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedWinCondition, getSourceDocumentRationale, getTaskFocusLines } from './sourceDocumentPresentation'
 import type { SessionDraftSummary } from './sharedSessionDrafts'
 import SessionDraftList from './SessionDraftList'
 import { buildSessionTimeline, filterSessions, resolveActiveSession, type SessionTimelineItem } from './sessions'
 import { resolveSessionGame, sessionCatalogueGameId } from './sessionGameVariations'
+import type { SeriesStep } from './seriesSteps'
 import {
   addMinute,
   createTimerState,
@@ -143,12 +144,20 @@ function PlayerTask({ game, player, index }: { game: Game; player: PlayerRole; i
 }
 
 function GameSeriesDetails({ game, gameById }: { game: Game; gameById: ReadonlyMap<string, Game> }) {
-  if (!game.progression) return null
-  const previous = game.progression.prevId ? gameById.get(game.progression.prevId) : undefined
-  const next = game.progression.nextId ? gameById.get(game.progression.nextId) : undefined
-  return <section className="session-game-series" aria-label={`Game series: ${game.progression.chainLabel}`}>
+  const [series, setSeries] = useState<SeriesStep | null>(null)
+  // Loaded on demand: the list of series comes with the whole library setup, which this page does not need.
+  useEffect(() => {
+    let cancelled = false
+    void import('./seriesSteps').then(({ getSeriesStep }) => {
+      if (!cancelled) setSeries(getSeriesStep(game, gameById.values()))
+    }).catch(() => {})
+    return () => { cancelled = true }
+  }, [game, gameById])
+  if (!series) return null
+  const { label, step, total, previous, next } = series
+  return <section className="session-game-series" aria-label={`Game series: ${label}`}>
     <span className="session-detail-label">Game series</span>
-    <div className="session-game-series-heading"><strong>{game.progression.chainLabel}</strong><span>Game {game.progression.step} of {game.progression.totalSteps}</span></div>
+    <div className="session-game-series-heading"><strong>{label}</strong><span>Game {step} of {total}</span></div>
     {(previous || next) && <div className="session-game-series-neighbours">
       {previous && <span><small>Previous</small>{previous.title}</span>}
       {next && <span><small>Next</small>{next.title}</span>}
@@ -419,7 +428,7 @@ function blockTitle(block: SessionTimelineItem, gameById: ReadonlyMap<string, Ga
 
 function sessionGameCategory(slot: SessionGame, savedGame: Game | undefined, games: ReadonlyMap<string, Game>): string {
   const id = sessionCatalogueGameId(slot.gameId)
-  const game = games.get(id) ?? (savedGame && normalizeGameTaxonomy({ ...savedGame, id }))
+  const game = games.get(id) ?? (savedGame && normalizeLegacyGame({ ...savedGame, id }))
   return (game && getPrimaryPositionLabel(game)) ?? 'Game'
 }
 

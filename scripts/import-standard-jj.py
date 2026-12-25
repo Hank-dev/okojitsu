@@ -184,7 +184,7 @@ def main():
             record['sourceRecord'] = r
             record['reason'] = 'Reviewed equivalent setup, player tasks and outcomes; existing instructions and ids retained.'
         else:
-            category, subcategory = taxonomy(r)
+            category, _ = taxonomy(r)
             setup = r['H']
             if n in SETUP_CONTEXT:
                 record.update({'sourceSetup': setup, 'setupContextRow': SETUP_CONTEXT[n]})
@@ -194,7 +194,7 @@ def main():
                 setup = SETUP_OVERRIDES[n]
             imported.append({
                 'id': ids[n], 'title': r['B'] if titles[r['B']] == 1 else f"{r['B']} — {r['M']}",
-                'category': category, 'subcategory': subcategory, 'subcategories': [],
+                'category': category,
                 'source': f"Standard JJ — {r['M']}", 'level': level(r), 'type': TYPE_OVERRIDES.get(n, game_type(r)),
                 'startingPosition': setup,
                 'players': [{'role': label, 'objective': task, 'winCondition': task, 'constraints': []} for label, task in zip(('Top player / Player 1', 'Bottom player / Player 2'), tasks[n])],

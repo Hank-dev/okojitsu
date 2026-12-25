@@ -5,6 +5,7 @@ import { ARCHIVED_SEED_GAMES } from '../src/data/archivedSeedData.ts'
 import { REMOVED_SERIES_GAMES } from '../src/data/coreSeedData.ts'
 import { buildFinderIndex, buildSimplifiedIndex } from '../src/finderIndex.ts'
 import { ECO_SAVANT_RETIRED_SEED_GAMES, SEED_GAMES } from '../src/gameCatalogue.ts'
+import { getSeriesStep } from '../src/seriesSteps.ts'
 import { embedArchivedGames, resolveSessionGame } from '../src/sessionGameVariations.ts'
 import { generateSession } from '../src/sessionGenerator.ts'
 import { isSessionGame } from '../src/sharedSessions.ts'
@@ -30,6 +31,56 @@ test('the finder shows exactly the selected games', () => {
   const listed = [...simplified.sections.values()].flat().flatMap(section => section.items)
     .flatMap(item => item.kind === 'series' ? item.steps.map(step => step.game.id) : [item.game.id])
   assert.deepEqual([...new Set(listed)].sort(), [...library.keys()].sort())
+})
+
+test('the subcategories hold every library game, and series games also stand where they belong on their own', () => {
+  const simplified = buildSimplifiedIndex(SEED_GAMES, buildFinderIndex(SEED_GAMES))
+  const sections = [...simplified.sections.values()].flat()
+  assert.deepEqual(sections.map(section => section.label), [
+    'Hand Fighting', 'Clinch', 'Single Leg & Takedowns', 'Getting Behind',
+    'Supine Guard', 'Outside Guards', 'Seated & Butterfly Guard', 'Half Guard', 'Closed Guard',
+    'Open the Guard & Clear the Feet', 'Pass to the Hips or Shoulders', 'Under-the-Legs Passing', 'Passing Half Guard',
+    'Turtle', 'Back Taking & Back Control', 'Pins & Mount', 'Upper Body Submissions',
+    'Entering', 'Holding & Switching', 'Leg Drag & Coming Up', 'Grips & Finishes',
+    'Across Positions',
+  ])
+  for (const { label, items } of sections) {
+    // Nothing is left to the fallback rules, and no game shows twice in the same subcategory.
+    assert.deepEqual(items.filter(item => item.key.includes('|more|')).map(item => item.key), [], label)
+    const ids = items.flatMap(item => item.kind === 'series' ? item.steps.map(step => step.game.id) : [item.game.id])
+    assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], label)
+  }
+  const listedIn = (id: string) => sections.filter(section => section.items.some(item => item.kind === 'series' ? item.steps.some(step => step.game.id === id) : item.game.id === id)).map(section => section.label)
+  assert.deepEqual(listedIn('triangle-threat-lock'), ['Closed Guard', 'Upper Body Submissions'])
+  assert.deepEqual(listedIn('standard-jj-0831-unlock-breaking-position-direct-finish'), ['Closed Guard', 'Upper Body Submissions'])
+  assert.deepEqual(listedIn('corbe-cebu-back-even-scramble'), ['Turtle', 'Across Positions'])
+  assert.deepEqual(listedIn('just-stand-up-chest-no-hands'), ['Turtle', 'Pins & Mount'])
+  assert.deepEqual(listedIn('corbe-london-stand-to-neutral'), ['Supine Guard', 'Seated & Butterfly Guard'])
+  assert.deepEqual(listedIn('dlr-vs-standing'), ['Outside Guards'])
+  assert.deepEqual(listedIn('standard-jj-0486-reverse-x-hip-collection-game'), ['Supine Guard'])
+  for (const id of ['10p-submitting-under-elbows', 'mount-under-elbow-submission', 'armbar-full-process-mount']) {
+    assert.deepEqual(listedIn(id), ['Pins & Mount', 'Upper Body Submissions'], id)
+  }
+})
+
+test('the game window counts the same steps as the series in the library', () => {
+  const viewable = [...SEED_GAMES, ...REMOVED_SERIES_GAMES]
+  const index = buildFinderIndex(SEED_GAMES)
+  const simplified = buildSimplifiedIndex(SEED_GAMES, index, {}, undefined, SEED_GAMES, index, viewable)
+  const listed = new Set<string>()
+  for (const item of [...simplified.sections.values()].flat().flatMap(section => section.items)) {
+    if (item.kind !== 'series' || item.steps.length < 2) continue
+    for (const [i, { game }] of item.steps.entries()) {
+      listed.add(game.id)
+      const { label, step, total, previous, next } = getSeriesStep(game, viewable)!
+      assert.deepEqual([label, step, total, previous?.id, next?.id], [item.label, i + 1, item.steps.length, item.steps[i - 1]?.game.id, item.steps[i + 1]?.game.id], game.id)
+    }
+  }
+  // A series the library does not show as one still counts by the numbers stored on its games.
+  const butterfly = viewable.filter(game => game.progression?.chain === 'seated-upper-body')
+  assert.ok(butterfly.length > 1 && butterfly.every(game => !listed.has(game.id)))
+  for (const game of butterfly) assert.equal(getSeriesStep(game, viewable)!.step, game.progression!.step)
+  assert.equal(getSeriesStep({ ...SEED_GAMES[0], id: 'custom-alone', progression: null }, viewable), null)
 })
 
 test('a series still shows its removed games, but they are not library games', () => {

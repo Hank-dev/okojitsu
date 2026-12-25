@@ -230,14 +230,15 @@ Krever administratortilgang. Åpne Game Library og velg **Create game**.
 
 La «Win & reset», «Shared constraints» og «Progression & scaling» stå tomme til vanlig.
 
-**Siden kontrollerer ikke formatet.** Den krever bare tittel, startposisjon, rolle og vinnkondisjon. Den sier ikke fra om en feil posisjon i tittelen eller en uklar vinnkondisjon. Serier kan ikke settes opp i skjemaet.
+**Siden kontrollerer ikke formatet.** Den krever bare tittel, startposisjon, rolle og vinnkondisjon. Den sier ikke fra om en feil posisjon i tittelen eller en uklar vinnkondisjon. Serier kan ikke settes opp i skjemaet. Spillet havner i subkategorien som passer til posisjonen tittelen starter med, så skriv posisjonsnavnet riktig.
 
 ### I koden
 
 1. Legg spillet til i `src/data/games.json`.
 2. Øk `totalGames` og tallet for kategorien i `src/data/games-meta.json`.
-3. Kjør `npm run build`, og deretter `npm test`. Ikke kjør dem samtidig.
-4. Åpne spillet i biblioteket og se at det ligger på riktig sted.
+3. Legg id-en inn i riktig subkategori i `SIMPLIFIED_SECTIONS` i `src/finderCuration.ts`. Et spill som er steg i en serie, kan også stå alene i en annen subkategori. Inndelingen er forklart i `docs/game-finder.md`.
+4. Kjør `npm run build`, og deretter `npm test`. Ikke kjør dem samtidig.
+5. Åpne spillet i biblioteket og se at det ligger på riktig sted.
 
 ```json
 {

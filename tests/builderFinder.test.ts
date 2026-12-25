@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import ts from 'typescript'
 import { ECO_SAVANT_RETIRED_SEED_GAMES, SEED_GAMES as LIBRARY_GAMES } from '../src/gameCatalogue.ts'
+import { getSeriesStep } from '../src/seriesSteps.ts'
 import { REMOVED_SERIES_GAMES } from '../src/data/coreSeedData.ts'
 import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import * as library from '../src/library.ts'
 import * as beginnerFriendly from '../src/beginnerFriendly.ts'
 import * as gameFinder from '../src/finderIndex.ts'
-import { gameDetailSubcategories } from '../src/gameObjectives.ts'
 import * as winType from '../src/winType.ts'
 import * as sourceDocPresentation from '../src/sourceDocumentPresentation.ts'
 import { CATEGORY_META, LEVEL_META, type Game } from '../src/types.ts'
@@ -168,13 +168,13 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   assert.ok(!builderFinder.all().some(node => node.type === 'button' && textOf(node) === 'Rules'))
   assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-used'))
 
-  // Simplified has no alignment dropdown, and get-ups live under "Break down base & ride".
+  // Simplified has no alignment dropdown, and get-ups live under Turtle.
   assert.ok(!builderFinder.all().some(node => node.type === 'select' && node.props['aria-label'] === 'Alignment'))
   builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Pinning'))!.props.onClick()
   assert.ok(!builderFinder.all().some(node => node.type === 'select' && node.props['aria-label'] === 'Alignment'))
   assert.ok(!builderFinder.all().some(node => node.type === 'h3' && textOf(node) === 'Get-ups & pin escapes'))
-  const rideSection = simplifiedIndex.sections.get('pinning-finishing')!.find(section => section.id === 'pinning-ride')!
-  assert.ok(rideSection.items.some(entry => entry.kind === 'series' && entry.id === 'just-stand-up-getup'))
+  const turtleSection = simplifiedIndex.sections.get('pinning-finishing')!.find(section => section.id === 'pinning-turtle')!
+  assert.ok(turtleSection.items.some(entry => entry.kind === 'series' && entry.id === 'just-stand-up-getup'))
   builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Guarded'))!.props.onClick()
 
   // Clicking a series step opens detail with the series family so ← Previous / Next → steps 1 → 2 → 3.
@@ -264,11 +264,11 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   libraryFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Guarded'))!.props.onClick()
   assert.ok(!libraryFinder.all().some(node => String(node.props.className ?? '').includes('finder-add-btn')))
 
-  // Guarded keeps its Guard player | Passer split in the left focus rail + mobile focus bar, while Pinning & Finishing, Legs and Whole Space omit side switchers.
+  // Guarded keeps its Guard player | Passer split in the left focus rail + mobile focus bar, while Pinning, Legs and Whole Space omit side switchers.
   assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-simple-rail'), 'Simplified engagement renders left focus rail')
   assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-simple-mobile-bar'), 'Simplified engagement renders mobile/builder focus bar')
   assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-simple-sides'), 'Guarded shows Guard player | Passer switch')
-  for (const label of ['Pinning & Finishing', 'Legs', 'Whole Space']) {
+  for (const label of ['Pinning', 'Legs', 'Whole Space']) {
     libraryFinder.all().find(node => node.type === 'button' && textOf(node) === label)!.props.onClick()
     assert.ok(!libraryFinder.all().some(node => node.props.className === 'finder-simple-sides'), `${label} omits side switch in Simplified`)
   }
@@ -279,15 +279,15 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   assert.ok(!standingNodes.some(node => node.props.className === 'finder-rail-eyebrow'), 'focus rail omits Standing focus / Alignment eyebrows')
   assert.ok(!standingNodes.some(node => node.props.className === 'finder-side-count'), 'focus rail omits per-subcategory game counts')
   assert.ok(!standingNodes.some(node => node.props.className === 'finder-level'), 'finder cards omit BEG/INT/ADV/ALL level tags')
-  const lockHandsBtn = standingNodes.find(node => node.type === 'button' && textOf(node) === 'Lock hands & clinch')!
-  assert.ok(lockHandsBtn, 'Standing focus rail lists Lock hands & clinch without count')
+  const lockHandsBtn = standingNodes.find(node => node.type === 'button' && textOf(node) === 'Clinch')!
+  assert.ok(lockHandsBtn, 'Standing focus rail lists Clinch without count')
   lockHandsBtn.props.onClick()
-  assert.ok(libraryFinder.all().some(node => node.type === 'h2' && textOf(node) === 'Lock hands & clinch'), 'Selecting one focus area promotes its heading cleanly')
+  assert.ok(libraryFinder.all().some(node => node.type === 'h2' && textOf(node) === 'Clinch'), 'Selecting one focus area promotes its heading cleanly')
   // Clicking the active focus section again toggles back to showing all sections.
-  libraryFinder.all().find(node => node.type === 'button' && textOf(node) === 'Lock hands & clinch')!.props.onClick()
-  assert.ok(!libraryFinder.all().some(node => node.type === 'h2' && textOf(node) === 'Lock hands & clinch'), 'Clicking the active focus section again clears the filter')
+  libraryFinder.all().find(node => node.type === 'button' && textOf(node) === 'Clinch')!.props.onClick()
+  assert.ok(!libraryFinder.all().some(node => node.type === 'h2' && textOf(node) === 'Clinch'), 'Clicking the active focus section again clears the filter')
   libraryFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-depth-link' && textOf(node) === 'Full archive (Econaut)')!.props.onClick()
-  for (const label of ['Pinning & Finishing', 'Legs']) {
+  for (const label of ['Pinning', 'Legs']) {
     libraryFinder.all().find(node => node.type === 'button' && textOf(node) === label)!.props.onClick()
     assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-overview-single'), `${label} uses flat single-grid overview in Econaut`)
   }
@@ -325,7 +325,7 @@ test('the finder starts on the category cards and returns to the last category o
 })
 
 test('Econaut search counts a game once across its distinct placements and migrates legacy saved depths', () => {
-  const gameId = 'standard-jj-0486-reverse-x-hip-collection-game'
+  const gameId = 'leglock-finish-or-backtake'
   const index = gameFinder.buildFinderIndex(SEED_GAMES)
   const ui = createHarness(finderCompiled, 'GameFinder', { ...gameFinder, LEVEL_META }, {
     index, matchingIds: new Set([gameId]), searching: true, usageCounts: {}, onOpen: () => {}, storageKey: null,
@@ -461,7 +461,7 @@ test('admins can promote Econaut (including distinct-constraint) games into Simp
   const detailUi = createHarness(detailCompiled, 'GameDetailInline', {
     ...beginnerFriendly,
     SEMINAR_RECORDINGS: new Map(),
-    gameDetailSubcategories,
+    getSeriesStep,
     ...sourceDocPresentation,
     getCachedSeminarAppearances: () => new Map(),
     loadSeminarIndex: async () => ({ appearances: new Map() }),

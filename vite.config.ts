@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { RETIRED_SEED_GAMES } from './src/retiredGames.ts'
 import { SIMPLIFIED_SECTIONS } from './src/finderCuration.ts'
-import { inferGameSubcategory, normalizeGameTaxonomy } from './src/gameSubcategories.ts'
+import { normalizeLegacyGame } from './src/legacyCategories.ts'
 import { normalizeGameTitles } from './src/gameTitles.ts'
 import { getFinderPlacements, getGameScope, getRoundShape, type PrecomputedSeedFinderMeta } from './src/finderIndex.ts'
 import { findRemovedSeriesGames } from './src/seriesSteps.ts'
@@ -49,7 +49,7 @@ function encodeFinderMetaTable(meta: Record<string, PrecomputedSeedFinderMeta>) 
 /**
  * At build time:
  * 1. Moves retired seed games to a separate archive chunk and
- *    pre-normalizes taxonomy/subcategories/titles once so browsers skip ~130-400 ms
+ *    pre-normalizes categories/titles once so browsers skip ~130-400 ms
  *    of runtime startup normalization.
  * 2. Splits static seeds into a lean ~174-game Core chunk (Simplified + Seminars)
  *    and a deferred Extended chunk (Advanced-only + Eco Savant retired).
@@ -95,15 +95,7 @@ function precomputeSeedCatalogue(): Plugin {
       }
     }
 
-    const normalize = (game: Game): Game => {
-      const normalized = normalizeGameTaxonomy(game)
-      return normalizeGameTitles({
-        ...normalized,
-        subcategory: normalized.subcategory === undefined
-          ? inferGameSubcategory(normalized)
-          : normalized.subcategory.trim(),
-      })
-    }
+    const normalize = (game: Game): Game => normalizeGameTitles(normalizeLegacyGame(game))
     const seedGames: Game[] = []
     const coreSeedGames: Game[] = []
     const extendedSeedGames: Game[] = []

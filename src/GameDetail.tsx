@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react'
 import type { CategoryMetaMap, Game } from './types'
 import { BEGINNER_FRIENDLY_LABEL, isBeginnerFriendly } from './beginnerFriendly'
 import { SEMINAR_RECORDINGS } from './data/seminar-recordings'
-import { gameDetailSubcategories } from './gameObjectives'
 import { getWinType, winLabel } from './winType'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedWinCondition, getSourceDocumentRationale, getTaskFocusLines } from './sourceDocumentPresentation'
 import { getCachedSeminarAppearances, loadSeminarIndex } from './seminarAppearances'
 import type { SeminarGameAppearance } from './seminars'
+import { getSeriesStep } from './seriesSteps'
 
 /** The games of the session or seminar a game was opened from, for previous/next navigation. */
 export type SessionGameContext = { games: (Game | undefined)[]; index: number; label?: string }
@@ -37,14 +37,11 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
 
   const appearances = loadedAppearances ?? []
   const cat = game.category ? categoryMeta[game.category] || categoryMeta['submissions'] : null
-  const subcategories = gameDetailSubcategories(game)
   const sourceRationale = getSourceDocumentRationale(game)
   const sharedConstraints = getPresentedSharedConstraints(game)
   const gameTaskFocus = getPresentedGameTaskFocus(game)
   const seminarRecording = appearances.length === 0 ? SEMINAR_RECORDINGS.get(game.id) : undefined
-  const step = (id?: string | null) => id ? games.find(other => other.id === id) : undefined
-  const previousStep = step(game.progression?.prevId)
-  const nextStep = step(game.progression?.nextId)
+  const series = sessionContext ? null : getSeriesStep(game, games)
   return (
     <div className="detail-panel">
       <div className="detail-header">
@@ -54,7 +51,6 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
             {cat && <span className="detail-cat-label">{cat.label}</span>}
             {isBeginnerFriendly(game) && <span className="badge badge-level-beginner">{BEGINNER_FRIENDLY_LABEL}</span>}
             {game.tags.includes('source-review') && <span className="badge badge-level-intermediate">Source needs review</span>}
-            {subcategories.map(value => <span key={value} className="detail-subcategory-label">{value}</span>)}
           </div>
         </div>
         <div className="detail-header-actions">
@@ -194,18 +190,18 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
               })}
             </div>
           </div>
-        ) : game.progression && (
+        ) : series && (
           <div className="detail-section">
-            <div className="detail-label">{game.progression.chainLabel} — Step {game.progression.step} of {game.progression.totalSteps}</div>
+            <div className="detail-label">{series.label} — Step {series.step} of {series.total}</div>
             <div className="detail-progression">
               <div className="prog-dots">
-                {Array.from({ length: game.progression.totalSteps }, (_, i) => (
-                  <span key={i} className={`prog-dot ${i + 1 === game.progression!.step ? 'current' : i + 1 < game.progression!.step ? 'done' : ''}`} />
+                {Array.from({ length: series.total }, (_, i) => (
+                  <span key={i} className={`prog-dot ${i + 1 === series.step ? 'current' : i + 1 < series.step ? 'done' : ''}`} />
                 ))}
               </div>
               <div className="prog-nav">
-                {previousStep && <button className="prog-link prog-link-btn" onClick={() => onNavigate?.(previousStep)}>← {previousStep.title}</button>}
-                {nextStep && <button className="prog-link prog-link-btn prog-link-next" onClick={() => onNavigate?.(nextStep)}>{nextStep.title} →</button>}
+                {series.previous && <button className="prog-link prog-link-btn" onClick={() => onNavigate?.(series.previous!)}>← {series.previous.title}</button>}
+                {series.next && <button className="prog-link prog-link-btn prog-link-next" onClick={() => onNavigate?.(series.next!)}>{series.next.title} →</button>}
               </div>
             </div>
           </div>

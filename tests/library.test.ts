@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import gamesJson from '../src/data/games.json' with { type: 'json' }
 import type { Game } from '../src/types.ts'
 import {
   countGameUsage,
@@ -10,7 +11,7 @@ import {
 } from '../src/library.ts'
 import { RETIRED_SEED_GAMES } from '../src/retiredGames.ts'
 import { cleanGameTitle } from '../src/gameTitles.ts'
-import { gameHasSubcategory, getGameSubcategories, inferGameSubcategory, normalizeGameTaxonomy } from '../src/gameSubcategories.ts'
+import { normalizeLegacyGame } from '../src/legacyCategories.ts'
 
 const mixed: Game = {
   id: 'mixed',
@@ -75,16 +76,16 @@ test('searches title, source, starting position, tasks, constraints, rationale, 
   }
 })
 
-test('does not search category labels or subcategories', () => {
+test('does not search category labels or old topic labels', () => {
   const standingGame: Game = { ...mixed, category: 'standing' }
-  assert.deepEqual(filterGames([{ ...standingGame, subcategory: 'Turtle' }], {
+  assert.deepEqual(filterGames([standingGame], {
     category: 'all',
     level: 'all',
     type: 'all',
     skill: 'all',
     query: "Wraslin'",
   }), [])
-  assert.equal(gameMatchesSearch({ ...standingGame, subcategory: 'Turtle' }, 'turtle'), false)
+  assert.equal(gameMatchesSearch({ ...standingGame, subcategory: 'Turtle' } as Game, 'turtle'), false)
 })
 
 test('combines category, level, type, skill, and query filters', () => {
@@ -131,36 +132,11 @@ test('counts every game use across published session plans', () => {
   ]), { mixed: 2, second: 1 })
 })
 
-test('classifies standing games into meaningful browse subcategories', () => {
-  assert.equal(inferGameSubcategory({ ...mixed, id: 'greg-bteam-hand-fight-collect', category: 'standing' }), 'Hand fighting')
-  assert.equal(inferGameSubcategory({ ...mixed, id: 'greg-single-leg-finish', category: 'standing' }), 'Finishing shots')
-  assert.equal(inferGameSubcategory({ ...mixed, id: 'scott-catch-release-wrestling', category: 'standing' }), 'Open wrestling rounds')
-})
-
-test('keeps topic memberships separate from ordered series and ignores old generated labels', () => {
-  const seriesGame: Game = {
-    ...mixed,
-    subcategory: 'Butterfly guard',
-    subcategories: ['Wrestle-up', 'Series: Guard Flow'],
-    progression: { chain: 'guard-flow', chainLabel: 'Guard Flow', step: 2, totalSteps: 4, prevId: 'one', nextId: 'three' },
-  }
-
-  assert.deepEqual(getGameSubcategories(seriesGame), ['Wrestle-up', 'Butterfly guard'])
-  assert.equal(gameHasSubcategory(seriesGame, 'Butterfly guard'), true)
-  assert.equal(gameHasSubcategory(seriesGame, 'Series: Guard Flow'), false)
-  assert.deepEqual(getGameSubcategories({ ...seriesGame, subcategory: '', subcategories: [] }), [])
-})
-
-test('normalizes the revised library taxonomy without deleting games', () => {
-  assert.deepEqual(
-    normalizeGameTaxonomy({ ...mixed, category: 'armbar' }),
-    { ...mixed, category: 'submissions', subcategory: 'Armbar' },
-  )
-  assert.deepEqual(
-    normalizeGameTaxonomy({ ...mixed, category: 'seated-guard' }),
-    { ...mixed, category: 'guard', subcategory: 'Seated open guard' },
-  )
-  assert.equal(normalizeGameTaxonomy({ ...mixed, category: 'guard' }).subcategory, 'Supine open guard')
-  assert.equal(normalizeGameTaxonomy({ ...mixed, id: 'crab-ride-hips-shoulders', category: 'pinning' }).subcategory, 'Inside position')
-  assert.equal(normalizeGameTaxonomy({ ...mixed, id: 'alllevels-allfours-rear', category: 'back-control' }).category, 'turtle')
+test('moves games from merged categories to the wider one, and adds no topic labels', () => {
+  assert.deepEqual(normalizeLegacyGame({ ...mixed, category: 'armbar' }), { ...mixed, category: 'submissions' })
+  assert.deepEqual(normalizeLegacyGame({ ...mixed, category: 'seated-guard' }), { ...mixed, category: 'guard' })
+  assert.deepEqual(normalizeLegacyGame({ ...mixed, category: 'guard' }), { ...mixed, category: 'guard' })
+  assert.equal(normalizeLegacyGame({ ...mixed, id: 'crab-ride-hips-shoulders', category: 'pinning' }).category, 'guard')
+  assert.equal(normalizeLegacyGame({ ...mixed, id: 'alllevels-allfours-rear', category: 'back-control' }).category, 'turtle')
+  assert.ok((gamesJson as object[]).every(game => !('subcategory' in game) && !('subcategories' in game)))
 })

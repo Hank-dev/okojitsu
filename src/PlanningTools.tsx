@@ -15,7 +15,7 @@ import { getSuggestions, type SuggestionType } from './suggestionEngine'
 const PHASES: readonly { id: SessionPhase; label: string }[] = [
   { id: 'standing', label: 'Standing' },
   { id: 'guarded', label: 'Guarded' },
-  { id: 'pinning-finishing', label: 'Pinning & Finishing' },
+  { id: 'pinning-finishing', label: 'Pinning' },
   { id: 'legs', label: 'Legs' },
   { id: 'whole-space', label: 'Whole Space' },
   { id: 'focus', label: '' },

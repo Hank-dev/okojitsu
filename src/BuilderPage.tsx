@@ -505,7 +505,6 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
       {activeDraft && <GameForm
         key={activeDraft.id}
         draft={activeDraft}
-        games={games}
         categoryMeta={categoryMeta}
         onTerminal={handleDraftTerminal}
         onClose={() => { gameDraftSourceRef.current = null; setActiveDraft(null) }}

@@ -26,12 +26,12 @@ async function loadSeedIndex(): Promise<SeedIndex> {
       const [
         { default: gamesData },
         { RETIRED_SEED_GAMES },
-        { inferGameSubcategory, normalizeGameTaxonomy },
+        { normalizeLegacyGame },
         { normalizeGameTitles },
       ] = await Promise.all([
         import('../data/games.json'),
         import('../retiredGames'),
-        import('../gameSubcategories'),
+        import('../legacyCategories'),
         import('../gameTitles'),
       ])
 
@@ -41,13 +41,7 @@ async function loadSeedIndex(): Promise<SeedIndex> {
       for (const raw of gamesData as Game[]) {
         allSeedIds.add(raw.id)
         if (Object.hasOwn(RETIRED_SEED_GAMES, raw.id)) continue
-        const taxonomy = normalizeGameTaxonomy(raw)
-        const normalized = normalizeGameTitles({
-          ...taxonomy,
-          subcategory: taxonomy.subcategory === undefined
-            ? inferGameSubcategory(taxonomy)
-            : taxonomy.subcategory.trim(),
-        })
+        const normalized = normalizeGameTitles(normalizeLegacyGame(raw))
         games.push(normalized)
         byId.set(normalized.id, normalized)
       }

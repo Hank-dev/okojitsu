@@ -44,7 +44,7 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 | `src/GameForm.tsx`, `src/GameDetail.tsx` | Live game-draft editor and game details. |
 | `src/beginnerFriendly.ts` | The "Beginner friendly" tag and label. |
 | `src/winType.ts` | Terminal or continuous for each player, with a fallback for older games, and its label. |
-| `src/library.ts`, `src/gameObjectives.ts` | Catalogue filters, session usage and objective labels used by game details and the editor. |
+| `src/library.ts` | Catalogue filters, search names and session usage. |
 | `src/api.ts` | The only client for the Worker API (`api()` plus typed helpers, `gameDrafts`, `sessionDrafts`). |
 | `src/router.ts` | Page paths and URL parsing. |
 | `src/ResourcesPage.tsx`, `src/data/resources.json` | Resources page and its links. |
@@ -52,7 +52,7 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 | `src/GameDetailDialog.tsx` | Shared game-detail dialog with focus, Escape, and scroll-lock handling. |
 | `src/GameFinder.tsx` | Library and Class Builder finder UI: Simplified (default) and Econaut (see `docs/game-finder.md`). |
 | `src/finderIndex.ts`, `src/finderGroups.ts` | **Pure logic** for the finder index (placements, families, version ladder) and reviewed placements for turtle, back, submissions, whole-space and stand-up games. |
-| `src/seriesSteps.ts` | **Pure logic** — which removed games still show as series steps. |
+| `src/seriesSteps.ts` | **Pure logic** — which removed games still show as series steps, and which step of its series a game is. |
 | `src/finderCuration.ts`, `src/retiredGames.ts` | Declarative curation: Simplified sections, aliases, exclusions, Econaut extras, and retired seed games. |
 | `src/primaryPosition.ts` | Lightweight engagement label for Sessions, so that page does not bundle the finder. |
 | `src/SessionsPage.tsx` | Saved-session browser, timeline, and class runner. |
@@ -61,7 +61,7 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 | `src/AccountPage.tsx` | Account setup, sign-in, and user administration. |
 | `src/index.css`, `src/themes.css`, `src/sessions.css` | Design tokens, theme overrides, shared/component styles, and responsive rules. No preprocessor. |
 | `src/theme.ts` | Theme list, default and persistence (`okojitsu:theme` + `?theme=` override). |
-| `src/gameCatalogue.ts` | Seed game catalog and legacy-game normalization. |
+| `src/gameCatalogue.ts`, `src/legacyCategories.ts` | Seed game catalog; moves games from merged categories (armbar, half guard, …) to today's. |
 | `src/draftNavigation.ts` | Saves pending draft changes before leaving the editor. |
 | `src/useLiveDraft.ts` | Live draft editing, autosave and server synchronization for game and session drafts. |
 | `src/usePolling.ts` | Interval/focus/online refresh used for account, games and draft lists. |
@@ -76,10 +76,11 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 
 ### Finder and categories
 
-- Five engagements: **Standing, Guarded** (Guard player | Passer), **Pinning & Finishing, Legs, Whole Space**. The ids are `FinderPositionId` in `src/finderIndex.ts`.
+- Five engagements: **Standing, Guarded** (Guard player | Passer), **Pinning, Legs, Whole Space**. The ids are `FinderPositionId` in `src/finderIndex.ts`.
 - `Game.category` is a stored key (`guard-passing`, `leg-locks`, …), not an engagement. `getFinderPlacements` maps a game to its engagement and problem.
 - `category` may be `''`. Those games, and games in custom categories, are listed under Whole Space as "Other games" and are never used as Whole Space rounds by the generator.
 - `getPrimaryPositionId` must agree with `getPrimaryFinderPosition` for every seed game; add an override in `primaryPosition.ts` when a placement changes. `tests/performance.test.ts` checks this.
+- Subcategories are `SIMPLIFIED_SECTIONS` in `finderCuration.ts` (list and rules in `docs/game-finder.md`). A series is shown whole in one of them, and a step that belongs elsewhere is also listed there on its own. A game not listed there is placed by the position its title starts with (`defaultSectionFor`).
 - Curate by editing `finderCuration.ts` and `retiredGames.ts`, not by deleting games from `games.json`: saved sessions still refer to them. Removed games still show as steps in their series (`src/seriesSteps.ts`) and in seminars, never as separate games or search hits. They follow the game format too, and a seminar uses the game's own title.
 - Vite precomputes the seed catalogue and its placements at build time (`vite.config.ts`). Tests classify at runtime, so check the built app too when placement code changes.
 - Shared games from D1 override seed games with the same id. A change to `games.json` does not show for a game with an override.
@@ -140,7 +141,7 @@ interface Game {
   id: string; title: string; category: string /* '' = none */; source: string;
   level: string; type: string; startingPosition: string;
   players: PlayerRole[]; constraints: string[];
-  subcategories?: string[]; taskFocus?: string[];
+  taskFocus?: string[];
   roundOutcome?: string; progressionNotes?: string;
   designRationale?: string; tags: string[];
   skills: Skill[]; progression: Progression | null;

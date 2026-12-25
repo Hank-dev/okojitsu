@@ -10,3 +10,32 @@ export function findRemovedSeriesGames(library: readonly Game[], removed: readon
   const chains = new Set(library.flatMap(game => game.progression ? [game.progression.chain] : []))
   return removed.filter(game => stepIds.has(game.id) || Boolean(game.progression && chains.has(game.progression.chain)))
 }
+
+export interface SeriesStep {
+  readonly label: string
+  /** Counted from 1. */
+  readonly step: number
+  readonly total: number
+  readonly previous?: Game
+  readonly next?: Game
+}
+
+/**
+ * Where a game stands in its series. The series the library shows decides, so every place counts the same steps;
+ * the numbers stored on the game only count for series the library does not show as one.
+ */
+export function getSeriesStep(game: Game, games: Iterable<Game>): SeriesStep | null {
+  const byId = new Map(Array.from(games, item => [item.id, item]))
+  for (const item of SIMPLIFIED_SECTIONS.flatMap(section => section.items)) {
+    if (item.kind !== 'series' || !item.stepIds.includes(game.id)) continue
+    const ids = item.stepIds.filter(id => id === game.id || byId.has(id))
+    if (ids.length < 2) continue
+    const index = ids.indexOf(game.id)
+    return { label: item.label, step: index + 1, total: ids.length, previous: byId.get(ids[index - 1]), next: byId.get(ids[index + 1]) }
+  }
+  const stored = game.progression
+  return stored && {
+    label: stored.chainLabel, step: stored.step, total: stored.totalSteps,
+    previous: stored.prevId ? byId.get(stored.prevId) : undefined, next: stored.nextId ? byId.get(stored.nextId) : undefined,
+  }
+}

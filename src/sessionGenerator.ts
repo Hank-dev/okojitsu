@@ -6,7 +6,7 @@
  *
  *   1. Standing            (2 games: low-variability gripfight opener → scaled standing task)
  *   2. Guarded             (2 games: guard retention / passing / wrestle-up progression)
- *   3. Pinning & Finishing (2 games: pinning / rides / escapes → isolation & finishing)
+ *   3. Pinning (2 games: pinning / rides / escapes → isolation & finishing)
  *   4. Legs                (only when the class focuses on legs)
  *   5. Whole Space         (optional integration closer on longer or whole-space classes)
  *
@@ -416,7 +416,7 @@ function mapCategoryToEngagement(category: string, games: readonly Game[]): Find
 function phaseDisplayName(phase: SessionPhase): string {
   if (phase === 'standing') return 'Standing'
   if (phase === 'guarded') return 'Guarded'
-  if (phase === 'pinning-finishing') return 'Pinning & Finishing'
+  if (phase === 'pinning-finishing') return 'Pinning'
   if (phase === 'legs') return 'Legs'
   if (phase === 'whole-space') return 'Whole Space'
   return 'Focus'
@@ -554,7 +554,7 @@ function scorePair(
       if (!relationship) relationship = `both sides of ${first.alignment}`
     } else if (first.problem === second.problem && !relationship) {
       score += 10
-      relationship = first.problem
+      relationship = 'the same guard goal'
     }
   } else if (first.position === 'pinning-finishing') {
     if (!isFinishingCandidate(first) && isFinishingCandidate(second)) {
@@ -882,7 +882,7 @@ function resolveActiveThread(
     return requestedThread
   }
   // For 'auto' on balanced/engagement classes, pick one of the broadly cross-engagement invariants
-  // so Standing → Guarded → Pinning & Finishing feel intentionally connected.
+  // so Standing → Guarded → Pinning feel intentionally connected.
   const crossEngagementThreads: CommonThreadId[] = [
     'connection',
     'segmentation',
@@ -931,7 +931,7 @@ function buildFocusLabel(
 
 /**
  * Generates an ecologically structured training session built on the 2-2-2
- * Standard Jiu-Jitsu template (2 Standing → 2 Guarded → 2 Pinning & Finishing,
+ * Standard Jiu-Jitsu template (2 Standing → 2 Guarded → 2 Pinning,
  * plus an optional Legs block, Whole Space closer or custom focus block).
  */
 export function generateSession(

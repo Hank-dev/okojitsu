@@ -27,9 +27,6 @@ export interface Game {
   id: string;
   title: string;
   category: string;
-  /** Legacy single-value field kept for previously published games. */
-  subcategory?: string;
-  subcategories?: string[];
   source: string;
   level: string;
   type: string;
@@ -84,7 +81,6 @@ export interface CategoryMeta {
   color: string;
   description: string;
   image?: string;
-  subcategories?: string[];
 }
 
 export type CategoryMetaMap = Record<string, CategoryMeta>
