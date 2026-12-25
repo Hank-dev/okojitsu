@@ -16,6 +16,7 @@ import * as wrestling from '../src/wrestlingObjectives.ts'
 import * as handLocks from '../src/wrestlingHandLocks.ts'
 import * as wrestlingBrowse from '../src/wrestlingBrowse.ts'
 import * as gameFinder from '../src/gameFinder.ts'
+import * as seriesPlaces from '../src/seriesPlaces.ts'
 import { CATEGORY_META, LEVEL_META, TYPE_META, SKILL_ORDER, SKILL_META } from '../src/types.ts'
 
 const ALL_SEED_GAMES: Game[] = (gamesData as Game[]).map(normalizeLegacyGame)
@@ -61,6 +62,10 @@ function mount(games = SEED_GAMES) {
     GameDetailDialog: 'GameDetailDialog',
     GameDetailInline: 'GameDetailInline',
     GameForm: 'GameForm',
+    SeriesOverview: 'SeriesOverview',
+    ...seriesPlaces,
+    getFamilySeriesId: gameFinder.getFamilySeriesId,
+    getSeriesFamily: gameFinder.getSeriesFamily,
     buildFinderIndex: () => ({ families: [], problems: new Map(), threads: new Map() }),
     buildSavantIndex: () => ({ families: [], problems: new Map(), threads: new Map() }),
     buildSimplifiedIndex: () => ({ sections: new Map(), threads: new Map(), rolledUsage: {}, gameIds: new Set() }),

@@ -4,6 +4,9 @@ import type { D1Database, D1Statement } from '../../src/server/sessionStore.ts'
 
 export function sqliteDatabase() {
   const sqlite = new DatabaseSync(':memory:')
+  // D1 rejects a UNION of more than five SELECTs; plain SQLite takes 500.
+  const { limits } = sqlite as unknown as { limits?: { compoundSelect: number } }
+  if (limits) limits.compoundSelect = 5
   const migrations = new URL('../../drizzle/', import.meta.url)
   for (const name of readdirSync(migrations).filter(name => name.endsWith('.sql')).sort()) sqlite.exec(readFileSync(new URL(name, migrations), 'utf8'))
   class Statement implements D1Statement {

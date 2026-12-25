@@ -57,6 +57,10 @@ export const FINDER_PLACES: readonly FinderPlace[] = [
 const placeById = new Map(FINDER_PLACES.map(item => [item.id, item]))
 const placeByProblem = new Map(FINDER_PLACES.map(item => [`${item.position}|${item.side}|${item.problem}`, item]))
 
+export function getPlace(id: string | undefined): FinderPlace | undefined {
+  return id === undefined ? undefined : placeById.get(id)
+}
+
 export function findPlace(position: FinderPositionId, side: FinderSide, problem: string): FinderPlace | undefined {
   return placeByProblem.get(`${position}|${side}|${problem}`)
 }
@@ -80,7 +84,7 @@ export function isPlaceLabel(label: string): boolean {
 /** The subcategory a coach picked in the game editor. It wins over all curation; undefined = placed automatically. */
 export function getPickedPlace(game: Pick<Game, 'subcategories'>): FinderPlace | undefined {
   const saved = game.subcategories?.find(isPlaceLabel)
-  return saved ? placeById.get(saved.slice(PREFIX.length)) : undefined
+  return getPlace(saved?.slice(PREFIX.length))
 }
 
 /** `subcategories` with another picked place (null = automatic). All other labels are kept. */

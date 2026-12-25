@@ -70,6 +70,19 @@ test('GET /api/games filters out dead retired seed overrides and invalidates war
     assert.equal(after.status, 200)
     const payload = await after.json() as { games: Game[] }
     assert.deepEqual(payload.games.map(g => g.id), ['custom-fast-1'])
+
+    // Everyone sees a moved series at once, and an admin's own, longer list still loads.
+    const moved = await call('/api/series/double-under', {
+      method: 'PUT', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ place: 'pinning/hold' }),
+    })
+    assert.equal(moved.status, 204)
+    for (const headers of [{}, { cookie }] as HeadersInit[]) {
+      const list = await call('/api/games', { headers })
+      assert.equal(list.status, 200)
+      const body = await list.json() as { seriesPlaces: Record<string, string>; deletionCandidateGameIds?: string[] }
+      assert.deepEqual(body.seriesPlaces, { 'double-under': 'pinning/hold' })
+      assert.deepEqual(body.deletionCandidateGameIds, 'cookie' in headers ? [] : undefined)
+    }
   } finally {
     sqlite.close()
   }

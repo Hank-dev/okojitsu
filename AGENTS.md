@@ -29,6 +29,7 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 - Any TypeScript error fails the build. After changes run `npm run build`, **then** `npm test`: some tests read `dist/`, and the build deletes it first, so never run the two at the same time.
 - Commit, push and deploy only when asked. Deploy from a clean tree that matches the pushed commit; if someone else has uncommitted work in the checkout, use a separate `git worktree`.
 - Before deploying, note the live version (`npx wrangler deployments list`) so it can be rolled back.
+- D1 allows at most five `SELECT`s in one `UNION`; the test database enforces the same limit.
 - Migrations in `drizzle/` are additive. Never edit one that has been applied.
 - If a `ubs` pre-commit scan is installed, it cannot pass `tests/visualContract.test.mjs` (the scan hangs) or `tests/builderFinder.test.ts` (flags the `new Function` test harness). Commit those two separately, and ask before using `--no-verify`.
 
@@ -52,6 +53,7 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 | `src/finderKeyboard.ts` | Arrow keys, Enter and Escape in the finder. It finds buttons by their CSS class: update its selectors when a finder class is renamed. |
 | `src/gameFinder.ts`, `src/finderGroups.ts` | **Pure logic** for the finder index (placements, families, version ladder) and reviewed placements for turtle, back, submissions, whole-space and stand-up games. |
 | `src/finderPlace.ts` | List of all subcategories, and reading/saving the one picked by hand in the game editor. |
+| `src/seriesPlaces.ts`, `src/SeriesOverview.tsx` | The numbered series, the subcategory an admin picked for a whole series, and the card that opens from a series title. |
 | `src/finderCuration.ts`, `src/retiredGames.ts` | Declarative curation: Simplified sections, aliases, exclusions, Econaut extras, and retired seed games. |
 | `src/primaryPosition.ts` | Lightweight engagement label for Sessions, so that page does not bundle the finder. |
 | `src/SessionsPage.tsx` | Saved-session browser, timeline, and class runner. |
@@ -80,7 +82,7 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 - `Game.category` is a stored key (`guard-passing`, `leg-locks`, …), not an engagement. `getFinderPlacements` maps a game to its engagement and problem.
 - `category` may be `''`. Those games, and games in custom categories, are listed under Whole Space as "Other games" and are never used as Whole Space rounds by the generator.
 - `getPrimaryPositionId` must agree with `getPrimaryFinderPosition` for every seed game; add an override in `primaryPosition.ts` when a placement changes. `tests/performance.test.ts` checks this.
-- A subcategory picked in the game editor (`getPickedPlace` in `src/finderPlace.ts`) wins over every curation table. Never change the ids in `FINDER_PLACES`: they are saved with games. A new or renamed problem or section needs its row there.
+- A subcategory picked in the game editor (`getPickedPlace` in `src/finderPlace.ts`) wins over every curation table. Never change the ids in `FINDER_PLACES`: they are saved with games and series. A new or renamed problem or section needs its row there.
 - Curate by editing `finderCuration.ts` and `retiredGames.ts`, not by deleting games from `games.json`: saved sessions still refer to them.
 - Vite precomputes the seed catalogue and its placements at build time (`vite.config.ts`). Tests classify at runtime, so check the built app too when placement code changes.
 - Shared games from D1 override seed games with the same id. A change to `games.json` does not show for a game with an override.

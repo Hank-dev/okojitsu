@@ -22,7 +22,19 @@ The game editor has a **Subcategory** list with every subcategory of the library
 
 Category and subcategory follow each other: a subcategory from another part of the library sets the matching category (custom categories stay), and a new category moves a curated game too.
 
+A step of a moved series (below) has the series' place as its “Automatic”.
+
 The place is saved in the game's `subcategories` as `Place: <id>`, so older Workers can still read the game. The ids are permanent; labels can change.
+
+## Series overview, and moving a series
+
+The title of a series in Simplified opens a card with all its steps (`src/SeriesOverview.tsx`), in the Library and in the Class Builder. A step on the card opens the game; the series name above that game leads back.
+
+Admins can pick another category and subcategory for the whole series on the card. This is saved per series in the D1 table `series_places` (`PUT /api/series/:id`, `seriesPlaces` in `GET /api/games`), not in the games, so the steps get no overrides.
+
+- Order of precedence for a step: its own picked subcategory, then the series' place, then curation. A step with its own subcategory leaves the series, moved or not.
+- In Econaut a moved series is one family with the series' name, in step order. Games that are also listed elsewhere by themselves stay there.
+- Series ids in `SIMPLIFIED_SECTIONS` are saved: renaming one puts that series back where the curation has it. All logic is in `src/seriesPlaces.ts`.
 
 ## Moving through a category
 
@@ -32,7 +44,7 @@ Both depths open a category in its uppermost subcategory, with the others under 
 
 `src/finderKeyboard.ts` adds arrow keys to the finder, in the Game Library and the Class Builder. They move the normal browser focus, so Enter, Tab and screen readers work as usual.
 
-- **Arrows** go to the nearest game or category card in that direction. Left from the first column goes to the rail, at the game's own subcategory; up from the first row goes to the category tabs; down from the last game goes to the link at the bottom.
+- **Arrows** go to the nearest game or category card in that direction. Left from the first column goes to the rail, at the game's own subcategory; up from the first row goes to the category tabs (from a step, by way of the series title, which Enter opens); down from the last game goes to the link at the bottom.
 - **Enter** opens a game. On a category, side or subcategory it chooses it and goes to its first game. Right does the same on a subcategory in the rail.
 - **Escape** closes an opened game, back to where it was opened; in the list it goes to the category tabs.
 - **/** opens search in the Game Library, and down goes from the search field to the first match.

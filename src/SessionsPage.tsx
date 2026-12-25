@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type
 import type { Game, PlayerRole, SessionGame, SessionPlan } from './types'
 import { LEVEL_META } from './types'
 import { getPrimaryPositionLabel } from './primaryPosition'
+import type { FinderPlace } from './finderPlace'
+import type { SeriesPlaces } from './seriesPlaces'
 import { normalizeGameTaxonomy } from './gameSubcategories'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getPresentedWinCondition, getSourceDocumentRationale } from './sourceDocumentPresentation'
 import type { SessionDraftSummary } from './sharedSessionDrafts'
@@ -43,6 +45,7 @@ type Props = {
   sessions: SessionPlan[]
   games: Game[]
   savantGames?: Game[]
+  seriesPlaces?: SeriesPlaces
   syncStatus: 'loading' | 'ready' | 'error'
   syncError: string
   onRetry: () => void
@@ -416,14 +419,25 @@ function blockTitle(block: SessionTimelineItem, gameById: ReadonlyMap<string, Ga
     .map(slot => resolveSessionGame(slot, gameById)?.title ?? 'Unavailable game').join(' + ')
 }
 
-function sessionGameCategory(slot: SessionGame, savedGame: Game | undefined, games: ReadonlyMap<string, Game>): string {
+function sessionGameCategory(slot: SessionGame, savedGame: Game | undefined, games: ReadonlyMap<string, Game>, seriesPlaceOf: (game: Game) => FinderPlace | undefined): string {
   const id = sessionCatalogueGameId(slot.gameId)
   const game = games.get(id) ?? (savedGame && normalizeGameTaxonomy({ ...savedGame, id }))
-  return (game && getPrimaryPositionLabel(game)) ?? 'Game'
+  return (game && getPrimaryPositionLabel(game, seriesPlaceOf(game))) ?? 'Game'
 }
 
-export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, savantGames, syncStatus, syncError, onRetry, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, busyDraftId = null, onStartLiveSessionDraft, onOpenLiveSessionDraft, onPublishLiveSessionDraft, onDiscardLiveSessionDraft, onEdit, onCopyEdit, onOpenGame, initialSessionId, autoRunSessionId, onAutoRunConsumed, onSessionRouteChange }: Props) {
+export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, savantGames, seriesPlaces, syncStatus, syncError, onRetry, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, busyDraftId = null, onStartLiveSessionDraft, onOpenLiveSessionDraft, onPublishLiveSessionDraft, onDiscardLiveSessionDraft, onEdit, onCopyEdit, onOpenGame, initialSessionId, autoRunSessionId, onAutoRunConsumed, onSessionRouteChange }: Props) {
   const [scope, setScope] = useState<'all' | 'mine'>('all')
+  // The list of series is large, so it is only loaded when a series has been moved.
+  const [seriesPlaceOf, setSeriesPlaceOf] = useState<(game: Game) => FinderPlace | undefined>(() => () => undefined)
+  useEffect(() => {
+    if (!seriesPlaces || !Object.keys(seriesPlaces).length) return
+    let cancelled = false
+    void import('./seriesPlaces').then(({ getMovedSeries, getPlaceFromSeries }) => {
+      const moved = getMovedSeries(seriesPlaces)
+      if (!cancelled) setSeriesPlaceOf(() => (game: Game) => getPlaceFromSeries(game, moved))
+    }).catch(() => {}) // the labels then show where the games were before
+    return () => { cancelled = true }
+  }, [seriesPlaces])
   const [activeId, setActiveId] = useState(initialSessionId || (sessions[0]?.id ?? ''))
   useEffect(() => {
     if (initialSessionId) setActiveId(current => current === initialSessionId ? current : initialSessionId)
@@ -1104,7 +1118,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
                       {[item, item.parallelGame].map((slot, index) => {
                         const parallelGame = resolveSessionGame(slot, gameById)
                         return <button key={slot.gameId} className="parallel-timeline-game" type="button" disabled={!parallelGame} onClick={() => { if (parallelGame) onOpenGame(parallelGame, { games: sessionGames, index: item.gameIndex + index }) }}>
-                          <span className="session-category">{sessionGameCategory(slot, parallelGame, gameById)}{slot.variation && <span className="session-variation-badge">Adjusted</span>}</span>
+                          <span className="session-category">{sessionGameCategory(slot, parallelGame, gameById, seriesPlaceOf)}{slot.variation && <span className="session-variation-badge">Adjusted</span>}</span>
                           <strong>{parallelGame?.title ?? 'Unavailable game'}</strong>
                           {slot.notes && <small>{slot.notes}</small>}
                         </button>
@@ -1116,7 +1130,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
               return (
                 <article className="session-timeline-item" key={`${item.gameId}-${item.index}`}>
                   <button type="button" className="session-timeline-trigger" onClick={() => { if (game) onOpenGame(game, { games: sessionGames, index: item.gameIndex }) }} disabled={!game}>
-                    <span className="session-timeline-copy"><span className="session-category">{sessionGameCategory(item, game, gameById)}{item.variation && <span className="session-variation-badge">Adjusted</span>}</span><strong>{game?.title ?? item.gameId}</strong>{item.notes && <small>{item.notes}</small>}</span>
+                    <span className="session-timeline-copy"><span className="session-category">{sessionGameCategory(item, game, gameById, seriesPlaceOf)}{item.variation && <span className="session-variation-badge">Adjusted</span>}</span><strong>{game?.title ?? item.gameId}</strong>{item.notes && <small>{item.notes}</small>}</span>
                   </button>
                 </article>
               )

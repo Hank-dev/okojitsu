@@ -14,6 +14,7 @@ import { D1AccountStore } from './accountStore'
 import { PasswordAuth, sessionCookie } from './passwordAuth'
 import { passwordRoutes } from './passwordRoutes'
 import { sameGameContent, updateLibraryGameFromVariation } from '../sessionGameVariations'
+import { getPlace } from '../finderPlace'
 import { normalizeGameTitles } from '../gameTitles'
 import { getRetiredSeedGameIds, getSeedGameById, getSeedGames, isAnySeedGameId, isSeedGameId } from './seedCatalogue'
 
@@ -29,6 +30,7 @@ type GamesSnapshotPayload = {
   deletedSeedGameIds: string[]
   simplifiedGameIds: string[]
   reviewGameIds: string[]
+  seriesPlaces: Record<string, string>
   deletionCandidateGameIds?: string[]
 }
 
@@ -100,8 +102,9 @@ function matchesIfNoneMatch(header: string | null, etag: string): boolean {
 
 async function queryGamesSnapshotSingleTrip(db: D1Database, includeDeletionCandidates: boolean): Promise<GamesSnapshotPayload> {
   type UnionRow = { kind: string; id: string; payload_json: string; sort_key: string }
-  const sql = includeDeletionCandidates
-    ? `SELECT 'game' AS kind, id, payload_json, updated_at AS sort_key FROM custom_games
+  // D1 allows five SELECTs in one UNION, so the admin-only list is a query of its own.
+  const [rowsResult, candidates, retiredIds] = await Promise.all([
+    db.prepare(`SELECT 'game' AS kind, id, payload_json, updated_at AS sort_key FROM custom_games
        UNION ALL
        SELECT 'category' AS kind, id, payload_json, updated_at AS sort_key FROM custom_categories
        UNION ALL
@@ -109,16 +112,8 @@ async function queryGamesSnapshotSingleTrip(db: D1Database, includeDeletionCandi
        UNION ALL
        SELECT 'simplified' AS kind, game_id AS id, COALESCE(review, '') AS payload_json, created_at AS sort_key FROM simplified_games
        UNION ALL
-       SELECT 'candidate' AS kind, game_id AS id, '' AS payload_json, '' AS sort_key FROM game_deletion_candidates`
-    : `SELECT 'game' AS kind, id, payload_json, updated_at AS sort_key FROM custom_games
-       UNION ALL
-       SELECT 'category' AS kind, id, payload_json, updated_at AS sort_key FROM custom_categories
-       UNION ALL
-       SELECT 'deleted' AS kind, id, '' AS payload_json, '' AS sort_key FROM deleted_seed_games
-       UNION ALL
-       SELECT 'simplified' AS kind, game_id AS id, COALESCE(review, '') AS payload_json, created_at AS sort_key FROM simplified_games`
-  const [rowsResult, retiredIds] = await Promise.all([
-    db.prepare(sql).all<UnionRow>(),
+       SELECT 'series' AS kind, series_id AS id, place_id AS payload_json, '' AS sort_key FROM series_places`).all<UnionRow>(),
+    includeDeletionCandidates ? db.prepare('SELECT game_id FROM game_deletion_candidates').all<{ game_id: string }>() : undefined,
     getRetiredSeedGameIds(),
   ])
   const gameRows: { sortKey: string; game: Game }[] = []
@@ -126,7 +121,8 @@ async function queryGamesSnapshotSingleTrip(db: D1Database, includeDeletionCandi
   const deletedSeedGameIds: string[] = []
   const simplifiedRows: { sortKey: string; id: string }[] = []
   const reviewGameIds: string[] = []
-  const deletionCandidateGameIds: string[] = []
+  const deletionCandidateGameIds = candidates?.results.map(row => row.game_id) ?? []
+  const seriesPlaces: Record<string, string> = {}
 
   for (const row of rowsResult.results) {
     if (row.kind === 'game') {
@@ -140,8 +136,8 @@ async function queryGamesSnapshotSingleTrip(db: D1Database, includeDeletionCandi
     } else if (row.kind === 'simplified') {
       simplifiedRows.push({ sortKey: row.sort_key, id: row.id })
       if (row.payload_json) reviewGameIds.push(row.id)
-    } else if (row.kind === 'candidate') {
-      deletionCandidateGameIds.push(row.id)
+    } else if (row.kind === 'series') {
+      seriesPlaces[row.id] = row.payload_json
     }
   }
   gameRows.sort((a, b) => (a.sortKey < b.sortKey ? 1 : a.sortKey > b.sortKey ? -1 : 0))
@@ -167,6 +163,7 @@ async function queryGamesSnapshotSingleTrip(db: D1Database, includeDeletionCandi
     deletedSeedGameIds,
     simplifiedGameIds: simplifiedRows.map(entry => entry.id),
     reviewGameIds,
+    seriesPlaces,
     ...(includeDeletionCandidates ? { deletionCandidateGameIds } : {}),
   }
 }
@@ -628,12 +625,13 @@ async function gameRoutes({ request, url, deps, admin }: Context) {
       const snapshot = await deps.loadGamesSnapshot(admin)
       return jsonWithEtag(request, snapshot)
     }
-    const [custom, categories, deletedSeedGameIds, simplifiedGameIds, reviewGameIds, deletionCandidateGameIds, retiredIds] = await Promise.all([
+    const [custom, categories, deletedSeedGameIds, simplifiedGameIds, reviewGameIds, seriesPlaces, deletionCandidateGameIds, retiredIds] = await Promise.all([
       games.list(),
       deps.categoryStore.snapshot(),
       deps.deletedSeedGameStore.list(),
       games.listSimplifiedGames ? games.listSimplifiedGames() : Promise.resolve([]),
       games.listReviewGames ? games.listReviewGames() : Promise.resolve([]),
+      games.listSeriesPlaces ? games.listSeriesPlaces() : Promise.resolve({}),
       admin ? games.listDeletionCandidates() : undefined,
       getRetiredSeedGameIds(),
     ])
@@ -643,6 +641,7 @@ async function gameRoutes({ request, url, deps, admin }: Context) {
       deletedSeedGameIds,
       simplifiedGameIds,
       reviewGameIds,
+      seriesPlaces,
       ...(deletionCandidateGameIds ? { deletionCandidateGameIds } : {}),
     })
   }
@@ -674,6 +673,19 @@ async function gameRoutes({ request, url, deps, admin }: Context) {
     if (!isCategoryKey(categoryId)) return error('A valid category is required.', 400)
     if ((await libraryGames(deps)).some(game => game.category === categoryId)) return error('Move every game out of this category before deleting it.', 409)
     await deps.categoryStore.delete(categoryId)
+    deps.onMutate?.('games')
+    return noContent()
+  }
+
+  const seriesId = pathId(pathname, '/api/series/')
+  if (seriesId && method === 'PUT') {
+    if (!isCategoryKey(seriesId)) return error('A valid series is required.', 400)
+    const parsed = await readJson(request)
+    if (parsed.kind === 'response') return parsed.response
+    const place = field(parsed.value, 'place')
+    if (place !== null && (typeof place !== 'string' || !getPlace(place))) return error('A valid subcategory is required.', 400)
+    if (!games.setSeriesPlace) return error('Moving a series is not available.', 501)
+    await games.setSeriesPlace(seriesId, place)
     deps.onMutate?.('games')
     return noContent()
   }
@@ -735,6 +747,7 @@ const ROUTES: [base: string, handle: (context: Context) => Promise<Response>, fa
   ['/api/sessions', sessionRoutes, 'Unable to access shared sessions.'],
   ['/api/games', gameRoutes, 'Unable to access shared games.'],
   ['/api/categories', gameRoutes, 'Unable to access shared games.'],
+  ['/api/series', gameRoutes, 'Unable to access shared games.'],
 ]
 
 export function createWorker(deps: WorkerDependencies) {

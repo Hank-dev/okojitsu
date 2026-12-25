@@ -1,3 +1,4 @@
+import type { SeriesPlaces } from './seriesPlaces'
 import { useMemo, useState } from 'react'
 import type { CategoryMetaMap, Game, SessionGame } from './types'
 import { LEVEL_META } from './types'
@@ -58,10 +59,11 @@ type Generated = GeneratedSession & {
 }
 
 /** Builds an ecological 2-2-2 session using the plan replaces the session's games, level and focus. */
-export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, categoryMeta, categories, sessionLevel, replacesSession, onUse, onPreviewGame }: {
+export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, seriesPlaces, categoryMeta, categories, sessionLevel, replacesSession, onUse, onPreviewGame }: {
   games: Game[]
   savantGames?: Game[]
   promotedSimplifiedIds?: readonly string[]
+  seriesPlaces?: SeriesPlaces
   categoryMeta: CategoryMetaMap
   categories: [string, CategoryMetaMap[string]][]
   sessionLevel: string
@@ -99,6 +101,7 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, ca
       includeWholeSpace,
       promotedSimplifiedIds,
       savantGames,
+      seriesPlaces,
       seed: nextSeed,
     })
     setResult({
@@ -121,6 +124,7 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, ca
       pool: result.pool,
       promotedSimplifiedIds,
       savantGames,
+      seriesPlaces,
     })
     if (!alternatives.length) return
     const cursor = swapCounts[index] ?? 0

@@ -2337,8 +2337,8 @@ html, body, #root {
 /* The tabs and the rail scroll, so they cut off an outline at their edge: draw it inside the tabs, make room in the rail. */
 .finder .finder-tabs button:focus-visible { outline-offset: -2px; }
 .finder :is(.finder-simple-rail, .finder-problems) { margin-left: -6px; padding-left: 6px; }
-:is(.finder-card, .finder-step-open, .finder-pick, .finder-ladder-open, .finder-more) { scroll-margin: 172px 0 40px; }
-.builder-sidebar :is(.finder-card, .finder-step-open, .finder-pick, .finder-ladder-open, .finder-more) { scroll-margin-bottom: 190px; }
+:is(.finder-card, .finder-series-open, .finder-step-open, .finder-pick, .finder-ladder-open, .finder-more) { scroll-margin: 172px 0 40px; }
+.builder-sidebar :is(.finder-card, .finder-series-open, .finder-step-open, .finder-pick, .finder-ladder-open, .finder-more) { scroll-margin-bottom: 190px; }
 
 /* Unified Row 2: dedicated underline engagement tabs on left, quiet summary meta (or Builder mode) on right */
 .finder-header-bar {
@@ -2958,6 +2958,7 @@ html, body, #root {
 .finder-dialog-ladder span { flex: 1 1 260px; }
 .finder-dialog-ladder strong { color: var(--text-primary); font-weight: 600; }
 .finder-dialog-ladder button { min-height: 32px; padding: 4px 10px; border: 1px solid var(--border-light); border-radius: var(--radius-xs); background: var(--bg-secondary); color: var(--text-primary); font: inherit; cursor: pointer; }
+.finder-dialog-ladder .finder-ladder-series { min-height: 0; padding: 0; border: 0; background: transparent; font-weight: 600; text-align: left; }
 .finder-dialog-ladder button:disabled { opacity: 0.35; cursor: default; }
 .finder-dialog-ladder button:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
 .finder-dialog-ladder .finder-dialog-add { background: var(--accent-glow); color: var(--accent); border-color: var(--accent-border); font-weight: 600; }
@@ -3298,6 +3299,38 @@ html, body, #root {
   padding: 11px 14px 10px;
 }
 .finder-series-head h4 { margin: 0; }
+.finder-series-open { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+.finder-series-open:is(:hover, :focus-visible), .finder-ladder-series:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Overview of a series: the place (admins can change it) and every step with its rules. */
+.series-place {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: end;
+  gap: 8px 12px;
+  padding: 16px 28px;
+  border-bottom: 1px solid var(--border);
+}
+.series-place .gf-field { margin: 0; }
+.series-place .btn { grid-column: 1 / -1; justify-self: start; }
+.series-place .gf-error { grid-column: 1 / -1; margin: 0; }
+.series-place-back { grid-column: 1 / -1; justify-self: start; padding: 4px 0; border: 0; background: transparent; color: var(--text-secondary); font: 13px/1.4 var(--font-sans); text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.series-place-back:hover:not(:disabled) { color: var(--accent); }
+.series-steps { list-style: none; margin: 0; padding: 0 28px 12px; }
+.series-steps > li { padding: 14px 0 6px; border-top: 1px solid var(--border); }
+.series-steps > li:first-child { border-top: 0; }
+.series-step-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.series-step-open { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 36px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.series-step-open .finder-step-title { font-size: 15px; font-weight: 650; }
+.series-step-open:is(:hover, :focus-visible) .finder-step-title { text-decoration: underline; text-underline-offset: 3px; }
+.series-steps .finder-card-rules { margin: 0 0 0 30px; padding-top: 0; border-top: 0; }
+.series-steps .finder-card-rules dd { display: block; overflow: visible; }
+.series-step-win { display: block; color: var(--text-secondary); }
+@media (max-width: 768px) {
+  .series-place { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; }
+  .series-steps { padding: 0 16px 12px; }
+  .series-steps .finder-card-rules { margin-left: 0; }
+}
 
 .finder-series-steps { list-style: none; margin: 0; padding: 0; }
 .finder-series-step {

@@ -7,6 +7,7 @@ import {
   type SimplifiedEntry, type SimplifiedGameEntry, type SimplifiedIndex, type SimplifiedSection, type SimplifiedSeriesEntry,
 } from './gameFinder'
 import { listenForFinderKeys } from './finderKeyboard'
+import type { SeriesPlaces } from './seriesPlaces'
 import { REVIEW_LABEL, type Game } from './types'
 
 const STORAGE_KEY = 'okojitsu:finder'
@@ -235,7 +236,7 @@ function useCurrentSubcategory(containerId: string, keys: readonly string[]) {
   return { current: current !== null && keys.includes(current) ? current : keys[0] ?? null, jumpTo }
 }
 
-export default function GameFinder({ index: providedIndex, simplifiedIndex: providedSimplified, reviewIds, savantIndex: providedSavant, activeGames, savantGames, matchingIds, savantMatchingIds: providedSavantMatchingIds, searching, usageCounts, onOpen, onAdd, addedIds, onEnsureFullCatalogue, headerTitle, headerActions, headerSearch, headerDrawers, storageKey = STORAGE_KEY, resultsId = 'finder-results' }: {
+export default function GameFinder({ index: providedIndex, simplifiedIndex: providedSimplified, reviewIds, savantIndex: providedSavant, activeGames, savantGames, matchingIds, savantMatchingIds: providedSavantMatchingIds, searching, usageCounts, seriesPlaces, onOpen, onOpenSeries, onAdd, addedIds, onEnsureFullCatalogue, headerTitle, headerActions, headerSearch, headerDrawers, storageKey = STORAGE_KEY, resultsId = 'finder-results' }: {
   index?: FinderIndex
   simplifiedIndex?: SimplifiedIndex
   /** Games from Eirik's collection that the coaches have not yet decided to keep. */
@@ -248,6 +249,10 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
   searching: boolean
   usageCounts: Readonly<Record<string, number>>
   onOpen: (game: Game, family: FinderFamily, trigger: HTMLElement) => void
+  /** Series an admin moved to another subcategory. */
+  seriesPlaces?: SeriesPlaces
+  /** Opens the overview of a numbered series. */
+  onOpenSeries?: (seriesId: string, trigger: HTMLElement) => void
   onAdd?: (game: Game) => void
   addedIds?: ReadonlySet<string>
   onEnsureFullCatalogue?: () => void
@@ -288,17 +293,17 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
       return providedSavant
     }
     if (providedIndex) return providedIndex
-    if (needsEconautIndex && econautPoolGames) return buildFinderIndex(econautPoolGames)
+    if (needsEconautIndex && econautPoolGames) return buildFinderIndex(econautPoolGames, seriesPlaces)
     return EMPTY_FINDER_INDEX
-  }, [providedSavant, providedIndex, needsEconautIndex, econautPoolGames])
+  }, [providedSavant, providedIndex, needsEconautIndex, econautPoolGames, seriesPlaces])
 
   const fallbackSimplified = useMemo(() => {
     if (providedSimplified) return providedSimplified
-    if (activeGames) return buildSimplifiedIndex(activeGames, providedIndex ?? null, usageCounts, undefined, econautPoolGames, econautIndex)
+    if (activeGames) return buildSimplifiedIndex(activeGames, providedIndex ?? null, usageCounts, undefined, econautPoolGames, econautIndex, seriesPlaces)
     const unique = new Map<string, Game>()
     for (const family of econautIndex.families) for (const version of family.versions) unique.set(version.game.id, version.game)
-    return buildSimplifiedIndex([...unique.values()], econautIndex, usageCounts)
-  }, [providedSimplified, activeGames, providedIndex, econautPoolGames, econautIndex, usageCounts])
+    return buildSimplifiedIndex([...unique.values()], econautIndex, usageCounts, undefined, undefined, undefined, seriesPlaces)
+  }, [providedSimplified, activeGames, providedIndex, econautPoolGames, econautIndex, usageCounts, seriesPlaces])
 
   const simplified = providedSimplified ?? fallbackSimplified
   const econautMatchingIds = providedSavantMatchingIds ?? matchingIds
@@ -623,7 +628,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
   const openSimplifiedGame = (entry: SimplifiedGameEntry, positionId: FinderPositionId, side: FinderSide, sectionLabel: string, trigger: HTMLElement) => {
     let openFamily = entry.advancedFamily
     if (!openFamily && econautPoolGames) {
-      const idx = providedIndex ?? buildFinderIndex(econautPoolGames)
+      const idx = providedIndex ?? buildFinderIndex(econautPoolGames, seriesPlaces)
       openFamily = idx.families.find(f => f.position === positionId && f.versions.some(v => v.game.id === entry.game.id))
         ?? idx.families.find(f => f.versions.some(v => v.game.id === entry.game.id))
         ?? null
@@ -666,7 +671,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     return (
       <article className="finder-series" key={series.key}>
         <header className="finder-series-head">
-          <h4>{series.label}</h4>
+          <h4>{onOpenSeries ? <button type="button" className="finder-series-open" onClick={event => onOpenSeries(series.id, event.currentTarget)}>{series.label}</button> : series.label}</h4>
         </header>
         <ol className="finder-series-steps">
           {series.steps.map(step => (

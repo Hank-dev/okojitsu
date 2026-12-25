@@ -184,6 +184,12 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   assert.ok(rideSection.items.some(entry => entry.kind === 'series' && entry.id === 'just-stand-up-getup'))
   builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Guarded'))!.props.onClick()
 
+  // The title of a series opens its overview.
+  const openedSeries: string[] = []
+  builderFinder.setProps({ onOpenSeries: (id: string) => openedSeries.push(id) })
+  builderFinder.all().find(node => node.props.className === 'finder-series-open' && textOf(node) === 'Seated guard to wrestle-up')!.props.onClick({ currentTarget: null })
+  assert.deepEqual(openedSeries, ['corbe-london-guard'])
+
   // Clicking a series step opens detail with the series family so ← Previous / Next → steps 1 → 2 → 3.
   const staySeated = SEED_GAMES.find(game => game.id === 'corbe-london-stay-seated')!
   const stepTitle = builderFinder.all().find(node => node.props.className === 'finder-step-open' && node.props['aria-label'] === staySeated.title)!

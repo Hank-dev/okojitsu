@@ -6,7 +6,7 @@ import type { SessionGameContext } from './GameDetail'
 import SessionDraftList from './SessionDraftList'
 import type { AccountSession } from './accounts'
 import {
-  api, deleteSharedSession, errorMessage, fetchSharedGames, fetchSharedSessions, prefetchSharedGames, prefetchSharedSessions, readCachedSharedGames, readCachedSharedSessions, sessionDrafts, setSharedGameSimplified, type SharedGames,
+  api, deleteSharedSession, errorMessage, fetchSharedGames, fetchSharedSessions, prefetchSharedGames, prefetchSharedSessions, readCachedSharedGames, readCachedSharedSessions, sessionDrafts, setSharedGameSimplified, setSharedSeriesPlace, type SharedGames,
 } from './api'
 import { usePolling } from './usePolling'
 import { createDraftNavigation } from './draftNavigation'
@@ -247,6 +247,14 @@ export default function App() {
         return next
       })
     }
+  }, [refreshSharedGames])
+  const moveSeries = useCallback(async (seriesId: string, placeId: string | null) => {
+    await setSharedSeriesPlace(seriesId, placeId)
+    setShared(current => {
+      const { [seriesId]: _previous, ...others } = current.seriesPlaces ?? {}
+      return { ...current, seriesPlaces: placeId ? { ...others, [seriesId]: placeId } : others }
+    })
+    await refreshSharedGames()
   }, [refreshSharedGames])
   const seedGames = catalogue?.seedGames ?? EMPTY_GAMES
   const ecoSavantRetired = catalogue?.ecoSavantRetired ?? EMPTY_GAMES
@@ -691,7 +699,7 @@ export default function App() {
             onDiscardDraft={draft => { void discardLiveSessionDraft(draft) }}
           />}
           {page === 'guide' && <GuidePage initialArticleId={itemId} onSelectArticle={id => syncSubRoute('guide', id)} onNavigatePath={pathname => { const target = parseRoute({ pathname }); void navTo(target.page, target.itemId) }} />}
-          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={ensureSeminarSearch} onEnsureFullCatalogue={ensureFullCatalogue} categoryMeta={categoryMeta} promotedSimplifiedIds={promotedSimplifiedIds} reviewGameIds={reviewGameIds} pendingSimplifiedIds={pendingSimplifiedIds} onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
+          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={ensureSeminarSearch} onEnsureFullCatalogue={ensureFullCatalogue} categoryMeta={categoryMeta} promotedSimplifiedIds={promotedSimplifiedIds} reviewGameIds={reviewGameIds} pendingSimplifiedIds={pendingSimplifiedIds} onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined} seriesPlaces={shared.seriesPlaces} onMoveSeries={isAdmin ? moveSeries : undefined} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
           {page === 'seminars' && (catalogue ? <SeminarsPage games={allGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} initialSeminarId={itemId} initialBlockId={pendingSeminarBlockId ?? undefined} onBlockConsumed={consumePendingSeminarBlock} onSeminarRouteChange={id => syncSubRoute('seminars', id)} /> : pageFallback)}
           {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
           {page === 'builder' && canPlan && (activeSessionDraft ? (
@@ -709,6 +717,8 @@ export default function App() {
               reviewGameIds={reviewGameIds}
               pendingSimplifiedIds={pendingSimplifiedIds}
               onToggleSimplified={isAdmin ? toggleSimplifiedGame : undefined}
+              seriesPlaces={shared.seriesPlaces}
+              onMoveSeries={isAdmin ? moveSeries : undefined}
               onPublished={session => { void finishLiveSessionDraft(session) }}
               onDiscarded={() => { void finishLiveSessionDraft() }}
               onClose={() => setActiveSessionDraft(null)}
@@ -731,6 +741,7 @@ export default function App() {
             onDiscard={draft => { void discardLiveSessionDraft(draft) }}
           />)}
           {page === 'sessions' && (catalogue ? <SessionsPage
+            seriesPlaces={shared.seriesPlaces}
             isAdmin={isAdmin}
             canPlan={canPlan}
             userId={activeUser?.id}

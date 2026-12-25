@@ -22,6 +22,7 @@
  * the exact same `GeneratedSession`.
  */
 
+import type { SeriesPlaces } from './seriesPlaces'
 import { ADVANCED_EXCLUDED_IDS, GRIPFIGHT_OPENER_IDS } from './finderCuration'
 import {
   buildFinderIndex,
@@ -80,6 +81,8 @@ export interface GenerateOptions {
   promotedSimplifiedIds?: readonly string[]
   /** Optional full Eco Savant catalogue so promoted retired Savant games can be picked. */
   savantGames?: readonly Game[]
+  /** Series an admin moved to another subcategory. */
+  seriesPlaces?: SeriesPlaces
   /** Deterministic PRNG seed; vary to regenerate fresh ecological combinations. */
   seed?: number
 }
@@ -214,6 +217,7 @@ function buildEcologicalContext(
   games: readonly Game[],
   promotedSimplifiedIds?: readonly string[],
   savantGames?: readonly Game[],
+  seriesPlaces?: SeriesPlaces,
 ): EcologicalContext {
   const promotedSet = promotedSimplifiedIds?.length ? new Set(promotedSimplifiedIds) : undefined
   // Exclude source-review games and hidden redundant clones from automatic generation,
@@ -226,9 +230,9 @@ function buildEcologicalContext(
     ? savantGames.filter(game => promotedSet.has(game.id) && !cleanIds.has(game.id) && !game.tags.includes('source-review'))
     : []
   const poolGames = promotedSavantExtras.length ? [...cleanGames, ...promotedSavantExtras] : cleanGames
-  const finder = buildFinderIndex(cleanGames)
+  const finder = buildFinderIndex(cleanGames, seriesPlaces)
   const savantIndex = promotedSet && savantGames ? buildSavantIndex(savantGames) : undefined
-  const simplified = buildSimplifiedIndex(cleanGames, finder, {}, promotedSet, savantGames, savantIndex)
+  const simplified = buildSimplifiedIndex(cleanGames, finder, {}, promotedSet, savantGames, savantIndex, seriesPlaces)
 
   const simplifiedIds = new Set<string>()
   const seriesByPosition = new Map<FinderPositionId, SimplifiedSeriesEntry[]>()
@@ -954,6 +958,7 @@ export function generateSession(
     includeWholeSpace = false,
     promotedSimplifiedIds,
     savantGames,
+    seriesPlaces,
     seed = 0,
   } = options
 
@@ -963,7 +968,7 @@ export function generateSession(
   }
 
   const rng = makeRng(seed)
-  const ctx = buildEcologicalContext(games, promotedSimplifiedIds, savantGames)
+  const ctx = buildEcologicalContext(games, promotedSimplifiedIds, savantGames, seriesPlaces)
 
   if (!ctx.cleanGames.length) {
     warnings.push('No eligible games available (all games are flagged for source review).')
@@ -1113,12 +1118,12 @@ export function getSwapAlternatives(
   games: readonly Game[],
   currentSlots: readonly SessionSlot[],
   index: number,
-  options: Pick<GenerateOptions, 'level' | 'focus' | 'thread' | 'pool' | 'promotedSimplifiedIds' | 'savantGames'>,
+  options: Pick<GenerateOptions, 'level' | 'focus' | 'thread' | 'pool' | 'promotedSimplifiedIds' | 'savantGames' | 'seriesPlaces'>,
 ): Game[] {
   const slot = currentSlots[index]
   if (!slot) return []
 
-  const ctx = buildEcologicalContext(games, options.promotedSimplifiedIds, options.savantGames)
+  const ctx = buildEcologicalContext(games, options.promotedSimplifiedIds, options.savantGames, options.seriesPlaces)
   const usedIds = new Set(currentSlots.map(item => item.gameId))
   const currentGame = ctx.cleanGames.find(game => game.id === slot.gameId)
   const preferSimplified = (options.pool ?? 'simplified') === 'simplified'

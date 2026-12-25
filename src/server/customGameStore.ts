@@ -36,6 +36,8 @@ export interface CustomGameStore {
   listSimplifiedGames?(): Promise<string[]>
   listReviewGames?(): Promise<string[]>
   setSimplifiedGame?(id: string, included: boolean, seed: boolean): Promise<boolean>
+  listSeriesPlaces?(): Promise<Record<string, string>>
+  setSeriesPlace?(seriesId: string, placeId: string | null): Promise<void>
 }
 
 export interface CategoryStore {
@@ -258,6 +260,23 @@ export class D1CustomGameStore implements CustomGameStore {
       ON CONFLICT(game_id) DO UPDATE SET review = NULL
     `).bind(id, timestamp, id, Number(seed), id).run()
     return changes(result) > 0
+  }
+
+  async listSeriesPlaces() {
+    const rows = await this.db.prepare('SELECT series_id, place_id FROM series_places ORDER BY series_id ASC').all<{ series_id: string; place_id: string }>()
+    return Object.fromEntries(rows.results.map(row => [row.series_id, row.place_id]))
+  }
+
+  /** null puts the series back where the curation has it. */
+  async setSeriesPlace(seriesId: string, placeId: string | null) {
+    if (placeId === null) {
+      await this.db.prepare('DELETE FROM series_places WHERE series_id = ?').bind(seriesId).run()
+      return
+    }
+    await this.db.prepare(`
+      INSERT INTO series_places (series_id, place_id, updated_at) VALUES (?, ?, ?)
+      ON CONFLICT(series_id) DO UPDATE SET place_id = excluded.place_id, updated_at = excluded.updated_at
+    `).bind(seriesId, placeId, now()).run()
   }
 
   async delete(id: string, options?: { seed: boolean }) {

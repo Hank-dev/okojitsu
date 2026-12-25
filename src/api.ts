@@ -196,6 +196,8 @@ export type SharedGames = {
   deletedCategoryIds: string[]
   simplifiedGameIds?: string[]
   reviewGameIds?: string[]
+  /** Series id → place id, for series that were moved. */
+  seriesPlaces?: Record<string, string>
   deletionCandidateGameIds?: string[]
 }
 
@@ -209,6 +211,10 @@ export function prefetchSharedGames(): void {
 export const setSharedGameSimplified = async (gameId: string, simplified: boolean) => {
   deleteConditionalCache('/api/games')
   await api(at('/api/games', gameId), 'PATCH', { simplified })
+}
+export const setSharedSeriesPlace = async (seriesId: string, place: string | null) => {
+  deleteConditionalCache('/api/games')
+  await api(at('/api/series', seriesId), 'PUT', { place })
 }
 export const updateSharedGameFromSession = async (expectedGame: Game, variation: Game) => {
   deleteConditionalCache('/api/games')

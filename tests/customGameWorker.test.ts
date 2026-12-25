@@ -27,7 +27,7 @@ test('serves custom games and categories publicly while protecting writes', asyn
   let admin = false
   const { worker, sqlite, bulk, catalogue } = databaseWorker(async () => admin)
   try {
-    assert.deepEqual(await catalogue(), { games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [], simplifiedGameIds: [], reviewGameIds: [] })
+    assert.deepEqual(await catalogue(), { games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [], simplifiedGameIds: [], reviewGameIds: [], seriesPlaces: {} })
     const writes: [string, string, unknown?][] = [
       ['/api/games/bulk', 'PUT', { games: [game] }],
       ['/api/categories', 'POST', { key: 'turtle', category }],
@@ -47,7 +47,7 @@ test('serves custom games and categories publicly while protecting writes', asyn
     assert.equal(categoryResponse.status, 201)
     assert.equal((await worker.fetch(request('/api/games/beginner-feet-off', { method: 'DELETE' }))).status, 204)
     assert.deepEqual(await catalogue(), {
-      games: [game], categories: { turtle: category }, deletedSeedGameIds: ['beginner-feet-off'], deletedCategoryIds: [], simplifiedGameIds: [], reviewGameIds: [], deletionCandidateGameIds: [],
+      games: [game], categories: { turtle: category }, deletedSeedGameIds: ['beginner-feet-off'], deletedCategoryIds: [], simplifiedGameIds: [], reviewGameIds: [], seriesPlaces: {}, deletionCandidateGameIds: [],
     })
   } finally { sqlite.close() }
 })
@@ -158,6 +158,29 @@ test('admins can add and remove Advanced, retired Eco Savant, and custom games i
     assert.equal((await worker.fetch(request(`/api/games/${advancedId}`, { method: 'DELETE' }))).status, 204)
     assert.deepEqual((await catalogue()).simplifiedGameIds, [])
     assert.equal((await setSimplified(advancedId, true)).status, 404)
+  } finally { sqlite.close() }
+})
+
+test('admins can move a series to another subcategory and back', async () => {
+  let isAdmin = true
+  const { worker, sqlite, catalogue } = databaseWorker(async () => isAdmin)
+  const move = async (id: string, place: unknown) => (await worker.fetch(request(`/api/series/${id}`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ place }),
+  }))).status
+  const places = async () => (await catalogue() as { seriesPlaces?: Record<string, string> }).seriesPlaces
+  try {
+    assert.equal(await move('double-under', 'pinning/hold'), 204)
+    assert.equal(await move('double-under', 'legs/enter'), 204)
+    assert.deepEqual(await places(), { 'double-under': 'legs/enter' })
+    assert.equal(await move('double-under', 'no/such-place'), 400)
+    assert.equal(await move('double-under', undefined), 400)
+    assert.equal(await move('Not a key', 'legs/enter'), 400)
+    isAdmin = false
+    assert.equal(await move('double-under', null), 401)
+    assert.deepEqual(await places(), { 'double-under': 'legs/enter' }, 'everyone sees where it is')
+    isAdmin = true
+    assert.equal(await move('double-under', null), 204)
+    assert.deepEqual(await places(), {})
   } finally { sqlite.close() }
 })
 

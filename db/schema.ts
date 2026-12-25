@@ -87,6 +87,13 @@ export const simplifiedGames = sqliteTable('simplified_games', {
   review: text('review'),
 })
 
+/** Numbered series of Simplified that an admin moved to another subcategory. Ids: `ALL_SERIES` and `FINDER_PLACES`. */
+export const seriesPlaces = sqliteTable('series_places', {
+  seriesId: text('series_id').primaryKey().notNull(),
+  placeId: text('place_id').notNull(),
+  updatedAt: text('updated_at').notNull(),
+})
+
 export const customCategories = sqliteTable('custom_categories', {
   id: text('id').primaryKey(),
   payloadJson: text('payload_json').notNull(),

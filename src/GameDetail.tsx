@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { CategoryMetaMap, Game } from './types'
 import { LEVEL_META, REVIEW_LABEL } from './types'
 import { SEMINAR_RECORDINGS } from './data/seminar-recordings'
+import { categoryForPlace, type FinderPlace } from './finderPlace'
 import { gameDetailSubcategories } from './gameObjectives'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getPresentedWinCondition, getSourceDocumentRationale } from './sourceDocumentPresentation'
 import { getCachedSeminarAppearances, loadSeminarIndex } from './seminarAppearances'
@@ -14,7 +15,7 @@ export type SessionGameContext = { games: (Game | undefined)[]; index: number; l
 /** `review`: from Eirik's collection, shown in Simplified until an admin keeps or removes it. */
 export type SimplifiedStatus = 'none' | 'promoted' | 'review' | 'built-in'
 
-export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, onNavigate, onOpenSeminar, seminarAppearances, sessionContext, inReview, simplifiedStatus, simplifiedPending, onToggleSimplified }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; onEdit?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; seminarAppearances?: readonly SeminarGameAppearance[]; sessionContext?: SessionGameContext | null; inReview?: boolean; simplifiedStatus?: SimplifiedStatus; simplifiedPending?: boolean; onToggleSimplified?: (included: boolean) => void }) {
+export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, onNavigate, onOpenSeminar, seminarAppearances, sessionContext, seriesPlace, inReview, simplifiedStatus, simplifiedPending, onToggleSimplified }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; onEdit?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; seminarAppearances?: readonly SeminarGameAppearance[]; sessionContext?: SessionGameContext | null; seriesPlace?: FinderPlace; inReview?: boolean; simplifiedStatus?: SimplifiedStatus; simplifiedPending?: boolean; onToggleSimplified?: (included: boolean) => void }) {
   const [loadedAppearances, setLoadedAppearances] = useState<readonly SeminarGameAppearance[] | null>(() => {
     if (seminarAppearances !== undefined) return seminarAppearances
     return getCachedSeminarAppearances()?.get(game.id) ?? null
@@ -37,8 +38,9 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
   }, [game.id, seminarAppearances])
 
   const appearances = loadedAppearances ?? []
-  const cat = game.category ? categoryMeta[game.category] || categoryMeta['submissions'] : null
-  const subcategories = gameDetailSubcategories(game)
+  const category = seriesPlace ? categoryForPlace(game.category, seriesPlace, undefined) : game.category
+  const cat = category ? categoryMeta[category] || categoryMeta['submissions'] : null
+  const subcategories = gameDetailSubcategories(game, seriesPlace)
   const sourceRationale = getSourceDocumentRationale(game)
   const sharedConstraints = getPresentedSharedConstraints(game)
   const gameTaskFocus = getPresentedGameTaskFocus(game)

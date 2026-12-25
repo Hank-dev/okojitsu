@@ -7,7 +7,7 @@
 // Every game is also classified by practice-design Round Shape (Cont/Term, Terminal, Cont/Cont) and
 // Constraint Scope (General, Narrow, Expanded, Self-scaled) so coaches can sequence Game 1 → 2 → 3.
 import { FINDER_GROUPS } from './finderGroups'
-import { FINDER_PLACES, findPlace, getPickedPlace, withPickedPlace, type FinderPlace } from './finderPlace'
+import { FINDER_PLACES, findPlace, getPickedPlace, placeArea, withPickedPlace, type FinderPlace } from './finderPlace'
 import { PRECOMPUTED_SEED_FINDER_META } from './data/seedFinderMeta'
 import { isUnmodifiedSeedGame } from './seedRegistry'
 import {
@@ -19,6 +19,7 @@ import { K_GUARD_ALIGNMENT, K_GUARD_START, getGuardObjectives, getGuardStarts, g
 import { LEG_LOCKS, getLegLockStart, savedLegLockGroup, suggestLegLockGroup } from './legLockTaxonomy'
 import { getPassingObjectives, getPassingStarts, getPassingVariations } from './passingObjectives'
 import { getPinningObjective, getPinningStarts, getPinningVariations } from './pinningObjectives'
+import { getMovedSeries, getSeries, getSeriesPlace, getSeriesSteps, NO_SERIES_PLACES, type GameSeries, type SeriesPlaces } from './seriesPlaces'
 import type { Game, PlayerRole } from './types'
 import { reviewedWrestlingGoals, wrestlingFamilies } from './wrestlingCatalogue'
 import { handLockFamilies } from './wrestlingHandLocks'
@@ -85,6 +86,16 @@ export const FINDER_POSITIONS: readonly FinderPosition[] = [
     sides: [{ id: 'any', label: 'Either player' }],
   },
 ]
+
+/** Subcategory choices in library order, under the name of their part of the library. */
+export const PLACE_GROUPS: readonly { area: string; label: string; places: readonly FinderPlace[] }[] = FINDER_POSITIONS.flatMap(position => position.sides.map(side => {
+  const area = placeArea({ position: position.id, side: side.id })
+  return {
+    area,
+    label: position.sides.length > 1 ? `${position.label}: ${side.label}` : position.label,
+    places: FINDER_PLACES.filter(item => placeArea(item) === area),
+  }
+}))
 
 export const COMMON_THREADS: readonly CommonThreadMeta[] = [
   { id: 'connection', label: 'Connection & Inside Space', hint: 'Make and maintain contact; win inside space before advancing' },
@@ -242,7 +253,7 @@ const NARROW_ELBOW = /\bunder.*elbow\b/i
 const roundShapeCache = new WeakMap<Game, RoundShape>()
 const gameScopeCache = new WeakMap<Game, GameScope>()
 const placementsCache = new WeakMap<Game, FinderPlacement[]>()
-const finderIndexCache = new WeakMap<readonly Game[], FinderIndex>()
+const finderIndexCache = new WeakMap<readonly Game[], { seriesPlaces: SeriesPlaces; index: FinderIndex }>()
 const titleCollator = new Intl.Collator()
 
 export type PrecomputedSeedFinderMeta = {
@@ -1097,10 +1108,10 @@ export function getAutomaticPlace(game: Game): FinderPlace | undefined {
  * The place to save when a coach changes the category: null (automatic) unless the
  * curation holds the game in another part of the library than the new category.
  */
-export function placeForCategory(game: Game, category: string): FinderPlace | null {
+export function placeForCategory(game: Game, category: string, seriesPlace?: FinderPlace): FinderPlace | null {
   const moved = { ...game, category, subcategories: withPickedPlace(game.subcategories, null) }
   const [target] = getFinderPlacements(moved)
-  const automatic = getAutomaticPlace(moved)
+  const automatic = seriesPlace ?? getAutomaticPlace(moved)
   if (automatic && automatic.position === target.position && automatic.side === target.side) return null
   return findPlace(target.position, target.side, target.problem) ?? null
 }
@@ -1120,13 +1131,14 @@ function curatedAlignment(game: Game, bundle: { position: FinderPositionId; alig
   return [...guardAlignments(starts, guardAlignmentByStart).keys()][0] ?? bundle.alignment
 }
 
-function buildProblemIndex(games: readonly Game[]): FinderIndex {
+function buildProblemIndex(games: readonly Game[], seriesPlaces: SeriesPlaces): FinderIndex {
+  const movedSeries = getMovedSeries(seriesPlaces)
   const getVector = createLazyVectorizer(games)
   type Bucket = {
     position: FinderPositionId
     side: FinderSide
     problem: string
-    groups: Map<string, { games: Map<string, Game>; thread: CommonThreadId; curated?: readonly string[]; skipSplit?: boolean }>
+    groups: Map<string, { games: Map<string, Game>; thread: CommonThreadId; curated?: readonly string[]; skipSplit?: boolean; steps?: readonly string[] }>
     starts: Map<string, readonly string[]>
     alignments: Map<string, string | undefined>
     subfocuses: Map<string, string | undefined>
@@ -1138,7 +1150,7 @@ function buildProblemIndex(games: readonly Game[]): FinderIndex {
     if (Object.hasOwn(RETIRED_SEED_GAMES, game.id) && !isSavant) continue
     const curatedBundles = curatedBundlesByGameId.get(game.id)
     const fallback = getFinderPlacements(game)
-    const curated: (FinderPlacement & { curatedRep?: string; skipSplit?: boolean })[] = curatedBundles
+    const curated: (FinderPlacement & { curatedRep?: string; skipSplit?: boolean; steps?: readonly string[] })[] = curatedBundles
       ? curatedBundles.map(curatedBundle => ({
           position: curatedBundle.position,
           side: curatedBundle.side,
@@ -1153,7 +1165,20 @@ function buildProblemIndex(games: readonly Game[]): FinderIndex {
         }))
       : fallback
     const picked = getPickedPlace(game)
-    const placements: typeof curated = picked ? placementsAt(picked, game, curated, fallback) : curated
+    let placements: typeof curated = picked ? placementsAt(picked, game, curated, fallback) : curated
+    // A moved series leaves its old part of the library and stays together as one family, in step order.
+    for (const { series, place } of picked ? [] : movedSeries.get(game.id) ?? []) {
+      const elsewhere = placements.filter(item => placeArea(item) !== placeArea(series.home) && findPlace(item.position, item.side, item.problem) !== place)
+      placements = [...elsewhere, {
+        position: place.position, side: place.side, problem: place.problem, thread: place.thread,
+        family: series.label,
+        starts: [...new Set(fallback.flatMap(item => item.starts))],
+        alignment: curatedAlignment(game, place, fallback),
+        curatedRep: series.stepIds[0],
+        skipSplit: true,
+        steps: series.stepIds,
+      }]
+    }
 
     for (const placement of placements) {
       const key = `${placement.position}|${placement.side}|${placement.problem}`
@@ -1174,6 +1199,7 @@ function buildProblemIndex(games: readonly Game[]): FinderIndex {
           ? [placement.curatedRep]
           : placement.position === 'standing' && placement.family ? curatedOrder.get(placement.family) : undefined,
         skipSplit: placement.skipSplit,
+        steps: placement.steps,
       }
       group.games.set(game.id, game)
       bucket.groups.set(groupKey, group)
@@ -1187,6 +1213,8 @@ function buildProblemIndex(games: readonly Game[]): FinderIndex {
       const uniqueGames = [...group.games.values()]
       const title = groupKey.startsWith('#') ? uniqueGames[0].title : groupKey
       const ordered = orderVersions(uniqueGames, getVector, bucket.starts, bucket.alignments, bucket.subfocuses, true)
+      const { steps } = group
+      if (steps) ordered.sort((a, b) => steps.indexOf(a.game.id) - steps.indexOf(b.game.id))
       const parts = group.skipSplit ? [{ suffix: '', versions: ordered }] : splitByStart(ordered)
       return parts.map(({ suffix, versions }) => ({
         key: `${bucket.position}|${bucket.side}|${bucket.problem}|${groupKey}${suffix ? ` — ${suffix}` : ''}`,
@@ -1225,11 +1253,11 @@ function buildProblemIndex(games: readonly Game[]): FinderIndex {
 }
 
 /** Full Econaut finder index: all active library games plus the 78 distinct-constraint variants folded into their parent families. */
-export function buildFinderIndex(games: readonly Game[]): FinderIndex {
+export function buildFinderIndex(games: readonly Game[], seriesPlaces: SeriesPlaces = NO_SERIES_PLACES): FinderIndex {
   const cached = finderIndexCache.get(games)
-  if (cached) return cached
-  const index = buildProblemIndex(games)
-  finderIndexCache.set(games, index)
+  if (cached?.seriesPlaces === seriesPlaces) return cached.index
+  const index = buildProblemIndex(games, seriesPlaces)
+  finderIndexCache.set(games, { seriesPlaces, index })
   return index
 }
 
@@ -1368,7 +1396,7 @@ export function simplifiedSeriesAsFamily(
     scope: step.scope,
   }))
   return {
-    key: `simplified-series|${series.id}`,
+    key: `${SERIES_FAMILY}${series.id}`,
     title: series.label,
     position,
     side,
@@ -1378,6 +1406,30 @@ export function simplifiedSeriesAsFamily(
     representative: versions[0]?.game.id ?? '',
     cohesion: 1,
   }
+}
+
+/** A series as a family, opened from its overview: the game dialog steps through it. */
+export function getSeriesFamily(series: GameSeries, gameById: ReadonlyMap<string, Game>, seriesPlaces?: SeriesPlaces): FinderFamily {
+  const place = getSeriesPlace(series, seriesPlaces)
+  const steps = getSeriesSteps(series, gameById, seriesPlaces)
+  return {
+    key: `${SERIES_FAMILY}${series.id}`,
+    title: series.label,
+    position: place.position,
+    side: place.side,
+    problem: place.label,
+    thread: place.thread,
+    versions: steps.map(game => ({ game, starts: [], roundShape: getRoundShape(game), scope: getGameScope(game) })),
+    representative: steps[0]?.id ?? '',
+    cohesion: 1,
+  }
+}
+
+const SERIES_FAMILY = 'simplified-series|'
+
+/** The series a family stands for, or null for any other family. */
+export function getFamilySeriesId(family: FinderFamily): string | null {
+  return family.key.startsWith(SERIES_FAMILY) ? family.key.slice(SERIES_FAMILY.length) : null
 }
 
 export const EMPTY_FINDER_INDEX: FinderIndex = {
@@ -1393,6 +1445,7 @@ export function buildSimplifiedIndex(
   promotedIds?: ReadonlySet<string>,
   savantGames?: readonly Game[],
   savantIndex?: FinderIndex,
+  seriesPlaces: SeriesPlaces = NO_SERIES_PLACES,
 ): SimplifiedIndex {
   const byId = new Map(games.map(game => [game.id, game]))
   const savantById = new Map((savantGames ?? []).map(game => [game.id, game]))
@@ -1458,16 +1511,18 @@ export function buildSimplifiedIndex(
     movedGames.set(game.id, game)
     return false
   }
+  const movedSeries: { section: string; entry: SimplifiedSeriesEntry }[] = []
   const sectionBuckets = new Map<string, { spec: typeof SIMPLIFIED_SECTIONS[number]; items: SimplifiedEntry[] }>()
 
   for (const spec of SIMPLIFIED_SECTIONS) {
     const items: SimplifiedEntry[] = []
     for (const item of spec.items) {
       if (item.kind === 'series') {
-        const presentGames = item.stepIds.map(id => byId.get(id)).filter((game): game is Game => Boolean(game) && staysIn(game!, spec.id))
+        const seriesPlace = getSeriesPlace(getSeries(item.id)!, seriesPlaces)
+        const presentGames = item.stepIds.map(id => byId.get(id)).filter((game): game is Game => Boolean(game) && staysIn(game!, seriesPlace.section))
         if (!presentGames.length) continue
         const seriesStepSet = new Set(presentGames.map(game => game.id))
-        const familyOf = (id: string) => advFamilyByPositionAndGameId.get(`${spec.position}|${id}`) ?? advFamilyByGameId.get(id)
+        const familyOf = (id: string) => advFamilyByPositionAndGameId.get(`${seriesPlace.position}|${id}`) ?? advFamilyByGameId.get(id)
         const firstFamily = familyOf(presentGames[0].id)
         const firstPlacement = firstFamily ? undefined : getFinderPlacements(presentGames[0])[0]
         const thread: CommonThreadId = firstFamily?.thread ?? firstPlacement?.thread ?? 'connection'
@@ -1490,15 +1545,17 @@ export function buildSimplifiedIndex(
             extraVariants,
           }
         })
-        items.push({
+        const entry: SimplifiedSeriesEntry = {
           kind: 'series',
-          key: `${spec.id}|series|${item.id}`,
+          key: `${seriesPlace.section}|series|${item.id}`,
           id: item.id,
           label: item.label,
           alignment,
           thread,
           steps,
-        })
+        }
+        if (seriesPlace.section === spec.id) items.push(entry)
+        else movedSeries.push({ section: seriesPlace.section, entry })
       } else {
         const chosenId = item.preferIds?.find(id => byId.has(id)) ?? item.gameId
         const game = byId.get(chosenId)
@@ -1530,6 +1587,7 @@ export function buildSimplifiedIndex(
     sectionBuckets.set(spec.id, { spec, items })
   }
 
+  for (const { section, entry } of movedSeries) sectionBuckets.get(section)?.items.push(entry)
   for (const game of movedGames.values()) {
     if (placedOwnIds.has(game.id)) continue // also listed in the picked section itself
     const picked = getPickedPlace(game)!

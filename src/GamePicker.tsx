@@ -3,12 +3,13 @@ import type { Game, SessionPlan } from './types'
 import { countGameUsage, countRealSessionUsage, DEFAULT_LIBRARY_FILTERS, filterGames, type LibraryFilters } from './library'
 import GameFinder from './GameFinder'
 import { buildFinderIndex, buildSimplifiedIndex, type FinderFamily } from './gameFinder'
+import type { SeriesPlaces } from './seriesPlaces'
 
 /** The Class Builder's "Add Games" panel. */
-export default function GamePicker({ games, savantGames, sessions, seminarSearchText, onEnsureSeminarSearch, addedGameIds, isAdmin, promotedSimplifiedIds, reviewGameIds, draftError, inert, onSelect, onAdd, onAddText, onCreateGame }: {
+export default function GamePicker({ games, savantGames, sessions, seminarSearchText, onEnsureSeminarSearch, addedGameIds, isAdmin, promotedSimplifiedIds, reviewGameIds, seriesPlaces, draftError, inert, onSelect, onSelectSeries, onAdd, onAddText, onCreateGame }: {
   games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void
-  addedGameIds?: ReadonlySet<string>; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; reviewGameIds?: readonly string[]; draftError: string; inert: boolean
-  onSelect: (game: Game, family?: FinderFamily | null) => void; onAdd: (game: Game) => void; onAddText: () => void; onCreateGame: () => void
+  addedGameIds?: ReadonlySet<string>; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; reviewGameIds?: readonly string[]; seriesPlaces?: SeriesPlaces; draftError: string; inert: boolean
+  onSelect: (game: Game, family?: FinderFamily | null) => void; onSelectSeries?: (seriesId: string) => void; onAdd: (game: Game) => void; onAddText: () => void; onCreateGame: () => void
 }) {
   const [filters, setFilters] = useState(DEFAULT_LIBRARY_FILTERS)
   const { query: search } = filters
@@ -24,10 +25,10 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
   const activeGameIds = useMemo(() => new Set(games.map(game => game.id)), [games])
   const savantOnlyGames = useMemo(() => allSavantGames.filter(game => !activeGameIds.has(game.id)), [allSavantGames, activeGameIds])
   const allSavantGameIds = useMemo(() => new Set(allSavantGames.map(game => game.id)), [allSavantGames])
-  const finderIndex = useMemo(() => buildFinderIndex(allSavantGames), [allSavantGames])
+  const finderIndex = useMemo(() => buildFinderIndex(allSavantGames, seriesPlaces), [allSavantGames, seriesPlaces])
   const simplifiedIndex = useMemo(
-    () => buildSimplifiedIndex(games, finderIndex, realUsage, promotedSet, allSavantGames, finderIndex),
-    [games, finderIndex, realUsage, promotedSet, allSavantGames],
+    () => buildSimplifiedIndex(games, finderIndex, realUsage, promotedSet, allSavantGames, finderIndex, seriesPlaces),
+    [games, finderIndex, realUsage, promotedSet, allSavantGames, seriesPlaces],
   )
   const hasFilters = search.trim() !== ''
   const finderMatchingIds = useMemo(
@@ -112,6 +113,8 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
         addedIds={addedGameIds}
         onAdd={onAdd}
         onOpen={(game, family) => onSelect(game, family)}
+        onOpenSeries={onSelectSeries}
+        seriesPlaces={seriesPlaces}
         storageKey="okojitsu:builder-finder"
         resultsId="builder-finder-results"
       />

@@ -4,22 +4,25 @@ import { ECO_SAVANT_RETIRED_SEED_GAMES } from './data/fallbackSavantGames'
 import GameDetailDialog from './GameDetailDialog'
 import GameFinder from './GameFinder'
 import GameForm from './LazyGameForm'
+import SeriesOverview from './SeriesOverview'
 import { GameDetailInline } from './GameDetail'
-import { buildFinderIndex, buildSimplifiedIndex, familyNeighbours, getSavantExtraNote, getSavantReplacedById, hasDefaultGame, isSavantExtra, type FinderFamily } from './gameFinder'
+import { buildFinderIndex, buildSimplifiedIndex, familyNeighbours, getFamilySeriesId, getSavantExtraNote, getSavantReplacedById, getSeriesFamily, hasDefaultGame, isSavantExtra, type FinderFamily } from './gameFinder'
 import { ApiError, errorMessage, gameDrafts } from './api'
 import { usePolling } from './usePolling'
 import { countGameUsage, countRealSessionUsage, DEFAULT_LIBRARY_FILTERS, filterGames, mergeSavantGames, type LibraryFilters } from './library'
 import { createBlankGameDraft, createGameDraftFromGame, type GameDraft, type GameDraftSummary } from './sharedGameDrafts'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskObjective, getSourceDocumentRationale, getSourceDocumentTaskFocus } from './sourceDocumentPresentation'
+import { getMovedSeries, getPlaceFromSeries, getSeries, getSeriesSteps, type SeriesPlaces } from './seriesPlaces'
 import type { RegisterDraftExitGuard } from './draftNavigation'
 
 const GAME_DRAFT_LIST_REFRESH_MS = 5_000
 const GAME_DRAFT_IDLE_REFRESH_MS = 30_000
 
-export default function LibraryPage({ isAdmin, games: allGames, savantGames: providedSavantGames, customGames, sessions, seminarSearchText, onEnsureSeminarSearch, onEnsureFullCatalogue, categoryMeta, promotedSimplifiedIds, reviewGameIds, pendingSimplifiedIds, onToggleSimplified, refreshSharedGames, onGamePublished, onOpenSeminar, registerExitGuard, initialGameId, onGameRouteChange }: { isAdmin: boolean; games: Game[]; savantGames?: Game[]; customGames: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void; onEnsureFullCatalogue?: () => void; categoryMeta: CategoryMetaMap; promotedSimplifiedIds?: readonly string[]; reviewGameIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; refreshSharedGames: () => Promise<void>; onGamePublished?: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; initialGameId?: string; onGameRouteChange?: (gameId: string | null) => void }) {
+export default function LibraryPage({ isAdmin, games: allGames, savantGames: providedSavantGames, customGames, sessions, seminarSearchText, onEnsureSeminarSearch, onEnsureFullCatalogue, categoryMeta, promotedSimplifiedIds, reviewGameIds, pendingSimplifiedIds, onToggleSimplified, seriesPlaces, onMoveSeries, refreshSharedGames, onGamePublished, onOpenSeminar, registerExitGuard, initialGameId, onGameRouteChange }: { isAdmin: boolean; games: Game[]; savantGames?: Game[]; customGames: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void; onEnsureFullCatalogue?: () => void; categoryMeta: CategoryMetaMap; promotedSimplifiedIds?: readonly string[]; reviewGameIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; seriesPlaces?: SeriesPlaces; onMoveSeries?: (seriesId: string, placeId: string | null) => Promise<void>; refreshSharedGames: () => Promise<void>; onGamePublished?: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; initialGameId?: string; onGameRouteChange?: (gameId: string | null) => void }) {
   const [filters, setFilters] = useState(DEFAULT_LIBRARY_FILTERS)
   const [focused, setFocused] = useState<string | null>(initialGameId ?? null)
   const [focusedFamily, setFocusedFamily] = useState<FinderFamily | null>(null)
+  const [openSeriesId, setOpenSeriesId] = useState<string | null>(null)
   useEffect(() => {
     const next = initialGameId ?? null
     setFocused(current => {
@@ -51,7 +54,7 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
         || target.tagName === 'SELECT'
         || target.isContentEditable
       )) return
-      if (focused || activeDraft) return
+      if (focused || openSeriesId || activeDraft) return
       event.preventDefault()
       onEnsureFullCatalogue?.()
       onEnsureSeminarSearch?.()
@@ -65,7 +68,7 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [focused, activeDraft, onEnsureFullCatalogue, onEnsureSeminarSearch])
+  }, [focused, openSeriesId, activeDraft, onEnsureFullCatalogue, onEnsureSeminarSearch])
 
   const { query: search } = filters
   const update = (patch: Partial<LibraryFilters>) => setFilters(current => ({ ...current, ...patch }))
@@ -91,10 +94,10 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
   const reviewIds = useMemo(() => new Set(reviewGameIds ?? []), [reviewGameIds])
   const hasActiveFilters = search.trim() !== '' || filters.level !== 'all' || filters.type !== 'all' || filters.skill !== 'all'
   const needsFinderEagerly = hasActiveFilters || promotedSet.size > 0
-  const finderIndex = useMemo(() => needsFinderEagerly ? buildFinderIndex(allSavantGames) : undefined, [needsFinderEagerly, allSavantGames])
+  const finderIndex = useMemo(() => needsFinderEagerly ? buildFinderIndex(allSavantGames, seriesPlaces) : undefined, [needsFinderEagerly, allSavantGames, seriesPlaces])
   const simplifiedIndex = useMemo(
-    () => buildSimplifiedIndex(allGames, finderIndex ?? null, realUsageCounts, promotedSet, allSavantGames, finderIndex),
-    [allGames, finderIndex, realUsageCounts, promotedSet, allSavantGames],
+    () => buildSimplifiedIndex(allGames, finderIndex ?? null, realUsageCounts, promotedSet, allSavantGames, finderIndex, seriesPlaces),
+    [allGames, finderIndex, realUsageCounts, promotedSet, allSavantGames, seriesPlaces],
   )
   const finderMatchingIds = useMemo(
     () => hasActiveFilters ? new Set(filterGames(allGames, filters, seminarSearchText).map(game => game.id)) : activeGameIds,
@@ -109,6 +112,10 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
     return combined
   }, [hasActiveFilters, allSavantGameIds, savantOnlyGames, filters, seminarSearchText, finderMatchingIds])
   const focusedLadder = focused && focusedFamily ? familyNeighbours(focusedFamily, focused) : null
+  const focusedSeriesId = focusedLadder ? getFamilySeriesId(focusedLadder.family) : null
+  const movedSeries = useMemo(() => getMovedSeries(seriesPlaces), [seriesPlaces])
+  const gameById = useMemo(() => new Map(allGames.map(game => [game.id, game])), [allGames])
+  const openSeries = openSeriesId ? getSeries(openSeriesId) : undefined
   const focusedInReview = Boolean(focusedGame && reviewIds.has(focusedGame.id) && simplifiedIndex.promotedIds?.has(focusedGame.id))
   const focusedSimplifiedStatus = isAdmin && onToggleSimplified && focusedGame
     ? focusedInReview ? 'review' : ((simplifiedIndex.promotedIds ?? promotedSet).has(focusedGame.id) ? 'promoted' : simplifiedIndex.gameIds.has(focusedGame.id) ? 'built-in' : 'none')
@@ -119,6 +126,14 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
     setFocusedFamily(family)
     setFocused(gameId)
     onGameRouteChange?.(gameId)
+  }
+
+  const openSeriesOverview = (seriesId: string, trigger?: HTMLElement) => {
+    if (trigger) lastFocusedTrigger.current = trigger
+    setFocused(null)
+    setFocusedFamily(null)
+    onGameRouteChange?.(null)
+    setOpenSeriesId(seriesId)
   }
 
   const navigateFocusedGame = (gameId: string, keepFamily = false) => {
@@ -390,16 +405,34 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
         usageCounts={gameUsageCounts}
         onEnsureFullCatalogue={onEnsureFullCatalogue}
         onOpen={(game, family, trigger) => openFocusedGame(game.id, trigger, family)}
+        onOpenSeries={openSeriesOverview}
+        seriesPlaces={seriesPlaces}
       />
     </div>
+    {openSeries && !focusedGame && (
+      <GameDetailDialog key={openSeries.id} title={openSeries.label} onClose={() => setOpenSeriesId(null)}>
+        <SeriesOverview
+          series={openSeries}
+          steps={getSeriesSteps(openSeries, gameById, seriesPlaces)}
+          seriesPlaces={seriesPlaces}
+          onMove={isAdmin && onMoveSeries ? placeId => onMoveSeries(openSeries.id, placeId) : undefined}
+          onOpenGame={game => {
+            setOpenSeriesId(null)
+            setFocusedFamily(getSeriesFamily(openSeries, gameById, seriesPlaces))
+            navigateFocusedGame(game.id, true)
+          }}
+          onClose={() => setOpenSeriesId(null)}
+        />
+      </GameDetailDialog>
+    )}
     {focusedGame && (
       <GameDetailDialog title={focusedGame.title} onClose={closeFocusedGame}>
         {focusedLadder && focusedLadder.total > 1 && (
-          <nav className="finder-dialog-ladder" aria-label={focusedLadder.family.key.startsWith('simplified-series|') ? 'Steps in this progression' : 'Versions of this game'}>
+          <nav className="finder-dialog-ladder" aria-label={focusedSeriesId ? 'Steps in this progression' : 'Versions of this game'}>
             <span>
-              <strong>{focusedLadder.family.title}</strong>
+              {focusedSeriesId ? <button type="button" className="finder-ladder-series" title="Show the whole series" onClick={() => openSeriesOverview(focusedSeriesId)}>{focusedLadder.family.title}</button> : <strong>{focusedLadder.family.title}</strong>}
               {' · '}
-              {focusedLadder.family.key.startsWith('simplified-series|')
+              {focusedSeriesId
                 ? `step ${focusedLadder.index + 1} of ${focusedLadder.total}`
                 : `${hasDefaultGame(focusedLadder.family) ? 'version' : 'game'} ${focusedLadder.index + 1} of ${focusedLadder.total}, beginner first`}
             </span>
@@ -432,6 +465,7 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
           onEdit={isAdmin && !focusedIsRetired ? editFocusedGame : undefined}
           onNavigate={game => navigateFocusedGame(game.id)}
           onOpenSeminar={onOpenSeminar}
+          seriesPlace={getPlaceFromSeries(focusedGame, movedSeries)}
           inReview={focusedInReview}
           simplifiedStatus={focusedSimplifiedStatus}
           simplifiedPending={Boolean(pendingSimplifiedIds?.has(focusedGame.id))}
@@ -439,6 +473,6 @@ export default function LibraryPage({ isAdmin, games: allGames, savantGames: pro
         />
       </GameDetailDialog>
     )}
-    {activeDraft && <GameForm key={activeDraft.id} draft={activeDraft} categoryMeta={categoryMeta} onTerminal={handleDraftTerminal} onClose={closeActiveDraft} registerExitGuard={registerExitGuard} />}
+    {activeDraft && <GameForm key={activeDraft.id} draft={activeDraft} seriesPlace={movedSeries.get(activeDraft.game.id)?.[0].place} categoryMeta={categoryMeta} onTerminal={handleDraftTerminal} onClose={closeActiveDraft} registerExitGuard={registerExitGuard} />}
   </>)
 }

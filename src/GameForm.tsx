@@ -5,9 +5,9 @@ import { LEVEL_META } from './types'
 import { gameDrafts } from './api'
 import { useLiveDraft, type LiveDraftModel } from './useLiveDraft'
 import { applyGameDraftPatches, isEmptyGameDraft, mergeRemoteDraft, type GameDraft, type GameDraftPatch, type GameDraftPatchPath } from './sharedGameDrafts'
-import { categoryForPlace, FINDER_PLACES, getPickedPlace, placeArea, placeOptionLabel, withPickedPlace } from './finderPlace'
+import { categoryForPlace, getPickedPlace, getPlace, placeOptionLabel, withPickedPlace, type FinderPlace } from './finderPlace'
 import { getIncompleteGameFields } from './sharedGames'
-import { FINDER_POSITIONS, getAutomaticPlace, placeForCategory } from './gameFinder'
+import { getAutomaticPlace, PLACE_GROUPS, placeForCategory } from './gameFinder'
 import type { RegisterDraftExitGuard } from './draftNavigation'
 
 const CATEGORY_CREATE_VALUE = '__create-category__'
@@ -20,17 +20,11 @@ const CATEGORY_GROUPS: readonly { label: string | null; options: readonly (reado
   { label: null, options: [['leg-locks', 'Legs'], ['whole-space', 'Whole Space']] },
 ]
 
-/** Subcategory choices in library order, under the name of their part of the library. */
-const PLACE_GROUPS = FINDER_POSITIONS.flatMap(position => position.sides.map(side => ({
-  label: position.sides.length > 1 ? `${position.label}: ${side.label}` : position.label,
-  options: FINDER_PLACES.filter(item => placeArea(item) === placeArea({ position: position.id, side: side.id })),
-})))
-
 const GAME_DRAFT_MODEL: LiveDraftModel<GameDraft, GameDraftPatchPath, GameDraftPatch, Game> = {
   ...gameDrafts, apply: applyGameDraftPatches, mergeRemote: mergeRemoteDraft,
 }
 
-export default function GameForm({ draft, onClose, onTerminal, categoryMeta, registerExitGuard }: { draft: GameDraft; onClose: () => void; onTerminal: (state: 'published' | 'discarded', game: Game | null) => void | Promise<void>; categoryMeta: CategoryMetaMap; registerExitGuard: RegisterDraftExitGuard }) {
+export default function GameForm({ draft, seriesPlace, onClose, onTerminal, categoryMeta, registerExitGuard }: { draft: GameDraft; /** Where the game's series was moved to, if it was. */ seriesPlace?: FinderPlace; onClose: () => void; onTerminal: (state: 'published' | 'discarded', game: Game | null) => void | Promise<void>; categoryMeta: CategoryMetaMap; registerExitGuard: RegisterDraftExitGuard }) {
   const [isCreatingCategory, setIsCreatingCategory] = useState(draft.pendingCategory !== null)
   const [categoryError, setCategoryError] = useState('')
   const [formError, setFormError] = useState('')
@@ -93,13 +87,13 @@ export default function GameForm({ draft, onClose, onTerminal, categoryMeta, reg
   }, [categoryMeta, game.category])
 
   const pickedPlace = getPickedPlace(game)
-  const automaticPlace = useMemo(() => getAutomaticPlace(isCreatingCategory ? { ...game, category: '' } : game), [game, isCreatingCategory])
+  const automaticPlace = useMemo(() => seriesPlace ?? getAutomaticPlace(isCreatingCategory ? { ...game, category: '' } : game), [game, isCreatingCategory, seriesPlace])
 
   const savePlace = (id: string | null) => {
     if (id !== (pickedPlace?.id ?? null)) updateField('subcategories', withPickedPlace(game.subcategories, id))
   }
   const changePlace = (id: string) => {
-    const next = FINDER_PLACES.find(item => item.id === id)
+    const next = getPlace(id)
     savePlace(next?.id ?? null)
     if (!next || isCreatingCategory) return
     const category = categoryForPlace(game.category, next, pickedPlace ?? automaticPlace)
@@ -107,7 +101,7 @@ export default function GameForm({ draft, onClose, onTerminal, categoryMeta, reg
   }
   const changeCategory = (category: string) => {
     updateField('category', category)
-    savePlace(placeForCategory(game, category)?.id ?? null)
+    savePlace(placeForCategory(game, category, seriesPlace)?.id ?? null)
   }
 
   const updatePlayerObjective = (index: number, value: string) => {
@@ -257,8 +251,8 @@ export default function GameForm({ draft, onClose, onTerminal, categoryMeta, reg
                 <select id="game-subcategory" value={pickedPlace?.id ?? ''} onFocus={() => liveDraft.beginField('subcategories')} onBlur={() => liveDraft.endField('subcategories')} onChange={e => changePlace(e.target.value)}>
                   <option value="">Automatic{automaticPlace ? `: ${placeOptionLabel(automaticPlace)}` : ''}</option>
                   {PLACE_GROUPS.map(group => (
-                    <optgroup key={group.label} label={group.label}>
-                      {group.options.map(item => <option key={item.id} value={item.id}>{placeOptionLabel(item)}</option>)}
+                    <optgroup key={group.area} label={group.label}>
+                      {group.places.map(item => <option key={item.id} value={item.id}>{placeOptionLabel(item)}</option>)}
                     </optgroup>
                   ))}
                 </select>
