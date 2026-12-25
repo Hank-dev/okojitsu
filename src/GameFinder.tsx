@@ -6,6 +6,7 @@ import {
   type FinderProblem, type FinderSide, type FinderVersion, type GameScope, type RoundShape,
   type SimplifiedEntry, type SimplifiedGameEntry, type SimplifiedIndex, type SimplifiedSection, type SimplifiedSeriesEntry,
 } from './gameFinder'
+import { listenForFinderKeys } from './finderKeyboard'
 import { REVIEW_LABEL, type Game } from './types'
 
 const STORAGE_KEY = 'okojitsu:finder'
@@ -273,6 +274,8 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
   const [distinctOnly, setDistinctOnly] = useState(false)
   const [practiceFiltersOpen, setPracticeFiltersOpen] = useState(false)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
+
+  useEffect(() => listenForFinderKeys(), [])
 
   const needsEconautIndex = depth === 'econaut' || searching
   useEffect(() => {
@@ -1283,6 +1286,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
                     <button
                       key={section.id}
                       type="button"
+                      data-rail-section={section.id}
                       aria-pressed={currentSubcategory === section.id}
                       onClick={() => jumpTo(section.id)}
                     >
@@ -1376,7 +1380,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
               <ul>
                 {items.map(item => (
                   <li key={item.key}>
-                    <button type="button" aria-pressed={item.key === markedProblemKey} disabled={isEmptyProblem(item.key)} onClick={() => goToProblem(item.key)}>
+                    <button type="button" data-rail-section={item.key} aria-pressed={item.key === markedProblemKey} disabled={isEmptyProblem(item.key)} onClick={() => goToProblem(item.key)}>
                       <span>{item.label}</span>
                     </button>
                   </li>

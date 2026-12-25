@@ -2390,6 +2390,14 @@ html, body, #root {
 .finder-summary { margin: 14px 0 20px; color: var(--text-secondary); font-size: 13.5px; }
 :where(.finder button) { font: inherit; color: inherit; cursor: pointer; }
 .finder button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Arrow keys: outline the whole card, and keep it clear of the sticky bars with its heading in view. */
+.finder :is(.finder-card-open, .finder-position-card > .finder-position):focus-visible { outline: none; }
+:is(.finder-card:has(.finder-card-open:focus-visible), .finder-position-card:has(:focus-visible)) { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* The tabs and the rail scroll, so they cut off an outline at their edge: draw it inside the tabs, make room in the rail. */
+.finder .finder-tabs button:focus-visible { outline-offset: -2px; }
+.finder :is(.finder-simple-rail, .finder-problems) { margin-left: -6px; padding-left: 6px; }
+:is(.finder-card, .finder-step-open, .finder-pick, .finder-ladder-open, .finder-more) { scroll-margin: 172px 0 40px; }
+.builder-sidebar :is(.finder-card, .finder-step-open, .finder-pick, .finder-ladder-open, .finder-more) { scroll-margin-bottom: 190px; }
 
 /* Unified Row 2: dedicated underline engagement tabs on left, quiet summary meta (or Builder mode) on right */
 .finder-header-bar {

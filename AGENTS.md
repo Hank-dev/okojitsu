@@ -49,6 +49,7 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 | `src/SeminarsPage.tsx`, `src/seminars.ts`, `src/seminars.css`, `src/data/seminars.json` | Seminar view: chronological seminar games, instructor notes, Q&A, timestamps, and Class Builder handoff. |
 | `src/GameDetailDialog.tsx` | Shared game-detail dialog with focus, Escape, and scroll-lock handling. |
 | `src/GameFinder.tsx` | Library and Class Builder finder UI: Simplified (default) and Econaut (see `docs/game-finder.md`). |
+| `src/finderKeyboard.ts` | Arrow keys, Enter and Escape in the finder. It finds buttons by their CSS class: update its selectors when a finder class is renamed. |
 | `src/gameFinder.ts`, `src/finderGroups.ts` | **Pure logic** for the finder index (placements, families, version ladder) and reviewed placements for turtle, back, submissions, whole-space and stand-up games. |
 | `src/finderCuration.ts`, `src/retiredGames.ts` | Declarative curation: Simplified sections, aliases, exclusions, Econaut extras, and retired seed games. |
 | `src/primaryPosition.ts` | Lightweight engagement label for Sessions, so that page does not bundle the finder. |

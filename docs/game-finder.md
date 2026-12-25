@@ -20,6 +20,18 @@ The library and Class Builder open directly on the ecological finder, with a sin
 
 Both depths open a category in its uppermost subcategory, with the others under it. Each subcategory fades in the first time it comes on screen (`Subcategory`), and the rail or mobile picker marks the one being read (`useCurrentSubcategory`). Choosing a subcategory scrolls to it; it does not filter. In Econaut, the heading of a subcategory shows it alone. A new category or side starts at the top. With reduced motion everything is shown at once.
 
+## Keyboard
+
+`src/finderKeyboard.ts` adds arrow keys to the finder, in the Game Library and the Class Builder. They move the normal browser focus, so Enter, Tab and screen readers work as usual.
+
+- **Arrows** go to the nearest game or category card in that direction. Left from the first column goes to the rail, at the game's own subcategory; up from the first row goes to the category tabs; down from the last game goes to the link at the bottom.
+- **Enter** opens a game. On a category, side or subcategory it chooses it and goes to its first game. Right does the same on a subcategory in the rail.
+- **Escape** closes an opened game, back to where it was opened; in the list it goes to the category tabs.
+- **/** opens search in the Game Library, and down goes from the search field to the first match.
+- In the Class Builder, right from a game reaches its add button, and up and down then stay on the add buttons.
+
+Text fields, menus and dialogs keep their own keys. While the finder fills the page and nothing else has focus, the up and down arrows choose games instead of scrolling the page.
+
 ## Grounding in Greg Souders' talks & seminars
 
 - **5 engagements over named positions** (*Ecopalooza Conceptual Framework*, 12:35 & 72:06; *Querétaro Day 1*): **Standing**, **Guarded** (split into `Guard player | Passer`), **Pinning & Finishing** (flat with persistent alignments: `Chest-to-chest`, `Chest-to-back & Back`, `Turtle & Front headlock`), **Legs** (leg entanglement entries, control, breaks, and defense), and **Whole Space** (play across heights and open rounds, plus `Other games` when a game has no category).
