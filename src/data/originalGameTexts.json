@@ -663,6 +663,34 @@
    }
   ]
  },
+ "carvalho-foot-contact-capacity": {
+  "title": "Foot-to-Foot Contact — Overhook Capacity",
+  "start": "Both standing in an overhook/underhook clinch, one player with the overhook and the other with the underhook.",
+  "players": [
+   {
+    "role": "Overhooking player",
+    "task": "Keep the overhook, use the free hand anywhere on the partner to move them, and repeatedly make foot-to-foot contact on either leg while denying their hand connection.",
+    "win": "No terminal win; stay connected, move the partner and find foot contact for as long as possible.",
+    "constraints": [
+     "Keep the overhook.",
+     "Putting the partner down is not the goal or a win in this stage."
+    ]
+   },
+   {
+    "role": "Underhooking player",
+    "task": "Close your hands anywhere around the partner from below the armpits down to the ankles. If you connect around a leg, lift that leg.",
+    "win": "Closed hands around the body below the armpits; a leg connection also requires lifting the leg.",
+    "constraints": [
+     "Keep the underhook."
+    ]
+   }
+  ],
+  "shared": [
+   "Both players keep their assigned overhook/underhook connection. If the hook slips, adjust, reconnect and keep playing.",
+   "Switch roles every time the underhooking player wins."
+  ],
+  "rationale": "Transcript 1:08–2:32; hook-maintenance clarification 11:15–11:56. Expose the overhooking player to moving a connected partner and finding the feet before asking for a sweep. The underhooking player's connection task opposes that movement."
+ },
  "carvalho-heel-hip-false-grip": {
   "title": "Heel to Hip — Hide vs. One-Hand False Grip",
   "start": "Start in a leg entanglement chosen by the attacker. The defender keeps the attacked heel touching the attacker's hip.",
@@ -692,6 +720,117 @@
   ],
   "rationale": "Transcript 58:00–59:25; clarifications 59:46–1:00:37. Isolates heel hiding with a continuous defensive task. Removing hand fighting and escape options directs the defender's attention to keeping the heel against the hip as the leg changes sides."
  },
+ "carvalho-inside-behind-foot-sweeps": {
+  "title": "Foot Sweeps — Lead Leg Inside or Behind",
+  "start": "Both standing in the overhook/underhook clinch.",
+  "players": [
+   {
+    "role": "Overhooking player",
+    "task": "Use both hands to stay connected and move the partner. Place your lead leg between their feet OR behind their legs and stay in that relationship while sticking and pulling to make them fall.",
+    "win": "Partner's knee, butt or back touches the mat while you attack from the inside or behind-the-legs relationship.",
+    "constraints": [
+     "Keep the overhook."
+    ],
+    "focus": [
+     "Be deliberate about your lead-foot position: between the partner's feet or behind their legs.",
+     "Keep that foot relationship while attacking rather than returning to unrestricted foot contact."
+    ]
+   },
+   {
+    "role": "Underhooking player",
+    "task": "Keep the underhook and close your hands around the partner. Then lift their whole body off the mat, get behind them, OR close around one leg and lift it.",
+    "win": "Connected hands plus one of: whole-body lift, getting behind, or a leg lifted off the mat.",
+    "constraints": [
+     "Keep the underhook."
+    ]
+   }
+  ],
+  "shared": [
+   "Both players keep their assigned overhook/underhook connection. If the hook slips, adjust, reconnect and keep playing."
+  ],
+  "rationale": "Transcript 12:02–13:07. Preserves the preceding game's win conditions and adds a more specific task focus: hold the lead-leg relationship inside or behind the partner's legs while attacking the feet."
+ },
+ "carvalho-rear-palm-back-control": {
+  "title": "Rear Strangle Depth — Keep Palm on Back",
+  "start": "Attacker on the partner's back with feet in and an over/under connection. The over-arm reaches around the neck with its palm on the defender's back.",
+  "players": [
+   {
+    "role": "Attacker / Back control",
+    "task": "Keep the palm of the arm around the neck on the partner's back for as long as possible. Use the free hand, legs and body to prevent the defender from getting two hands to that arm and pulling it out.",
+    "win": "No terminal win; maintain the palm-on-back condition.",
+    "focus": [
+     "The palm-on-back target encourages the arm to reach deeply around the neck."
+    ]
+   },
+   {
+    "role": "Defender",
+    "task": "Get both hands on the arm around your neck and pull it away from your body and out in front of you.",
+    "win": "Pull the attacking arm away, breaking the palm-on-back control."
+   }
+  ],
+  "shared": [
+   "This is a control game, not a submission-finishing task.",
+   "Either player may adjust and use their whole body to accomplish the task.",
+   "Tap immediately if strangulation occurs; do not try to endure it."
+  ],
+  "rationale": "Transcript 23:26–24:51. A clear palm-on-back target develops depth around the neck without prescribing a sequence. The defender directly contests that arm, while the attacker learns to protect the connection."
+ },
+ "carvalho-rear-touch-back-lock": {
+  "title": "Rear Strangle — Touch Back, Then Lock Wrist to Elbow",
+  "start": "Attacker on the partner's back with feet in and hands connected in an over/under connection; the palm is not already placed on the defender's back.",
+  "players": [
+   {
+    "role": "Attacker / Back control",
+    "task": "First touch the defender's actual back with the palm of the over-arm around the neck. Only after that touch, place the wrist into the bend of your other elbow and lock the finishing connection.",
+    "win": "Palm touches the back, THEN wrist locks into the elbow bend. No submission finish is required.",
+    "constraints": [
+     "Touching the shoulder/front of the body does not meet the back-touch condition.",
+     "Complete the back touch before locking wrist to elbow."
+    ],
+    "focus": [
+     "Reach around the neck to gain depth before forming the finishing lock."
+    ]
+   },
+   {
+    "role": "Defender",
+    "task": "Use hands, legs and body to put your back on the mat.",
+    "win": "Back touches the mat."
+   }
+  ],
+  "shared": [
+   "A submission finish is not required; stop at the locked connection or the defensive back-to-mat outcome."
+  ],
+  "rationale": "Transcript 31:12–32:17; start with hands connected reiterated at 33:26–33:54. The attacker must now create the deep arm position under resistance before forming the lock, while the defender contests back exposure."
+ },
+ "carvalho-stick-pull-or-lift": {
+  "title": "Stick and Pull vs. Lift or Go Behind",
+  "start": "Both standing in the same overhook/underhook clinch.",
+  "players": [
+   {
+    "role": "Overhooking player",
+    "task": "Use both hands to move the partner. Find foot-to-foot contact and explore sticking and pulling with the foot, upper body or hand to make the partner fall.",
+    "win": "Partner's knee, butt or back touches the mat as a result of your action.",
+    "constraints": [
+     "Keep the overhook."
+    ],
+    "focus": [
+     "Stick to the partner's foot and pull in a direction that causes a fall; the pull can come from different parts of your body."
+    ]
+   },
+   {
+    "role": "Underhooking player",
+    "task": "Keep the underhook and close your hands around the partner. Then lift their whole body off the mat, get behind them, OR close around one leg and lift it.",
+    "win": "Connected hands plus one of: whole-body lift, getting behind, or a leg lifted off the mat.",
+    "constraints": [
+     "Keep the underhook."
+    ]
+   }
+  ],
+  "shared": [
+   "Both players keep their assigned overhook/underhook connection. If the hook slips, adjust, reconnect and keep playing."
+  ],
+  "rationale": "Transcript 6:19–7:50; knee/butt/back outcomes reiterated at 9:25–9:31. The underhooking player now has to turn connected hands into a lift or rear access, bringing their hips closer and creating opportunities for foot sweeps."
+ },
  "corbe-cebu-back-arm-or-leg-start": {
   "title": "Arm or Leg Connection — Back Take or Submission",
   "start": "Rotate through four starts. The defender begins belly-down on all fours or belly-up. From either orientation, the attacker connects at a right angle from the side with a figure four on an arm or an initial connection around a leg.",
@@ -714,6 +853,58 @@
   "outcome": "Reset after either player completes their outcome. Use a longer round to give both players time in all four starts.",
   "notes": "The seminar switches to the guard-or-standing escape rule just before the round.",
   "rationale": "Starting at either limb lets the attacker practice changing targets when a defender closes one route and opens another."
+ },
+ "corbe-cebu-back-arm-trap-to-shoulders": {
+  "title": "Trapped Arm — Close Around the Head and Arm or Choke",
+  "start": "Start in back control with one of the defender’s arms already trapped by the attacker’s legs.",
+  "players": [
+   {
+    "role": "Attacker",
+    "task": "Maintain chest-to-back contact. Look for a choke or bring the legs above the shoulders and close them around the head and one arm.",
+    "win": "Finish a choke or close the legs around the head and one arm before the defender hides their back.",
+    "focus": [
+     "Stay under at least one elbow.",
+     "Keep the defender’s hips between your knees until you advance."
+    ]
+   },
+   {
+    "role": "Defender",
+    "task": "Free your arms as needed and turn or slide until the attacker is completely off your back.",
+    "win": "Hide your back completely, even if the attacker lands in mount."
+   }
+  ],
+  "shared": [
+   "If the arm comes free, keep playing and try to trap it again.",
+   "The head-and-arm enclosure scores as soon as the legs close."
+  ],
+  "outcome": "The first completed outcome ends the exchange. Reset in the starting position.",
+  "rationale": "Starting with an arm trapped lets the attacker test how long that advantage lasts and choose between a choke and a higher leg connection."
+ },
+ "corbe-cebu-back-cross-grip-arm-trap": {
+  "title": "Cross Grips — Trap an Arm or Choke",
+  "start": "Start chest-to-back with one arm over and one under. The attacker takes cross grips on the defender’s wrists. No hooks in at the start.",
+  "players": [
+   {
+    "role": "Attacker",
+    "task": "Keep the back exposed. Use the cross grips to bring an arm into reach of your legs, or take an opening for a choke.",
+    "win": "Close the legs around one arm, enclose the head and one arm with the legs, or finish a choke.",
+    "focus": [
+     "Stay under at least one elbow.",
+     "Keep their hips between your knees as they turn."
+    ]
+   },
+   {
+    "role": "Defender",
+    "task": "Free your arms as needed and turn or slide until the attacker is completely off your back.",
+    "win": "Hide your back completely, even if the attacker lands in mount."
+   }
+  ],
+  "shared": [
+   "Hooks and grip changes are allowed after the start.",
+   "Play continues while the attacker remains behind the shoulders."
+  ],
+  "outcome": "The first completed outcome ends the exchange. Reset with cross grips and no hooks.",
+  "rationale": "Starting with the wrist grips established gives the attacker a chance to create the arm trap under resistance before the defender hides their back."
  },
  "corbe-cebu-back-even-scramble": {
   "title": "Even Scramble — Mount, Back Mount or Submission",
@@ -753,6 +944,48 @@
   ],
   "outcome": "Reset when either player completes a win condition.",
   "rationale": "The attacker starts with access to the far elbow and has to solve hip coverage or turn the arm connection into a submission."
+ },
+ "corbe-kaohsiung-headlock-to-reverse-guard": {
+  "title": "Front Headlock — Rear Lock or Reverse Closed Guard",
+  "start": "The defender starts on all fours. The attacker starts in front with a front headlock.",
+  "players": [
+   {
+    "role": "Attacker",
+    "task": "Stay connected as the defender tries to get away. Find a route behind them or bring your legs around their torso.",
+    "win": "Get behind the defender and lock your hands around their hips or shoulders, or close your legs around their torso between the elbows and knees with your head oriented toward their hips.",
+    "focus": [
+     "Keep the defender’s head and hands weighted so they cannot freely stand up."
+    ]
+   },
+   {
+    "role": "Defender",
+    "task": "Break the attacker’s connection completely, for example by standing free, or use an opening to reverse them or get behind.",
+    "win": "Fully disconnect, reverse to the top, or get behind the attacker."
+   }
+  ],
+  "shared": [
+   "The leg closure must surround the torso with the attacker facing the hips."
+  ],
+  "outcome": "The attacker scores a locked rear grip at the hips or shoulders, or a reverse closed guard around the torso. The defender scores by fully disconnecting, coming on top, or getting behind. Reset after a score.",
+  "rationale": "The defender’s attempt to leave forces the attacker to keep a useful connection while choosing between two ways to reach the hips."
+ },
+ "corbe-kaohsiung-reverse-guard-to-pin-or-entangle": {
+  "title": "Reverse Closed Guard — Mount, Back Mount or Entangle",
+  "start": "The attacker’s legs are closed around the defender’s torso and the attacker’s head points toward the hips. Alternate between the defender on all fours and the same connection flipped over.",
+  "players": [
+   {
+    "role": "Attacker",
+    "task": "Use the connection around the hips to move toward mount, back mount, or an isolated leg, depending on what opens up.",
+    "win": "Secure mount or back mount, or close your legs above the knee around one of the defender’s legs."
+   },
+   {
+    "role": "Defender",
+    "task": "Clear the connection and put your legs back in front, or advance to a better position.",
+    "win": "Recover any guard with your back off the mat and your legs back in front, or reach a better position."
+   }
+  ],
+  "outcome": "The attacker scores with mount, back mount, or both legs closed above one of the defender’s knees. The defender scores by recovering a guard with legs in front and back off the mat, or by advancing further. Flip the starting orientation after each reset.",
+  "rationale": "Starting with the hips already connected lets the attacker explore the transition from the same grip to a pin or a leg entanglement."
  },
  "corbe-london-hands-and-hips": {
   "title": "Hands AND Hips — Earn Guard Offense",
@@ -887,6 +1120,37 @@
   ],
   "rationale": "Transcript 11:51–18:27; supine clarification 21:08–23:07. Turn distance-managing connections into offense without giving up access to your own center. Hands touching alone do not score: use the post to rise into a connection, or put the hips down."
  },
+ "corbe-singapore-head-covered": {
+  "title": "Head Covered, Hands Down — Open-Hand Capacity",
+  "start": "Defender on all fours. Attacker covers the head with hands behind the elbows/in the armpits; hands are not connected.",
+  "players": [
+   {
+    "role": "Attacker / Short offense",
+    "task": "Keep the defender's head covered and hands on the mat for as long as possible. Follow them around the body, including to the side or behind, without letting them escape to neutral.",
+    "win": "No terminal win; maintain head coverage and hands-down conditions.",
+    "constraints": [
+     "Cannot connect your hands.",
+     "If the defender reaches a hip or their back, keep connections but allow them to rebuild toward all fours; do not pin them flat."
+    ],
+    "focus": [
+     "When hands leave the mat, work to put them back; when the head comes out, cover it again.",
+     "You may connect to the legs to recover the hands-down condition."
+    ]
+   },
+   {
+    "role": "Defender",
+    "task": "Use any tactic to free yourself and return to a standing neutral position.",
+    "win": "Stand facing the attacker, disconnected and free to neutral.",
+    "focus": [
+     "Simply standing while still connected does not finish the exchange."
+    ]
+   }
+  ],
+  "shared": [
+   "Switch roles every time the defender reaches standing neutral."
+  ],
+  "rationale": "Transcript 1:23–4:06; live clarifications 5:02–7:45. Build capacity to preserve the conditions for short offense. Moving behind is allowed, but locking hands and holding the defender flat are not; the defender keeps working until standing neutral."
+ },
  "corbe-singapore-snap-or-lift": {
   "title": "Standing — Hands Down or Two Leg Lifts",
   "start": "Both players standing in neutral, hand fighting.",
@@ -907,6 +1171,92 @@
    "A leg does not need to reach the armpit for a lift to count."
   ],
   "rationale": "Transcript 58:59–61:17; live clarification 62:23–62:30. Create a high/low dilemma: defend the second leg lift and expose the upper body to a snap, or defend the snap and expose a leg. The live round explicitly broadens hands-down to include elbows and shoulders."
+ },
+ "corbe-singapore-strangle-scale": {
+  "title": "Short Offense — Strangle and Earn the Harder Start",
+  "start": "Begin with the defender on a hip, posted on an elbow, and the attacker covering the head/back. After a successful strangle, advance to a based start, then a start with the defender already connected, including a single-leg grip, as demonstrated at 49:41–50:08.",
+  "players": [
+   {
+    "role": "Attacker / Strangler",
+    "task": "Finish a strangle with the arms or legs. Preserve chest-to-back contact, including front-headlock/head-covered contact, or maintain an active strangle threat while transitioning.",
+    "win": "Finish a strangle. Only a successful strangle earns the next, harder starting condition.",
+    "constraints": [
+     "Strangles only; arm locks and leg locks do not win this game.",
+     "If chest-to-back contact is lost, an active strangle threat must still be present. If the threat is relieved before chest-to-back is restored, the defender wins."
+    ],
+    "focus": [
+     "Look for one arm in and one arm out to enclose the head and arm with your legs.",
+     "Restore chest-to-back contact before a fading strangle threat disappears."
+    ]
+   },
+   {
+    "role": "Defender",
+    "task": "Hide your back and clear any ongoing strangle threat. Standing free or reversing to top also wins.",
+    "win": "Hide the back with no live strangle threat remaining, or stand free/reverse to top with the threat cleared."
+   }
+  ],
+  "shared": [
+   "A live strangle threat keeps the exchange going even without chest-to-back contact; continue until the threat is relieved or the strangle finishes.",
+   "Advance from broken base to based to connected starts only after an attacking win; do not advance on an escape."
+  ],
+  "rationale": "Transcript 45:54–50:49. Train strangling while preserving back exposure, then earn progressively harder starts. The clarification at 48:37–49:19 applies to any ongoing strangle threat, not only leg triangles: play through the threat until it is relieved. The defender's back-hiding win is terminal, clarified at 50:17–50:46."
+ },
+ "corbe-singapore-triangle-or-legs": {
+  "title": "Short Offense — Head-and-Arm Trap or Inside Entanglement",
+  "start": "Defender on all fours with the attacker covering the head, as in the seminar's short-offense starting position.",
+  "players": [
+   {
+    "role": "Attacker / Short offense",
+    "task": "Trap the defender's head and one arm inside closed legs in any orientation, OR reach an inside leg entanglement with both of the defender's legs collected.",
+    "win": "Head and one arm enclosed by the legs, OR inside entanglement with both legs collected. No submission is required.",
+    "focus": [
+     "A perfect triangle shape is not required; front, side and rear orientations can count.",
+     "Explore putting the hips down and keeping feet off the floor to slow the defender's base building."
+    ]
+   },
+   {
+    "role": "Defender",
+    "task": "Break free to neutral, get behind the attacker with locked hands, OR reverse to top.",
+    "win": "Any listed escape, rear connection or reversal wins.",
+    "constraints": [
+     "Standing while holding a leg alone is not a win; continue the exchange."
+    ]
+   }
+  ],
+  "shared": [
+   "Hip-to-mat contact is a suggestion, not a mandatory prerequisite.",
+   "Inside entanglement must collect both legs; a one-leg connection alone does not meet the stated win."
+  ],
+  "rationale": "Transcript 31:13–36:14. Explore how a hip breakdown exposes the feet, then converge on a head-and-arm leg trap or a two-leg inside entanglement. The earlier stand-up-with-leg win is explicitly removed at 34:41–34:43 so the exchange can continue into those opportunities."
+ },
+ "corbe-singapore-two-hip-touches": {
+  "title": "Two Hip Touches — Rear Lock or Lift a Leg",
+  "start": "Alternate among three starts: defender on all fours with no grip; defender holding a head-inside single leg; defender holding a head-outside single leg. Attacker begins covering the head with hands behind the elbows.",
+  "players": [
+   {
+    "role": "Attacker / Short offense",
+    "task": "Make the defender's hips touch the mat in at least two separate events AND either lock hands around their hips from behind or lift a leg off the ground.",
+    "win": "Two distinct hip-to-mat contacts plus a rear-facing locked-hands hip connection OR a leg lifted off the mat. The hip contacts and winning connection may be achieved in either order.",
+    "focus": [
+     "Keep the head covered and hands down while destabilizing the defender to a hip.",
+     "If already behind or on a leg, keep that connection while completing the hip contacts; you do not have to leave and re-enter."
+    ]
+   },
+   {
+    "role": "Defender",
+    "task": "Break free to standing neutral, stand up with the attacker's leg, get behind with connected hands around the hips, OR put the attacker's hips down and cover them from on top.",
+    "win": "Any listed escape or progression ends the exchange.",
+    "focus": [
+     "Keep playing if you have moved behind but have not connected your hands."
+    ]
+   }
+  ],
+  "shared": [
+   "Hands may be connected in this game.",
+   "Two hips touching together in one breakdown are one contact event; create two separate breakdowns.",
+   "Switch roles after a win."
+  ],
+  "rationale": "Transcript 11:27–17:41. The attacker explores destabilizing a based body to a hip while pursuing back or leg access. The final clarification at 17:04–17:15 removes the earlier before-only wording: hip contacts and connection may happen in either order. Standing neutral is added as a defensive win at 15:40."
  },
  "crab-ride-hips-shoulders": {
   "title": "Hips to Shoulders (Crab Ride Progression)",
@@ -2535,6 +2885,22 @@
    "No demo — let it emerge"
   ]
  },
+ "rob-cole-upgrade-9010": {
+  "title": "Upgrade the Position (9010 / Outside Base Guard)",
+  "start": "Outside base / 9010 — one foot outside, more rotation available but less control.",
+  "players": [
+   {
+    "role": "Attacker",
+    "task": "Connect to hip, control secondary leg. Can rotate around knee and attempt to expose heel. Win with a false grip on the heel.",
+    "win": "False grip on the heel."
+   },
+   {
+    "role": "Defender",
+    "task": "Use ballerina toes or karate/sidekick foot. Win by clearing the knee line and escaping.",
+    "win": "Clear the knee line and escape."
+   }
+  ]
+ },
  "rob-cole-upgrade-race-5050": {
   "title": "Upgrade Race (50/50)",
   "start": "50/50 — open legs, no crossing/locking feet down.",
@@ -2657,6 +3023,30 @@
   ],
   "shared": [
    "Difficulty can be changed by starting with grips in place"
+  ]
+ },
+ "seated-handfight": {
+  "title": "Seated Handfight",
+  "start": "Top player standing/kneeling, bottom player seated.",
+  "players": [
+   {
+    "role": "Top player / Passer",
+    "task": "Connect hands around bottom player's upper body (headlock, body lock), OR make both shoulders touch the mat.",
+    "win": "Either option. Top player wins = flip roles."
+   },
+   {
+    "role": "Bottom player / Seated",
+    "task": "Prevent top player from connecting. Stay seated.",
+    "win": "Continuous — no win.",
+    "constraints": [
+     "Cannot stand",
+     "Cannot sweep",
+     "No closed fists"
+    ]
+   }
+  ],
+  "shared": [
+   "Bottom player cannot stand or sweep"
   ]
  },
  "seated-upper-clinch-back": {
@@ -3232,6 +3622,110 @@
   ],
   "rationale": "Capstone integration combining every track from the Foundations class—standing leg attacks, whole-space transitions, front-headlock strangle grips, and grounded leg entanglements—into one live dual-threat game."
  },
+ "standard-jj-0006-half-guard-opening-game": {
+  "title": "Half Guard Opening Game",
+  "start": "Bottom player in knee-shield half guard (two legs on one), top player starts with hands on body",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Hold bottom on back, press on hips/knees/feet. Stand up, clear feet, work to outside. Touch shin from knee to head."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Use hooks and posts to keep feet off, make top player hit butt and sit up OR get to close guard"
+   }
+  ],
+  "outcome": "Top player wins by standing and touching both outside sides. Bottom player wins by putting top player on butt and sitting up.",
+  "notes": "Progressively add complexity by requiring knee pit touches, then both sides before passing.",
+  "rationale": "Top player learns to manage half guard position while standing and working outside."
+ },
+ "standard-jj-0035-inside-entanglement-breaking-pressure-game": {
+  "title": "Inside Entanglement Breaking Pressure Game",
+  "start": "Bottom player inside position with both feet inside hip, partner's leg across body (cross position), false grip. Defending player holds attacking hand.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Separate hip connection and/or ankle connection to pull leg free"
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Stay attached to hip with feet inside. Maintain false grip (toes covered, under heel). Attacker must free hand, connect palm to palm, then bend and twist leg to cause tap."
+   }
+  ],
+  "outcome": "Bottom player wins by finishing (getting tap through bend and twist). Top player wins by freeing leg.",
+  "notes": "Introduces finishing mechanics from dominant position. Defender holds attacking hand to delay break and give escaping time.",
+  "rationale": "Introduces breaking pressure from inside entanglement with both feet to the inside."
+ },
+ "standard-jj-0036-outside-entanglement-breaking-pressure-game": {
+  "title": "Outside Entanglement Breaking Pressure Game",
+  "start": "Bottom player outside entanglement (both feet outside hip), straight leg (not across body), false grip. Defending player holds attacking hand.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Separate connections at hip and/or ankle"
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Feet on outside, false grip maintained. Attacker must free hand, connect palms, then bend and twist to finish. Attacker cannot let feet leave outside position."
+   }
+  ],
+  "outcome": "Bottom player wins by finishing submission. Top player wins by freeing leg.",
+  "notes": "Teaches straight leg finishing from outside position. Teaches importance of foot position during breaking.",
+  "rationale": "Introduces breaking mechanics from outside entanglement with straight leg orientation."
+ },
+ "standard-jj-0053-under-elbow-connection-game-closed-guard": {
+  "title": "Under-Elbow Connection Game (Closed Guard)",
+  "start": "Both players in closed guard, bottom player starts with arms locked underneath top player's armpits",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Get both elbows free (nothing under them) and put your hands on your partner. Win by achieving this."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Stay under at least one elbow continuously. Switch your clinch connections (double unders → head and arm → arm bar connection) in any order, as often as you want. Use your connections to keep the top player's hands on the mat.",
+    "win": "Continuous task: keep under at least one elbow and keep the passer’s hands on the mat."
+   }
+  ],
+  "outcome": "Top wins by freeing both elbows and getting both hands back onto the bottom player. Switch roles when top wins.",
+  "notes": "This is a continuous game - the bottom player's job never ends. Focus is on maintaining connection while showing flexibility in how you maintain it. Use this to develop guard control fundamentals.",
+  "rationale": "Learn to switch between multiple clinch positions while staying under opponent's elbow"
+ },
+ "standard-jj-0054-guard-attack-with-leg-and-arm-options": {
+  "title": "Guard Attack with Leg and Arm Options",
+  "start": "Open guard but staying connected. Both of top player's arms on one side. Bottom player grabs outside of top player's armpit, starting with shoulder touching your chest.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Stand up and take both hands off the mat and off your partner.",
+    "win": "Stand on both feet with neither hand touching the mat or your partner."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Attack using any of three win conditions: (1) Underhooked arm or under-elbow with closed hand on shoulder, (2) Double under closed hand connection, (3) Both legs closed over one shoulder. Hold any of these to win."
+   }
+  ],
+  "outcome": "Top wins by standing with both hands off the mat and the partner. Bottom wins by securely holding any of the three connections. Reset after either win.",
+  "notes": "This introduces legs as an attacking tool from guard. Students can choose which win condition to pursue, creating problem-solving opportunity.",
+  "rationale": "Attack from guard by developing leg and arm connections"
+ },
+ "standard-jj-0058-half-guard-frame-control-with-alternation": {
+  "title": "Half Guard Frame Control with Alternation",
+  "start": "Half guard - bottom player on side with both hands on top player. Top player starts by alternating which wrist they control (right wrist to hip on first go, left wrist to hip on second go, etc.)",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Keep one wrist pinned to opponent's hip while searching to get under at least one elbow and connect your hands."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Do one of two things: (1) Get both feet back to middle of opponent's knees, OR (2) Make opponent fall over."
+   }
+  ],
+  "outcome": "Top: wrist pinned + hands connected under one elbow = win. Bottom: both feet to middle OR knock opponent over = win.",
+  "notes": "This adds more complexity to the previous frame control game. Now bottom player can use leg movement and can try to make top player fall. This tests whether top can maintain control while dealing with more resistance.",
+  "rationale": "Top player learns to control frames while bottom player integrates more movement"
+ },
  "standard-jj-0061-foot-sweep-game": {
   "title": "Foot Sweep Game",
   "start": "One player in overhook (over elbow, hooked onto shoulder). Other player in underhook (under elbow, hooked onto shoulder).",
@@ -3317,6 +3811,159 @@
   "notes": "Safety-focused game with explicit safety mechanism: ends when defender's hand passes shoulder line. Emphasizes defender agency",
   "rationale": "Defend straight ankle lock while maintaining leg entanglement position"
  },
+ "standard-jj-0231-double-knees-down-vs-two-feet-inside-disconnected-upper-body": {
+  "title": "Double Knees Down vs Two Feet Inside — Disconnected Upper Body",
+  "start": "Bottom: belly-up, two feet inside. Top: double knees down. No upper-body contact.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "(1) Lock hands around bottom's hips and ground back. (2) Stand, get outside both legs, body contact. (3) Break all connections — BUT this third win only unlocks once bottom establishes contact to top's hips or shoulders."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Fight to shoulder connection, then use it with your feet to lift top's knees off the mat and put top's back on the mat. If top stands, switch to lower body: entangle a leg AND ground the hips (both required this time)."
+   }
+  ],
+  "outcome": "Top: hip-lock + back on mat / outside with body contact / conditional full-disconnect. Bottom: put top's back on mat from the shoulder connection OR entangle + ground hips after stand-up.",
+  "notes": "Removes the gifted shoulder connection from the connected version and raises the bottom's entry cost. Models mid-scramble moments when nothing is pre-gripped.",
+  "rationale": "Same positional start as Game 3, but bottom starts with NO upper-body connection. Bottom must first fight to establish a shoulder connection before running the prior game's win conditions. Top gets a new hip-lock win, but their 'full disconnect' win is locked unless bottom establishes contact first (otherwise the top just backs away)."
+ },
+ "standard-jj-0232-turtle-breakdown-to-back-hip-cover": {
+  "title": "Turtle Breakdown to Back / Hip Cover",
+  "start": "Defender turtled on elbows and knees. Attacker behind, attached to hips.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "(1) Break down to hips by removing base points. (2) Connect to shoulders. (3) Cover the hips with your legs. Order is flexible but all three must happen. Secondary win if defender stands: ground hands or lift both feet."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Stand up, break all connections, turn and face the attacker."
+   }
+  ],
+  "outcome": "Attacker: shoulder connection + hip coverage. Defender: stand, disconnect, face. Attacker secondary: ground hands or lift feet if defender stands.",
+  "notes": "The core pinning-sequence game. Uses Games 1-2 'get behind' as the entry, then teaches the breakdown-to-cover sequence. Leads to Game 6 (chest-to-chest variant).\n\nNext: Chest-to-Chest Pin Past the Knee Line\nWhen: Student can routinely break down and cover hips.\nChange: Replace the hip-cover win requirement with chest-to-chest past the knee line. Same entry, different endpoint.\nWhy: Exposes students to the alternative top-pinning category (side control / north-south / mount) using the same breakdown entry. Closes the pinning map.",
+  "rationale": "Attacker starts behind a turtled defender (defender on elbows and knees), attached to defender's hips. Attacker uses knee-to-knee and foot-to-foot blocking (and elbow/hand peels) to break defender down to their hips, then establishes a closed-hand connection to shoulders under at least one elbow AND covers the hips with the legs (body triangle, hooks, foot-to-foot, or chest-to-chest with leg coverage — any combination)."
+ },
+ "standard-jj-0237-standing-vs-belly-up-open-guard-sit-up-required": {
+  "title": "Standing vs Belly-Up Open Guard — Sit-Up Required",
+  "start": "Top: one foot between. Bottom: belly-up, cross hook + outside hook + same-side ankle grip.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Fight to outside + shin-to-body contact, OR drop both knees then close hands anywhere body."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "FIRST destabilize top to hands or hips so you can sit up. THEN win: feet inside + entangle or destabilize-entangle, OR wrestle up to single-leg connection, OR (if top drops knees) shoulder-connect with underhook / head-and-arm / double unders."
+   }
+  ],
+  "outcome": "Bottom: sit up first, then entanglement, wrestle-up to single-leg connection, or shoulder-connect on double-knee-down top. Top: outside + shin-to-body, or knees-down + closed hand on body. Trains getting off the back as the entry behavior.",
+  "notes": "Addresses the common tendency to stay down once grounded. Forces the up-and-engaged sequence that precedes real sweeps and wrestle-ups.",
+  "rationale": "Top starts with one leg between bottom's legs. Bottom starts belly-up with a cross hook, outside hook supporting it, and same-side ankle grip. Before the win game starts, bottom must first use their connections to destabilize top to their hands or hips and SIT UP. Only after sitting up do the normal win conditions apply (entangle, destabilize-entangle, wrestle up, or shoulder-connect on knees-down top). This trains 'off the back' as a precursor behavior."
+ },
+ "standard-jj-0239-dogfight-shoulder-connect-cover-hips": {
+  "title": "Dogfight → Shoulder Connect → Cover Hips",
+  "start": "Both players on all fours side by side. One has underhook across body (shoulder contact); one has overhook (hand contact, elbow not hanging).",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Get hands locked (on butt or behind) → transition to shoulders → cover hips with legs = win."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Overhooker: circle to head first, then same chain as top."
+   }
+  ],
+  "outcome": "Hands locked + shoulder connection + legs covering hips = win. Applies to both roles. Switch every win.",
+  "notes": "Adds the Week 19 pin-progression framework (break down → shoulder connect → hip cover) onto the dogfight entry. Shows the entry-to-pin continuity that's been building for 3+ weeks.",
+  "rationale": "Same as Game 5, but once a player gets the hands-locked win (on top of partner or behind), they must transition hips-to-shoulders connection and then cover the hips with their legs to fully win. Overhooker still has to go through the head first, then runs the same chain."
+ },
+ "standard-jj-0240-seated-vs-standing-entangle-destabilize-toe-catch-or-double-x": {
+  "title": "Seated vs Standing - Entangle, Destabilize, Toe Catch or Double X",
+  "start": "Bottom player seated; top player standing. Whole space is playable - bottom may wrestle up as long as it serves the entanglement outcome.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Make any closed-hand connection on the bottom player from hips to shoulders (including around the head). A closed-hand connection is a hardline stop that denies the exchange."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Get connected, put partner down, get entangled, and reach either (a) toe catch - false grip with connected hands in close connection around the heel, or (b) double X - both legs collected. Wrestle-ups are allowed but only to get stronger leg connections toward destabilization."
+   }
+  ],
+  "outcome": "Bottom wins by entanglement with destabilized opponent AND (toes captured in close connection around the heel OR both legs collected). Top wins by closing the hands anywhere from hips to shoulders around the body.",
+  "notes": "The top player's closed-hand win highlights initiation: DeAndre's connections must be strong enough to get through before the partner can close hands around him. If the partner closes first, it reveals failure to manage distance and destabilize.",
+  "rationale": "Competition-prep game for DeAndre. Bottom player starts seated and must get entangled on the standing partner, destabilize them, and finish with either a toe catch (close connection around the heel with false grip and connected hands) or double X (both legs collected). Top player wins with any closed-hand connection around the bottom player from hips to shoulders."
+ },
+ "standard-jj-0241-closed-guard-upper-body-attack-or-leg-connection-on-opening": {
+  "title": "Closed Guard - Upper-Body Attack or Leg Connection on Opening",
+  "start": "Bottom player in closed guard; top player inside the closed guard, goal is to escape and flee.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Get to your feet, open the guard, get to the outside and make shin-to-body contact. You cannot play the middle - when you stand you must go around the legs, not step one leg between the partner's knees."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Primary: connect to the legs, entangle, destabilize, toe catch or double-x. Secondary (only while closed guard is still closed): make any upper-body attachment and score by back take, submission, or sweep from within the closed guard. Once guard opens, primary becomes the only path."
+   }
+  ],
+  "outcome": "Bottom wins by (a) closed-guard back take, submission, or sweep while closed, or (b) once open, entangle + destabilize + toe catch or double X. Top wins by standing, opening the guard, going outside the legs, and making shin-to-body contact.",
+  "notes": "Closed guard is framed as a strategy not a default position: use it specifically against highly mobile players (wrestlers, fleers). It sacrifices bottom-player mobility in exchange for maximum hip connection and reduced top motion.\n\nNext: Front Headlock - Submit, Back Take, or Mount\nWhen: After training destabilization and finish from a grounded start.\nChange: Flip to a minimum-upper-body-connection start (front headlock) and require the athlete to grow that into a full pin or submission by taking the back or mounting.\nWhy: Tests conversion of shallow shoulder connection into full-body control - a common competition exchange against wrestlers who shoot for legs.",
+  "rationale": "Competition-prep game for DeAndre built around closed guard as a specific strategic tool against mobile, fleeing players. Bottom player stays closed to reduce top mobility and either attacks inside the closed guard or, once it opens, transitions to entanglement/destabilization/leg finish from the first game."
+ },
+ "standard-jj-0243-open-guard-stack-pass-without-the-middle-defend-any-closed-connection": {
+  "title": "Open Guard Stack - Pass Without the Middle, Defend Any Closed Connection",
+  "start": "Bottom player on back; top player stacking with hands behind the ankles. Run with ~40 minutes of class already on the clock so fatigue is high.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Pass to chest-to-chest with closed-hand connection OR chest-to-back with closed-hand connection on the shoulders. Cannot play middle - never step one leg between the partner's knees. Keep partner stacked and go around, or keep feet off and go around, or keep feet off and get behind. If forced into middle by a hook, deny it, flee, and continue around or under."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Make any closed connection on the top player - legs or arms. Entanglement with destabilization, wrestle up to upper-body guarded connection, knee-shield half guard, closed guard, or submission threat all count."
+   }
+  ],
+  "outcome": "Top wins by passing to chest-to-chest or chest-to-back with closed-hand shoulder connection, without having played the middle. Bottom wins by any closed leg or arm connection (entanglement + destabilization, closed guard, knee-shield half guard, submission threat, wrestle up to upper-body guard).",
+  "notes": "Run in fatigue state to challenge coordination for high-level, high-resistance matches. Mirrors the full match experience - staying mobile, keeping feet off, avoiding middle-position commitments that give the bottom player closed-connection wins.",
+  "rationale": "Final competition-prep game, run intentionally late to maximize fatigue. Top player starts in a stack with hands behind the ankles and must pass to chest-to-chest with closed-hand connection or chest-to-back with closed-hand connection on the shoulders - without ever playing the middle. Bottom player wins by any closed connection at all."
+ },
+ "standard-jj-0247-supine-shin-to-shin-must-sit-up-first": {
+  "title": "Supine Shin-to-Shin Must Sit Up First",
+  "start": "Bottom on back with inside cross hook, reinforced by outside leg hooking over, one hand gripping partner's ankle. Top standing.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Drop-to-hips or shin-to-body outside both legs."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Must first sit up, then any of the three wins applies — wrestle up, entangle, or connect to shoulders if top drops to knees."
+   }
+  ],
+  "outcome": "Bottom player's offense (entangle, shoulder connection, stand) only counts after sitting up.",
+  "notes": "Progression from Seated Shin-to-Shin — adds the off-the-back requirement as a constraint.",
+  "rationale": "Same win conditions as Seated Shin-to-Shin, except bottom player starts on their back and must sit up before any offense counts. Top attacks on the same paths as the previous game."
+ },
+ "standard-jj-0249-grounded-over-under-full-sequence-to-back-or-pin": {
+  "title": "Grounded Over-Under Full Sequence to Back or Pin",
+  "start": "Both players on both knees, one underhook, one overhook.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Overhook player: front headlock → hips → shoulders + leg cover. Cannot skip steps."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Underhook player: hips (behind or on top) → shoulders + leg cover. Cannot skip steps."
+   }
+  ],
+  "outcome": "Chest-to-chest or chest-to-back final position with grip on shoulders AND lower body covering partner's hips (body triangle, hooks, ankle crossed). If totally disconnected, reset to start.",
+  "notes": "Adds finishing mechanics to Grounded Over-Under to Hips. Same entries, new exits.",
+  "rationale": "Extension of Grounded Over-Under to Hips. Once hips are locked (behind or on top), player must change grip to the shoulders AND cover partner's hips with their legs to win — body triangle, two hooks, or crossed ankles all count."
+ },
  "standard-jj-0253-weighed-foot-standing-entanglement-kajim-s-kid": {
   "title": "Weighed-Foot Standing Entanglement",
   "start": "Standing entanglement. Bottom feet on outside, grip on ankle.",
@@ -3332,6 +3979,210 @@
   ],
   "outcome": "Bottom wins if they (a) put top on hip and stand up (unweighted foot) OR (b) finish any leg submission. Top wins by resolving to a safe condition.",
   "rationale": "Train foot-weighing as the defensive condition during entanglement exit; unweighted foot = vulnerable."
+ },
+ "standard-jj-0285-dogfight-cover-the-hips": {
+  "title": "Dogfight + Cover the Hips",
+  "start": "Both players on all fours next to each other, one underhook, one overhook. Both go for the same two outcomes.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "After getting to shoulders (chest-to-chest or chest-to-back), the player must also cover the hips with their legs to complete the pin."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Re-guard option remains available at any time — if bottom player gets feet inside with back off the mat, they win immediately, even mid-pass."
+   }
+  ],
+  "outcome": "Shoulder connection AND hips covered, OR re-guard with feet inside, back off mat.",
+  "notes": "Adds one constraint at a time on top of the prior game. Re-guard remains available throughout, including during the top player's transition to cover the hips.",
+  "rationale": "Layered version of the bilateral dogfight game with one extra constraint: the player who reaches shoulder connection must also cover the hips with their legs to win. Trains the full pin completion from the dogfight transition."
+ },
+ "standard-jj-0304-guard-passing-left-right-condition-game": {
+  "title": "Guard Passing Left-Right Condition Game",
+  "start": "Bottom player supine open guard. Top player standing.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Keep partner's feet off you. Get to one side of partner's legs and contact the side of partner's body. Then alternate: left-right-left or right-left-right. Three alternating side contacts, then connect hands from hips to shoulders."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Use hands and feet to make top player hit their butt, or wrestle up to a closed-hand connection."
+   }
+  ],
+  "outcome": "Top player wins with closed-hand connection after completing three alternating side contacts. Bottom player wins if top player's butt touches or if bottom player achieves standing connection.",
+  "notes": "First guarded game in basics class. Precedes the inside knee pit game.",
+  "rationale": "Top player must alternate sides three times (left, right, left) making contact with side of partner's body before attempting to win by connecting hands."
+ },
+ "standard-jj-0321-george-s-open-guard-assessment-game-phase-1-free-connection": {
+  "title": "Open Guard Assessment Game (Phase 1 - Free Connection)",
+  "start": "Bottom player belly up, top player standing. Bottom player tries to hook or post anywhere using tops or bottoms of feet, plus hands anywhere on top player.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Standing, fulfill three conditions in any order — (1) step one leg to either knee pit, (2) get to one outside of feet with shin contact, (3) get to other outside with shin contact. Completing all three wins."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Connect feet and hands to top player in any combination. No win condition — game is diagnostic only."
+   }
+  ],
+  "outcome": "Top player wins by completing all three positional checkpoints. Bottom player has no win condition.",
+  "notes": "If bottom player is overwhelmed, progress immediately to Phase 2 where a starting connected position is given to provide more focus.",
+  "rationale": "Beginner assessment game where bottom player tries to connect feet and hands to standing partner in any combination. No win condition for bottom player. Used to diagnose movement problems and attention gaps."
+ },
+ "standard-jj-0322-george-s-open-guard-assessment-game-phase-2-connected-start": {
+  "title": "Open Guard Assessment Game (Phase 2 - Connected Start)",
+  "start": "Bottom player starts with both feet in between partner's knees, one hand on either ankle. Other hand can grab anywhere except the other ankle.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Same three conditions as Phase 1 — knee pit, outside left, outside right with shin contact."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Maintain both feet hooked in between partner's knees. If a hook pops out, return it. One hand on an ankle, other hand can assist."
+   }
+  ],
+  "outcome": "Top player wins by fulfilling all three checkpoints. Bottom player has no win condition — focused on maintaining connection.",
+  "notes": "Used when Phase 1 shows beginner is overwhelmed by fast-moving open connection. Starting connected slows the experience and builds reference points for future disconnected play.",
+  "rationale": "Same structure as Phase 1 but bottom player starts with both feet between top player's knees and one hand on an ankle. Gives beginner a point of reference to focus attention and reduce overwhelm. Teaches what connected feels like from the start."
+ },
+ "standard-jj-0323-george-s-open-guard-game-phase-3-both-ankles-and-destabilize": {
+  "title": "Open Guard Game (Phase 3 - Both Ankles and Destabilize)",
+  "start": "Same connected start as Phase 2 — both feet in between knees, start with one ankle. Partner calls out 'touch' each time they achieve a win checkpoint.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Same three conditions. Call out each point achieved to help both players track."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Keep feet in between knees, search for both ankles, hold partner down on hips or hands continuously without a win condition — just maintain the state."
+   }
+  ],
+  "outcome": "Top player wins by completing all three checkpoints. Bottom player has no win — exploring the space to challenge top player's mobility.",
+  "notes": "Calling out win conditions aloud helps players with limited kinesthetic or visual acuity recognize when lines are reached. Reduces confusion about whether conditions have been met.",
+  "rationale": "Adds a secondary task to Phase 2 — using both ankles to hold partner down on hips or hands, reducing partner's mobility. Still no win condition for bottom player, but now has a destabilization goal to reduce top player's movement."
+ },
+ "standard-jj-0324-george-s-open-guard-game-phase-4-single-leg-to-double-leg-transition": {
+  "title": "Open Guard Game (Phase 4 - Single Leg to Double Leg Transition)",
+  "start": "Bottom player starts with one foot in between partner's knees hooked on the butt cheek, outside leg hooked underneath, outside hand on partner's ankle.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Same three conditions — call out each."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Use connections of hooks, posts, and hand to push partner toward their butt or pull toward their hands while searching to get second foot to the middle and secure both ankles."
+   }
+  ],
+  "outcome": "Top player wins by completing three checkpoints. Bottom player has no win — using push-pull connections to maintain position while transitioning from single to double leg connection.",
+  "notes": "Specifically addresses problem observed in Phase 3 — losing connection when partner isolates one leg. Push-pull task gives directional guidance to help maintain or regain center.",
+  "rationale": "Starts from a single-leg connection and adds push-pull task to guide transition to double-leg control. Addresses specific problem of losing connection when one leg is isolated."
+ },
+ "standard-jj-0340-playing-the-whole-space-full-combination-game": {
+  "title": "Playing the Whole Space — Full Combination Game",
+  "start": "Start with feet above partner's head position.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Win by: staying behind the knees and working to a closed-hand connection; OR dropping back into entanglement and capturing a false grip."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Defend against both paths simultaneously."
+   }
+  ],
+  "outcome": "Top player wins by either closed-hand connection past partner's legs or entanglement with false grip. Either outcome is valid at any time.",
+  "notes": "This is how two seemingly distant experiences are unified into one game. Described as a major competitive advantage — opponents who don't train this way are vulnerable.",
+  "rationale": "A combined game that ties together the entanglement and guard passing games. Start from the feet-above-head position or any agreed starting position. Both passing and entanglement are valid win paths for the top player."
+ },
+ "standard-jj-0344-front-headlock-back-to-mat-game": {
+  "title": "Front Headlock Back-to-Mat Game",
+  "start": "Top player in front headlock position with hands locked around partner's head and one arm.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Keep hands connected around head and arm. Keep partner on their hands. Get partner's back to touch the mat — any method allowed as long as the head-and-arm connection is maintained."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Separate the hands and free the head any way possible. It doesn't matter where you end up."
+   }
+  ],
+  "outcome": "Top player: partner's back touches mat with head-and-arm connection maintained. Bottom player: break connection and free head.",
+  "notes": "Putting partner on their back removes their mobility (harder to base and get up) and positions their limbs off the floor, which is necessary for head-and-arm strangles.\n\nNext: Front Headlock Strangle Finishing Game\nWhen: Students understand the back-to-mat game and can achieve that condition.\nChange: Keep the same connection and back-to-mat task. Add: (1) one of two compression grips (hands outside shoulder or wrist-in-elbow); (2) cover hips with legs. Win only by tap. Students try to achieve all three while keeping the head-and-arm connection.\nWhy: Experience of the three conditions (back on mat, compression grip, hip coverage) teaches the mechanical elements of effective head-and-arm strangles without prescribing step-by-step technique.",
+  "rationale": "Top player starts in front headlock with hands locked around partner's head and arm. Task is to keep hands connected and keep partner on their hands (on all fours) while working to put their back on the mat."
+ },
+ "standard-jj-0345-front-headlock-strangle-finishing-game": {
+  "title": "Front Headlock Strangle Finishing Game",
+  "start": "Front headlock position with hands locked.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Maintain head-and-arm connection. Put partner on their back. Switch to one of two grip options: (1) hands connected outside partner's shoulder (palm-to-palm or palm-to-knuckles), or (2) wrist locked into the elbow bend. Then cover partner's hips with legs. Maintain all three for as long as possible. Win only if partner taps from pressure."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Separate hands and free head at any time during the exchange."
+   }
+  ],
+  "outcome": "Top player: partner taps from pressure. Bottom player: break the connection and free the head.",
+  "notes": "Teaches three elements of effective head-and-arm strangles through experience: immobilization (back on mat), compression grip (hand position), and hip coverage (squeeze). The experience precedes the explanation.",
+  "rationale": "Extended version of the back-to-mat game. Top player now works toward three conditions simultaneously: put partner on back, achieve one of two hand positions (hands connected outside shoulder OR wrist-in-elbow lock), and cover partner's hips with legs. Win only by tap."
+ },
+ "standard-jj-0350-head-position-game-2-head-position-with-knee-touches": {
+  "title": "Head Position Game 2 - Head Position with Knee Touches",
+  "start": "One player with inside head position and inside elbows. Other player with outside elbows. Both maintain grip.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Maintain head position (shoulder to shoulder, underneath partner's head, hands inside elbows) while trying to touch both of the partner's legs. Must get one touch then the other."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Steal head position by getting head on partner's chest under their head, OR prevent both knee touches from being made. If able to touch partner's chest under their head before both touches are made, defending player wins."
+   }
+  ],
+  "outcome": "Attacking player wins by touching both legs. Defending player wins by stealing head position (head contact on chest under partner's head) before both touches are completed. Change every time either player wins.",
+  "notes": "Progression from Game 1. Adds the leg-access task to head position maintenance, connecting head position to the goal of accessing the legs for takedowns.",
+  "rationale": "Building on Game 1, the attacking player now also attempts to touch both of the partner's legs (knees) while maintaining head position. Defending player tries to steal head position and avoid the touches."
+ },
+ "standard-jj-0351-triangle-setup-game-1-lock-the-bend-guard": {
+  "title": "Triangle Setup Game 1 - Lock the Bend (Guard)",
+  "start": "Bottom player has partner's head and one arm trapped between legs, feet locked down partner's back as far as possible. Top player is double knees down (cannot stand up).",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Stay double knees down. Pull the trapped arm free OR push both arms back inside the legs so the head-arm trap is broken."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Stay connected to keep the head and arm trapped. Work to lock ankle into the bend of either knee pit (does not matter which one)."
+   }
+  ],
+  "outcome": "Bottom player wins by locking their ankle into the bend of either knee pit. Top player wins by pulling the arm free or pushing the arm back in to break the head-arm trap. Change top to bottom every time someone wins.",
+  "notes": "Constrained to double knees down to give bottom player space to explore the head-arm trap and approach toward the lock. Top player's stand-up is very powerful and would short-circuit the exploration.\n\nNext: Triangle Setup Game 2 - Fight to the Finish (Guard)\nWhen: Bottom player can reliably achieve the lock (ankle in bend of knee pit) against the constrained top player.\nChange: Remove the double-knees-down constraint. Allow the top player to stand up and use standing mechanics to escape. Add the full finishing sequence for the bottom player: maintain connection, lock the bend, squeeze and underhook the outside limb.\nWhy: Introduces the stand-up escape pressure and the full finishing sequence once the bottom player has the structural base to attempt it.",
+  "rationale": "Bottom player starts with head and arm of the top player trapped between their legs (feet locked down the partner's back like a guard). Bottom player must work to lock their ankle into the bend of either knee pit to win. Top player tries to free the arm or stuff the other arm in."
+ },
+ "standard-jj-0352-triangle-setup-game-2-fight-to-the-finish-guard": {
+  "title": "Triangle Setup Game 2 - Fight to the Finish (Guard)",
+  "start": "Bottom player has partner's head and one arm trapped between legs, feet locked down partner's back as far as possible. Top player starts on both knees and may now stand up as an additional escape option.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Pull trapped arm free, push other arm in, OR stand up and pull free. Getting to the feet and pulling free counts as a win for the top player."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Keep partner as close as possible using arm and leg connections while locking ankle into bend of knee pit. Once locked, squeeze to finish while underhooking the limb on the outside (the arm if partner is down, the leg if partner stands). Must work all the way to the tap."
+   }
+  ],
+  "outcome": "Bottom player wins by getting the tap. Top player wins by pulling arm free, pushing arm in, or standing up and pulling free. Change top to bottom every time someone wins.",
+  "notes": "Adds the stand-up option for the top player and the full finishing sequence for the bottom player. Teaches the angle-finding and outside-limb-underhook mechanics through constraint rather than prescription.",
+  "rationale": "Same starting position as Game 1 but now the top player can also stand up. Bottom player works the full sequence: maintain connection, lock the bend, then squeeze to finish while also underhooking the outside limb (arm or leg)."
  },
  "standard-jj-0369-leg-shot-finishing-defender-hands-behind-back": {
   "title": "Leg Shot Finishing - Defender Hands Behind Back",
@@ -3367,6 +4218,23 @@
   "notes": "Maneuver to the side — being directly behind is less effective. Close hip-to-hip proximity makes lifting easier. Can play both sides. Hooks can be added but risk losing game — full back mount is not the objective here.\n\nNext: Front Headlock to Rear Hip Lock — Sequential Transition Game\nWhen: When students can maintain rear body lock and execute knee blocks effectively\nChange: Add front headlock as the entry point — students must first get hands to mat from front headlock, then transition behind to complete the rear body lock win conditions\nWhy: Chains the two most common forward-facing attachments (front headlock → rear lock) into a connected sequence, reflecting how transitions actually emerge in live grappling",
   "rationale": "Attacker starts behind partner with rear body lock (hands locked around waist). Continuously uses knee-to-knee blocks to try to (1) put partner's hands on mat, and (2) lift both feet airborne. Switches sides freely. Defender tries to separate hands, turn, and stand to face. Game is continuous — separation only ends when defender fully stands, turns, and faces with no connections."
  },
+ "standard-jj-0391-front-headlock-to-rear-hip-lock-sequential-transition-game": {
+  "title": "Front Headlock to Rear Hip Lock — Sequential Transition Game",
+  "start": "Attacker has front headlock: head-in-arm OR double-over-both-arms grip. Dealer's choice on which.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Use shoulder connection at front headlock to get partner's hands to mat. Once hands touch mat, transition behind to rear body lock — direct route or indirect (via leg first). From rear: get one hand to mat or both feet off ground."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "At any point in the process, fully disconnect, stand, and face. Separation must be complete (standing, turned, no connections). One hand on partner's hand while escaping prevents reconnection."
+   }
+  ],
+  "outcome": "Attacker wins: hands to mat or both feet airborne from rear position. Defender wins: fully disconnect and face.",
+  "notes": "Emphasize: once defender separates the hands, keep one hand on the attacker's hand and run away — one hand around waist is not enough to maintain control.",
+  "rationale": "Attacker starts with front headlock (head-in-arm or double-overs). Gets partner's hands to mat, then finds route to rear body lock. From rear body lock, wins by: hands to mat (one sufficient) or both feet airborne. Defender wins by fully disconnecting, standing, and facing at any point."
+ },
  "standard-jj-0392-rear-body-lock-grounded-turtle-continuous-control": {
   "title": "Rear Body Lock — Grounded (Turtle) Continuous Control",
   "start": "Attacker behind turtled partner, hands locked around hips. Partner in turtle position.",
@@ -3384,6 +4252,244 @@
   "notes": "Hooks can be used but often backfire — when hooks go in, defender stands up and attacker goes to back-riding position. The game is NOT about taking back — it's about flat control. Wait for hooks-then-flatten to emerge naturally.",
   "rationale": "Attacker behind grounded (turtle) partner with hands locked around hips. Continuously tries to keep hips AND shoulders as close to mat as possible while keeping partner belly-down. Uses knee blocking, foot blocking, hooks if desired. Defender tries to rise to quad pod (hands AND knees off mat)."
  },
+ "standard-jj-0396-faking-and-fainting-two-consecutive-touches-with-grip-connection": {
+  "title": "Faking and Feinting — Two Consecutive Touches with Grip Connection",
+  "start": "Both players standing. No starting position — both fight for touch conditions simultaneously.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Establish a grip connection (wrist, elbow, shoulder, or head). From that grip, attempt two consecutive touches: behind-leg touch or hands-to-mat touch. Must have the grip before touches count. Both players working simultaneously."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Same as attacker — both players have identical goals. Continuous for 6 minutes, collect as many consecutive touch pairs as possible."
+   }
+  ],
+  "outcome": "Each pair of consecutive touches = one point. Both players accumulate as many pairs as possible. Continuous game.",
+  "notes": "Key concept: touches are fakes that initiate motion — one attack makes another more available if the opponent responds. Not about success rate, but about getting the body to move in the faking/feinting pattern.",
+  "rationale": "Both players try to collect two consecutive touches (behind partner's legs or both hands to mat) — but only when already holding a connection to partner's wrist, elbow, shoulder, or head. Teaches the principle of faking and feinting: use grip connection to get close, then use touches to initiate movement and create openings."
+ },
+ "standard-jj-0412-cross-leg-entanglement-three-conditions-to-win": {
+  "title": "Cross-Leg Entanglement — Three Conditions to Win",
+  "start": "Both seated, each with one foot inside the other's guard. Equal start.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Get any initial entanglement. Once entangled: cross partner's leg across your body + get both feet inside + collect partner's other leg. Any order, but all three at once to win."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Same — both players fighting for identical three conditions. Whoever achieves all three first wins."
+   }
+  ],
+  "outcome": "First to: leg crossed + both feet inside + other leg collected = win. Restart.",
+  "notes": "Why these three conditions: (1) cross-leg creates the back-take path; (2) feet inside prevents foot counter-gripping; (3) both legs creates holding power. Together they afford both submission and positional advancement.",
+  "rationale": "Both players start even (one foot inside). First to achieve three conditions simultaneously wins: (1) partner's leg crossed across body, (2) both feet to inside/middle, (3) partner's other leg collected. Playing footsies — both fighting for the same outcome. Creates the structural prerequisites for both leg submissions and back takes."
+ },
+ "standard-jj-0413-cross-leg-entanglement-toes-capture-or-hip-lock-win": {
+  "title": "Cross-Leg Entanglement — Toes Capture or Hip Lock Win",
+  "start": "Both seated, one foot inside each. Equal start.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Create cross-leg + feet to inside. Then: capture toes (false grip, hold) OR rise and lock hands around hips (any orientation)."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Same — both players racing for the same two win conditions."
+   }
+  ],
+  "outcome": "First to: toes with false grip OR hip lock while up = win.",
+  "notes": "Taking away the 'other leg' collection from the previous game reduces one condition and adds a positional win. Dual threats: defending the toe submission exposes the hips; defending the back take exposes the toes.",
+  "rationale": "Same starting position as previous. Create the cross-leg condition + feet to inside. Then win by EITHER: capturing partner's toes with a false grip (hold, don't finish), OR getting up and locking hands around partner's hips (front or rear facing). Two-path win creates a dilemma — defending one makes the other more available."
+ },
+ "standard-jj-0414-body-lock-transition-rear-hip-lock-to-shoulder-or-entanglement": {
+  "title": "Body Lock Transition — Rear Hip Lock to Shoulder or Entanglement",
+  "start": "Top player behind partner (partner facing away), hands locked around partner's hips. Partner's elbow crossed in front.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Switch lock from hips to shoulders (chest-to-back connection). Cover hips with legs. OR: create cross-leg + feet to inside + toes/both legs. Chest-to-chest not allowed."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Get to feet with all connections broken, OR reverse to become top player."
+   }
+  ],
+  "outcome": "Top wins by shoulder+hip coverage OR cross-leg entanglement conditions. Bottom wins by standing free or reversal.",
+  "notes": "Removing chest-to-chest forces exploration of rotation and entanglement — chest-to-chest denies rotation, so its absence gives bottom player more rotation opportunity, which creates more back-take and entanglement opportunities for the top player too.",
+  "rationale": "Top player starts with partner facing away and hands locked around hips. Must win by: (1) switching lock from hips to shoulders AND covering hips with legs (chest-to-back + hip coverage), OR (2) creating cross-leg + fighting feet to inside + toes or both legs. Cannot use chest-to-chest. Bottom player wins by getting to feet with no connections OR becoming top player."
+ },
+ "standard-jj-0415-guard-passing-move-in-and-out-of-legs-three-touches": {
+  "title": "Guard Passing — Move In and Out of Legs (Three Touches)",
+  "start": "Bottom player lying on back, feet up. Top player standing over legs.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Step in between and outside the legs alternately. Make three touches: inside knee pit (shin contact to knee pit), and/or body contact anywhere. Left and right alternating."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Keep feet clear and active to prevent touches. Can move and reposition."
+   }
+  ],
+  "outcome": "Top wins when three alternating touches are made. Bottom wins if top fails to maintain movement.",
+  "notes": "Inspired by participant question about physical certainty in passing. The movement of going in and out is directly observable in elite grapplers (Mendes brothers, Gordon Ryan). Teaches the spatial familiarity required before passes can be executed.",
+  "rationale": "Top player moves in and out of the bottom player's legs, clearing feet and stepping through, winning by making three alternating touches: inside the knee pits and/or body contact, in any order. Teaches faking and feinting movement pattern for guard passing — going in and out repeatedly to find angles. The number isn't arbitrary: it's about getting the body to change directions multiple times."
+ },
+ "standard-jj-0417-wrist-and-elbow-control-to-shoulder-underhook-connection-closed-guard": {
+  "title": "Wrist and Elbow Control to Shoulder/Underhook Connection (Closed Guard)",
+  "start": "Closed guard, top player seated upright with hands touching bottom player's body. Bottom player opens guard.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Keep hands on partner's body and maintain upright posture. Stay seated; fluctuate position as needed but maintain hands on body."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Remove partner's hands by controlling wrists and elbows in any combination. Work to put hands on mat on either side or one side of the body, then achieve the connection."
+   }
+  ],
+  "outcome": "Bottom player wins by: (1) underhook with hands connected anywhere, or (2) both of partner's arms on one side with armpit grip and shoulder touching.",
+  "notes": "Precedes the full closed guard combination game. Teaches creating the opportunity for the connections practiced in earlier games. Top player's standing option was removed to maximize bottom player's opportunity to attack upper body.",
+  "rationale": "Bottom player attacks the top player's posture by controlling wrists and elbows in any combination, working to drive both hands to one side or either side of the body. Once the hands are placed, bottom player wins by achieving an underhook with hands connected, or by putting both arms on one side and grabbing the armpit with shoulder touching."
+ },
+ "standard-jj-0418-inside-position-and-leg-entanglement-game-standing-vs-ground": {
+  "title": "Inside Position and Leg Entanglement Game (Standing vs. Ground)",
+  "start": "Bottom player on back with both feet on outside of standing partner's hips, grip on knee. Top player standing.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Stay standing continuously. Use hands anywhere on partner. Stay on the outside of partner's legs (foot to foot). If knees touch mat accidentally, stand back up immediately."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Find inside position with feet (front facing or rear facing) to access both legs. Put partner's hips on the floor. Once hips are down, finish any leg entanglement."
+   }
+  ],
+  "outcome": "Bottom player wins by achieving inside position, grounding the partner's hips, and finishing any leg entanglement. Top player wins by staying standing and maintaining outside position.",
+  "notes": "Destabilization required before entanglement for safety (reduces rotation injury risk when standing). Order of inside position and destabilization does not need to be sequential. Progresses to the cross hook and same-side grip variation.\n\nNext: Cross Hook and Same-Side Grip Entanglement Game (Standing vs. Ground)\nWhen: After students understand the inside position objective and the destabilization-before-entanglement constraint.\nChange: Add a specific starting grip: cross hook on one leg and same-side grip on the opposite foot. All other rules remain the same.\nWhy: The specific starting grip adds constraint complexity and teaches students to work from particular positions rather than open starting points. Develops grip management within the entanglement entry.",
+  "rationale": "Bottom player starts with both feet on the outside of the top player's hips with a grip on their knee. Bottom player seeks inside position (front or rear facing) to access both legs, then must destabilize and put the top player's hips on the floor before finishing any leg entanglement. Top player stays standing and continuously works to maintain the outside of the bottom player's legs."
+ },
+ "standard-jj-0419-cross-hook-and-same-side-grip-entanglement-game-standing-vs-ground": {
+  "title": "Cross Hook and Same-Side Grip Entanglement Game (Standing vs. Ground)",
+  "start": "Bottom player on back with a cross hook on one leg and same-side grip on the other foot/ankle. Top player standing.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Stay standing continuously. Maintain outside position on partner's legs. Hands can be placed anywhere on partner."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Work from starting grip to find inside position (front or rear facing) with both feet accessing both ankles. Put partner's hips on the floor, then finish any entanglement. Hold starting grips as long as useful."
+   }
+  ],
+  "outcome": "Bottom player wins by grounding the top player's hips and completing any leg entanglement. Top player wins by staying standing and outside.",
+  "notes": "Variation of the basic inside position game with a constrained starting grip. Teaches grip maintenance and transitions from specific starting points. Leads into the full closed guard combination game.",
+  "rationale": "Same as the inside position entanglement game but with a specific starting grip: bottom player begins with one cross hook (crossing partner's center line) and one same-side grip on the foot underneath. Bottom player must still find inside position with both feet, ground the partner's hips, and then finish any entanglement. Adds grip complexity and a different starting angle for leg entanglement entries."
+ },
+ "standard-jj-0420-full-closed-guard-combination-game-guard-attacks-and-leg-entanglements": {
+  "title": "Full Closed Guard Combination Game (Guard Attacks and Leg Entanglements)",
+  "start": "Closed guard, bottom player's legs locked. Top player starting in guard.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Stand up, open partner's guard, and make shin-to-body contact on outside of partner's legs (go around head or around body). Hands not required to leave surface to win."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Choose any of three win paths: (1) any grip under elbow with closed hand shoulder/head connection, (2) head and arm trap between legs with shoulder connection, (3) entangle partner. Entanglement can be grounded-to-entangle or entangle-as-grounding, either order counts."
+   }
+  ],
+  "outcome": "Bottom player wins by achieving any of three connection types. Top player wins by standing, opening guard, and touching body with shin from outside the legs.",
+  "notes": "Culminating game of the session integrating all prior games. Students choose their own focus based on what they most want to develop. Order of conditions does not matter.",
+  "rationale": "Full integration game combining upper body guard attacks and leg entanglements from closed guard. Bottom player can win through multiple paths: upper body connections (elbow grip with closed hand shoulder/head connection), leg-based triangle-style traps (head and arm between legs), or leg entanglements after destabilizing the top player. Top player wins by standing up, opening the guard, and getting shin to body contact outside the legs."
+ },
+ "standard-jj-0421-post-and-hook-destabilization-game-guard-retention": {
+  "title": "Post and Hook Destabilization Game (Guard Retention)",
+  "start": "Open guard position. Bottom player on back, top player in standing or kneeling position.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Resist being put down. Work to pass or maintain top position."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Use posts and hooks only (no entanglements, no hip attachment). Put partner's hips on the floor using any post and hook combination in any orientation."
+   }
+  ],
+  "outcome": "Bottom player wins by putting partner's hips on the floor using only posts and hooks.",
+  "notes": "Used as a constraint when students default to entanglements prematurely. Teaches the mechanical difference between hooks/posts (good for push/pull/lift) vs. entanglements (good for rotation). Precedes entanglement games.",
+  "rationale": "Isolation game where the bottom player can only use posts and hooks (no entanglements, no hip attachment) to put the top player's hips on the floor. Forces players to develop the mechanics of lifting, pushing, and pulling using hooks and posts exclusively, building the foundational destabilization skills that precede entanglements. Described as a coaching intervention to constrain away from entanglement use."
+ },
+ "standard-jj-0424-guard-destabilization-game": {
+  "title": "Guard Destabilization Game",
+  "start": "Bottom player starts with both feet between the top player's knees and one hand on the top player's ankle. Top player starts standing.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Get to the outside of both legs and make shin-to-body contact to win."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Use connections (feet and hands) to pull the top player so their hands touch the mat above the bottom player's head, AND to push or pull so the top player's butt touches the mat. Both conditions must happen to win."
+   }
+  ],
+  "outcome": "Bottom player wins by getting the top player's hands to touch the mat above their head AND getting the top player's butt to touch the mat. Top player wins by getting outside both legs and making shin-to-body contact.",
+  "notes": "Progress from the basic connection game. Introduces offensive guard concepts. Progress next to the two-leg connection game where the bottom player seeks both legs.\n\nNext: Two-Leg Guard Connection Game\nWhen: When bottom players are regularly attempting destabilization but struggling to get leverage to complete sweeps with just one leg entangled\nChange: Change starting position: bottom player now starts with one leg in the middle and outside leg hooked under. Add the prerequisite of controlling both legs before attempting destabilization.\nWhy: Controlling both legs gives the bottom player much greater mechanical advantage for destabilization and introduces the concept of multi-limb control.",
+  "rationale": "Building on the connection game, the bottom player now must use their connections to pull the top player's hands down to the mat above the bottom player's head AND push/pull the top player's butt to the mat. Both conditions must be met to win. Teaches the push-pull dynamic used to unbalance the top player and reduce the weight the bottom player carries. Top player still tries to pass."
+ },
+ "standard-jj-0443-standing-behind-ankles-to-hip-shoulder-connection": {
+  "title": "Standing Behind Ankles to Hip/Shoulder Connection",
+  "start": "Top player starts standing behind partner's ankles. Bottom player on their back. No standing for bottom player.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "From behind the ankles, work to get at least one arm behind the knee pits. Then progress to connecting hands past the hips or shoulders."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Win by getting feet to the inside of legs, trapping shoulders with legs, or sitting up and disconnecting."
+   }
+  ],
+  "outcome": "Top player wins by getting past the legs with connected hands at hips or shoulders. Bottom player wins by achieving any defensive condition.",
+  "notes": "Increases distance between starting position and objective, demanding deeper skill to achieve. Removing the inside-bicep win condition forces top player to deal with the feet before getting close, creating more meaningful struggle.",
+  "rationale": "Scaled-up version of the double-unders game starting from standing position behind the partner's ankles. Top player works from a greater distance to achieve the same connected-past-the-legs win condition. Sitting-up win condition kept, inside-bicep win condition removed. Increases distance from objective to require more skill."
+ },
+ "standard-jj-0444-whole-space-game-leg-entry-or-guard-pass": {
+  "title": "Whole Space Game — Leg Entry or Guard Pass",
+  "start": "Start from feet-above-head position. Both players fight for both outcomes simultaneously.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Win by either passing the guard and connecting at hips/shoulders, or by dropping back to an entanglement and capturing the false grip with connected hands. Choice is made in real time based on what is available."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Defend both threats simultaneously. Standard guard retention and leg defense apply."
+   }
+  ],
+  "outcome": "Top player wins by achieving either the upper body passing connection or the leg entanglement false grip connection. Bottom player wins by achieving guard retention conditions.",
+  "notes": "This is the synthesis game that ties the whole seminar together. Key insight: the line of the knee is the metastable region where dropping to entanglement or completing a pass are equally available. Train here to develop versatile transitions.",
+  "rationale": "Combines the leg entanglement/false grip game and the double-unders guard passing game into a single large game. Top player can win by either: completing a guard pass and connecting hands past the hips/shoulders, OR dropping back into an entanglement and capturing the false grip. Represents the concept of playing the whole space and eliminating the gentleman's agreement between top and bottom roles."
+ },
+ "standard-jj-0445-butterfly-seated-warm-up-double-inside-hip-control": {
+  "title": "Butterfly/Seated Warm-Up — Double Inside Hip Control",
+  "start": "Both players kneeling. Top player works double inside control, bottom player keeps hands connected and searches for wrists and elbows.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Lock hands on partner's waist and make them touch the mat as many times as possible."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Keep hands connected, stay in front of top player, fight grips from the inside (wrists/elbows/head), prevent being put on back."
+   }
+  ],
+  "outcome": "Top player scores each time partner touches the mat. Continuous game.",
+  "notes": "Use as a warm-up game for classes focused on butterfly or seated guard. Low variability makes it appropriate for the start of class when bodies are cold. Serves as a topic-relevant alternative to calisthenics warm-ups.",
+  "rationale": "Low-variability warm-up game where top player works to lock hands on partner's waist and touch partner's back to the mat from a seated/kneeling start. Bottom player keeps hands connected and tries to prevent being put on their back. Designed as a practice-integrated warm-up relevant to butterfly and seated guard topics."
+ },
  "standard-jj-0470-knee-bar-conditions-game": {
   "title": "Knee Bar Conditions Game",
   "start": "Start entangled; attacker must fulfill both the knee position and ankle grip conditions",
@@ -3400,6 +4506,23 @@
   "outcome": "Tap from knee bar",
   "notes": "Can start from end conditions (fully set up) and back out to teaching the approach. Same methodology as arm locks: separate the joint, straighten the limb, achieve submission.",
   "rationale": "Game where two conditions must be met simultaneously: bring the knee to your centerline AND reach the end of the ankle. Can start from full conditions already met and back out, or build up conditions from scratch."
+ },
+ "standard-jj-0476-entanglement-exploratory-continuous-game": {
+  "title": "Entanglement Exploratory Continuous Game",
+  "start": "Start in standing or grounded entanglement position",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Continuously move between split, outside, and inside leg positions, collect as many transitions as possible"
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Clear the knee line to win the game (terminal win)"
+   }
+  ],
+  "outcome": "Defender wins by clearing the knee line; attacker scores by collecting leg position transitions",
+  "notes": "Give the attacker a count mechanic for each position switch to add metric without making it terminal.",
+  "rationale": "One player has a continuous task of moving between split, outside, and inside leg positions. The defender has a terminal win condition of clearing the knee line, creating an asymmetry that promotes exploratory behavior."
  },
  "standard-jj-0482-double-leg-development-progression-game": {
   "title": "Double Leg Development Progression Game",
@@ -3435,6 +4558,91 @@
   "notes": "Start at the end state of being outside with hip connection, then back out to require the player to achieve that connection from half guard or other starting position.",
   "rationale": "Bottom player starts from a fourth position (outside hips) and has two win conditions: collect the second leg and finish the entanglement with hips on ground, OR get up off the back and wrestle toward the hips. Multiple outcomes allow the player to respond to what the partner's movements afford."
  },
+ "standard-jj-0499-three-touch-precursor-win-condition-game": {
+  "title": "Three-Touch Precursor Win Condition Game",
+  "start": "Upper body player no leg contact, lower body player no going under arms. Both open hand only until three touches are collected.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Upper body player: collect three touches (underhooks and/or hands-down). Then win by locking hands anywhere from hips up, front or rear facing."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Lower body player: collect three touches (behind-leg touches and/or hands-down). Then win by picking up a leg (knee to ankle) or making hands touch and covering head and shoulders with hands locked."
+   }
+  ],
+  "outcome": "Must collect three qualifying touches first. Then upper body player locks hands on upper body; lower body player picks up a leg or covers head/shoulders and locks hands. Touches reset for both players when anyone wins.",
+  "notes": "The precursor requirement forces athletes to genuinely create conditions rather than skip to the outcome. Every time somebody wins, both players' touches reset and roles switch.",
+  "rationale": "Same upper/lower division as the previous game, but now both players must collect any combination of three touches (their respective touches) before they are allowed to attempt a win. Upper body wins by locking hands anywhere around the upper body after three touches; lower body wins by picking up a leg or covering head and shoulders after three touches."
+ },
+ "standard-jj-0513-guarded-single-leg-put-down-and-cover-hips-version-2": {
+  "title": "Guarded Single Leg — Put Down and Cover Hips (Version 2)",
+  "start": "Bottom player has one of top player's legs between their legs; near hook on inside leg, far hook underneath. Same-side grip on ankle.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Get to outside of legs, make shin-to-body contact. If knocked down, do not accept the floor — fight back to feet."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Use connections to destabilize, interact with both legs; wrestle up to cover hips with both hands on either side, or lock hands at hips."
+   }
+  ],
+  "outcome": "Bottom player wins by covering partner's hips (both hands on either side or locked). Top player wins by making shin-to-body contact from outside the legs.",
+  "notes": "Builds on Version 1; top player must not concede the floor position.",
+  "rationale": "Same as Version 1 but now the win condition requires the bottom player to fully cover the hips rather than just connect anywhere on the body. Top player must also return to feet if their back touches."
+ },
+ "standard-jj-0517-all-levels-scale-standing-ankle-connection-to-hips": {
+  "title": "All Levels Scale — Standing: Ankle Connection to Hips",
+  "start": "Attacker connects at partner's ankle. Defender stands.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Destabilize partner to hips or hands, then cover or connect to hips using any interaction with the secondary leg — hands, legs, or a combination."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Free the captured leg."
+   }
+  ],
+  "outcome": "Attacker wins by covering or connecting to hips after destabilizing. Defender wins by freeing leg.",
+  "notes": "Win to advance to underhook fight for single leg. All levels students can now use their legs to interact with secondary leg, unlike foundations class.",
+  "rationale": "Second level of the standing all-levels scale. Player starts connected at partner's ankle — as far from the hips as possible — and must accomplish the same destabilize-to-hips task. Students may use any means to interact with the secondary leg."
+ },
+ "standard-jj-0526-underhook-vs-overhook-all-connections-to-leg-destabilize-version-2": {
+  "title": "Underhook vs. Overhook — All Connections to Leg + Destabilize (Version 2)",
+  "start": "Underhook vs. overhook standing.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Underhooker: get to leg via head, waist, or leg connection; work to ankle; use foot-to-foot contact to make partner fall to hips or hands."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Overhooker: drive partner's hands to mat to capture head for win; OR use foot-to-foot contact (behind, front, or side of partner's foot) to make them fall to hips or back."
+   }
+  ],
+  "outcome": "Underhooker wins by destabilizing partner to hips or hands from ankle. Overhooker wins by capturing head OR by using foot-to-foot contact to make partner fall to hips or back.",
+  "notes": "The underhooker cannot switch to an overhook mid-game; the overhooker cannot use an underhook at any point.",
+  "rationale": "Same as Version 1 but with expanded win conditions. Underhooker must get to the leg, then work out to the ankle, and use foot-to-foot contact to make partner fall to hips or hands. Overhooker adds a secondary win via foot-to-foot destabilization."
+ },
+ "standard-jj-0529-pins-armlock-breaking-position-finishing-focus": {
+  "title": "Pins — Armlock Breaking Position (Finishing Focus)",
+  "start": "Attacker in the armlock breaking position: one leg over the head, one under the armpit. Defender on their back.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Keep partner's back on mat using legs; separate partner's hands using arms or legs; once separated, keep them separated and extend or pull arm to submission."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Pull arm free to win. Getting up to knees is not enough — arm must be freed from the position."
+   }
+  ],
+  "outcome": "Attacker wins by finishing the armlock. Defender wins by pulling arm free (must achieve this even if they get to knees).",
+  "notes": "Alternates with head-and-arm game — win, lose, or draw, next turn switches to the other finishing position.",
+  "rationale": "Attacking player works to apply the armlock breaking position: using legs to keep partner's back on the mat, using arm/leg connections to separate partner's hands, then extending or pulling the arm to finish. Bottom player can win by pulling arm free or getting up to their knees."
+ },
  "standard-jj-0548-inside-entanglement-false-grip-to-connected-hands": {
   "title": "Inside Entanglement – False Grip to Connected Hands",
   "start": "Attacker starts with inside leg entanglement and false grip on one ankle. Defending player starts holding the attacker's free hand.",
@@ -3451,6 +4659,23 @@
   "outcome": "Attacker wins by connecting hands while maintaining entanglement and false grip. Defender wins by pulling leg free.",
   "notes": "Safety note: defending player should verbally tap any time they feel discomfort because verbal tap is faster than hand tap. If attacker loses grip, they may switch to the other ankle to continue fighting.",
   "rationale": "Attacking player starts with inside entanglement (feet on the inside) and the false grip (toes captured, wrist under heel). Defending player holds the attacker's free hand. Attacker must maintain false grip, stay entangled, and connect their hands (any connection: palm to palm, palm to knuckles, wrist to wrist). Defending player tries to pull their leg free without full rotation."
+ },
+ "standard-jj-0563-standard-entanglement-create-inside-feet-and-cross-leg-with-false-grip": {
+  "title": "Standard Entanglement – Create Inside Feet and Cross Leg with False Grip",
+  "start": "Attacker: standard entanglement (foot and knee connection) with over grip around the ankle. Defender: fight connections and pull leg free without standing or rotating.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Move feet to the inside and move the leg to the cross position, then capture the false grip to win."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Separate connections and pull leg free. No standing or full rotation."
+   }
+  ],
+  "outcome": "Attacker wins by achieving inside feet, cross leg, and false grip. Defender wins by pulling leg free.",
+  "notes": "Previous weeks required passing through a series of entanglement positions (standard to outside to inside). This week students may take any path – they just need to end with feet inside, leg across, and false grip captured.",
+  "rationale": "Same task as Game 3 but starting from standard entanglement (foot and knee connection with an over grip around the ankle). Attacker must still create both conditions (feet inside and cross leg) and capture the false grip to win. Starting position is the only difference from the outside entanglement game."
  },
  "standard-jj-0580-double-knees-down-adding-standing-option-shift-focus-to-legs-when-partner-stands": {
   "title": "Double Knees Down Adding Standing Option – Shift Focus to Legs When Partner Stands",
@@ -3520,6 +4745,40 @@
   "notes": "Introduces closed guard dynamic. Top player standing is the central focus — all passers should develop skill passing from feet.",
   "rationale": "Top player starts with hands on partner and must get to their feet and use hands on partner's hips, knees, and feet to open closed guard. Bottom player keeps guard closed, removes top player's hands with open-hand connections only (no closed hand grips)."
  },
+ "standard-jj-0615-half-guard-get-to-feet-and-reach-outside": {
+  "title": "Half Guard — Get to Feet and Reach Outside",
+  "start": "Bottom player in knee-shield half guard (knee in front). Top player starts with hands on bottom player.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Hold down, get to feet, work to outside, touch shin on one side, go around (head or legs) to touch other side."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Re-close to full guard OR make top player hit butt and get back off mat."
+   }
+  ],
+  "outcome": "Top player wins by both outside shin contacts. Bottom player wins by reclosing to full guard OR making top player hit butt and sitting/standing up.",
+  "notes": "Exposes top player to a third guard starting position while maintaining same fundamental passing focus.",
+  "rationale": "Top player starts in knee-shield half guard with hands on bottom player. Must get to feet, clear feet and hooks off body, and reach outside of partner's legs (both sides, shin contact from knee to head, going around head or legs)."
+ },
+ "standard-jj-0616-half-guard-to-outside-with-chest-contact": {
+  "title": "Half Guard to Outside with Chest Contact",
+  "start": "Bottom player in knee-shield half guard. Top player starts with top leg and top hand on partner.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Get to feet, clear feet, get to one outside (shin contact), go around to other side, then close gap and connect hands."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Reclose guard or make top player hit butt and recover."
+   }
+  ],
+  "outcome": "Top player wins by connecting hands from outside position. Same bottom player win conditions.",
+  "notes": "This is repetition without repetition — same process applied across open guard, closed guard, and half guard starting positions.",
+  "rationale": "From knee-shield half guard, top player gets to feet and reaches both outside lines before initiating chest-to-chest or chest-to-back hand connection. Same process as the open guard equivalent but starting from half guard."
+ },
  "standard-jj-0621-hand-fight-inside-or-outside-with-head-continuous": {
   "title": "Hand Fight — Inside or Outside with Head, Continuous",
   "start": "Both players standing, neutral. Continuous for both.",
@@ -3571,6 +4830,23 @@
   "notes": "First of two scales in the standing warm-up. After someone wins, advance to the destabilization version with the same start.",
   "rationale": "Both players start in an even over-under position. The objective is for each player to get under their partner's elbows and connect their hands anywhere from the armpits all the way down to the ankles. The first player to make that close hand connection wins the round. The game is conducted as a warm-up for the full destabilization work."
  },
+ "standard-jj-0670-single-leg-stay-connected-and-move-your-partner-continuous": {
+  "title": "Single Leg — Stay Connected and Move Your Partner (Continuous)",
+  "start": "Attacking player starts connected to the defending player's leg at the knee level.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Stay connected to the partner's leg and continuously move them around — forward, backward, circular. Change hand positions from hips to ankles as needed."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Hop around and stay balanced. Use your connections (hands) to separate the attacking player's grip and free the leg. If the leg is freed, attacking player loses."
+   }
+  ],
+  "outcome": "Defending player wins by freeing the leg. Attacking player stays connected for as long as possible — this is a continuous game with no attacking win condition.",
+  "notes": "First game of the week. Introduces the single leg attachment and builds capacity to hold it under resistance. Leads into the terminal single leg falling game next.\n\nNext: Single Leg — Make Partner Fall to Hands or Hips (Terminal)\nWhen: After the continuous game builds some familiarity with the single leg connection and moving the partner around.\nChange: Keep the same starting position and same movement task, but add the terminal win condition: make the partner's hips or hands touch the mat.\nWhy: The continuous game builds exposure and capacity. Adding the falling win condition gives purpose to the movement and introduces falling to both players in a safe, directionally specific context.",
+  "rationale": "Both players start with the attacking player already connected to the partner's leg at the knee. The attacking player's job is to stay connected and move the partner around in all directions — pushing, pulling, circling — while being allowed to switch grip positions anywhere from hips to ankles. Defending player hops around, stays balanced, and uses connections to separate from the attacking grip. A continuous game with no endpoint for the attacker — the focus is on building capacity to hold a leg under resistance and fatigue."
+ },
  "standard-jj-0671-single-leg-make-partner-fall-to-hands-or-hips-terminal": {
   "title": "Single Leg — Make Partner Fall to Hands or Hips (Terminal)",
   "start": "Attacking player starts connected to the defending player's single leg.",
@@ -3621,6 +4897,40 @@
   "outcome": "Attacking player wins by putting partner down and switching connection to cover the hips (both hands past the partner's knees to the hips). Defending player wins by freeing the leg and getting up.",
   "notes": "Second game of week two. Introduces hip-focused transition after the takedown — a key skill for establishing meaningful ground control. Leads to floor games.",
   "rationale": "Same continuous destabilization focus as game one, but now with a terminal win condition. After putting the partner on their hands or hips using only the single leg connection, the attacking player must immediately switch their connection from wherever it is to cover the partner's hips. Covering the hips — getting hands on both sides of the hips — wins the game. Defending player must free the leg and get up if they fall."
+ },
+ "standard-jj-0697-chest-to-chest-under-elbows-to-head-and-arm-or-back-take": {
+  "title": "Chest to Chest Under Elbows to Head and Arm or Back Take",
+  "start": "Top player chest to chest with both arms under partner's elbows.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Stay under at least one elbow while working to either get under the partner's head and trap arm between head and hands, or turn partner to create chest to back contact with connected hands."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Get both elbows back to body or make the top player fall over."
+   }
+  ],
+  "outcome": "Top player wins by trapping head and arm together or achieving chest to back contact with connected hands. Bottom player wins by getting elbows to body or reversing.",
+  "notes": "Builds from pure connection maintenance to purposeful navigation toward submission-relevant positions.",
+  "rationale": "Top player starts under both elbows chest to chest and must work toward two win conditions while staying under at least one elbow. Win by trapping partner's arm against their head (head and arm strangle setup) or by achieving chest to back contact with connected hands."
+ },
+ "standard-jj-0711-underhook-connections-with-destabilization-before-hip-transition": {
+  "title": "Underhook Connections with Destabilization Before Hip Transition",
+  "start": "Underhook vs overhook start. Knee blocking introduced as new tactic: putting your knee in front of partner's knee and applying weight.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Get to head, waist, or leg connection. For head: make hand or hands touch mat, then go to waist. For leg: make hand or hands touch mat, then go to waist. For direct waist: knee block and make hands touch mat, then win. Cannot go to waist until hand-touch condition is met for head or leg connections."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Use overhook to drive partner's hand or head toward mat. Win by capturing partner's head with connected hands at any time. Also win defensively by breaking leg, waist, or head connection before hand-touch condition is met."
+   }
+  ],
+  "outcome": "Underhooker wins by completing destabilization hand-touch followed by hip connection. Overhooker wins by capturing partner's head with hands, breaking leg connection, breaking waist connection before destabilization, or freeing from head connection.",
+  "notes": "Adds destabilization as a required step before transitioning to hip connection. Introduces knee blocking as a new tactic for causing hand-touch destabilization.",
+  "rationale": "Same three connection points as game one, but now head and leg connections require making the partner's hand or hands touch the mat before transitioning to the hips. Direct waist connection also requires a knee block and hand-touch before winning. Introduces knee blocking as a destabilization tactic. Overhooker gets new win conditions by capturing partner's head with connected hands."
  },
  "standard-jj-0728-2v1-hand-fight-to-underhook": {
   "title": "2v1 Hand Fight to Underhook",
@@ -3707,6 +5017,40 @@
   "notes": "Losing position between transitions requires the bottom player to recreate the posting opportunity first before re-establishing the underhook.",
   "rationale": "Bottom player starts with one shoulder connected (hand under partner's shoulder) and must transition through all three closed-hand connection levels: single shoulder → head and shoulder → both shoulders. Completing all three in order wins the game. If underhook position is lost, the player must recreate it by causing a posting first."
  },
+ "standard-jj-0770-guarded-continuity-from-any-half-guard-to-multiple-attachment-switches": {
+  "title": "Guarded — Continuity: From Any Half Guard to Multiple Attachment Switches",
+  "start": "Bottom player starts in any half guard or open guard.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Hand lock or shin-to-body contact wins."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Get shoulder connection and switch to another shoulder grip; OR entangle and switch to another entanglement; OR go directly from shoulder connection to entanglement if partner stands during transition."
+   }
+  ],
+  "outcome": "Bottom player wins by: (1) double shoulder connection switch, (2) double entanglement switch, or (3) shoulder to entanglement transition. Top player wins by hand lock or shin-to-body contact.",
+  "notes": "This game has three win paths. The third path (shoulder to entanglement) reflects the reality that maintaining top priority on connection and spamming dominant positions is more important than any single position. Continuity is the theme.",
+  "rationale": "More open version of the continuity game starting from any half-guard or open guard. The bottom player must make initial connections and work toward any of the three shoulder grip types, then switch to another. Or, if the top player stands, must get inside foot position, destabilize to floor, entangle, and then switch to any other entanglement. A third win condition allows going directly from shoulder connection to entanglement if the top player stands during the switch."
+ },
+ "standard-jj-0780-hip-connection-same-win-new-start": {
+  "title": "Hip Connection — Same Win, New Start",
+  "start": "One player starts connected to the partner's hips. Switch in 10-minute block rotation.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "From hip connection, switch to a leg. Destabilize partner to hips or hands. Then connect to or cover hips."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Separate any connection at any time to win."
+   }
+  ],
+  "outcome": "Attacking player wins by destabilizing to hips or hands, then connecting to or covering hips. Defending player wins by freeing the connection.",
+  "notes": "Part 2 of 3 in the 10-minute sequence. Demonstrates the three-game-scale principle: same win conditions, connection start moves progressively further from the target.",
+  "rationale": "Starting now from a hip connection instead of a single leg. The attacking player must switch to a leg from the hip connection and then fulfill the same win conditions: destabilize to hips or hands, then connect to or cover the hips. Moving the starting connection further away from the win condition trains the player to chain connections from a greater distance."
+ },
  "standard-jj-0807-head-position-fighting-game": {
   "title": "Head Position Fighting Game",
   "start": "One player starts with head in partner's chest; defending player starts outside",
@@ -3723,6 +5067,57 @@
   "outcome": "Continuous — no terminal win condition in the initial form",
   "notes": "Progress by adding a win condition for grasping the head, picking up a leg, or achieving inside-elbow position after establishing head position; add a snap-down or leg win condition to see wider range of behaviors",
   "rationale": "One player maintains head-in-chest position while the defending player works to get their head under their partner's head and replace it. Players fight like two rams for head position, discovering that body height control — dropping to one knee or both knees — is the key to maintaining or gaining head position. The game affords discovery of duck unders, snap downs, and leg accessibility through height changes."
+ },
+ "standard-jj-0817-arm-lock-breaking-position-control-only": {
+  "title": "Arm Lock Breaking Position — Control Only",
+  "start": "Top player is on both knees with one elbow on the bottom player's belly button. Bottom player closes guard over that shoulder, connects both hands under the far arm, and covers the top player's head.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Shove both arms all the way back in OR pull both arms all the way out to escape and win."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Keep the arm trapped between legs as long as possible; drive partner's head to the mat while maintaining hold of the close arm."
+   }
+  ],
+  "outcome": "Top player wins by shoving both arms in or pulling both arms out. Bottom player wins by maintaining control for the round.",
+  "notes": "Control-only version of the guard arm lock; sets up Game 4 by teaching positional maintenance before adding submission finish.\n\nNext: Arm Lock Breaking Position — Full Submission\nWhen: Bottom player can reliably maintain arm trap and drive head to mat; top player understands both escape directions.\nChange: Add submission finish: bottom player may now extend the isolated arm until tap, or capture head and arm if partner yanks arm free.\nWhy: Control-only version builds positional understanding without the pressure of a finish. Adding submission once control is established prevents sloppy urgency-driven technique.",
+  "rationale": "A guard game focused purely on maintaining or escaping the arm lock breaking position without attempting the submission. Bottom player keeps one arm trapped between legs while driving top player's head to mat; top player fights to free both arms."
+ },
+ "standard-jj-0818-arm-lock-breaking-position-full-submission": {
+  "title": "Arm Lock Breaking Position — Full Submission",
+  "start": "Top player is on both knees with one elbow on the bottom player's belly button. Bottom player closes guard over that shoulder, connects both hands under the far arm, and covers the top player's head. Top player keeps both knees on the mat at all times.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Shove both arms all the way back in OR pull both arms all the way out to escape and win. Must stay double knees down."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Separate the arm and extend it until tap. If partner yanks arm out, capture head and arm together to win."
+   }
+  ],
+  "outcome": "Bottom player wins by: (1) extending isolated arm until tap, or (2) capturing head and arm after partner yanks arm free. Top player wins by shoving both arms in or pulling both arms out.",
+  "notes": "Builds on control-only version by adding submission finish. Connect to mounted arm lock experience for new students.",
+  "rationale": "Same setup as the control-only arm lock game but now the attacking player can pursue the submission. Top player must stay double knees down throughout. Rodrigo's setup tip: if students struggle, start from mounted arm lock and have the player being attacked get to knees while the attacker keeps the position."
+ },
+ "standard-jj-0824-head-or-hand-conditions-destabilization": {
+  "title": "Head or Hand Conditions + Destabilization",
+  "start": "Both players start disconnected. Either head-to-chest OR hand inside/under/outside qualifies. Once connection is made, destabilize to win.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Get precondition, make connection to head or leg, then use connection to make partner touch hands or hips to the mat. Specific cues: from leg connection, use ankle; from head connection, use arms."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Same precondition and connection requirements. Both players fight for conditions, connection, and destabilization."
+   }
+  ],
+  "outcome": "Player who connects to head or leg AND gets partner to touch mat with hands or hips wins. Restart after each win.",
+  "notes": "Destabilization removed during high-complexity weeks to reduce overwhelm; reintroduced here once head/hand conditions are familiar. Scale: new students may stop at head/hand conditions or connection — destabilization is for those with prior experience.",
+  "rationale": "Same precondition game as Game 1 but with destabilization added back. After connecting to partner's head or leg, player must use that connection to make partner touch the mat with hand(s) or hips. Reintroduces destabilization after removing it during the complexity buildup of prior weeks."
  },
  "standard-jj-0831-unlock-breaking-position-direct-finish": {
   "title": "Arm Lock Breaking Position — Direct Finish",
@@ -3757,6 +5152,107 @@
   "outcome": "Bottom: cover partner's head while holding shoulder + both arms; or capture head+arm if arm slips. Top: pull head and both arms completely free. Reset top-to-bottom.",
   "notes": "Progress to direct finish game once students can reliably reach the arm lock breaking position. Remind students: goal is to cover the head; if an arm slips, capture it immediately.",
   "rationale": "Backs out from the finish position to teach the setup: from a closed guard position with one shoulder covered, bottom player works to cover partner's head to reach the full arm lock breaking position. Teaches the approach to the position, not just the finish."
+ },
+ "standard-jj-0833-chest-to-back-hip-coverage-chase": {
+  "title": "Chest-to-Back Hip Coverage Chase",
+  "start": "Start chest to back, no hook in. Pinner is behind defender, maintaining chest contact. Both players ready to move.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Follow partner continuously. Stay shoulder-connected under at least one elbow. Keep hips covered. Transition between chest-to-chest and chest-to-back as partner moves."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Recover guard by getting both legs in front in any way (belly up, seated, feet touching, closed guard, half guard). Or achieve a reversal (pinner falls over). Or stand up at any time, even while still connected."
+   }
+  ],
+  "outcome": "Pinner wins by keeping hips covered; defender wins by getting legs in front, achieving reversal, or standing up. Change top-to-bottom each time defender wins.",
+  "notes": "Progress to Non-Stereotypical Start + Threat game once students can maintain hip coverage through movement. Coaching cue: focus on staying connected, not on achieving a specific position.\n\nNext: Non-Stereotypical Starts — Precursor Grip Hunt\nWhen: Students can maintain hip coverage while following a moving partner\nChange: Introduce non-stereotypical starting positions and add the precursor grip objectives (head-and-arm, figure four, arm lock breaking position) as win conditions\nWhy: Increases complexity by adding submission threat to positional control; non-stereotypical starts prevent positional rigidity and generate exploratory movement",
+  "rationale": "Pinner starts chest-to-back without a hook in and must continuously follow the defender, maintaining shoulder connection under at least one elbow while keeping the defender's hips covered. Develops the capacity to stay behind a moving partner."
+ },
+ "standard-jj-0834-non-stereotypical-starts-precursor-grip-hunt": {
+  "title": "Non-Stereotypical Starts — Precursor Grip Hunt",
+  "start": "Example start: both belly up, head to feet, arms over each other's bodies. First task: connect to partner's hips or shoulders regardless of who is on top or bottom.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "From any position, connect to partner's hips or shoulders, then find a precursor grip: head-and-arm attachment (head and arm trapped between head and hands), figure-four grip anywhere, or an arm lock breaking position of any kind."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Same as top player — fight for hip or shoulder connection, then seek precursor grips from the bottom position. The game applies to both players regardless of who ends up on top."
+   }
+  ],
+  "outcome": "First player to achieve a confirmed precursor grip (head-and-arm attachment, figure four, or an arm lock breaking position — with arms or legs) wins. Reset and start again.",
+  "notes": "Use multiple non-stereotypical starting positions across class. This game intentionally feels random to generate motion. Coaches should invite students to invent starting positions. Especially useful for rigid or hesitant newer students.",
+  "rationale": "Both players start in non-stereotypical positions (e.g., belly up, head to feet, arms over top). Goal is to first connect to partner's hips or shoulders, then find any precursor grip (head-and-arm attachment, figure-four grip, or an arm lock breaking position). Generates motion and reduces rigidity."
+ },
+ "standard-jj-0837-unlock-breaking-position-arm-isolation-finish": {
+  "title": "Arm Lock Breaking Position — Arm Isolation Finish",
+  "start": "Bottom player in the arm lock breaking position: one leg covers head, one leg covers body, elbow-to-elbow connection. Top player on knees.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Shove head and both arms back inside the enclosure, or pull head and both arms completely free."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Stay leg-connected to partner's shoulders, use arms to separate partner's nearest arm and pull to tap. Secondary win: capture head and arm together if partner tries to escape."
+   }
+  ],
+  "outcome": "Bottom player wins by arm submission or capturing head+arm. Top player wins by fully extracting head and both arms.",
+  "notes": "Continuation of Week 25; focuses on finishing mechanics from the arm lock breaking position.\n\nNext: Closed Guard Head Cover from Shoulder Control\nWhen: Students can finish from the arm lock breaking position but have not yet developed the entry to it\nChange: Back out to the starting position that creates the armlock opportunity: cover one shoulder with legs, underhook opposite arm, advance to cover the head\nWhy: Teaches the precursor connection that enables the finish; builds backward from outcome to entry point",
+  "rationale": "Start in the arm lock breaking position with one leg covering partner's head, one leg covering body, elbow-to-elbow connection. Bottom player tries to separate partner's nearest arm and pull it to submission; secondary win if partner tries to pull arm out and bottom player captures head and arm together."
+ },
+ "standard-jj-0838-closed-guard-head-cover-from-shoulder-control": {
+  "title": "Closed Guard — Head Cover from Shoulder Control",
+  "start": "Top player elbow on bottom player's belly button. Bottom player closes both legs over one shoulder, underhooks opposite arm, connects hands. One shoulder covered, one head uncovered.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Shove covered shoulder back in and sit up; or pull head and both arms completely free of enclosure. Stay double-knees-down throughout."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Squeeze tight, keep shoulder trapped and hands connected. Advance to cover partner's head. Secondary win: if partner slips an arm out, capture head and arm together."
+   }
+  ],
+  "outcome": "Bottom player: cover partner's head while maintaining both arms trapped, OR capture head+arm when partner slips an arm. Top player: extract head and both arms completely.",
+  "notes": "Bridges from Week 25 armlock finish back to the connection that creates the armlock opportunity; adds conditionality to guard game.",
+  "rationale": "Start with one shoulder covered by legs, underhook the free arm, hands connected. Bottom player fights to cover partner's uncovered head while keeping shoulder trapped. Backs out from the finish position to the connection that creates the armlock opportunity."
+ },
+ "standard-jj-0842-one-condition-head-leg-hips-destabilization-knee-hip-touch": {
+  "title": "One Condition → Head/Leg → Hips → Destabilization (Knee/Hip Touch)",
+  "start": "Both players start disconnected. One precondition (head or hand), connection to head or leg, advance to hips, then destabilize using leg-based tools.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Get precondition, connect to head or leg, advance to hips, then use foot sweep, foot-to-foot contact, or knee blocking to make partner's knee or hip touch the mat. Must continue until knee or hip actually touches — hands on mat alone is not a win."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Same sequence. Both players compete. Defend destabilization by maintaining base."
+   }
+  ],
+  "outcome": "Win by making partner's knee or hip touch the mat after completing the full sequence: precondition → connection → hips → destabilization. Restart after each win.",
+  "notes": "Adds specific destabilization method (leg-based: foot sweeps, foot-to-foot, knee blocks) to the hip control game. Begins pointing toward phase transitions to the ground from destabilization.",
+  "rationale": "Same as Game 1 but with added destabilization once hips are reached. After achieving one precondition and connecting to head or leg and advancing to hips, player uses foot-to-foot contact, foot sweeps, or knee blocking to make partner's knee or hip touch the ground to win."
+ },
+ "standard-jj-0861-closed-guard-drag-grip-shoulder-capture": {
+  "title": "Closed Guard Drag Grip — Shoulder Capture",
+  "start": "Drag grip — bottom outside the elbow, connected across back to wrist. Closed guard. Top player must stay double-knees-down throughout.",
+  "players": [
+   {
+    "role": "Top player / Player 1",
+    "task": "Pull elbow back and get both hands on bottom player's body. Must stay double-knees-down — no standing."
+   },
+   {
+    "role": "Bottom player / Player 2",
+    "task": "Maintain drag grip; use legs to cover and capture partner's shoulder; connect hands under opposing arm. Alternate win: capture head and arm together with legs at any point during the exchange."
+   }
+  ],
+  "outcome": "Bottom wins by: shoulder captured with legs AND hands connected under opposing arm, OR head and arm captured together with legs. Top wins by: both hands on bottom player's body.",
+  "rationale": "Bottom player maintains drag grip and uses legs to capture partner's shoulder then connects hands under the opposing arm. Builds the mechanical conditions for the arm-trap from behind the elbow in closed guard. Teaches how staying in the drag grip position creates the pathway to both shoulder control and head-arm capture."
  },
  "supine-competing-destabilizations": {
   "title": "Competing Destabilizations",

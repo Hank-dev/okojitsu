@@ -8037,7 +8037,7 @@
     "players": [
       {
         "role": "Overhook player",
-        "objective": "Move your partner with your free hand to open up their feet.",
+        "objective": "Move your partner with your free hand.",
         "winCondition": "Make foot-to-foot contact and keep their hands apart.",
         "winType": "continuous",
         "constraints": [
