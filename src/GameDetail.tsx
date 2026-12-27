@@ -136,7 +136,7 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
         )}
         {gameTaskFocus.length > 0 && (
           <div className="detail-section detail-game-task-focus">
-            <div className="detail-label">Task focus</div>
+            <div className="detail-label">Focus</div>
             {gameTaskFocus.length === 1 ? <div className="detail-rationale">{gameTaskFocus[0]}</div> : <ul className="detail-constraints">{gameTaskFocus.map((focus, index) => <li key={index}>{focus}</li>)}</ul>}
           </div>
         )}

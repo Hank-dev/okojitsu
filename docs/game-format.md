@@ -181,7 +181,7 @@ Utelat det trenere bestemmer selv:
 
 **Sikkerhetsregler skal være med**, men korte: «Do not rip the heel.» eller «Put them down before you entangle, to protect their knees.»
 
-Et råd som ikke er en regel, hører hjemme i «Task focus»: «Keep driving their hands to the mat so they cannot fight your grips.»
+Et råd som ikke er en regel, hører hjemme i «Focus»: «Keep driving their hands to the mat so they cannot fight your grips.»
 
 ## 5. Game rationale
 
@@ -280,9 +280,9 @@ La «Win & reset», «Shared constraints» og «Progression & scaling» stå tom
 | `id` | Unik, små bokstaver med bindestrek. Endres aldri, heller ikke når tittelen endres, for lagrede økter viser til den. |
 | `category` | `standing`, `guard`, `guard-passing`, `stand-up`, `pinning`, `turtle`, `back-control`, `submissions`, `leg-locks` eller `whole-space`. Må være fylt ut her. |
 | `level` | `beginner` når spillet har taggen `beginner-friendly`, ellers `intermediate`. Vises ikke, men styrer øktgeneratoren. |
-| `objective` | «Task focus». Tom tekst (`""`) når vinnkondisjonen sier alt. |
-| `winCondition` | Vinnkondisjonen, uten «Wins by» eller «Wins while» foran |
-| `winType` | `terminal` («Wins by») eller `continuous` («Wins while»), for hver spiller |
+| `objective` | «Focus». Tom tekst (`""`) når hovedlinjen sier alt. |
+| `winCondition` | Hovedlinjen, uten «Wins by» eller «Task» foran |
+| `winType` | `terminal` («Wins by») eller `continuous` («Task»), for hver spiller |
 | `type` | Det samme som `winType` når spillerne har samme type, ellers `mixed` |
 | `constraints` | Regler for spilleren. Listen på selve spillet er for regler som gjelder begge, og er vanligvis tom. |
 | `skills` | Én eller flere av `connection`, `distance`, `destabilize`, `segment`, `isolate`, `immobilize` |
@@ -309,10 +309,10 @@ LLM-er misforstår ofte jiu-jitsu. Følg derfor disse reglene:
 
 - [ ] Tittelen starter med et navn fra tabellen og sier hva man gjør
 - [ ] Startposisjonen er skrevet helt ut, med ett navn per posisjon
-- [ ] Hver vinnkondisjon er merket terminal eller continuous, og leses naturlig etter «Wins by» eller «Wins while»
+- [ ] Hver hovedlinje er merket terminal eller continuous: -ing-form etter «Wins by», imperativ etter «Task»
 - [ ] Grepet på hælen heter false grip, og «no finish» står i vinnkondisjonen når grepet er seieren
-- [ ] «Task focus» er bare med når det sier noe mer enn vinnkondisjonen
-- [ ] Vinnkondisjonen gir mening alene og kan sees av en som ser på
+- [ ] «Focus» er bare med når det sier noe mer enn hovedlinjen
+- [ ] Hovedlinjen gir mening alene og kan sees av en som ser på
 - [ ] Bare regler som forandrer spillet er med, og sikkerhetsreglene er korte
 - [ ] Beginner friendly er bare brukt når det passer
 - [ ] Ingen andre spill i biblioteket har de samme reglene

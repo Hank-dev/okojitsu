@@ -111,7 +111,7 @@ export default function SessionGameEditor({ game, libraryTitle, sourceAvailable,
                   </summary>
                   <div className="gf-subdetails-body">
                     <div className="gf-field"><label htmlFor={`variation-player-constraints-${index}`}>Player constraints (one per line)</label><textarea id={`variation-player-constraints-${index}`} rows={2} value={player.constraints.join('\n')} onChange={event => playerField(index, 'constraints', lines(event.target.value))} /></div>
-                    {(player.taskFocus ?? []).length > 0 && <div className="gf-field"><label htmlFor={`variation-focus-${index}`}>More task focus (one per line)</label><textarea id={`variation-focus-${index}`} rows={2} value={(player.taskFocus ?? []).join('\n')} onChange={event => playerField(index, 'taskFocus', lines(event.target.value))} /></div>}
+                    {(player.taskFocus ?? []).length > 0 && <div className="gf-field"><label htmlFor={`variation-focus-${index}`}>More focus (one per line)</label><textarea id={`variation-focus-${index}`} rows={2} value={(player.taskFocus ?? []).join('\n')} onChange={event => playerField(index, 'taskFocus', lines(event.target.value))} /></div>}
                   </div>
                 </details>
               </section>
@@ -127,7 +127,7 @@ export default function SessionGameEditor({ game, libraryTitle, sourceAvailable,
                 <div className="gf-field"><label htmlFor="variation-constraints">Shared constraints (one per line)</label><textarea id="variation-constraints" rows={2} value={value.constraints.join('\n')} onChange={event => setValue({ ...value, constraints: lines(event.target.value) })} /></div>
                 <div className="gf-row-2">
                   <div className="gf-field"><label htmlFor="variation-outcome">Win &amp; reset</label><textarea id="variation-outcome" rows={2} value={value.roundOutcome ?? ''} onChange={event => setValue({ ...value, roundOutcome: event.target.value })} /></div>
-                  <div className="gf-field"><label htmlFor="variation-shared-focus">Shared task focus (one per line)</label><textarea id="variation-shared-focus" rows={2} value={(value.taskFocus ?? []).join('\n')} onChange={event => setValue({ ...value, taskFocus: lines(event.target.value) })} /></div>
+                  <div className="gf-field"><label htmlFor="variation-shared-focus">Shared focus (one per line)</label><textarea id="variation-shared-focus" rows={2} value={(value.taskFocus ?? []).join('\n')} onChange={event => setValue({ ...value, taskFocus: lines(event.target.value) })} /></div>
                 </div>
               </div>
             </details>

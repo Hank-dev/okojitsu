@@ -352,7 +352,7 @@ export default function GameForm({ draft, seriesPlace, onClose, onTerminal, cate
                           }} onChange={e => updateField(playerPath(index, 'constraints'), e.target.value.split('\n'))} placeholder="Rules or limits for this player …" rows={2} />
                         </div>
                         {(player.taskFocus ?? []).length > 0 && <div className="gf-field">
-                          <label htmlFor={`gf-task-focus-${index}`}>More task focus (one per line)</label>
+                          <label htmlFor={`gf-task-focus-${index}`}>More focus (one per line)</label>
                           <textarea id={`gf-task-focus-${index}`} value={(player.taskFocus ?? []).join('\n')} onFocus={() => liveDraft.beginField(playerPath(index, 'taskFocus'))} onBlur={e => {
                             updateField(playerPath(index, 'taskFocus'), e.currentTarget.value.split('\n').map(focus => focus.trim()).filter(Boolean))
                             liveDraft.endField(playerPath(index, 'taskFocus'))
@@ -385,7 +385,7 @@ export default function GameForm({ draft, seriesPlace, onClose, onTerminal, cate
                       <textarea id="game-outcome" value={game.roundOutcome ?? ''} onFocus={() => liveDraft.beginField('roundOutcome')} onBlur={() => liveDraft.endField('roundOutcome')} onChange={e => updateField('roundOutcome', e.target.value)} placeholder="When does the round end or reset?" rows={2} />
                     </div>
                     <div className="gf-field">
-                      <label htmlFor="game-shared-task-focus">Shared task focus (one option per line)</label>
+                      <label htmlFor="game-shared-task-focus">Shared focus (one option per line)</label>
                       <textarea id="game-shared-task-focus" value={(game.taskFocus ?? []).join('\n')} onFocus={() => liveDraft.beginField('taskFocus')} onBlur={event => { updateField('taskFocus', event.currentTarget.value.split('\n').map(value => value.trim()).filter(Boolean)); liveDraft.endField('taskFocus') }} onChange={event => updateField('taskFocus', event.target.value.split('\n'))} placeholder="Shared cues for both players …" rows={2} />
                     </div>
                   </div>

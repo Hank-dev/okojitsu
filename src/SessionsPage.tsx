@@ -173,7 +173,7 @@ function GameSupportingDetails({ game, gameById }: { game: Game; gameById: Reado
   const gameTaskFocus = getPresentedGameTaskFocus(game)
   return <>
     <GameSeriesDetails game={game} gameById={gameById} />
-    {gameTaskFocus.length > 0 && <div className="session-game-focus"><span className="session-detail-label">Task focus</span><p>{gameTaskFocus.join(' · ')}</p></div>}
+    {gameTaskFocus.length > 0 && <div className="session-game-focus"><span className="session-detail-label">Focus</span><p>{gameTaskFocus.join(' · ')}</p></div>}
     {sourceRationale && <div className="session-game-rationale"><span className="session-detail-label">Game rationale</span><p>{sourceRationale}</p></div>}
   </>
 }

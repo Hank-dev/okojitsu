@@ -2348,8 +2348,8 @@ html, body, #root {
 /* The tabs and the rail scroll, so they cut off an outline at their edge: draw it inside the tabs, make room in the rail. */
 .finder .finder-tabs button:focus-visible { outline-offset: -2px; }
 .finder :is(.finder-simple-rail, .finder-problems) { margin-left: -6px; padding-left: 6px; }
-:is(.finder-card, .finder-series-open, .finder-step-open, .finder-pick, .finder-ladder-open, .finder-more) { scroll-margin: 172px 0 40px; }
-.builder-sidebar :is(.finder-card, .finder-series-open, .finder-step-open, .finder-pick, .finder-ladder-open, .finder-more) { scroll-margin-bottom: 190px; }
+:is(.finder-card, .finder-series-open, .finder-step-open, .finder-pick, .finder-ladder-open, .finder-more, .finder-add-btn) { scroll-margin: 172px 0 40px; }
+.builder-sidebar :is(.finder-card, .finder-series-open, .finder-step-open, .finder-pick, .finder-ladder-open, .finder-more, .finder-add-btn) { scroll-margin-bottom: 190px; }
 
 /* Unified Row 2: dedicated underline engagement tabs on left, quiet summary meta (or Builder mode) on right */
 .finder-header-bar {

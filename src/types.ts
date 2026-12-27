@@ -16,7 +16,7 @@ export type WinType = 'terminal' | 'continuous'
 
 export interface PlayerRole {
   role: string;
-  objective: string; // shown as "Task focus"; '' when the win condition says it all
+  objective: string; // shown as "Focus"; '' when the primary line says it all
   winCondition: string;
   winType?: WinType;
   constraints: string[];
