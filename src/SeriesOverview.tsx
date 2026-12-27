@@ -5,6 +5,8 @@ import { errorMessage } from './api'
 import { getSeriesPlace, type GameSeries, type SeriesPlaces } from './seriesPlaces'
 import { getPresentedWinCondition, getTaskFocusLines } from './sourceDocumentPresentation'
 import { getWinType, winSentence } from './winType'
+import { AshiNamesToggle, usePositionNames } from './AshiNames'
+import { withPositionNames } from './positionNames'
 import type { Game } from './types'
 
 const placeName = (place: FinderPlace) => `${PLACE_GROUPS.find(group => group.area === placeArea(place))?.label} · ${place.label}`
@@ -21,6 +23,7 @@ export default function SeriesOverview({ series, steps, seriesPlaces, onOpenGame
   onClose: () => void
 }) {
   const place = getSeriesPlace(series, seriesPlaces)
+  const names = usePositionNames()
   const [choice, setChoice] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -76,15 +79,16 @@ export default function SeriesOverview({ series, steps, seriesPlaces, onOpenGame
           {error && <p className="gf-error" role="alert">{error}</p>}
         </form>
       )}
+      <AshiNamesToggle games={steps} />
       <ol className="series-steps">
-        {steps.map((game, index) => (
+        {steps.map(step => withPositionNames(step, names)).map((game, index) => (
           <li key={game.id}>
             <div className="series-step-head">
-              <button type="button" className="series-step-open" onClick={() => onOpenGame(game)}>
+              <button type="button" className="series-step-open" onClick={() => onOpenGame(steps[index])}>
                 <span className="finder-step-num" aria-hidden="true">{index + 1}</span>
                 <span className="finder-step-title">{game.title}</span>
               </button>
-              {renderAction?.(game)}
+              {renderAction?.(steps[index])}
             </div>
             <dl className="finder-card-rules">
               {game.startingPosition && <div className="finder-rule-start"><dt>Start</dt><dd>{game.startingPosition}</dd></div>}

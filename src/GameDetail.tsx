@@ -10,6 +10,8 @@ import { getCachedSeminarAppearances, loadSeminarIndex } from './seminarAppearan
 import type { SeminarGameAppearance } from './seminars'
 import { getSeriesStep } from './seriesSteps'
 import OriginalGameText from './OriginalGameText'
+import { AshiNamesToggle, usePositionNames } from './AshiNames'
+import { withPositionNames } from './positionNames'
 
 /** The games of the session or seminar a game was opened from, for previous/next navigation. */
 export type SessionGameContext = { games: (Game | undefined)[]; index: number; label?: string }
@@ -17,7 +19,8 @@ export type SessionGameContext = { games: (Game | undefined)[]; index: number; l
 /** `review`: from Eirik's collection, shown in Simplified until an admin keeps or removes it. */
 export type SimplifiedStatus = 'none' | 'promoted' | 'review' | 'built-in'
 
-export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, onNavigate, onOpenSeminar, seminarAppearances, sessionContext, seriesPlace, inReview, simplifiedStatus, simplifiedPending, onToggleSimplified }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; onEdit?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; seminarAppearances?: readonly SeminarGameAppearance[]; sessionContext?: SessionGameContext | null; seriesPlace?: FinderPlace; inReview?: boolean; simplifiedStatus?: SimplifiedStatus; simplifiedPending?: boolean; onToggleSimplified?: (included: boolean) => void }) {
+export function GameDetailInline({ game: storedGame, games, categoryMeta, onClose, onEdit, onNavigate, onOpenSeminar, seminarAppearances, sessionContext, seriesPlace, inReview, simplifiedStatus, simplifiedPending, onToggleSimplified }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; onEdit?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; seminarAppearances?: readonly SeminarGameAppearance[]; sessionContext?: SessionGameContext | null; seriesPlace?: FinderPlace; inReview?: boolean; simplifiedStatus?: SimplifiedStatus; simplifiedPending?: boolean; onToggleSimplified?: (included: boolean) => void }) {
+  const game = withPositionNames(storedGame, usePositionNames())
   const [loadedAppearances, setLoadedAppearances] = useState<readonly SeminarGameAppearance[] | null>(() => {
     if (seminarAppearances !== undefined) return seminarAppearances
     return getCachedSeminarAppearances()?.get(game.id) ?? null
@@ -42,7 +45,7 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
   const appearances = loadedAppearances ?? []
   const category = seriesPlace ? categoryForPlace(game.category, seriesPlace, undefined) : game.category
   const cat = category ? categoryMeta[category] || categoryMeta['submissions'] : null
-  const subcategories = gameDetailSubcategories(game, seriesPlace)
+  const subcategories = gameDetailSubcategories(storedGame, seriesPlace)
   const sourceRationale = getSourceDocumentRationale(game)
   const sharedConstraints = getPresentedSharedConstraints(game)
   const gameTaskFocus = getPresentedGameTaskFocus(game)
@@ -90,6 +93,7 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, onEdit, o
         <div className="detail-section detail-starting-position">
           <div className="detail-label">Starting Position</div>
           <div className="detail-text">{game.startingPosition || 'Not provided.'}</div>
+          <AshiNamesToggle games={[storedGame]} />
         </div>
         <div className="detail-section">
           <div className="detail-label">Players</div>

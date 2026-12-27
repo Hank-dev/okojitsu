@@ -10,6 +10,8 @@ import { listenForFinderKeys } from './finderKeyboard'
 import type { SeriesPlaces } from './seriesPlaces'
 import { REVIEW_LABEL, type Game } from './types'
 import { getWinType, winSentence } from './winType'
+import { usePositionNames } from './AshiNames'
+import { withPositionNames } from './positionNames'
 
 const STORAGE_KEY = 'okojitsu:finder'
 const SHOW_COMMON_THREAD_MODE = false
@@ -271,6 +273,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
   storageKey?: string | null
   resultsId?: string
 }) {
+  const names = usePositionNames()
   const [saved] = useState(() => readSaved(storageKey))
   const [depth, setDepth] = useState<FinderDepth>(saved.depth)
   const [mode, setMode] = useState<FinderMode>('engagement')
@@ -646,7 +649,8 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
 
   const renderSimplifiedGame = (entry: SimplifiedGameEntry, positionId: FinderPositionId, side: FinderSide, sectionLabel: string) => {
     const { game } = entry
-    const goalRows = playerGoalRows(game, side)
+    const shown = withPositionNames(game, names)
+    const goalRows = playerGoalRows(shown, side)
     const inReview = Boolean(entry.promotedToSimplified && reviewIds?.has(game.id))
     const hasCardMeta = Boolean(entry.promotedToSimplified && !inReview)
 
@@ -664,7 +668,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
           {renderAddButton(game)}
         </header>
         <dl className="finder-card-rules">
-          {game.startingPosition && <div className="finder-rule-start"><dt>Start</dt><dd>{game.startingPosition}</dd></div>}
+          {shown.startingPosition && <div className="finder-rule-start"><dt>Start</dt><dd>{shown.startingPosition}</dd></div>}
           {goalRows.map((row, rowIndex) => (
             <div key={rowIndex}><dt>{row.label}</dt><dd>{row.win && <span className="win-type">{row.win.label} </span>}{row.win?.text ?? row.text}</dd></div>
           ))}
@@ -771,8 +775,8 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
         {choice ? renderVersions(family) : <>
           {onAdd ? <div className="finder-pick-row">{pickButton}{renderAddButton(pick)}</div> : pickButton}
           <dl className="finder-rules">
-            {pick.startingPosition && <div className="finder-rule-start"><dt>Start</dt><dd>{pick.startingPosition}</dd></div>}
-            {playerGoalRows(pick, family.side).map((row, rowIndex) => (
+            {pick.startingPosition && <div className="finder-rule-start"><dt>Start</dt><dd>{withPositionNames(pick, names).startingPosition}</dd></div>}
+            {playerGoalRows(withPositionNames(pick, names), family.side).map((row, rowIndex) => (
               <div key={rowIndex}><dt>{row.label}</dt><dd>{row.win && <span className="win-type">{row.win.label} </span>}{row.win?.text ?? row.text}</dd></div>
             ))}
           </dl>

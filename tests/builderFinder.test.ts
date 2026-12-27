@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { withPositionNames } from '../src/positionNames.ts'
 import ts from 'typescript'
 import { ECO_SAVANT_RETIRED_SEED_GAMES, SEED_GAMES as LIBRARY_GAMES } from '../src/gameCatalogue.ts'
 import { getSeriesStep } from '../src/seriesSteps.ts'
@@ -50,6 +51,9 @@ function createHarness<P>(compiled: string, name: string, extraBindings: Record<
     },
     window: { localStorage: { getItem: () => null, setItem: () => {} }, requestAnimationFrame: () => {} },
     ...winType,
+    usePositionNames: () => 'ashi',
+    withPositionNames,
+    AshiNamesToggle: 'AshiNamesToggle',
     ...extraBindings,
   }
   const component = new Function(...Object.keys(bindings), `${compiled}\nreturn ${name}`)(...Object.values(bindings))

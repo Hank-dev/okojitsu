@@ -57,6 +57,7 @@ test('the subcategories hold every library game, and series games also stand whe
   assert.deepEqual(listedIn('just-stand-up-chest-no-hands'), ['Turtle', 'Pins & Mount'])
   assert.deepEqual(listedIn('corbe-london-stand-to-neutral'), ['Supine Guard', 'Seated & Butterfly Guard'])
   assert.deepEqual(listedIn('dlr-vs-standing'), ['Outside Guards'])
+  assert.deepEqual(listedIn('diego-pato-inside-vs-standing'), ['Supine Guard'])
   assert.deepEqual(listedIn('standard-jj-0486-reverse-x-hip-collection-game'), ['Supine Guard'])
   for (const id of ['10p-submitting-under-elbows', 'mount-under-elbow-submission', 'armbar-full-process-mount']) {
     assert.deepEqual(listedIn(id), ['Pins & Mount', 'Upper Body Submissions'], id)
@@ -81,6 +82,8 @@ test('the game window counts the same steps as the series in the library', () =>
   assert.ok(butterfly.length > 1 && butterfly.every(game => !listed.has(game.id)))
   for (const game of butterfly) assert.equal(getSeriesStep(game, viewable)!.step, game.progression!.step)
   assert.equal(getSeriesStep({ ...SEED_GAMES[0], id: 'custom-alone', progression: null }, viewable), null)
+  // A game taken out of a series the library shows is not a step, even if the game still says so.
+  assert.equal(getSeriesStep(library.get('diego-pato-inside-vs-standing')!, viewable), null)
 })
 
 test('a series still shows its removed games, but they are not library games', () => {

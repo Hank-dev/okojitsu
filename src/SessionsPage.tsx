@@ -7,6 +7,8 @@ import type { FinderPlace } from './finderPlace'
 import type { SeriesPlaces } from './seriesPlaces'
 import { normalizeLegacyGame } from './legacyCategories'
 import { getWinType, winLabel } from './winType'
+import { AshiNamesToggle, usePositionNames } from './AshiNames'
+import { withPositionNames } from './positionNames'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedWinCondition, getSourceDocumentRationale, getTaskFocusLines } from './sourceDocumentPresentation'
 import type { SessionDraftSummary } from './sharedSessionDrafts'
 import SessionDraftList from './SessionDraftList'
@@ -294,7 +296,9 @@ function RunStation({
 }) {
   const [timerAnnouncement, setTimerAnnouncement] = useState('')
   const prevStatusRef = useRef(timer.status)
-  const runGame = resolveSessionGame(entry, gameById)
+  const names = usePositionNames()
+  const storedGame = resolveSessionGame(entry, gameById)
+  const runGame = storedGame && withPositionNames(storedGame, names)
   const runSharedConstraints = runGame ? getPresentedSharedConstraints(runGame) : []
 
   useEffect(() => {
@@ -330,7 +334,7 @@ function RunStation({
         </div>
       )}
       {entry.kind === 'technique' ? <p className="technique-text">{entry.text || 'No instructions added.'}</p> : runGame ? <>
-        <div className="session-run-start"><span className="session-detail-label">Starting position</span><p>{runGame.startingPosition || 'Not provided.'}</p></div>
+        <div className="session-run-start"><span className="session-detail-label">Starting position</span><p>{runGame.startingPosition || 'Not provided.'}</p><AshiNamesToggle games={[storedGame!]} /></div>
         <div className="session-player-grid session-run-players">{runGame.players.map((player, i) => <PlayerTask key={i} game={runGame} player={player} index={i} />)}</div>
         {runGame.roundOutcome && <div className="session-shared-constraints"><span className="session-detail-label">Win &amp; reset</span><p>{runGame.roundOutcome}</p></div>}
         {runSharedConstraints.length > 0 && <div className="session-shared-constraints"><span className="session-detail-label">Shared constraints</span><ul className="session-constraint-list">{runSharedConstraints.map((constraint, index) => <li key={index}>{constraint}</li>)}</ul></div>}

@@ -9,6 +9,8 @@ import {
   getTaskFocusLines,
 } from './sourceDocumentPresentation'
 import { getWinType, winLabel } from './winType'
+import { AshiNamesToggle, usePositionNames } from './AshiNames'
+import { withPositionNames } from './positionNames'
 import {
   buildSessionPlanFromSeminar,
   countSeminarBlocks,
@@ -87,7 +89,7 @@ function NoteBlockCard({ block, seminar }: { block: SeminarNoteBlock; seminar: S
 function GameBlockCard({
   block,
   seminar,
-  game,
+  game: storedGame,
   categoryMeta,
   onOpen,
 }: {
@@ -97,6 +99,8 @@ function GameBlockCard({
   categoryMeta: CategoryMetaMap
   onOpen: () => void
 }) {
+  const names = usePositionNames()
+  const game = storedGame && withPositionNames(storedGame, names)
   const category = game ? (categoryMeta[game.category] ?? categoryMeta.submissions) : undefined
   const sharedConstraints = game ? getPresentedSharedConstraints(game) : []
   const displayTitle = block.title || game?.title || block.gameId
@@ -127,6 +131,7 @@ function GameBlockCard({
           <div className="seminar-game-start">
             <span className="seminar-detail-label">Starting position</span>
             <p>{game.startingPosition || 'Not provided.'}</p>
+            <AshiNamesToggle games={[storedGame!]} />
           </div>
 
           <div className="seminar-player-grid">
