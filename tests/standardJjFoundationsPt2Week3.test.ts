@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import { buildFinderIndex, getFinderPlacements } from '../src/finderIndex.ts'
-import { gameMatchesSearch } from '../src/library.ts'
+import { gameMatchesSearch } from './support/search.ts'
 
 const ids = [
   'sjj-foundations-pt2-w3-standard-to-outside-false-grip',
@@ -83,9 +83,8 @@ test('places all six games in sensible ecological Finder engagements, problems a
     assert.ok(placements.some(p => p.position === position && p.problem === problem), `${id}: got ${JSON.stringify(placements)}`)
     const placement = placements.find(p => p.position === position && p.problem === problem)!
     assert.deepEqual(placement.starts, starts)
-    // Curated home: this game is won with a false grip, so Econaut lists it with the finishing grips.
+    // Curated home: this game is won with a false grip, so it is listed with the finishing grips.
     const home = id === ids[0] ? 'Secure a finishing grip' : problem
-    const problemEntry = index.problems.get(position)?.find(p => p.label === home)
-    assert.ok(problemEntry?.families.some(f => f.versions.some(v => v.game.id === id)), `${id} missing from index`)
+    assert.ok(index.families.some(f => f.position === position && f.problem === home && f.versions.some(v => v.game.id === id)), `${id} missing from index`)
   }
 })

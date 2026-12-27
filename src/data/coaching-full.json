@@ -265,7 +265,9 @@
     "blocks": [
       {
         "type": "image",
-        "src": "/img/design-games.jpg"
+        "src": "/img/design-games.jpg",
+        "width": 686,
+        "height": 386
       },
       {
         "type": "paragraph",
@@ -408,7 +410,9 @@
     "blocks": [
       {
         "type": "image",
-        "src": "/img/create-session.jpg"
+        "src": "/img/create-session.jpg",
+        "width": 1200,
+        "height": 675
       },
       {
         "type": "heading",

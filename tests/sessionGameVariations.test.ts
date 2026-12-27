@@ -5,8 +5,8 @@ import { createLibraryGameFromVariation, createSessionGameVariation, replaceSess
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from '../src/sourceDocumentPresentation.ts'
 import { applySessionDraftPatches, createBlankSessionDraft, createSessionDraftFromSession, isSessionDraftPatch, mergeRemoteSessionDraft } from '../src/sharedSessionDrafts.ts'
 import { isSessionGame, isSessionPlan } from '../src/sharedSessions.ts'
-import { buildSessionTimeline, filterSessions } from '../src/sessions.ts'
-import { countGameUsage } from '../src/library.ts'
+import { countRealSessionUsage, filterSessions } from '../src/library.ts'
+import { buildSessionTimeline } from '../src/sessions.ts'
 import { applyGameDraftPatches, createGameDraftFromGame, isGameDraftPatch, mergeRemoteDraft } from '../src/sharedGameDrafts.ts'
 import type { SessionGame } from '../src/types.ts'
 import { D1SessionDraftStore } from '../src/server/sessionDraftStore.ts'
@@ -64,7 +64,7 @@ test('saved Seated Handfight slots keep their own game and instructions', () => 
   assert.equal(resolveSessionGame({ gameId: game.id, duration: 7 }, catalogue), game)
   assert.equal(resolveSessionGame(slot, catalogue)?.title, 'Seated Handfight')
   assert.deepEqual(session.games, [slot])
-  assert.deepEqual(countGameUsage([session]), { [game.id]: 1 })
+  assert.deepEqual(countRealSessionUsage([session]), { [game.id]: 1 })
   assert.equal(resolveSessionGame({ ...slot, variation: adjustedSlot().variation }, catalogue)?.title, 'Session only: no grips')
 })
 

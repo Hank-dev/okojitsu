@@ -3,6 +3,9 @@ export type ManualMode = 'theory' | 'coaching'
 export type ManualBlock = {
   type: string
   src?: string
+  /** Size of the image file, so the page keeps room for it while it loads. */
+  width?: number
+  height?: number
   alt?: string
   level?: string
   text?: string
@@ -238,39 +241,6 @@ export function toSectionId(text: string) {
 
 export function manualSectionId(text: string, blockIndex: number) {
   return `${toSectionId(text) || 'section'}-${blockIndex}`
-}
-
-export type ManualTocItem = {
-  id: string
-  title: string
-  level: 2 | 3
-  stepNumber?: number
-}
-
-export function extractArticleToc(blocks: readonly PresentedBlock[]): ManualTocItem[] {
-  const items: ManualTocItem[] = []
-  blocks.forEach((presented, index) => {
-    const { block, kind } = presented
-    if (kind === 'step' && typeof presented.title === 'string' && presented.title.trim() && typeof presented.stepNumber === 'number') {
-      items.push({
-        id: manualSectionId(presented.title, index),
-        title: presented.title.trim(),
-        level: 2,
-        stepNumber: presented.stepNumber,
-      })
-      return
-    }
-    if (kind === 'heading' && block.type === 'heading' && typeof block.text === 'string' && block.text.trim()) {
-      const title = block.text.trim()
-      items.push({
-        id: manualSectionId(title, index),
-        title,
-        level: block.level === '2' ? 2 : 3,
-      })
-      return
-    }
-  })
-  return items
 }
 
 export function getArticleNavigation(articles: ManualArticle[], activeId: string) {

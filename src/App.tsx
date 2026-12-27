@@ -11,24 +11,23 @@ import {
 import { usePolling } from './usePolling'
 import { createDraftNavigation } from './draftNavigation'
 import { groupSessionGames, selectLaunchpadSession, sortSessionsByDateDescending } from './sessions'
-import { embedArchivedGames } from './sessionGameVariations'
+import { embedArchivedGames, isCatalogueSlot } from './sessionGameVariations'
+import { mergeGamesWithOverrides } from './sharedGames'
 import { CONSOLIDATED_CATEGORY_KEYS } from './legacyCategories'
 import { createBlankSessionDraft, createSessionDraftFromSession, findExistingEditDraft, shouldPromptBeforeLeavingDraft, type SessionDraft, type SessionDraftPublishMode, type SessionDraftSummary } from './sharedSessionDrafts'
 import type { BuilderDraftActions } from './BuilderPage'
 import { applyTheme, readInitialTheme, THEME_OPTIONS, type ThemeMode } from './theme'
 import { formatRouteUrl, pageDocumentTitle, parseRoute, sameRoute, type AppRoute, type Page } from './router'
-import { registerUnmodifiedSeedGames } from './seedRegistry'
-import { lazyPage, LoadError, LoadErrorBoundary, reloadOnceForMissingFile } from './pageLoad'
+import { lazyPage, loadOnce, LoadError, LoadErrorBoundary, reloadOnceForMissingFile } from './pageLoad'
 
-const loadLibraryPage = () => import('./LibraryPage')
-const loadSeminarsPage = () => import('./SeminarsPage')
-const loadBuilderPage = () => import('./BuilderPage')
-const loadSessionsPage = () => import('./SessionsPage')
-const loadGuidePage = () => import('./GuidePage')
-const loadResourcesPage = () => import('./ResourcesPage')
-const loadAccountPage = () => import('./AccountPage')
-const loadCoreCatalogue = () => import('./gameCatalogueCore')
-const loadExtendedCatalogue = () => import('./data/extendedSeedData')
+const loadLibraryPage = loadOnce(() => import('./LibraryPage'))
+const loadSeminarsPage = loadOnce(() => import('./SeminarsPage'))
+const loadBuilderPage = loadOnce(() => import('./BuilderPage'))
+const loadSessionsPage = loadOnce(() => import('./SessionsPage'))
+const loadGuidePage = loadOnce(() => import('./GuidePage'))
+const loadResourcesPage = loadOnce(() => import('./ResourcesPage'))
+const loadAccountPage = loadOnce(() => import('./AccountPage'))
+const loadCatalogue = () => import('./gameCatalogue')
 
 const LibraryPage = lazyPage(loadLibraryPage)
 const SeminarsPage = lazyPage(loadSeminarsPage)
@@ -49,63 +48,20 @@ const ROUTE_LOADERS: Partial<Record<Page, () => Promise<unknown>>> = {
 }
 
 const PAGES_NEEDING_GAMES = new Set<Page>(['library', 'builder', 'sessions', 'seminars'])
-const PAGES_NEEDING_EXTENDED = new Set<Page>(['builder', 'sessions'])
-
-let coreCataloguePromise: Promise<CatalogueBundle> | null = null
-let archivedGamesPromise: Promise<Game[]> | null = null
-let extendedCataloguePromise: Promise<{ extraSeedGames: Game[]; ecoSavantRetired: Game[] }> | null = null
-
-function getCoreCatalogueBundle(): Promise<CatalogueBundle> {
-  if (!coreCataloguePromise) {
-    coreCataloguePromise = loadCoreCatalogue().then(mod => ({
-      seedGames: mod.CORE_SEED_GAMES,
-      removedSeriesGames: mod.REMOVED_SERIES_GAMES,
-      ecoSavantRetired: EMPTY_GAMES,
-      extendedLoaded: false,
-      mergeGamesWithOverrides: mod.mergeGamesWithOverrides,
-      mergeSavantGames: mod.mergeSavantGames,
-      loadExtended: mod.loadExtendedSeedData,
-    }))
-  }
-  return coreCataloguePromise
-}
-
-function getExtendedCatalogueData(): Promise<{ extraSeedGames: Game[]; ecoSavantRetired: Game[] }> {
-  if (!extendedCataloguePromise) {
-    extendedCataloguePromise = loadExtendedCatalogue().then(mod => ({
-      extraSeedGames: registerUnmodifiedSeedGames(mod.EXTENDED_SEED_GAMES),
-      ecoSavantRetired: registerUnmodifiedSeedGames(mod.EXTENDED_SAVANT_RETIRED_GAMES),
-    }))
-  }
-  return extendedCataloguePromise
-}
-
-/** Games outside the library, needed only by seminars and older sessions. A failed load can be tried again. */
-function getArchivedGames(): Promise<Game[]> {
-  if (!archivedGamesPromise) {
-    archivedGamesPromise = import('./data/archivedSeedData').then(mod => mod.ARCHIVED_SEED_GAMES)
-    archivedGamesPromise.catch(() => { archivedGamesPromise = null })
-  }
-  return archivedGamesPromise
-}
+const PAGES_NEEDING_SESSIONS = new Set<Page>(['home', 'library', 'builder', 'sessions'])
 
 function prefetchRoute(target: Page): void {
   const loader = ROUTE_LOADERS[target]
   if (loader) void loader().catch(() => {})
-  if (PAGES_NEEDING_GAMES.has(target)) void getCoreCatalogueBundle().catch(() => {})
-  if (PAGES_NEEDING_EXTENDED.has(target)) void getExtendedCatalogueData().catch(() => {})
+  if (PAGES_NEEDING_GAMES.has(target)) void loadCatalogue().catch(() => {})
 }
 
-// Kick off the initial route's JS/CSS chunks, core catalogue, and initial API requests in parallel before React finishes mounting.
+// Start loading the first page's code and data before React has mounted.
 if (typeof window !== 'undefined') {
-  const initialRoute = parseRoute(window.location)
-  const initialPage = initialRoute.page
-  prefetchRoute(initialPage)
-  if (initialPage === 'library' && initialRoute.itemId) void getExtendedCatalogueData().catch(() => {})
-  if (PAGES_NEEDING_GAMES.has(initialPage)) prefetchSharedGames()
-  if (initialPage === 'home' || initialPage === 'sessions' || initialPage === 'builder' || initialPage === 'library') {
-    prefetchSharedSessions()
-  }
+  const { page } = parseRoute(window.location)
+  prefetchRoute(page)
+  if (PAGES_NEEDING_GAMES.has(page)) prefetchSharedGames()
+  if (PAGES_NEEDING_SESSIONS.has(page)) prefetchSharedSessions()
 }
 
 const NAVIGATION: [Page, string][] = [
@@ -117,18 +73,10 @@ const ACCOUNT_REFRESH_MS = 30_000
 const SHARED_GAMES_REFRESH_MS = 30_000
 const SHARED_SESSIONS_REFRESH_MS = 60_000
 const SESSION_DRAFT_LIST_REFRESH_MS = 5_000
-const NO_SHARED_GAMES: SharedGames = { games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [], simplifiedGameIds: [] }
+const NO_SHARED_GAMES: SharedGames = { games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [] }
 const EMPTY_GAMES: Game[] = []
 
-type CatalogueBundle = {
-  seedGames: Game[]
-  removedSeriesGames: Game[]
-  ecoSavantRetired: Game[]
-  extendedLoaded: boolean
-  mergeGamesWithOverrides: (seedGames: Game[], customGames: Game[], deletedSeedGameIds?: string[]) => Game[]
-  mergeSavantGames: (activeGames: readonly Game[], savantRetiredGames: readonly Game[], deletedSeedGameIds?: readonly string[]) => Game[]
-  loadExtended: () => Promise<{ extraSeedGames: Game[]; ecoSavantRetired: Game[] }>
-}
+type Catalogue = Awaited<ReturnType<typeof loadCatalogue>>
 
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => parseRoute(window.location))
@@ -183,15 +131,19 @@ export default function App() {
   const [navigationError, setNavigationError] = useState('')
   const [failedNavTarget, setFailedNavTarget] = useState<AppRoute | null>(null)
 
-  // ---------- Lazy game catalogue (two-stage: lean Core first, Extended on demand) ----------
-  const [catalogue, setCatalogue] = useState<CatalogueBundle | null>(null)
+  // ---------- Seed games ----------
+  const [catalogue, setCatalogue] = useState<Catalogue | null>(null)
   const [catalogueFailed, setCatalogueFailed] = useState(false)
-  const [extendedWanted, setExtendedWanted] = useState(false)
-  const needsGames = page === 'library' || page === 'builder' || page === 'sessions' || page === 'seminars'
-  const ensureFullCatalogue = useCallback(() => {
-    setExtendedWanted(true)
-    void getExtendedCatalogueData().catch(() => {})
-  }, [])
+  const needsGames = PAGES_NEEDING_GAMES.has(page)
+  useEffect(() => {
+    if (!needsGames || catalogue) return
+    let cancelled = false
+    loadCatalogue().then(
+      loaded => { if (!cancelled) setCatalogue(loaded) },
+      () => { if (!cancelled && !reloadOnceForMissingFile()) setCatalogueFailed(true) },
+    )
+    return () => { cancelled = true }
+  }, [needsGames, catalogue])
 
   // ---------- Account ----------
   const [account, setAccount] = useState<AccountSession | null>(null)
@@ -237,53 +189,11 @@ export default function App() {
     })
     await refreshSharedGames()
   }, [refreshSharedGames])
-  const seedGames = catalogue?.seedGames ?? EMPTY_GAMES
-  const ecoSavantRetired = catalogue?.ecoSavantRetired ?? EMPTY_GAMES
-  const needsExtended = extendedWanted || page === 'builder' || page === 'sessions' || page === 'library'
-  useEffect(() => {
-    if (!needsGames) return
-    let cancelled = false
-    const onFailed = () => {
-      // Without a catalogue the page is still empty, so reloading loses nothing; otherwise only say so.
-      if (!cancelled && (catalogue || !reloadOnceForMissingFile())) setCatalogueFailed(true)
-    }
-    if (!catalogue) {
-      void getCoreCatalogueBundle().then(core => {
-        if (cancelled) return
-        if (!needsExtended) {
-          setCatalogue(core)
-          return
-        }
-        return getExtendedCatalogueData().then(extra => {
-          if (cancelled) return
-          setCatalogue({
-            ...core,
-            seedGames: [...core.seedGames, ...extra.extraSeedGames],
-            ecoSavantRetired: extra.ecoSavantRetired,
-            extendedLoaded: true,
-          })
-        })
-      }).catch(onFailed)
-    } else if (needsExtended && !catalogue.extendedLoaded) {
-      void getExtendedCatalogueData().then(extra => {
-        if (cancelled) return
-        setCatalogue(current => !current || current.extendedLoaded ? current : {
-          ...current,
-          seedGames: [...current.seedGames, ...extra.extraSeedGames],
-          ecoSavantRetired: extra.ecoSavantRetired,
-          extendedLoaded: true,
-        })
-      }).catch(onFailed)
-    }
-    return () => { cancelled = true }
-  }, [needsGames, needsExtended, catalogue])
+  const seedGames = catalogue?.SEED_GAMES ?? EMPTY_GAMES
+  const removedSeriesGames = catalogue?.REMOVED_SERIES_GAMES ?? EMPTY_GAMES
   const allGames = useMemo(
-    () => catalogue ? catalogue.mergeGamesWithOverrides(seedGames, shared.games, shared.deletedSeedGameIds) : EMPTY_GAMES,
+    () => catalogue ? mergeGamesWithOverrides(seedGames, shared.games, shared.deletedSeedGameIds) : EMPTY_GAMES,
     [catalogue, seedGames, shared],
-  )
-  const savantGames = useMemo(
-    () => catalogue ? catalogue.mergeSavantGames(allGames, ecoSavantRetired, shared.deletedSeedGameIds) : EMPTY_GAMES,
-    [catalogue, allGames, ecoSavantRetired, shared.deletedSeedGameIds],
   )
   const categoryMeta = useMemo(() => Object.fromEntries(Object.entries({ ...CATEGORY_META, ...shared.categories })
     .filter(([key]) => !shared.deletedCategoryIds.includes(key) && !CONSOLIDATED_CATEGORY_KEYS.has(key))), [shared])
@@ -315,8 +225,7 @@ export default function App() {
       if (requestId === sessionRequestIdRef.current) sessionFailed(cause)
     }
   }, [])
-  const needsSessions = page === 'home' || page === 'sessions' || page === 'builder' || page === 'library'
-  usePolling(refreshSharedSessions, SHARED_SESSIONS_REFRESH_MS, needsSessions)
+  usePolling(refreshSharedSessions, SHARED_SESSIONS_REFRESH_MS, PAGES_NEEDING_SESSIONS.has(page))
   const removeSharedSession = async (id: string) => {
     try {
       await deleteSharedSession(id)
@@ -368,19 +277,29 @@ export default function App() {
   // ---------- Games outside the library, for series, seminars and older sessions ----------
   const [archivedGames, setArchivedGames] = useState<Game[]>(EMPTY_GAMES)
   const libraryIds = useMemo(() => new Set(allGames.map(game => game.id)), [allGames])
-  const needsArchive = page === 'seminars' || (page === 'sessions' && Boolean(catalogue?.extendedLoaded) && sessions.some(session =>
-    session.games.some(slot => slot.kind !== 'technique' && !slot.variation && !slot.snapshot && !libraryIds.has(slot.gameId))))
-  useEffect(() => {
-    if (!needsArchive || archivedGames.length) return
-    let cancelled = false
-    void getArchivedGames().then(games => { if (!cancelled) setArchivedGames(games) }).catch(() => {})
-    return () => { cancelled = true }
-  }, [needsArchive, archivedGames])
   const viewableGames = useMemo(() => {
-    const removed = new Map([...archivedGames, ...(catalogue?.removedSeriesGames ?? EMPTY_GAMES), ...seedGames]
+    const removed = new Map([...archivedGames, ...removedSeriesGames, ...seedGames]
       .filter(game => !libraryIds.has(game.id)).map(game => [game.id, game]))
     return removed.size ? [...allGames, ...removed.values()] : allGames
-  }, [allGames, archivedGames, catalogue, seedGames, libraryIds])
+  }, [allGames, archivedGames, removedSeriesGames, seedGames, libraryIds])
+  useEffect(() => {
+    if (!catalogue || (page !== 'sessions' && page !== 'seminars')) return
+    let cancelled = false
+    const loadMissingGames = async () => {
+      const ids = page === 'sessions'
+        ? sessions.flatMap(session => session.games.filter(isCatalogueSlot).map(slot => slot.gameId))
+        : await import('./seminarAppearances').then(mod => mod.loadSeminarIndex()).then(index => [...index.appearances.keys()])
+      const known = new Set(viewableGames.map(game => game.id))
+      const missing = [...new Set(ids)].filter(id => !known.has(id))
+      if (!missing.length) return
+      const { loadArchivedGame } = await import('./archivedGames')
+      const results = await Promise.allSettled(missing.map(loadArchivedGame))
+      const games = results.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : [])
+      if (!cancelled && games.length) setArchivedGames(current => [...current, ...games])
+    }
+    loadMissingGames().catch(() => {})
+    return () => { cancelled = true }
+  }, [catalogue, page, sessions, viewableGames])
 
   const openSessionDraft = async (load: () => Promise<SessionDraft>, failure: string) => {
     setSessionDraftError('')
@@ -406,11 +325,14 @@ export default function App() {
     }
     let draftSource = source
     // The Class Builder always has the library and its series; other games bring their own copy.
-    const builderIds = new Set([...libraryIds, ...(catalogue?.removedSeriesGames ?? EMPTY_GAMES).map(game => game.id)])
-    if (source?.games.some(slot => slot.kind !== 'technique' && !slot.variation && !slot.snapshot && !builderIds.has(slot.gameId))) {
+    const builderIds = new Set([...libraryIds, ...removedSeriesGames.map(game => game.id)])
+    const outside = source?.games.filter(slot => isCatalogueSlot(slot) && !builderIds.has(slot.gameId)) ?? []
+    if (source && outside.length) {
       try {
-        const archived = new Map((await getArchivedGames()).map(game => [game.id, game]))
-        draftSource = { ...source, games: embedArchivedGames(source.games, builderIds, archived) }
+        const { loadArchivedGame } = await import('./archivedGames')
+        const archived = new Map((await Promise.all(outside.map(slot => loadArchivedGame(slot.gameId))))
+          .flatMap(game => game ? [[game.id, game]] : []))
+        draftSource = { ...source, games: embedArchivedGames(source.games, archived) }
       } catch (cause) {
         setSessionDraftError(errorMessage(cause, 'Unable to load the games in this session.'))
         return
@@ -613,7 +535,7 @@ export default function App() {
 
   // A library game follows catalogue refreshes; a session game (possibly adjusted) is shown as saved.
   const selectGame = (game: Game, context?: SessionGameContext) => setSelected({ game, context: context ?? null })
-  const selectedGame = selected && (selected.context ? selected.game : savantGames.find(game => game.id === selected.game.id) ?? selected.game)
+  const selectedGame = selected && (selected.context ? selected.game : allGames.find(game => game.id === selected.game.id) ?? selected.game)
   const closeSelectedGame = () => setSelected(null)
   const pageFallback = needsGames && !catalogue && catalogueFailed ? null : <div className="page-loading" role="status">Loading…</div>
 
@@ -690,7 +612,7 @@ export default function App() {
           </p>
         )}
         {gameSyncError && <p className="builder-session-error" role="status">{gameSyncError} <button type="button" className="btn btn-secondary" onClick={() => void refreshSharedGames()}>Retry library refresh</button></p>}
-        {needsGames && catalogueFailed && <LoadError>{catalogue ? 'Some games did not load.' : 'The games did not load.'}</LoadError>}
+        {needsGames && catalogueFailed && <LoadError>The games did not load.</LoadError>}
         <LoadErrorBoundary key={page} message="This page did not load.">
         <Suspense fallback={pageFallback}>
           {page === 'account' && <AccountPage session={account} error={accountError} onRefresh={refreshAccount} onStartSession={() => navTo('builder')} />}
@@ -707,7 +629,7 @@ export default function App() {
             onDiscardDraft={draft => { void discardLiveSessionDraft(draft) }}
           />}
           {page === 'guide' && <GuidePage initialArticleId={itemId} onSelectArticle={id => syncSubRoute('guide', id)} onNavigatePath={pathname => { const target = parseRoute({ pathname }); void navTo(target.page, target.itemId) }} />}
-          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} savantGames={savantGames} viewableGames={viewableGames} customGames={shared.games} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={ensureSeminarSearch} onEnsureFullCatalogue={ensureFullCatalogue} categoryMeta={categoryMeta} seriesPlaces={shared.seriesPlaces} onMoveSeries={isAdmin ? moveSeries : undefined} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
+          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} viewableGames={viewableGames} customGames={shared.games} deletedSeedGameIds={shared.deletedSeedGameIds} sessions={sessions} extraSearchText={seminarSearchText} onSearch={ensureSeminarSearch} categoryMeta={categoryMeta} seriesPlaces={shared.seriesPlaces} onMoveSeries={moveSeries} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
           {page === 'seminars' && (catalogue ? <SeminarsPage games={viewableGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} initialSeminarId={itemId} initialBlockId={pendingSeminarBlockId ?? undefined} onBlockConsumed={consumePendingSeminarBlock} onSeminarRouteChange={id => syncSubRoute('seminars', id)} /> : pageFallback)}
           {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
           {page === 'builder' && canPlan && (activeSessionDraft ? (
@@ -715,15 +637,14 @@ export default function App() {
               key={activeSessionDraft.id}
               draft={activeSessionDraft}
               games={allGames}
-              savantGames={savantGames}
               viewableGames={viewableGames}
               sessions={sessions}
-              seminarSearchText={seminarSearchText}
-              onEnsureSeminarSearch={ensureSeminarSearch}
+              extraSearchText={seminarSearchText}
+              onSearch={ensureSeminarSearch}
               categoryMeta={categoryMeta}
               isAdmin={isAdmin}
               seriesPlaces={shared.seriesPlaces}
-              onMoveSeries={isAdmin ? moveSeries : undefined}
+              onMoveSeries={moveSeries}
               onPublished={session => { void finishLiveSessionDraft(session) }}
               onDiscarded={() => { void finishLiveSessionDraft() }}
               onClose={() => setActiveSessionDraft(null)}
@@ -752,7 +673,6 @@ export default function App() {
             userId={activeUser?.id}
             sessions={sessions}
             games={viewableGames}
-            savantGames={viewableGames}
             syncStatus={sessionSyncStatus}
             syncError={sessionSyncError}
             onRetry={refreshSharedSessions}

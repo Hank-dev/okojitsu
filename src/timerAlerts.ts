@@ -1,8 +1,5 @@
 export const ALARM_PEAK_GAIN = 0.88
-export const ALARM_DURATION_SECONDS = 3.0
 export const ALARM_TAIL_SILENCE_SECONDS = 0.25
-export const ALARM_BEEP_STARTS = [0, 0.42, 0.84] as const
-export const ALARM_BEEP_DURATIONS = [1.35, 1.55, 2.16] as const
 export const ALARM_REPEAT_INTERVAL_MS = 4_200
 export const ALARM_MAX_CYCLES = 12
 export const ALARM_VIBRATION_PATTERN = [350, 120, 350, 120, 700, 150, 700]
@@ -129,142 +126,26 @@ export function saveTimerAlertPreferences(prefs: TimerAlertPreferences): void {
   } catch {}
 }
 
-/**
- * Encodes mono [-1, 1] PCM samples into a standard 16-bit little-endian RIFF/WAVE file.
- * Pure & zero-dependency so alarms work 100% offline with no network audio requests.
- */
-export function encodeMonoWav(samples: Float32Array, sampleRate: number): Uint8Array {
-  const dataByteLength = samples.length * 2
-  const buffer = new ArrayBuffer(44 + dataByteLength)
-  const view = new DataView(buffer)
-
-  const writeAscii = (offset: number, text: string) => {
-    for (let i = 0; i < text.length; i += 1) {
-      view.setUint8(offset + i, text.charCodeAt(i))
-    }
-  }
-
-  writeAscii(0, 'RIFF')
-  view.setUint32(4, 36 + dataByteLength, true)
-  writeAscii(8, 'WAVE')
-  writeAscii(12, 'fmt ')
-  view.setUint32(16, 16, true) // PCM fmt chunk size
-  view.setUint16(20, 1, true) // PCM format
+/** One second of silence as a 16-bit mono WAV file. Playing it on a tap lets iOS play the timer sounds later. */
+export function silentWav(): Uint8Array {
+  const sampleRate = 8_000
+  const dataBytes = sampleRate * 2
+  const wav = new Uint8Array(44 + dataBytes)
+  const view = new DataView(wav.buffer)
+  const ascii = (offset: number, text: string) => wav.set([...text].map(char => char.charCodeAt(0)), offset)
+  ascii(0, 'RIFF')
+  view.setUint32(4, 36 + dataBytes, true)
+  ascii(8, 'WAVEfmt ')
+  view.setUint32(16, 16, true) // size of the format block
+  view.setUint16(20, 1, true) // PCM
   view.setUint16(22, 1, true) // mono
   view.setUint32(24, sampleRate, true)
-  view.setUint32(28, sampleRate * 2, true) // byte rate
-  view.setUint16(32, 2, true) // block align
+  view.setUint32(28, dataBytes, true) // bytes per second
+  view.setUint16(32, 2, true) // bytes per sample
   view.setUint16(34, 16, true) // bits per sample
-  writeAscii(36, 'data')
-  view.setUint32(40, dataByteLength, true)
-
-  let offset = 44
-  for (let i = 0; i < samples.length; i += 1) {
-    const clamped = Math.max(-1, Math.min(1, samples[i]))
-    const int16 = clamped < 0 ? Math.round(clamped * 0x8000) : Math.round(clamped * 0x7fff)
-    view.setInt16(offset, int16, true)
-    offset += 2
-  }
-  return new Uint8Array(buffer)
-}
-
-function addModalStrike(
-  target: Float32Array,
-  sampleRate: number,
-  startSeconds: number,
-  durationSeconds: number,
-  modes: readonly ModalPartial[],
-  gain: number,
-  attackSeconds = 0.004,
-): void {
-  const startSample = Math.max(0, Math.floor(startSeconds * sampleRate))
-  const lengthSamples = Math.max(1, Math.floor(durationSeconds * sampleRate))
-  const endSample = Math.min(target.length, startSample + lengthSamples)
-  const attackSamples = Math.max(1, Math.floor(attackSeconds * sampleRate))
-  const releaseSamples = Math.max(1, Math.floor(Math.min(0.18, durationSeconds * 0.25) * sampleRate))
-
-  for (let i = startSample; i < endSample; i += 1) {
-    const local = i - startSample
-    const t = local / sampleRate
-    let env = 1
-    if (local < attackSamples) {
-      env = 0.5 * (1 - Math.cos((Math.PI * local) / attackSamples))
-    } else if (endSample - i < releaseSamples) {
-      env = 0.5 * (1 - Math.cos((Math.PI * (endSample - i)) / releaseSamples))
-    }
-    let sample = 0
-    for (let m = 0; m < modes.length; m += 1) {
-      const [freqHz, weight, decay] = modes[m]
-      sample += Math.sin(2 * Math.PI * freqHz * t) * weight * Math.exp(-decay * t)
-    }
-    target[i] += sample * env * gain
-  }
-}
-
-function normalizeActiveRegion(
-  samples: Float32Array,
-  activeSamples: number,
-  targetPeak: number,
-): void {
-  let peak = 0
-  const limit = Math.min(samples.length, activeSamples)
-  for (let i = 0; i < limit; i += 1) {
-    peak = Math.max(peak, Math.abs(samples[i]))
-  }
-  if (peak <= 0) return
-  const scale = targetPeak / peak
-  for (let i = 0; i < limit; i += 1) {
-    samples[i] *= scale
-  }
-  for (let i = limit; i < samples.length; i += 1) {
-    samples[i] = 0
-  }
-}
-
-export function synthesizeGymAlarmSamples(sampleRate = 22_050): Float32Array {
-  const activeSamples = Math.floor(ALARM_DURATION_SECONDS * sampleRate)
-  const totalSeconds = ALARM_DURATION_SECONDS + ALARM_TAIL_SILENCE_SECONDS
-  const samples = new Float32Array(Math.ceil(totalSeconds * sampleRate))
-  const gains = [0.76, 0.86, 1.0]
-  for (let i = 0; i < ALARM_BEEP_STARTS.length; i += 1) {
-    const start = ALARM_BEEP_STARTS[i]
-    const duration = Math.min(ALARM_BEEP_DURATIONS[i] ?? 1.5, ALARM_DURATION_SECONDS - start)
-    addModalStrike(samples, sampleRate, start, duration, FRANKENSIM_DOJO_BELL_MODES, gains[i] ?? 0.9)
-  }
-  addModalStrike(samples, sampleRate, 0.84, ALARM_DURATION_SECONDS - 0.84, vibraphoneModes(442), 0.24, 0.008)
-  normalizeActiveRegion(samples, activeSamples, ALARM_PEAK_GAIN)
-  return samples
-}
-
-export function synthesizeTestSamples(sampleRate = 22_050): Float32Array {
-  const activeSeconds = 1.7
-  const samples = new Float32Array(Math.ceil((activeSeconds + 0.2) * sampleRate))
-  addModalStrike(samples, sampleRate, 0, 0.68, vibraphoneModes(295), 0.56, 0.008)
-  addModalStrike(samples, sampleRate, 0.13, 0.78, vibraphoneModes(442), 0.7, 0.008)
-  addModalStrike(samples, sampleRate, 0.3, 1.4, FRANKENSIM_DOJO_BELL_MODES, 1.0, 0.004)
-  normalizeActiveRegion(samples, Math.floor(activeSeconds * sampleRate), ALARM_PEAK_GAIN)
-  return samples
-}
-
-export function synthesizeCueSamples(kind: 'start' | 'warning', sampleRate = 22_050): Float32Array {
-  if (kind === 'start') {
-    const activeSeconds = 1.05
-    const samples = new Float32Array(Math.ceil((activeSeconds + 0.2) * sampleRate))
-    addModalStrike(samples, sampleRate, 0, 1.02, vibraphoneModes(295), 0.72, 0.008)
-    addModalStrike(samples, sampleRate, 0.12, 0.93, vibraphoneModes(442), 1.0, 0.008)
-    normalizeActiveRegion(samples, Math.floor(activeSeconds * sampleRate), 0.74)
-    return samples
-  }
-  const activeSeconds = 0.95
-  const samples = new Float32Array(Math.ceil((activeSeconds + 0.2) * sampleRate))
-  addModalStrike(samples, sampleRate, 0, 0.48, marimbaModes(392), 0.88, 0.004)
-  addModalStrike(samples, sampleRate, 0.21, 0.74, marimbaModes(523.25), 1.0, 0.004)
-  normalizeActiveRegion(samples, Math.floor(activeSeconds * sampleRate), 0.84)
-  return samples
-}
-
-export function synthesizeSilenceSamples(sampleRate = 8_000, durationSeconds = 1): Float32Array {
-  return new Float32Array(Math.ceil(sampleRate * durationSeconds))
+  ascii(36, 'data')
+  view.setUint32(40, dataBytes, true)
+  return wav
 }
 
 function setPlaybackAudioSession(): void {
@@ -391,7 +272,7 @@ export function createTimerAlertEngine(deps: TimerAlertEngineDeps = {}): TimerAl
     if (!warningCueAudio) warningCueAudio = makeBundledAudio(TIMER_AUDIO_PATHS.warning, 0.2)
     if (!keepAliveAudio) {
       try {
-        const wav = encodeMonoWav(synthesizeSilenceSamples(8_000, 1), 8_000)
+        const wav = silentWav()
         const blob = new Blob([wav.buffer as ArrayBuffer], { type: 'audio/wav' })
         const url = createObjectUrl(blob)
         blobUrls.push(url)

@@ -1,4 +1,16 @@
+import { normalizeGameTitles } from './gameTitles'
 import type { CategoryMeta, Game, PlayerRole, Progression } from './types'
+
+/** The library: seed games, with the club's own versions in their place, followed by the club's own games. */
+export function mergeGamesWithOverrides(seedGames: Game[], customGames: Game[], deletedSeedGameIds: string[] = []): Game[] {
+  const deletedIds = new Set(deletedSeedGameIds)
+  const customById = new Map(customGames.map(game => [game.id, game]))
+  const seedIds = new Set(seedGames.map(game => game.id))
+  return [
+    ...seedGames.filter(game => !deletedIds.has(game.id)).map(game => customById.get(game.id) ?? game),
+    ...customGames.filter(game => !seedIds.has(game.id)),
+  ].map(normalizeGameTitles)
+}
 
 const SKILLS: ReadonlySet<string> = new Set(['connection', 'distance', 'destabilize', 'segment', 'isolate', 'immobilize'])
 // subcategory and subcategories are old labels that saved games and categories may still have. Nothing reads them.

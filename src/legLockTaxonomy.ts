@@ -4,13 +4,6 @@ export const LEG_LOCKS = 'leg-locks'
 
 export type LegLockGroup = { objective: string; subcategory: string }
 
-export const LEG_LOCK_STARTS = [
-  'SLX / standard ashi', 'Saddle / cross ashi', 'Outside ashi', '50/50', '80/20 or 90/10',
-  'Inside entanglement', 'Inside position (no entanglement yet)', 'Both ankles controlled', 'Even / double seated',
-  'Grounded vs standing', 'Knee shield / half guard', 'Closed guard', 'Other grounded guard',
-  'Leg drag / rear hip connection', 'Woj lock', 'Open or multiple starts', 'Other or unclear start',
-]
-
 const startPatterns: Array<[string, RegExp]> = [
   ['80/20 or 90/10', /\b(?:80[ /-]?20|90[ /-]?10)\b/i],
   ['50/50', /\b50[ /-]?50\b/i],

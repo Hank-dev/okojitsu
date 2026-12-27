@@ -11,9 +11,9 @@ function site() {
   return { asked, get: (path: string) => worker.fetch(new Request(`https://example.test${path}`), env as unknown as Parameters<typeof worker.fetch>[1]) }
 }
 
-test('a missing static file is an uncached 404, never index.html', async () => {
+test('a missing static file is an uncached 404, never a page', async () => {
   const { asked, get } = site()
-  for (const path of ['/assets/BuilderPage-gone.js', '/fonts/gone.woff2', '/img/gone.avif', '/audio/gone.wav']) {
+  for (const path of ['/assets/BuilderPage-gone.js', '/fonts/gone.woff2', '/img/gone.avif', '/audio/gone.wav', '/archive/gone.json', '/original/gone.json']) {
     const response = await get(path)
     assert.equal(response.status, 404, path)
     assert.equal(response.headers.get('Cache-Control'), 'no-store', path)
@@ -22,10 +22,10 @@ test('a missing static file is an uncached 404, never index.html', async () => {
   assert.deepEqual(asked, [])
 })
 
-test('client-side routes still get index.html', async () => {
+test('client-side routes get the HTML of their page', async () => {
   const { asked, get } = site()
-  for (const path of ['/builder', '/library/some-game', '/sessions/abc?run=1']) assert.equal((await get(path)).status, 200, path)
-  assert.deepEqual(asked, ['/', '/', '/'])
+  for (const path of ['/builder', '/library/some-game', '/sessions/abc?run=1', '/theory/some-article']) assert.equal((await get(path)).status, 200, path)
+  assert.deepEqual(asked, ['/', '/library', '/sessions', '/'])
 })
 
 test('only whole pages reload themselves; dialogs and prefetching never do', () => {

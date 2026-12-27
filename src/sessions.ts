@@ -1,6 +1,4 @@
-import type { Game, SessionGame, SessionPlan } from './types.ts'
-import { FORMER_TITLES } from './gameTitles'
-import { resolveSessionGame } from './sessionGameVariations'
+import type { SessionGame, SessionPlan } from './types.ts'
 
 export type SessionTimelineItem = SessionGame & {
   index: number
@@ -68,30 +66,6 @@ export function sortSessionsByDateDescending(sessions: SessionPlan[]): SessionPl
     || left.title.localeCompare(right.title)
     || left.id.localeCompare(right.id),
   )
-}
-
-export function filterSessions(sessions: SessionPlan[], games: Game[], query: string): SessionPlan[] {
-  const normalizedQuery = query.trim().toLowerCase()
-  if (!normalizedQuery) return sessions
-
-  const gameById = new Map(games.map(game => [game.id, game]))
-  return sessions.filter(session => {
-    const referencedGameTitles = session.games
-      .flatMap(sessionGame => {
-        const game = resolveSessionGame(sessionGame, gameById)
-        return game ? [game.title, FORMER_TITLES[game.id] ?? ''] : []
-      })
-      .join(' ')
-    const searchableText = [
-      session.title,
-      session.level,
-      session.focus,
-      session.notes,
-      ...session.games.flatMap(item => item.kind === 'technique' ? [item.title ?? '', item.text ?? ''] : []),
-      referencedGameTitles,
-    ].join(' ').toLowerCase()
-    return searchableText.includes(normalizedQuery)
-  })
 }
 
 export function buildSessionTimeline(session: SessionPlan): SessionTimelineItem[] {

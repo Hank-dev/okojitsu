@@ -21,7 +21,7 @@ test('publishing a game stays in Library or Class Builder instead of redirecting
   const library = read('LibraryPage.tsx')
   const builder = read('BuilderPage.tsx')
   assert.doesNotMatch(app, /onGamePublished=\{\(\) => \{ void navTo\('sessions'\) \}\}/)
-  assert.match(library, /if \(game\) navigateFocusedGame\(game\.id\)/)
+  assert.match(library, /if \(game\) openGame\(game\.id\)/)
   assert.match(builder, /Published “\$\{game\.title\}” and added it to this session\./)
 })
 
@@ -117,10 +117,9 @@ test('preserves distinct winCondition when editing non-objective fields and resp
 })
 
 test('Run class awaits AudioContext resume before scheduling alarm and persists station timers across block peeks', () => {
-  const sessions = read('SessionsPage.tsx')
+  const runClass = read('RunClass.tsx')
   const alerts = read('timerAlerts.ts')
   assert.match(alerts, /if \(ctx\.state === 'suspended' \|\| \(ctx\.state as string\) === 'interrupted'\) \{\s*return ctx\.resume\(\)\.then\(/s)
-  assert.match(sessions, /const \[stationTimers, setStationTimers\] = useState<Map<string, TimerState>>\(\(\) => new Map\(\)\)/)
-  assert.match(sessions, /deserializeTimerStates\(window\.sessionStorage\.getItem/)
-  assert.match(sessions, /A game timer is still running\. Exit class\?/)
+  assert.match(runClass, /deserializeTimerStates\(window\.sessionStorage\.getItem/)
+  assert.match(runClass, /A game timer is still running\. Exit class\?/)
 })

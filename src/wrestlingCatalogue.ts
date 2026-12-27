@@ -1,6 +1,6 @@
 export const WRESTLING_CONNECTION_GOAL = 'Keep or break a connection'
 
-export const singleLegHoldGameIds = [
+const singleLegHoldGameIds = [
   'standard-jj-0670-single-leg-stay-connected-and-move-your-partner-continuous',
   'standard-jj-0064-single-leg-connection-game',
   'standard-jj-0123-single-leg-holding-game',

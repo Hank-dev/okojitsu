@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildSessionTimeline, filterSessions, reorderSessionGames, resolveActiveSession, sortSessionsByDateDescending } from '../src/sessions.ts'
+import { filterSessions } from '../src/library.ts'
+import { buildSessionTimeline, reorderSessionGames, resolveActiveSession, sortSessionsByDateDescending } from '../src/sessions.ts'
 import {
   addMinute,
   createTimerState,
@@ -10,7 +11,6 @@ import {
   getRemainingSeconds,
   markCompletionSignaled,
   pauseTimer,
-  resetTimer,
   sampleTimer,
   startTimer,
 } from '../src/sessionTimer.ts'
@@ -187,7 +187,6 @@ test('reset and add-minute preserve the requested state semantics', () => {
   assert.deepEqual({ status: restartedDeliberately.status, remainingSeconds: restartedDeliberately.remainingSeconds, completionSignaled: restartedDeliberately.completionSignaled }, {
     status: 'paused', remainingSeconds: 60, completionSignaled: false,
   })
-  assert.equal(resetTimer(6).remainingSeconds, 360)
 })
 
 test('completion bookkeeping is idempotent and zero does not signal on open', () => {

@@ -27,8 +27,14 @@ import {
 } from './seminars'
 import './seminars.css'
 
+const seminars = seminarsData as Seminar[]
+
+const coaches = [...new Set(seminars.map(seminar => seminar.coach))]
+  .map(coach => [coach, seminars.filter(seminar => seminar.coach === coach).length] as const)
+
+const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
+
 type Props = {
-  seminars?: Seminar[]
   games: Game[]
   categoryMeta: CategoryMetaMap
   canPlan: boolean
@@ -55,6 +61,18 @@ function TimestampLink({ seminar, seconds }: { seminar: Seminar; seconds?: numbe
   )
 }
 
+function LabelledList({ className, label, items }: { className: string; label: string; items: readonly string[] | undefined }) {
+  if (!items?.length) return null
+  return (
+    <div className={className}>
+      <span className="seminar-detail-label">{label}</span>
+      <ul>
+        {items.map((item, index) => <li key={index}>{item}</li>)}
+      </ul>
+    </div>
+  )
+}
+
 function NoteBlockCard({ block, seminar }: { block: SeminarNoteBlock; seminar: Seminar }) {
   return (
     <article id={`seminar-block-${block.id}`} className="seminar-block seminar-note-block">
@@ -72,34 +90,24 @@ function NoteBlockCard({ block, seminar }: { block: SeminarNoteBlock; seminar: S
           <cite>{seminar.coach}</cite>
         </blockquote>
       )}
-      {block.takeaways && block.takeaways.length > 0 && (
-        <div className="seminar-takeaways">
-          <span className="seminar-detail-label">Instructor takeaways</span>
-          <ul>
-            {block.takeaways.map((item, index) => <li key={index}>{item}</li>)}
-          </ul>
-        </div>
-      )}
+      <LabelledList className="seminar-takeaways" label="Instructor takeaways" items={block.takeaways} />
     </article>
   )
 }
 
-function GameBlockCard({
-  block,
-  seminar,
-  game,
-  categoryMeta,
-  onOpen,
-}: {
-  block: SeminarGameBlock
+type BlockCardProps<Block> = {
+  block: Block
   seminar: Seminar
-  game?: Game
+  gameById: ReadonlyMap<string, Game>
   categoryMeta: CategoryMetaMap
-  onOpen: () => void
-}) {
+  onOpenGame: Props['onOpenGame']
+}
+
+function GameBlockCard({ block, seminar, gameById, categoryMeta, onOpenGame }: BlockCardProps<SeminarGameBlock>) {
+  const game = gameById.get(block.gameId)
   const category = game ? (categoryMeta[game.category] ?? categoryMeta.submissions) : undefined
-  const sharedConstraints = game ? getPresentedSharedConstraints(game) : []
-  const displayTitle = block.title || game?.title || block.gameId
+  // The game window steps through all games of the seminar.
+  const openGame = (opened: Game) => onOpenGame(opened, { games: resolveSeminarGames(seminar, gameById), index: getSeminarGameBlocks(seminar).indexOf(block), label: 'Seminar' })
 
   return (
     <article id={`seminar-block-${block.id}`} className="seminar-block seminar-game-block">
@@ -113,14 +121,14 @@ function GameBlockCard({
         <div className="seminar-game-meta-right">
           <TimestampLink seminar={seminar} seconds={block.timestampSeconds} />
           {game && (
-            <button type="button" className="seminar-open-game-btn" onClick={onOpen}>
+            <button type="button" className="seminar-open-game-btn" onClick={() => openGame(game)}>
               Open full game →
             </button>
           )}
         </div>
       </header>
 
-      <h2 className="seminar-block-title">{displayTitle}</h2>
+      <h2 className="seminar-block-title">{block.title || game?.title || block.gameId}</h2>
 
       {game ? (
         <>
@@ -151,16 +159,7 @@ function GameBlockCard({
                         : <ul>{taskFocus.map((focus, focusIndex) => <li key={focusIndex}>{focus}</li>)}</ul>}
                     </div>
                   )}
-                  {player.constraints.length > 0 && (
-                    <div className="seminar-player-constraints">
-                      <span className="seminar-detail-label">Constraints</span>
-                      <ul>
-                        {player.constraints.map((constraint, constraintIndex) => (
-                          <li key={constraintIndex}>{constraint}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                  <LabelledList className="seminar-player-constraints" label="Constraints" items={player.constraints} />
                 </section>
               )
             })}
@@ -173,14 +172,7 @@ function GameBlockCard({
             </div>
           )}
 
-          {sharedConstraints.length > 0 && (
-            <div className="seminar-game-constraints">
-              <span className="seminar-detail-label">Shared constraints</span>
-              <ul>
-                {sharedConstraints.map((constraint, index) => <li key={index}>{constraint}</li>)}
-              </ul>
-            </div>
-          )}
+          <LabelledList className="seminar-game-constraints" label="Shared constraints" items={getPresentedSharedConstraints(game)} />
         </>
       ) : (
         <p className="seminar-missing-game" role="status">
@@ -188,14 +180,7 @@ function GameBlockCard({
         </p>
       )}
 
-      {block.coachCues && block.coachCues.length > 0 && (
-        <div className="seminar-coach-cues">
-          <span className="seminar-detail-label">Coach cues from this seminar</span>
-          <ul>
-            {block.coachCues.map((cue, index) => <li key={index}>{cue}</li>)}
-          </ul>
-        </div>
-      )}
+      <LabelledList className="seminar-coach-cues" label="Coach cues from this seminar" items={block.coachCues} />
     </article>
   )
 }
@@ -211,16 +196,15 @@ function QaBlockCard({ block, seminar }: { block: SeminarQaBlock; seminar: Semin
       <div className="seminar-prose">
         {block.answer.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
       </div>
-      {block.takeaways && block.takeaways.length > 0 && (
-        <div className="seminar-takeaways">
-          <span className="seminar-detail-label">Key points</span>
-          <ul>
-            {block.takeaways.map((item, index) => <li key={index}>{item}</li>)}
-          </ul>
-        </div>
-      )}
+      <LabelledList className="seminar-takeaways" label="Key points" items={block.takeaways} />
     </article>
   )
+}
+
+function BlockCard({ block, ...props }: BlockCardProps<SeminarBlock>) {
+  if (block.kind === 'note') return <NoteBlockCard block={block} seminar={props.seminar} />
+  if (block.kind === 'qa') return <QaBlockCard block={block} seminar={props.seminar} />
+  return <GameBlockCard block={block} {...props} />
 }
 
 function outlineLabel(block: SeminarBlock, gameById: ReadonlyMap<string, Game>): string {
@@ -229,10 +213,7 @@ function outlineLabel(block: SeminarBlock, gameById: ReadonlyMap<string, Game>):
   return block.question
 }
 
-const DEFAULT_SEMINARS = seminarsData as Seminar[]
-
 export default function SeminarsPage({
-  seminars = DEFAULT_SEMINARS,
   games,
   categoryMeta,
   canPlan,
@@ -244,82 +225,45 @@ export default function SeminarsPage({
   onSeminarRouteChange,
 }: Props) {
   const [coachFilter, setCoachFilter] = useState<string>('all')
-  const [activeId, setActiveId] = useState(() =>
-    initialSeminarId && seminars.some(seminar => seminar.id === initialSeminarId)
-      ? initialSeminarId
-      : (seminars[0]?.id ?? ''),
-  )
+  const [activeId, setActiveId] = useState(initialSeminarId)
   useEffect(() => {
     if (!initialSeminarId) return
     const target = seminars.find(seminar => seminar.id === initialSeminarId)
     if (!target) return
     setActiveId(current => current === target.id ? current : target.id)
     setCoachFilter(current => current !== 'all' && current !== target.coach ? 'all' : current)
-  }, [initialSeminarId, seminars])
+  }, [initialSeminarId])
   const [filter, setFilter] = useState<SeminarBlockFilter>('all')
   const [query, setQuery] = useState('')
   const [searchScope, setSearchScope] = useState<'all' | 'current'>('all')
   const [railOpen, setRailOpen] = useState(false)
   const [pendingBlockId, setPendingBlockId] = useState<string | null>(null)
 
-  const coaches = useMemo(() => {
-    const countsByCoach = new Map<string, number>()
-    for (const seminar of seminars) {
-      countsByCoach.set(seminar.coach, (countsByCoach.get(seminar.coach) ?? 0) + 1)
-    }
-    return [...countsByCoach.entries()]
-  }, [seminars])
-
   const filteredSeminars = useMemo(
     () => coachFilter === 'all' ? seminars : seminars.filter(seminar => seminar.coach === coachFilter),
-    [seminars, coachFilter],
+    [coachFilter],
   )
 
-  const active = filteredSeminars.find(seminar => seminar.id === activeId) ?? filteredSeminars[0] ?? seminars[0]
+  const active = filteredSeminars.find(seminar => seminar.id === activeId) ?? filteredSeminars[0]
   const gameById = useMemo(() => new Map(games.map(game => [game.id, game])), [games])
-
-  const counts = useMemo(() => active ? countSeminarBlocks(active) : { total: 0, games: 0, notes: 0, qa: 0 }, [active])
-  const seminarGameBlocks = useMemo(() => active ? getSeminarGameBlocks(active) : [], [active])
-  const seminarGames = useMemo(() => active ? resolveSeminarGames(active, gameById) : [], [active, gameById])
-  const gameIndexByBlockId = useMemo(
-    () => new Map(seminarGameBlocks.map((block, index) => [block.id, index])),
-    [seminarGameBlocks],
-  )
-  const noteNumberByBlockId = useMemo(() => {
-    const map = new Map<string, number>()
-    let count = 0
-    for (const block of active?.blocks ?? []) {
-      if (block.kind === 'note') map.set(block.id, ++count)
-    }
-    return map
-  }, [active])
+  const counts = countSeminarBlocks(active)
+  const notes = active.blocks.filter(block => block.kind === 'note')
   const hasQuery = query.trim().length > 0
   const isCrossSeminarSearch = hasQuery && searchScope === 'all'
   const visibleBlocks = useMemo(
-    () => active ? filterSeminarBlocks(active.blocks, filter, query, gameById) : [],
+    () => filterSeminarBlocks(active.blocks, filter, query, gameById),
     [active, filter, query, gameById],
   )
-  const crossSeminarGroups = useMemo(() => {
-    if (!hasQuery) return []
-    const groups = searchAllSeminars(filteredSeminars, filter, query, gameById)
-    if (!active) return groups
-    return [...groups].sort((left, right) => {
-      if (left.seminar.id === active.id) return -1
-      if (right.seminar.id === active.id) return 1
-      return 0
-    })
-  }, [hasQuery, filteredSeminars, filter, query, gameById, active])
-  const crossSeminarMatchCounts = useMemo(
-    () => new Map(crossSeminarGroups.map(group => [group.seminar.id, group.blocks.length])),
-    [crossSeminarGroups],
+  // The open seminar first, then the others in their usual order.
+  const crossSeminarGroups = useMemo(
+    () => searchAllSeminars(filteredSeminars, filter, query, gameById)
+      .sort((left, right) => Number(right.seminar === active) - Number(left.seminar === active)),
+    [filteredSeminars, filter, query, gameById, active],
   )
-  const totalCrossSeminarMatches = useMemo(
-    () => crossSeminarGroups.reduce((sum, group) => sum + group.blocks.length, 0),
-    [crossSeminarGroups],
-  )
+  const totalCrossSeminarMatches = crossSeminarGroups.reduce((sum, group) => sum + group.blocks.length, 0)
+  const blockCardProps = { gameById, categoryMeta, onOpenGame }
 
   useEffect(() => {
-    if (!active || typeof window === 'undefined') return
     const hashTarget = window.location.hash.startsWith('#seminar-block-')
       ? decodeURIComponent(window.location.hash.slice(1))
       : null
@@ -334,28 +278,14 @@ export default function SeminarsPage({
     return () => window.cancelAnimationFrame(frame)
   }, [active, pendingBlockId, initialBlockId, onBlockConsumed])
 
-  if (!active) {
-    return (
-      <div className="seminars-empty">
-        <p className="seminar-eyebrow">Seminar breakdowns</p>
-        <h1>No seminars yet</h1>
-        <p>Add a seminar transcript breakdown to browse its games and coaching notes here.</p>
-      </div>
-    )
-  }
-
   const selectSeminar = (id: string, targetBlockId?: string) => {
     setActiveId(id)
     setFilter('all')
     setQuery('')
     setRailOpen(false)
     onSeminarRouteChange?.(id)
-    if (targetBlockId) {
-      setPendingBlockId(targetBlockId)
-    } else {
-      setPendingBlockId(null)
-      window.scrollTo({ top: 0 })
-    }
+    setPendingBlockId(targetBlockId ?? null)
+    if (!targetBlockId) window.scrollTo({ top: 0 })
   }
 
   const jumpToBlock = (block: SeminarBlock) => {
@@ -374,12 +304,9 @@ export default function SeminarsPage({
     })
   }
 
-  const lastGameIndex = filter === 'all'
-    ? visibleBlocks.reduce((last, block, idx) => block.kind === 'game' ? idx : last, -1)
-    : -1
-  const postSessionQaIndex = lastGameIndex >= 0
-    ? visibleBlocks.findIndex((block, idx) => idx > lastGameIndex && block.kind === 'qa')
-    : -1
+  // The questions after the last game get a heading of their own.
+  const lastGameIndex = filter === 'all' ? visibleBlocks.findLastIndex(block => block.kind === 'game') : -1
+  const postSessionQaIndex = lastGameIndex < 0 ? -1 : visibleBlocks.findIndex((block, index) => index > lastGameIndex && block.kind === 'qa')
 
   return (
     <div className="seminars-page">
@@ -391,7 +318,7 @@ export default function SeminarsPage({
         onClick={() => setRailOpen(open => !open)}
       >
         <span>
-          <small>{seminars.length} {seminars.length === 1 ? 'seminar' : 'seminars'} · outline &amp; selector</small>
+          <small>{plural(seminars.length, 'seminar')} · outline &amp; selector</small>
           <strong>{active.title}</strong>
         </span>
         <span aria-hidden="true">{railOpen ? '▲' : '▼'}</span>
@@ -429,8 +356,7 @@ export default function SeminarsPage({
             )}
             <div className="seminars-list">
               {filteredSeminars.map(seminar => {
-                const seminarCounts = countSeminarBlocks(seminar)
-                const matchCount = hasQuery ? (crossSeminarMatchCounts.get(seminar.id) ?? 0) : null
+                const matchCount = crossSeminarGroups.find(group => group.seminar === seminar)?.blocks.length ?? 0
                 return (
                   <button
                     key={seminar.id}
@@ -441,9 +367,9 @@ export default function SeminarsPage({
                   >
                     <strong>{seminar.title}</strong>
                     <span>
-                      {seminar.coach} · {seminarCounts.games} games · {seminar.duration}
-                      {matchCount !== null && matchCount > 0 && (
-                        <> · <em className="seminar-selector-matches">{matchCount} {matchCount === 1 ? 'match' : 'matches'}</em></>
+                      {seminar.coach} · {countSeminarBlocks(seminar).games} games · {seminar.duration}
+                      {matchCount > 0 && (
+                        <> · <em className="seminar-selector-matches">{plural(matchCount, 'match', 'matches')}</em></>
                       )}
                     </span>
                   </button>
@@ -467,7 +393,7 @@ export default function SeminarsPage({
                         ? `G${block.gameNumber}`
                         : block.kind === 'qa'
                           ? 'Q&A'
-                          : `N${noteNumberByBlockId.get(block.id) ?? 0}`}
+                          : `N${notes.indexOf(block) + 1}`}
                     </span>
                     <span className="seminar-outline-text">{outlineLabel(block, gameById)}</span>
                   </button>
@@ -486,8 +412,8 @@ export default function SeminarsPage({
                 <span>{active.coach}</span>
                 {active.location && <span>{active.location}</span>}
                 <span>{active.duration}</span>
-                <span>{counts.games} {counts.games === 1 ? 'game' : 'games'}</span>
-                <span>{counts.notes} coach {counts.notes === 1 ? 'note' : 'notes'}</span>
+                <span>{plural(counts.games, 'game')}</span>
+                <span>{plural(counts.notes, 'coach note')}</span>
                 {counts.qa > 0 && <span>{counts.qa} Q&amp;A</span>}
               </div>
               <p className="seminar-summary">{active.summary}</p>
@@ -568,16 +494,12 @@ export default function SeminarsPage({
                   </button>
                 </div>
                 <div className="seminar-stream">
-                  {crossSeminarGroups.map(group => {
-                    const groupGameBlocks = getSeminarGameBlocks(group.seminar)
-                    const groupGames = resolveSeminarGames(group.seminar, gameById)
-                    const groupGameIndex = new Map(groupGameBlocks.map((block, idx) => [block.id, idx]))
-                    return (
+                  {crossSeminarGroups.map(group => (
                       <section key={group.seminar.id} className="seminar-cross-group" aria-label={group.seminar.title}>
                         <header className="seminar-cross-group-head">
                           <div>
                             <h2>{group.seminar.title}</h2>
-                            <span>{group.seminar.coach} · {group.blocks.length} {group.blocks.length === 1 ? 'match' : 'matches'}</span>
+                            <span>{group.seminar.coach} · {plural(group.blocks.length, 'match', 'matches')}</span>
                           </div>
                           <button type="button" className="seminar-open-game-btn" onClick={() => selectSeminar(group.seminar.id)}>
                             Open full seminar →
@@ -585,22 +507,7 @@ export default function SeminarsPage({
                         </header>
                         {group.blocks.map(block => (
                           <div key={`${group.seminar.id}-${block.id}`} className="seminar-stream-entry">
-                            {block.kind === 'note' && <NoteBlockCard block={block} seminar={group.seminar} />}
-                            {block.kind === 'game' && (
-                              <GameBlockCard
-                                block={block}
-                                seminar={group.seminar}
-                                game={gameById.get(block.gameId)}
-                                categoryMeta={categoryMeta}
-                                onOpen={() => {
-                                  const resolved = gameById.get(block.gameId)
-                                  if (!resolved) return
-                                  const gameIndex = groupGameIndex.get(block.id) ?? 0
-                                  onOpenGame(resolved, { games: groupGames, index: gameIndex, label: 'Seminar' })
-                                }}
-                              />
-                            )}
-                            {block.kind === 'qa' && <QaBlockCard block={block} seminar={group.seminar} />}
+                            <BlockCard block={block} seminar={group.seminar} {...blockCardProps} />
                             <button
                               type="button"
                               className="seminar-cross-jump"
@@ -611,8 +518,7 @@ export default function SeminarsPage({
                           </div>
                         ))}
                       </section>
-                    )
-                  })}
+                  ))}
                 </div>
               </>
             ) : (
@@ -634,22 +540,7 @@ export default function SeminarsPage({
                       <h2>Questions &amp; Answers</h2>
                     </div>
                   )}
-                  {block.kind === 'note' && <NoteBlockCard block={block} seminar={active} />}
-                  {block.kind === 'game' && (
-                    <GameBlockCard
-                      block={block}
-                      seminar={active}
-                      game={gameById.get(block.gameId)}
-                      categoryMeta={categoryMeta}
-                      onOpen={() => {
-                        const resolved = gameById.get(block.gameId)
-                        if (!resolved) return
-                        const gameIndex = gameIndexByBlockId.get(block.id) ?? 0
-                        onOpenGame(resolved, { games: seminarGames, index: gameIndex, label: 'Seminar' })
-                      }}
-                    />
-                  )}
-                  {block.kind === 'qa' && <QaBlockCard block={block} seminar={active} />}
+                  <BlockCard block={block} seminar={active} {...blockCardProps} />
                 </div>
               ))}
             </div>
@@ -658,7 +549,7 @@ export default function SeminarsPage({
               <strong>No blocks match “{query}” in this seminar</strong>
               <p>
                 {totalCrossSeminarMatches > 0
-                  ? `${totalCrossSeminarMatches} ${totalCrossSeminarMatches === 1 ? 'match' : 'matches'} found across other seminars.`
+                  ? `${plural(totalCrossSeminarMatches, 'match', 'matches')} found across other seminars.`
                   : 'Try a different keyword or switch back to the full seminar flow.'}
               </p>
               <div className="seminar-header-actions" style={{ flexDirection: 'row', justifyContent: 'center' }}>

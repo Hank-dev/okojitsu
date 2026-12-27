@@ -2,14 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import gamesJson from '../src/data/games.json' with { type: 'json' }
 import type { Game } from '../src/types.ts'
-import {
-  countGameUsage,
-  countRealSessionUsage,
-  filterGames,
-  gameMatchesSearch,
-  mergeGamesWithOverrides,
-} from '../src/library.ts'
-import { RETIRED_SEED_GAMES } from '../src/retiredGames.ts'
+import { countRealSessionUsage } from '../src/library.ts'
+import { mergeGamesWithOverrides } from '../src/sharedGames.ts'
+import { gameMatchesSearch } from './support/search.ts'
 import { cleanGameTitle } from '../src/gameTitles.ts'
 import { normalizeLegacyGame } from '../src/legacyCategories.ts'
 
@@ -78,57 +73,27 @@ test('searches title, source, starting position, tasks, constraints, rationale, 
 
 test('does not search category labels or old topic labels', () => {
   const standingGame: Game = { ...mixed, category: 'standing' }
-  assert.deepEqual(filterGames([standingGame], {
-    category: 'all',
-    level: 'all',
-    type: 'all',
-    skill: 'all',
-    query: "Wraslin'",
-  }), [])
+  assert.equal(gameMatchesSearch(standingGame, "Wraslin'"), false)
   assert.equal(gameMatchesSearch({ ...standingGame, subcategory: 'Turtle' } as Game, 'turtle'), false)
-})
-
-test('combines category, level, type, skill, and query filters', () => {
-  assert.deepEqual(filterGames([mixed], {
-    category: 'guard-passing',
-    level: 'beginner',
-    type: 'mixed',
-    skill: 'connection',
-    query: 'balance',
-  }), [mixed])
-  assert.deepEqual(filterGames([mixed], {
-    category: 'guard',
-    level: 'beginner',
-    type: 'mixed',
-    skill: 'connection',
-    query: '',
-  }), [])
 })
 
 test('uses same-id custom games as overrides instead of showing duplicate seed games', () => {
   const edited = { ...mixed, title: 'Edited Feet Off', designRationale: 'Updated rationale.' }
   const customOnly = { ...mixed, id: 'custom-only', title: 'Custom only' }
-  const retiredId = Object.keys(RETIRED_SEED_GAMES)[0]
-  const retiredOverride = { ...mixed, id: retiredId, title: 'Historical D1 Taxonomy Override' }
 
   assert.deepEqual(mergeGamesWithOverrides(
     [mixed, { ...mixed, id: 'deleted-seed' }],
-    [edited, customOnly, retiredOverride],
+    [edited, customOnly],
     ['deleted-seed'],
   ), [edited, customOnly])
 })
 
-test('counts only real club sessions separately from seed template sessions', () => {
+test('counts every use of a game in the club\'s own sessions, not in the seed templates', () => {
+  const session = (id: string, ...gameIds: string[]) => ({
+    id, title: id, date: '2026-12-07', duration: 12, level: 'beginner', focus: '', notes: '', games: gameIds.map(gameId => ({ gameId, duration: 6 })),
+  })
   assert.deepEqual(countRealSessionUsage([
-    { id: 'session-1', title: 'Monday', date: '2026-12-07', duration: 12, level: 'beginner', focus: '', notes: '', games: [{ gameId: 'mixed', duration: 6 }] },
-    { id: 'seed-fundamentals', title: 'Template', date: '2026-07-06', duration: 12, level: 'beginner', focus: '', notes: '', games: [{ gameId: 'mixed', duration: 6 }, { gameId: 'template-only', duration: 6 }] },
-  ]), { mixed: 1 })
-})
-
-test('counts every game use across published session plans', () => {
-  assert.deepEqual(countGameUsage([
-    { id: 'one', title: 'One', date: '2026-08-29', duration: 12, level: 'beginner', focus: '', notes: '', games: [{ gameId: 'mixed', duration: 6 }, { gameId: 'second', duration: 6 }] },
-    { id: 'two', title: 'Two', date: '2026-08-30', duration: 6, level: 'beginner', focus: '', notes: '', games: [{ gameId: 'mixed', duration: 6 }] },
+    session('one', 'mixed', 'second'), session('two', 'mixed'), session('seed-fundamentals', 'mixed', 'template-only'),
   ]), { mixed: 2, second: 1 })
 })
 

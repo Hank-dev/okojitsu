@@ -31,12 +31,6 @@ export interface CustomGameStore {
   ): Promise<PendingCategoryPublicationResult>
   delete(id: string, options?: { seed: boolean }): Promise<boolean>
   upsertMany(games: Game[]): Promise<number>
-  listDeletionCandidates(): Promise<string[]>
-  setDeletionCandidate(id: string, candidate: boolean, seed: boolean): Promise<boolean>
-  listSimplifiedGames?(): Promise<string[]>
-  listReviewGames?(): Promise<string[]>
-  setSimplifiedGame?(id: string, included: boolean, seed: boolean): Promise<boolean>
-  listSeriesPlaces?(): Promise<Record<string, string>>
   setSeriesPlace?(seriesId: string, placeId: string | null): Promise<void>
 }
 
@@ -217,56 +211,6 @@ export class D1CustomGameStore implements CustomGameStore {
     }
   }
 
-  async listDeletionCandidates() {
-    const rows = await this.db.prepare('SELECT game_id FROM game_deletion_candidates').all<{ game_id: string }>()
-    return rows.results.map(row => row.game_id)
-  }
-
-  async setDeletionCandidate(id: string, candidate: boolean, seed: boolean) {
-    if (!candidate) {
-      await this.db.prepare('DELETE FROM game_deletion_candidates WHERE game_id = ?').bind(id).run()
-      return true
-    }
-    const result = await this.db.prepare(`
-      INSERT INTO game_deletion_candidates (game_id)
-      SELECT ? WHERE NOT EXISTS (SELECT 1 FROM deleted_seed_games WHERE id = ?)
-        AND (? OR EXISTS (SELECT 1 FROM custom_games WHERE id = ?))
-      ON CONFLICT(game_id) DO UPDATE SET game_id = excluded.game_id
-    `).bind(id, id, Number(seed), id).run()
-    return changes(result) > 0
-  }
-
-  async listSimplifiedGames() {
-    const rows = await this.db.prepare('SELECT game_id FROM simplified_games ORDER BY created_at ASC, game_id ASC').all<{ game_id: string }>()
-    return rows.results.map(row => row.game_id)
-  }
-
-  async listReviewGames() {
-    const rows = await this.db.prepare('SELECT game_id FROM simplified_games WHERE review IS NOT NULL ORDER BY game_id ASC').all<{ game_id: string }>()
-    return rows.results.map(row => row.game_id)
-  }
-
-  /** Including a game that is under review keeps it for good. */
-  async setSimplifiedGame(id: string, included: boolean, seed: boolean) {
-    if (!included) {
-      await this.db.prepare('DELETE FROM simplified_games WHERE game_id = ?').bind(id).run()
-      return true
-    }
-    const timestamp = now()
-    const result = await this.db.prepare(`
-      INSERT INTO simplified_games (game_id, created_at)
-      SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM deleted_seed_games WHERE id = ?)
-        AND (? OR EXISTS (SELECT 1 FROM custom_games WHERE id = ?))
-      ON CONFLICT(game_id) DO UPDATE SET review = NULL
-    `).bind(id, timestamp, id, Number(seed), id).run()
-    return changes(result) > 0
-  }
-
-  async listSeriesPlaces() {
-    const rows = await this.db.prepare('SELECT series_id, place_id FROM series_places ORDER BY series_id ASC').all<{ series_id: string; place_id: string }>()
-    return Object.fromEntries(rows.results.map(row => [row.series_id, row.place_id]))
-  }
-
   /** null puts the series back where the curation has it. */
   async setSeriesPlace(seriesId: string, placeId: string | null) {
     if (placeId === null) {
@@ -281,19 +225,14 @@ export class D1CustomGameStore implements CustomGameStore {
 
   async delete(id: string, options?: { seed: boolean }) {
     const removal = this.db.prepare('DELETE FROM custom_games WHERE id = ?').bind(id)
-    const clearCandidate = this.db.prepare('DELETE FROM game_deletion_candidates WHERE game_id = ?').bind(id)
-    const clearSimplified = this.db.prepare('DELETE FROM simplified_games WHERE game_id = ?').bind(id)
     if (options?.seed) {
       await this.db.batch([
         this.db.prepare('INSERT OR IGNORE INTO deleted_seed_games (id, deleted_at) VALUES (?, ?)').bind(id, now()),
         removal,
-        clearCandidate,
-        clearSimplified,
       ])
       return true
     }
-    const [result] = await this.db.batch([removal, clearCandidate, clearSimplified])
-    return changes(result) > 0
+    return changes(await removal.run()) > 0
   }
 
   async upsertMany(games: Game[]) {

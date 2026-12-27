@@ -7,10 +7,8 @@ import {
   generateSession,
   getSwapAlternatives,
   type GeneratedSession,
-  type GeneratorPool,
   type SessionPhase,
 } from './sessionGenerator'
-import { sessionCatalogueGameId } from './sessionGameVariations'
 import { getSuggestions, type SuggestionType } from './suggestionEngine'
 
 const PHASES: readonly { id: SessionPhase; label: string }[] = [
@@ -53,16 +51,13 @@ const STANDARD_CATEGORIES = new Set([
 type Generated = GeneratedSession & {
   level: string
   focus: string
-  pool: GeneratorPool
   requestedThread: CommonThreadId | 'auto' | 'none'
   includeWholeSpace: boolean
 }
 
 /** Builds an ecological 2-2-2 session using the plan replaces the session's games, level and focus. */
-export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, seriesPlaces, categoryMeta, categories, sessionLevel, replacesSession, onUse, onPreviewGame }: {
+export function SessionGenerator({ games, seriesPlaces, categoryMeta, categories, sessionLevel, replacesSession, onUse, onPreviewGame }: {
   games: Game[]
-  savantGames?: Game[]
-  promotedSimplifiedIds?: readonly string[]
   seriesPlaces?: SeriesPlaces
   categoryMeta: CategoryMetaMap
   categories: [string, CategoryMetaMap[string]][]
@@ -76,12 +71,11 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, se
   const level = chosenLevel ?? sessionLevel
   const [focus, setFocus] = useState('balanced')
   const [thread, setThread] = useState<CommonThreadId | 'auto' | 'none'>('auto')
-  const pool: GeneratorPool = 'simplified'
   const [includeWholeSpace, setIncludeWholeSpace] = useState(false)
   const [seedCounter, setSeedCounter] = useState(1)
   const [swapCounts, setSwapCounts] = useState<Record<number, number>>({})
   const [result, setResult] = useState<Generated | null>(null)
-  const gameById = useMemo(() => new Map((savantGames ?? games).map(game => [game.id, game])), [savantGames, games])
+  const gameById = useMemo(() => new Map(games.map(game => [game.id, game])), [games])
 
   const customCategories = useMemo(
     () => categories.filter(([key]) => !STANDARD_CATEGORIES.has(key)),
@@ -97,10 +91,7 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, se
       level,
       focus,
       thread,
-      pool,
       includeWholeSpace,
-      promotedSimplifiedIds,
-      savantGames,
       seriesPlaces,
       seed: nextSeed,
     })
@@ -108,7 +99,6 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, se
       ...generated,
       level,
       focus,
-      pool,
       requestedThread: thread,
       includeWholeSpace,
     })
@@ -121,9 +111,6 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, se
       level: result.level,
       focus: result.focus,
       thread: result.requestedThread,
-      pool: result.pool,
-      promotedSimplifiedIds,
-      savantGames,
       seriesPlaces,
     })
     if (!alternatives.length) return
@@ -241,15 +228,13 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, se
 }
 
 /** Games that complement the ones already in the session. */
-export function GameSuggestions({ slots, games, savantGames, onAdd }: {
+export function GameSuggestions({ slots, games, onAdd }: {
   slots: SessionGame[]
   games: Game[]
-  savantGames?: Game[]
   onAdd: (game: Game) => void
 }) {
-  const pool = savantGames ?? games
-  const gameById = useMemo(() => new Map(pool.map(game => [game.id, game])), [pool])
-  const suggestions = useMemo(() => slots.length ? getSuggestions(slots.map(slot => sessionCatalogueGameId(slot.gameId)), pool) : [], [pool, slots])
+  const gameById = useMemo(() => new Map(games.map(game => [game.id, game])), [games])
+  const suggestions = useMemo(() => slots.length ? getSuggestions(slots.map(slot => slot.gameId), games) : [], [games, slots])
   if (!suggestions.length) return null
   return (
     <div className="suggest-panel">

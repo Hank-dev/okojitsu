@@ -1,6 +1,5 @@
-import { mergeGamesWithOverrides } from '../library'
 import { applyGameDraftPatches, categoryKey, isEmptyGameDraft, isGameDraft, isGameDraftPatch, type GameDraft } from '../sharedGameDrafts'
-import { getIncompleteGameFields, isCategoryKey, isCategoryMeta, isGame, parseCategoryPayload, parseGamePayload } from '../sharedGames'
+import { getIncompleteGameFields, isCategoryKey, isCategoryMeta, isGame, mergeGamesWithOverrides, parseCategoryPayload, parseGamePayload } from '../sharedGames'
 import { isSessionGame, isSessionPlan } from '../sharedSessions'
 import { applySessionDraftPatches, isEmptySessionDraft, isSessionDraft, isSessionDraftDate, isSessionDraftPatch, type SessionDraft } from '../sharedSessionDrafts'
 import { CATEGORY_META, type CategoryMeta, type Game, type SessionPlan } from '../types'
@@ -16,7 +15,7 @@ import { passwordRoutes } from './passwordRoutes'
 import { sameGameContent, updateLibraryGameFromVariation } from '../sessionGameVariations'
 import { getPlace } from '../finderPlace'
 import { normalizeGameTitles } from '../gameTitles'
-import { getRetiredSeedGameIds, getSeedGameById, getSeedGames, isAnySeedGameId, isSeedGameId } from './seedCatalogue'
+import { getRetiredSeedGameIds, getSeedGameById, getSeedGames, isSeedGameId } from './seedCatalogue'
 
 export type { SessionStore } from './sessionStore'
 export type { CategoryStore, CustomGameStore, DeletedSeedGameStore } from './customGameStore'
@@ -28,10 +27,7 @@ type GamesSnapshotPayload = {
   categories: Record<string, CategoryMeta>
   deletedCategoryIds: string[]
   deletedSeedGameIds: string[]
-  simplifiedGameIds: string[]
-  reviewGameIds: string[]
   seriesPlaces: Record<string, string>
-  deletionCandidateGameIds?: string[]
 }
 
 type WorkerDependencies = {
@@ -43,7 +39,7 @@ type WorkerDependencies = {
   sessionDraftStore: SessionDraftStore
   isAdmin(request: Request): Promise<boolean>
   getUser?(request: Request): Promise<Account | null>
-  loadGamesSnapshot?(includeDeletionCandidates: boolean): Promise<GamesSnapshotPayload>
+  loadGames(): Promise<GamesSnapshotPayload>
   onMutate?(scope: 'games' | 'sessions' | 'both'): void
 }
 
@@ -100,28 +96,23 @@ function matchesIfNoneMatch(header: string | null, etag: string): boolean {
   })
 }
 
-async function queryGamesSnapshotSingleTrip(db: D1Database, includeDeletionCandidates: boolean): Promise<GamesSnapshotPayload> {
+/** Everything the site needs to show the club's own games, in one query. */
+export async function loadGames(db: D1Database): Promise<GamesSnapshotPayload> {
   type UnionRow = { kind: string; id: string; payload_json: string; sort_key: string }
-  // D1 allows five SELECTs in one UNION, so the admin-only list is a query of its own.
-  const [rowsResult, candidates, retiredIds] = await Promise.all([
+  // D1 allows at most five SELECTs in one UNION.
+  const [rowsResult, retiredIds] = await Promise.all([
     db.prepare(`SELECT 'game' AS kind, id, payload_json, updated_at AS sort_key FROM custom_games
        UNION ALL
        SELECT 'category' AS kind, id, payload_json, updated_at AS sort_key FROM custom_categories
        UNION ALL
        SELECT 'deleted' AS kind, id, '' AS payload_json, '' AS sort_key FROM deleted_seed_games
        UNION ALL
-       SELECT 'simplified' AS kind, game_id AS id, COALESCE(review, '') AS payload_json, created_at AS sort_key FROM simplified_games
-       UNION ALL
        SELECT 'series' AS kind, series_id AS id, place_id AS payload_json, '' AS sort_key FROM series_places`).all<UnionRow>(),
-    includeDeletionCandidates ? db.prepare('SELECT game_id FROM game_deletion_candidates').all<{ game_id: string }>() : undefined,
     getRetiredSeedGameIds(),
   ])
   const gameRows: { sortKey: string; game: Game }[] = []
   const categoryRows: { sortKey: string; id: string; payload: string }[] = []
   const deletedSeedGameIds: string[] = []
-  const simplifiedRows: { sortKey: string; id: string }[] = []
-  const reviewGameIds: string[] = []
-  const deletionCandidateGameIds = candidates?.results.map(row => row.game_id) ?? []
   const seriesPlaces: Record<string, string> = {}
 
   for (const row of rowsResult.results) {
@@ -133,16 +124,12 @@ async function queryGamesSnapshotSingleTrip(db: D1Database, includeDeletionCandi
       categoryRows.push({ sortKey: row.sort_key, id: row.id, payload: row.payload_json })
     } else if (row.kind === 'deleted') {
       deletedSeedGameIds.push(row.id)
-    } else if (row.kind === 'simplified') {
-      simplifiedRows.push({ sortKey: row.sort_key, id: row.id })
-      if (row.payload_json) reviewGameIds.push(row.id)
     } else if (row.kind === 'series') {
       seriesPlaces[row.id] = row.payload_json
     }
   }
   gameRows.sort((a, b) => (a.sortKey < b.sortKey ? 1 : a.sortKey > b.sortKey ? -1 : 0))
   categoryRows.sort((a, b) => (a.sortKey < b.sortKey ? 1 : a.sortKey > b.sortKey ? -1 : 0))
-  simplifiedRows.sort((a, b) => (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 
   const categories: Record<string, CategoryMeta> = {}
   const deletedCategoryIds: string[] = []
@@ -161,10 +148,7 @@ async function queryGamesSnapshotSingleTrip(db: D1Database, includeDeletionCandi
     categories,
     deletedCategoryIds,
     deletedSeedGameIds,
-    simplifiedGameIds: simplifiedRows.map(entry => entry.id),
-    reviewGameIds,
     seriesPlaces,
-    ...(includeDeletionCandidates ? { deletionCandidateGameIds } : {}),
   }
 }
 
@@ -188,7 +172,7 @@ function invalidateDbCache(db: D1Database, scope: 'games' | 'sessions' | 'both')
   if (scope === 'sessions' || scope === 'both') cache.delete('sessions')
 }
 
-function responseFromCachedEntry(request: Request, entry: CachedJsonEntry): Response {
+function responseFromEntry(request: Request, entry: { etag: string; body: string }): Response {
   const headers: Record<string, string> = {
     etag: entry.etag,
     'cache-control': 'private, no-cache',
@@ -205,20 +189,9 @@ function responseFromCachedEntry(request: Request, entry: CachedJsonEntry): Resp
 
 async function jsonWithEtag(request: Request, body: unknown, onSerialized?: (entry: { etag: string; body: string }) => void) {
   const serialized = JSON.stringify(body)
-  const etag = await computeWeakEtag(serialized)
-  onSerialized?.({ etag, body: serialized })
-  const headers: Record<string, string> = {
-    etag,
-    'cache-control': 'private, no-cache',
-    ...SECURITY_HEADERS,
-  }
-  if (matchesIfNoneMatch(request.headers.get('if-none-match'), etag)) {
-    return new Response(null, { status: 304, headers })
-  }
-  return new Response(serialized, {
-    status: 200,
-    headers: { 'content-type': 'application/json', ...headers },
-  })
+  const entry = { etag: await computeWeakEtag(serialized), body: serialized }
+  onSerialized?.(entry)
+  return responseFromEntry(request, entry)
 }
 
 function error(message: string, status: number) {
@@ -598,12 +571,13 @@ async function sessionRoutes(context: Context) {
 }
 
 async function libraryGames(deps: WorkerDependencies) {
-  const [seedGames, customGames, deletedSeedIds] = await Promise.all([
+  const [seedGames, customGames, deletedSeedIds, retiredIds] = await Promise.all([
     getSeedGames(),
     deps.gameStore.list(),
     deps.deletedSeedGameStore.list(),
+    getRetiredSeedGameIds(),
   ])
-  return mergeGamesWithOverrides(seedGames, customGames, deletedSeedIds)
+  return mergeGamesWithOverrides(seedGames, customGames.filter(game => !retiredIds.has(game.id)), deletedSeedIds)
 }
 
 async function findLibraryGameById(deps: WorkerDependencies, id: string): Promise<Game | null> {
@@ -621,29 +595,7 @@ async function gameRoutes({ request, url, deps, admin }: Context) {
   const { method } = request
   const games = deps.gameStore
   if (pathname === '/api/games' && method === 'GET') {
-    if (deps.loadGamesSnapshot) {
-      const snapshot = await deps.loadGamesSnapshot(admin)
-      return jsonWithEtag(request, snapshot)
-    }
-    const [custom, categories, deletedSeedGameIds, simplifiedGameIds, reviewGameIds, seriesPlaces, deletionCandidateGameIds, retiredIds] = await Promise.all([
-      games.list(),
-      deps.categoryStore.snapshot(),
-      deps.deletedSeedGameStore.list(),
-      games.listSimplifiedGames ? games.listSimplifiedGames() : Promise.resolve([]),
-      games.listReviewGames ? games.listReviewGames() : Promise.resolve([]),
-      games.listSeriesPlaces ? games.listSeriesPlaces() : Promise.resolve({}),
-      admin ? games.listDeletionCandidates() : undefined,
-      getRetiredSeedGameIds(),
-    ])
-    return jsonWithEtag(request, {
-      games: custom.filter(game => !retiredIds.has(game.id)),
-      ...categories,
-      deletedSeedGameIds,
-      simplifiedGameIds,
-      reviewGameIds,
-      seriesPlaces,
-      ...(deletionCandidateGameIds ? { deletionCandidateGameIds } : {}),
-    })
+    return jsonWithEtag(request, await deps.loadGames())
   }
   if (!admin) return error('Admin sign-in required.', 401)
 
@@ -711,26 +663,6 @@ async function gameRoutes({ request, url, deps, admin }: Context) {
   }
 
   const gameId = pathId(pathname, '/api/games/')
-  if (gameId && method === 'PATCH') {
-    const parsed = await readJson(request)
-    if (parsed.kind === 'response') return parsed.response
-    const candidate = field(parsed.value, 'deletionCandidate')
-    const simplified = field(parsed.value, 'simplified')
-    if (candidate === undefined && simplified === undefined) {
-      return error('A deletion candidate or simplified status is required.', 400)
-    }
-    if (candidate !== undefined && typeof candidate !== 'boolean') return error('A deletion candidate status is required.', 400)
-    if (simplified !== undefined && typeof simplified !== 'boolean') return error('A simplified status is required.', 400)
-    if (typeof candidate === 'boolean') {
-      if (!await games.setDeletionCandidate(gameId, candidate, await isSeedGameId(gameId))) return error('Game not found.', 404)
-    }
-    if (typeof simplified === 'boolean') {
-      if (!games.setSimplifiedGame) return error('Simplified curation is not available.', 501)
-      if (!await games.setSimplifiedGame(gameId, simplified, await isAnySeedGameId(gameId))) return error('Game not found.', 404)
-    }
-    deps.onMutate?.('games')
-    return noContent()
-  }
   if (gameId && method === 'DELETE') {
     if (await games.delete(gameId, { seed: await isSeedGameId(gameId) })) {
       deps.onMutate?.('games')
@@ -796,17 +728,34 @@ async function accountRoutes(request: Request, url: URL, accounts: D1AccountStor
   return json({ user: await accounts.get(id) })
 }
 
-const STATIC_FILE_PATH = /^\/(?:assets|audio|fonts|img)\//
+/** Pages with addresses of their own below them, such as /library/<game>. */
+const PAGE_WITH_ITEMS = /^\/(guide|library|seminars|sessions)\//
+const STATIC_FILE_PATH = /^\/(?:archive|assets|audio|fonts|img|original)\//
 
 /**
- * Only paths with no matching static file get here. App routes get index.html; a missing file is a real, uncached 404.
- * Sending index.html for it would be stored for a year under the /assets/* cache rule in public/_headers.
+ * Only paths with no matching static file get here. App routes get the HTML of their page; a missing file is a real, uncached 404.
+ * Sending HTML for it would be stored for a year under the /assets/* cache rule in public/_headers.
  */
 function serveUnmatchedPath(request: Request, url: URL, environment: SiteEnvironment): Promise<Response> | Response {
   if (STATIC_FILE_PATH.test(url.pathname)) {
     return new Response('Not found.', { status: 404, headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff' } })
   }
-  return environment.ASSETS.fetch(new Request(new URL('/', url), request))
+  const page = PAGE_WITH_ITEMS.exec(url.pathname)?.[1] ?? ''
+  return environment.ASSETS.fetch(new Request(new URL(`/${page}`, url), request))
+}
+
+/**
+ * The game and session lists are public, so they are answered without looking up the account. Visitors may get a copy
+ * up to 15 seconds old; a signed-in coach, who may just have changed something, always gets the stored list.
+ */
+async function publicList(request: Request, db: D1Database, scope: 'games' | 'sessions'): Promise<Response> {
+  const cache = getDbCache(db)
+  const cached = request.headers.has('cookie') ? undefined : cache.get(scope)
+  if (cached && cached.expiresAt > Date.now()) return responseFromEntry(request, cached)
+  const list = scope === 'games' ? await loadGames(db) : { sessions: await new D1SessionStore(db).list() }
+  return jsonWithEtag(request, list, entry => {
+    cache.set(scope, { ...entry, expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS })
+  })
 }
 
 export default {
@@ -817,37 +766,15 @@ export default {
     configureOwner(environment)
     try {
       const db = environment.DB
-
-      // Fast path for public unpaged GET /api/sessions: avoids auth D1 query and reuses warm isolate snapshot.
-      if (request.method === 'GET' && url.pathname === '/api/sessions' && !url.searchParams.has('limit') && !url.searchParams.has('offset')) {
-        const cache = getDbCache(db)
-        const cached = cache.get('sessions')
-        if (cached && cached.expiresAt > Date.now()) {
-          return responseFromCachedEntry(request, cached)
-        }
-        const sessions = await new D1SessionStore(db).list()
-        return await jsonWithEtag(request, { sessions }, entry => {
-          cache.set('sessions', { ...entry, expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS })
-        })
+      if (request.method === 'GET') {
+        if (url.pathname === '/api/games') return await publicList(request, db, 'games')
+        if (url.pathname === '/api/sessions' && !url.searchParams.has('limit') && !url.searchParams.has('offset')) return await publicList(request, db, 'sessions')
       }
 
       const accounts = new D1AccountStore(db)
       const auth = new PasswordAuth(db)
       const user = await auth.user(request)
       const isAdmin = user?.status === 'active' && user.role === 'admin'
-
-      // Fast path for public non-admin GET /api/games: 1-query UNION ALL snapshot + short warm isolate cache.
-      if (request.method === 'GET' && url.pathname === '/api/games' && !isAdmin) {
-        const cache = getDbCache(db)
-        const cached = cache.get('games')
-        if (cached && cached.expiresAt > Date.now()) {
-          return responseFromCachedEntry(request, cached)
-        }
-        const snapshot = await queryGamesSnapshotSingleTrip(db, false)
-        return await jsonWithEtag(request, snapshot, entry => {
-          cache.set('games', { ...entry, expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS })
-        })
-      }
 
       if (url.pathname.startsWith('/api/auth/')) return await passwordRoutes(request, auth, accounts, user, isAdmin)
       const accountResponse = await accountRoutes(request, url, accounts, auth, user, isAdmin)
@@ -861,7 +788,7 @@ export default {
         sessionDraftStore: new D1SessionDraftStore(db),
         isAdmin: async () => isAdmin,
         getUser: async () => user,
-        loadGamesSnapshot: includeDeletionCandidates => queryGamesSnapshotSingleTrip(db, includeDeletionCandidates),
+        loadGames: () => loadGames(db),
         onMutate: scope => invalidateDbCache(db, scope),
       }).fetch(request)
     } catch (cause) {

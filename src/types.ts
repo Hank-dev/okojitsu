@@ -112,23 +112,3 @@ export const LEVEL_META: Record<string, { label: string; color: string }> = {
   'advanced': { label: 'Advanced', color: '#ef4444' },
   'all-levels': { label: 'All Levels', color: '#3b82f6' },
 };
-
-export const TYPE_META: Record<string, { label: string; color: string; description: string }> = {
-  'continuous': { label: 'Continuous', color: '#3b82f6', description: 'One player maintains a task as long as possible' },
-  'terminal': { label: 'Terminal', color: '#ef4444', description: 'Reach a specific outcome to win' },
-  'mixed': { label: 'Mixed', color: '#a855f7', description: 'Players can have different goal styles: continuous or terminal' },
-};
-
-export const SKILL_META: Record<Skill, { label: string; color: string; icon: string; description: string }> = {
-  'connection': { label: 'Connection', color: '#3b82f6', icon: '🤝', description: 'Make and maintain physical contact' },
-  'distance': { label: 'Distance', color: '#06b6d4', icon: '📏', description: 'Control space: close, create, or deny gaps' },
-  'destabilize': { label: 'Destabilize', color: '#f59e0b', icon: '⚡', description: 'Break base, structure, and balance' },
-  'segment': { label: 'Segment', color: '#8b5cf6', icon: '🧩', description: 'Navigate limbs toward center mass' },
-  'isolate': { label: 'Isolate', color: '#ef4444', icon: '🎯', description: 'Separate a limb to make it vulnerable' },
-  'immobilize': { label: 'Immobilize', color: '#10b981', icon: '🔒', description: 'Hold the body or part of it still' },
-};
-
-export const SKILL_ORDER: Skill[] = ['connection', 'distance', 'destabilize', 'segment', 'isolate', 'immobilize'];
-
-/** Explains the "E" tag on games the coaches have not yet decided to keep. */
-export const REVIEW_LABEL = "From Eirik's collection, not decided yet"

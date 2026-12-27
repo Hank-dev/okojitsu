@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BEGINNER_FRIENDLY_TAG, isBeginnerFriendly, setBeginnerFriendlyTag } from '../src/beginnerFriendly.ts'
-import { ARCHIVED_SEED_GAMES } from '../src/data/archivedSeedData.ts'
-import { REMOVED_SERIES_GAMES } from '../src/data/coreSeedData.ts'
+import { ARCHIVED_SEED_GAMES } from './support/fullCatalogue.ts'
+import { REMOVED_SERIES_GAMES } from '../src/data/seedCatalogueData.ts'
 import seminars from '../src/data/seminars.json' with { type: 'json' }
 import { ARCHIVE_PLACES } from '../src/archivePlaces.ts'
 import { FINDER_PLACES } from '../src/finderPlace.ts'
 import { SEED_GAMES } from '../src/gameCatalogue.ts'
 import { suggestLegLockGroup } from '../src/legLockTaxonomy.ts'
-import { gameMatchesSearch } from '../src/library.ts'
+import { gameMatchesSearch } from './support/search.ts'
 import { getPresentedWinCondition } from '../src/sourceDocumentPresentation.ts'
 
 /** The position a title may start with. Variations follow after a comma. */

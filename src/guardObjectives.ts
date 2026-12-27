@@ -3,7 +3,6 @@ import { GUARD_GROUPS } from './guardGroups'
 import type { Game } from './types'
 
 export const GUARD = 'guard'
-export const GUARD_OBJECTIVES = Object.keys(GUARD_GROUPS)
 export const K_GUARD_START = 'K-guard, De La Riva or reverse X'
 export const K_GUARD_ALIGNMENT = 'K-guard, De La Riva & Reverse X'
 
@@ -28,7 +27,6 @@ const startLabels = {
 } as const
 
 const otherStart = 'Other or unspecified start'
-export const GUARD_START_LABELS = [...Object.values(startLabels), otherStart]
 
 type GuardStart = keyof typeof startLabels
 

@@ -12,10 +12,8 @@ const pick = (game: Game, id: string | null): Game => ({ ...game, subcategories:
 const withGame = (game: Game) => SEED_GAMES.map(item => item.id === game.id ? game : item)
 const seed = (id: string) => SEED_GAMES.find(game => game.id === id)!
 
-function sectionsOf(games: Game[], id: string, eager = true) {
-  const index = eager ? buildFinderIndex(games) : null
-  const simplified = buildSimplifiedIndex(games, index)
-  return [...simplified.sections.values()].flat()
+function sectionsOf(games: Game[], id: string) {
+  return [...buildSimplifiedIndex(games).sections.values()].flat()
     .filter(section => section.items.some(item => item.kind === 'game' ? item.game.id === id : item.steps.some(step => step.game.id === id)))
     .map(section => section.id)
 }
@@ -37,7 +35,7 @@ test('the places match the sections and problems of the finder', () => {
   }
 })
 
-test('a picked subcategory moves any Simplified game, in both depths', () => {
+test('a picked subcategory moves any game', () => {
   const ids = SIMPLIFIED_SECTIONS.flatMap(spec => spec.items.flatMap(item => item.kind === 'series' ? item.stepIds : [item.gameId]))
   // A single game, a series step and one that is listed twice are all in here.
   for (const id of new Set(ids)) {
@@ -54,12 +52,11 @@ test('a picked subcategory moves any Simplified game, in both depths', () => {
   }
 })
 
-test('every subcategory can be picked, before and after the full catalogue has loaded', () => {
+test('every subcategory can be picked', () => {
   const game = seed(SIMPLIFIED_SECTIONS[0].items.flatMap(item => item.kind === 'game' ? [item.gameId] : [])[0])
   for (const target of FINDER_PLACES) {
     const games = withGame(pick(game, target.id))
     assert.deepEqual(sectionsOf(games, game.id), [target.section], target.id)
-    assert.deepEqual(sectionsOf(games, game.id, false), [target.section], target.id)
     assert.deepEqual(problemsOf(games, game.id), [target.problem], target.id)
   }
 })

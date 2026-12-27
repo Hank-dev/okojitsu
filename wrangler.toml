@@ -4,8 +4,8 @@ compatibility_date = "2026-09-01"
 compatibility_flags = ["nodejs_compat"]
 
 # Static app from `vite build`. Static files are served directly. The Worker runs
-# for /api/* and for paths with no file: it sends index.html for client-side
-# routes and a real 404 for missing files under /assets, /fonts, /img and /audio.
+# for /api/* and for paths with no file: it sends the HTML of the page for client-side
+# routes and a real 404 for missing files such as those under /assets and /img.
 [assets]
 directory = "dist/client"
 binding = "ASSETS"

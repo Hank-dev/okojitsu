@@ -194,11 +194,8 @@ export type SharedGames = {
   categories: CategoryMetaMap
   deletedSeedGameIds: string[]
   deletedCategoryIds: string[]
-  simplifiedGameIds?: string[]
-  reviewGameIds?: string[]
   /** Series id → place id, for series that were moved. */
   seriesPlaces?: Record<string, string>
-  deletionCandidateGameIds?: string[]
 }
 
 export const fetchSharedGames = () => apiConditional<SharedGames>('/api/games', data => data as SharedGames)
@@ -207,10 +204,6 @@ export function prefetchSharedGames(): void {
   const promise = apiConditional<SharedGames>('/api/games', data => data as SharedGames, true)
   promise.catch(() => { if (prefetchedOnce.get('/api/games') === promise) prefetchedOnce.delete('/api/games') })
   prefetchedOnce.set('/api/games', promise)
-}
-export const setSharedGameSimplified = async (gameId: string, simplified: boolean) => {
-  deleteConditionalCache('/api/games')
-  await api(at('/api/games', gameId), 'PATCH', { simplified })
 }
 export const setSharedSeriesPlace = async (seriesId: string, place: string | null) => {
   deleteConditionalCache('/api/games')

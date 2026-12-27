@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FORMER_TITLES } from './gameTitles'
+import { FORMER_TITLES } from './data/formerTitles'
 
 /** A game's wording before it was rewritten to docs/game-format.md. `stored` is text an older overlay covered on the page. */
 type OriginalText = {
@@ -13,16 +13,10 @@ type OriginalText = {
   rationale?: string
 }
 
-let originals: Promise<Record<string, OriginalText>> | null = null
-
-function loadOriginals() {
-  originals ??= import('./data/originalGameTexts.json')
-    .then(mod => mod.default as Record<string, OriginalText>)
-    .catch(error => {
-      originals = null
-      throw error
-    })
-  return originals
+async function loadOriginal(gameId: string): Promise<OriginalText> {
+  const response = await fetch(`/original/${encodeURIComponent(gameId)}.json`)
+  if (!response.ok) throw new Error('Unable to load the original text.')
+  return response.json()
 }
 
 function lines(original: OriginalText): [label: string, text: string][] {
@@ -53,7 +47,7 @@ export default function OriginalGameText({ gameId }: { gameId: string }) {
 
   const load = () => {
     setFailed(false)
-    loadOriginals().then(all => setOriginal(all[gameId] ?? null)).catch(() => setFailed(true))
+    loadOriginal(gameId).then(setOriginal).catch(() => setFailed(true))
   }
 
   return (

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import seminarsData from '../src/data/seminars.json' with { type: 'json' }
-import { ARCHIVED_SEED_GAMES } from '../src/data/archivedSeedData.ts'
-import { REMOVED_SERIES_GAMES } from '../src/data/coreSeedData.ts'
+import { ARCHIVED_SEED_GAMES } from './support/fullCatalogue.ts'
+import { REMOVED_SERIES_GAMES } from '../src/data/seedCatalogueData.ts'
+import { SIMPLIFIED_SECTIONS } from '../src/finderCuration.ts'
 import { buildFinderIndex, buildSimplifiedIndex } from '../src/finderIndex.ts'
-import { ECO_SAVANT_RETIRED_SEED_GAMES, SEED_GAMES } from '../src/gameCatalogue.ts'
+import { SEED_GAMES } from '../src/gameCatalogue.ts'
 import { getSeriesStep } from '../src/seriesSteps.ts'
 import { embedArchivedGames, resolveSessionGame } from '../src/sessionGameVariations.ts'
 import { generateSession } from '../src/sessionGenerator.ts'
@@ -19,7 +20,6 @@ test('the library has only the hand-picked games from the large Standard JJ impo
     '0621', '0671', '0677', '0728', '0756', '0757', '0758', '0807', '0831', '0832',
   ])
   assert.equal([...library.keys()].filter(id => id.startsWith('sjj-queretaro-day2-')).length, 9)
-  assert.deepEqual(ECO_SAVANT_RETIRED_SEED_GAMES, [])
   assert.ok(![...archived.keys()].some(id => library.has(id)))
 })
 
@@ -27,14 +27,14 @@ test('the finder shows exactly the selected games', () => {
   const index = buildFinderIndex(SEED_GAMES)
   const shown = new Set(index.families.flatMap(family => family.versions.map(version => version.game.id)))
   assert.deepEqual([...shown].sort(), [...library.keys()].sort())
-  const simplified = buildSimplifiedIndex(SEED_GAMES, index)
+  const simplified = buildSimplifiedIndex(SEED_GAMES)
   const listed = [...simplified.sections.values()].flat().flatMap(section => section.items)
     .flatMap(item => item.kind === 'series' ? item.steps.map(step => step.game.id) : [item.game.id])
   assert.deepEqual([...new Set(listed)].sort(), [...library.keys()].sort())
 })
 
 test('the subcategories hold every library game, and series games also stand where they belong on their own', () => {
-  const simplified = buildSimplifiedIndex(SEED_GAMES, buildFinderIndex(SEED_GAMES))
+  const simplified = buildSimplifiedIndex(SEED_GAMES)
   const sections = [...simplified.sections.values()].flat()
   assert.deepEqual(sections.map(section => section.label), [
     'Hand Fighting', 'Clinch', 'Single Leg & Takedowns', 'Getting Behind',
@@ -45,11 +45,13 @@ test('the subcategories hold every library game, and series games also stand whe
     'Across Positions',
   ])
   for (const { label, items } of sections) {
-    // Nothing is left to the fallback rules, and no game shows twice in the same subcategory.
-    assert.deepEqual(items.filter(item => item.key.includes('|more|')).map(item => item.key), [], label)
+    // No game shows twice in the same subcategory.
     const ids = items.flatMap(item => item.kind === 'series' ? item.steps.map(step => step.game.id) : [item.game.id])
     assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], label)
   }
+  // Nothing is left to the fallback rules.
+  const curated = new Set(SIMPLIFIED_SECTIONS.flatMap(section => section.items.flatMap(item => item.kind === 'series' ? item.stepIds : [item.gameId])))
+  assert.deepEqual([...library.keys()].filter(id => !curated.has(id)), [])
   const listedIn = (id: string) => sections.filter(section => section.items.some(item => item.kind === 'series' ? item.steps.some(step => step.game.id === id) : item.game.id === id)).map(section => section.label)
   assert.deepEqual(listedIn('triangle-threat-lock'), ['Closed Guard', 'Upper Body Submissions'])
   assert.deepEqual(listedIn('standard-jj-0831-unlock-breaking-position-direct-finish'), ['Closed Guard', 'Upper Body Submissions'])
@@ -65,8 +67,7 @@ test('the subcategories hold every library game, and series games also stand whe
 
 test('the game window counts the same steps as the series in the library', () => {
   const viewable = [...SEED_GAMES, ...REMOVED_SERIES_GAMES]
-  const index = buildFinderIndex(SEED_GAMES)
-  const simplified = buildSimplifiedIndex(SEED_GAMES, index, {}, undefined, SEED_GAMES, index, viewable)
+  const simplified = buildSimplifiedIndex(SEED_GAMES, {}, viewable)
   const listed = new Set<string>()
   for (const item of [...simplified.sections.values()].flat().flatMap(section => section.items)) {
     if (item.kind !== 'series' || item.steps.length < 2) continue
@@ -85,14 +86,13 @@ test('the game window counts the same steps as the series in the library', () =>
 
 test('a series still shows its removed games, but they are not library games', () => {
   const viewable = [...SEED_GAMES, ...REMOVED_SERIES_GAMES]
-  const index = buildFinderIndex(SEED_GAMES)
-  const simplified = buildSimplifiedIndex(SEED_GAMES, index, {}, undefined, SEED_GAMES, index, viewable)
+  const simplified = buildSimplifiedIndex(SEED_GAMES, {}, viewable)
   const series = [...simplified.sections.values()].flat().flatMap(section => section.items).flatMap(item => item.kind === 'series' ? [item] : [])
   for (const { label, steps } of series) {
     assert.ok(steps.some(step => !step.removed), label)
     for (const [i, step] of steps.entries()) {
       assert.equal(Boolean(step.removed), !library.has(step.game.id), step.game.id)
-      assert.deepEqual([step.stepNumber, step.totalSteps], [i + 1, steps.length], step.game.id)
+      assert.equal(step.stepNumber, i + 1, step.game.id)
     }
   }
   const camping = series.find(item => item.id === 'outside-camping')!
@@ -106,9 +106,9 @@ test('a series still shows its removed games, but they are not library games', (
 })
 
 test('the generator fills a class from the selected games alone', () => {
-  for (const pool of ['simplified'] as const) for (let seed = 0; seed < 10; seed++) {
-    const { games } = generateSession(SEED_GAMES, { duration: 60, level: 'all-levels', focus: 'balanced', pool, seed })
-    assert.ok(games.length >= 3, `${pool} ${seed}`)
+  for (let seed = 0; seed < 10; seed++) {
+    const { games } = generateSession(SEED_GAMES, { duration: 60, level: 'all-levels', focus: 'balanced', seed })
+    assert.ok(games.length >= 3, String(seed))
     assert.ok(games.every(slot => library.has(slot.gameId)))
   }
 })
@@ -117,7 +117,7 @@ test('seminar games outside the library still resolve, and carry their own copy 
   const ids = seminarsData.flatMap(seminar => seminar.blocks.flatMap(block => 'gameId' in block && block.gameId ? [block.gameId] : []))
   assert.deepEqual(ids.filter(id => !library.has(id) && !archived.has(id)), [])
   const outside = ids.find(id => !library.has(id))!
-  const slots = embedArchivedGames([{ gameId: outside, duration: 8 }, { gameId: SEED_GAMES[0].id, duration: 8 }], new Set(library.keys()), archived)
+  const slots = embedArchivedGames([{ gameId: outside, duration: 8 }, { gameId: SEED_GAMES[0].id, duration: 8 }], archived)
   assert.ok(slots.every(isSessionGame))
   assert.equal(resolveSessionGame(slots[0], library)?.title, archived.get(outside)!.title)
   assert.equal(slots[1].variation, undefined)

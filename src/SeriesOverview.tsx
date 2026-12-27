@@ -1,26 +1,28 @@
 import { useState, type ReactNode } from 'react'
 import { placeArea, placeOptionLabel, getPlace, type FinderPlace } from './finderPlace'
-import { PLACE_GROUPS } from './finderIndex'
+import { getSeriesFamily, PLACE_GROUPS, type FinderFamily } from './finderIndex'
+import GameDetailDialog from './GameDetailDialog'
 import { errorMessage } from './api'
-import { getSeriesPlace, type GameSeries, type SeriesPlaces } from './seriesPlaces'
+import { getSeriesPlace, getSeriesSteps, type GameSeries, type SeriesPlaces } from './seriesPlaces'
 import { getPresentedWinCondition, getTaskFocusLines } from './sourceDocumentPresentation'
 import { getWinType, winSentence } from './winType'
 import type { Game } from './types'
 
 const placeName = (place: FinderPlace) => `${PLACE_GROUPS.find(group => group.area === placeArea(place))?.label} · ${place.label}`
 
-/** All steps of a numbered series on one card. Admins can move the series to another subcategory here. */
-export default function SeriesOverview({ series, steps, seriesPlaces, onOpenGame, renderAction, onMove, onClose }: {
+/** Dialog with all steps of a numbered series. Admins can move the series to another subcategory here. */
+export default function SeriesOverview({ series, gameById, seriesPlaces, onOpenGame, renderAction, onMove, onClose }: {
   series: GameSeries
-  steps: readonly Game[]
+  gameById: ReadonlyMap<string, Game>
   seriesPlaces?: SeriesPlaces
-  onOpenGame: (game: Game) => void
+  onOpenGame: (game: Game, family: FinderFamily) => void
   renderAction?: (game: Game) => ReactNode
   /** Admins only. null moves the series back to where it was from the start. */
   onMove?: (placeId: string | null) => Promise<void>
   onClose: () => void
 }) {
   const place = getSeriesPlace(series, seriesPlaces)
+  const steps = getSeriesSteps(series, gameById, seriesPlaces)
   const [choice, setChoice] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -45,7 +47,7 @@ export default function SeriesOverview({ series, steps, seriesPlaces, onOpenGame
     }
   }
 
-  return (
+  return (<GameDetailDialog title={series.label} onClose={onClose}>
     <div className="detail-panel">
       <div className="detail-header">
         <div className="detail-header-text">
@@ -80,7 +82,7 @@ export default function SeriesOverview({ series, steps, seriesPlaces, onOpenGame
         {steps.map((game, index) => (
           <li key={game.id}>
             <div className="series-step-head">
-              <button type="button" className="series-step-open" onClick={() => onOpenGame(game)}>
+              <button type="button" className="series-step-open" onClick={() => onOpenGame(game, getSeriesFamily(series, gameById, seriesPlaces))}>
                 <span className="finder-step-num" aria-hidden="true">{index + 1}</span>
                 <span className="finder-step-title">{game.title}</span>
               </button>
@@ -109,5 +111,5 @@ export default function SeriesOverview({ series, steps, seriesPlaces, onOpenGame
         ))}
       </ol>
     </div>
-  )
+  </GameDetailDialog>)
 }

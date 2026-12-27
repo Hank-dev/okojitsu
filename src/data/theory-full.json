@@ -6,7 +6,9 @@
     "blocks": [
       {
         "type": "image",
-        "src": "/img/enter-real-game-hd.jpg"
+        "src": "/img/enter-real-game-hd.jpg",
+        "width": 1520,
+        "height": 1520
       },
       {
         "type": "paragraph",
@@ -73,7 +75,9 @@
     "blocks": [
       {
         "type": "image",
-        "src": "/img/cla-for-bjj-hd.jpg"
+        "src": "/img/cla-for-bjj-hd.jpg",
+        "width": 1520,
+        "height": 2071
       },
       {
         "type": "heading",
@@ -405,7 +409,9 @@
     "blocks": [
       {
         "type": "image",
-        "src": "/img/arguments-cla.jpg"
+        "src": "/img/arguments-cla.jpg",
+        "width": 1200,
+        "height": 673
       },
       {
         "type": "heading",

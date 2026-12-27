@@ -7,7 +7,7 @@ Ecological jiu-jitsu coaching app — browse a library of [CLA (Constraints-Led 
 
 ## Features
 
-- **Game Library** — browse by engagement or common thread in Simplified or Econaut. Search and filter by level, game type, or skill.
+- **Game Library** — browse by engagement and subcategory, or search. **Full archive (Econaut)**, at the bottom right, also shows the games outside the library; admins can add one from there
 - **Class Builder** — manually compose sessions game-by-game, or use the built-in **Smart Session Generator** that assembles a progression-balanced class automatically
 - **Adjust a session game** — choose Adjust game in the builder to change its title, type, starting position, player tasks, how each player wins, constraints, focus or rationale. Save to this session keeps the library original unchanged. Admins can also choose Save to session and update library, then confirm, to permanently update the original shared game from the same editor. This saves the session draft first and preserves the instructions in previously saved sessions, including their timings and notes. A changed library game or an open library editing draft prevents an overwrite; resolve the draft and reopen the adjustment editor to retry. Use library version restores the current library instructions. Create as new game still opens a separate draft for review and publishing. Publish the session to make the plan available in Sessions and Run class.
 - **Sessions** — save, copy, and edit training plans across devices; private drafts and published sessions are stored in the server's D1 database
@@ -95,14 +95,15 @@ src/
 ├── BuilderPage.tsx      # Class Builder session form (GamePicker.tsx sidebar, PlanningTools.tsx)
 ├── GameForm.tsx         # Live game-draft editor
 ├── GameDetail.tsx       # Game card and full game details
-├── library.ts           # Catalogue merging, finder filters and session usage
+├── library.ts           # Search names, catalogue merging and session usage
 ├── api.ts               # Same-origin client for the Worker API
 ├── useLiveDraft.ts      # Live draft editing and synchronization (games and sessions)
 ├── usePolling.ts        # Refresh on an interval, on focus and when back online
-├── SessionsPage.tsx     # Session browser, timeline, and class runner
+├── SessionsPage.tsx     # Session browser and timeline
+├── RunClass.tsx         # Class runner with its timer
 ├── FieldManualPage.tsx  # Theory and coaching article reader
 ├── AccountPage.tsx      # Sign-in, account and user administration
-├── index.css            # Shared styles, design tokens, and responsive rules
+├── index.css            # Shared styles, design tokens, and responsive rules (fonts.css: self-hosted fonts)
 ├── sessions.css         # Session workspace and runner styles
 ├── sessionGenerator.ts  # Smart session generator (pure logic, no React)
 ├── suggestionEngine.ts  # Game suggestion engine (pure logic, no React)

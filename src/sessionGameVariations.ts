@@ -2,17 +2,15 @@ import type { Game, SessionGame } from './types.ts'
 import { normalizeGameTitles } from './gameTitles'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getSourceDocumentRationale } from './sourceDocumentPresentation'
 
-/** Catalogue ID for a stored session slot. This library still has every game its own sessions replaced elsewhere, such as Seated Handfight. */
-export function sessionCatalogueGameId(id: string): string {
-  return id
+/** A slot that only names a game in the catalogue, without its own copy of it. */
+export function isCatalogueSlot(slot: SessionGame): boolean {
+  return slot.kind !== 'technique' && !slot.variation && !slot.snapshot
 }
 
 export function resolveSessionGame(slot: SessionGame, games: ReadonlyMap<string, Game>): Game | undefined {
   if (slot.kind === 'technique') return undefined
-  const id = sessionCatalogueGameId(slot.gameId)
-  if (slot.variation) return normalizeGameTitles(slot.variation)
-  const libraryGame = games.get(id)
-  return slot.snapshot ? normalizeGameTitles(slot.snapshot) : libraryGame
+  const copy = slot.variation ?? slot.snapshot
+  return copy ? normalizeGameTitles(copy) : games.get(slot.gameId)
 }
 
 export function cloneSessionGame(slot: SessionGame): SessionGame {
@@ -20,9 +18,9 @@ export function cloneSessionGame(slot: SessionGame): SessionGame {
 }
 
 /** Session slots keep only an ID, so games outside the library carry their own copy into the Class Builder. */
-export function embedArchivedGames(slots: readonly SessionGame[], libraryIds: ReadonlySet<string>, archived: ReadonlyMap<string, Game>): SessionGame[] {
+export function embedArchivedGames(slots: readonly SessionGame[], archived: ReadonlyMap<string, Game>): SessionGame[] {
   return slots.map(slot => {
-    const game = slot.kind === 'technique' || slot.variation || slot.snapshot || libraryIds.has(slot.gameId) ? undefined : archived.get(slot.gameId)
+    const game = isCatalogueSlot(slot) ? archived.get(slot.gameId) : undefined
     return game ? { ...slot, variation: createSessionGameVariation(game) } : slot
   })
 }

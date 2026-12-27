@@ -3,45 +3,33 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 import seminarsData from '../src/data/seminars.json' with { type: 'json' }
-import coachingData from '../src/data/coaching-full.json' with { type: 'json' }
 import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
-import { filterGames, gameMatchesSearch } from '../src/library.ts'
+import { searchGames } from '../src/library.ts'
 import {
   buildSeminarGameIndex,
   buildSeminarSearchTextByGameId,
   searchAllSeminars,
   type Seminar,
 } from '../src/seminars.ts'
-import {
-  extractArticleToc,
-  getRenderableBlocks,
-  presentBlocks,
-  type ManualArticle,
-} from '../src/fieldManual.ts'
 import { selectLaunchpadSession } from '../src/sessions.ts'
 import type { SessionPlan } from '../src/types.ts'
 
 const seminars = seminarsData as Seminar[]
-const coachingArticles = coachingData as ManualArticle[]
 const gameById = new Map(SEED_GAMES.map(game => [game.id, game]))
 
 test('multi-token full-text Library search finds cross-field queries and hyphen variants', () => {
-  const singleLegHips = SEED_GAMES.filter(game => gameMatchesSearch(game, 'single leg hips'))
+  const singleLegHips = searchGames(SEED_GAMES, 'single leg hips')
   assert.ok(singleLegHips.length >= 30, `expected >= 30 hits for "single leg hips", got ${singleLegHips.length}`)
 
-  const standUp = SEED_GAMES.filter(game => gameMatchesSearch(game, 'stand up'))
-  const hyphenStandUp = SEED_GAMES.filter(game => gameMatchesSearch(game, 'stand-up'))
+  const standUp = searchGames(SEED_GAMES, 'stand up')
+  const hyphenStandUp = searchGames(SEED_GAMES, 'stand-up')
   assert.ok(standUp.length >= 40, `expected >= 40 hits for "stand up", got ${standUp.length}`)
   assert.equal(standUp.length, hyphenStandUp.length)
 
   // Seminar coach cues extend Library search when passed via extraSearchText
   const appearances = buildSeminarGameIndex(seminars)
   const extraSearch = buildSeminarSearchTextByGameId(appearances)
-  const cueMatches = filterGames(
-    SEED_GAMES,
-    { level: 'all', type: 'all', skill: 'all', query: 'deandre bilateral shin' },
-    extraSearch,
-  )
+  const cueMatches = searchGames(SEED_GAMES, 'deandre bilateral shin', extraSearch)
   assert.ok(cueMatches.some(game => game.id === 'standard-jj-0304-guard-passing-left-right-condition-game'))
 })
 
@@ -83,15 +71,9 @@ test('cross-seminar search finds games, cues, notes, and Q&A across all nine sem
   assert.ok(notesOnly.every(group => group.blocks.every(block => block.kind !== 'game')))
 })
 
-test('Field Manual extracts section TOC with step numbers', () => {
-  const designGames = coachingArticles.find(article => article.id === 'design-games')!
-  const toc = extractArticleToc(presentBlocks(getRenderableBlocks(designGames), 'coaching'))
-  assert.ok(toc.length >= 6, `expected >= 6 TOC entries for design-games, got ${toc.length}`)
-  assert.ok(toc.some(item => item.stepNumber === 1 && /invariant/i.test(item.title)))
-
+test('articles have no table of contents', () => {
   const reader = readFileSync(new URL('../src/FieldManualPage.tsx', import.meta.url), 'utf8')
-  assert.doesNotMatch(reader, /field-manual-toc/)
-  assert.doesNotMatch(reader, /In this chapter/)
+  assert.doesNotMatch(reader, /field-manual-toc|In this chapter/)
 })
 
 test('selectLaunchpadSession prioritizes today, then soonest upcoming, then latest real club session', () => {
@@ -136,7 +118,7 @@ test('wires the Class Builder workspace, Coach Launchpad, GameDetail seminar cue
   const resources = readFileSync(new URL('../src/ResourcesPage.tsx', import.meta.url), 'utf8')
 
   // Home keeps gameCatalogue lazy and removes Memes & Seminars from top-level header nav
-  assert.match(app, /const needsGames = page === 'library' \|\| page === 'builder' \|\| page === 'sessions' \|\| page === 'seminars'/)
+  assert.match(app, /const PAGES_NEEDING_GAMES = new Set<Page>\(\['library', 'builder', 'sessions', 'seminars'\]\)/)
   assert.doesNotMatch(app, /\['memes',\s*'Memes'\]/)
   assert.doesNotMatch(app, /\['seminars',\s*'Seminars'\]/)
   assert.match(app, /home-launchpad/)
@@ -157,10 +139,4 @@ test('wires the Class Builder workspace, Coach Launchpad, GameDetail seminar cue
   // GameDetail seminar cues & seminar jump
   assert.match(detail, /Seminar notes & coach cues/)
   assert.match(detail, /Open in seminar →/)
-
-  // GameFinder keeps Econaut tucked in the footer without prominent depth toggle, hint copy, or mode guide
-  const finder = readFileSync(new URL('../src/GameFinder.tsx', import.meta.url), 'utf8')
-  assert.doesNotMatch(finder, /finder-depth-switch|finder-depth-hint|finder-depth-guide|Compare modes/)
-  assert.match(finder, /className="finder-depth-footer"/)
-  assert.match(finder, /Full archive \(Econaut\)/)
 })

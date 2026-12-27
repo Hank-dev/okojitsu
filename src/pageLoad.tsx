@@ -35,6 +35,18 @@ export function reloadOnceForMissingFile(): boolean {
   return true
 }
 
+/**
+ * One shared load, tried again after a failure. Prefetching a page and showing it must wait for the same import:
+ * Vite makes only the first import of a page wait for its stylesheet.
+ */
+export function loadOnce<T>(load: () => Promise<T>): () => Promise<T> {
+  let loading: Promise<T> | null = null
+  return () => loading ??= load().catch((cause: unknown) => {
+    loading = null
+    throw cause
+  })
+}
+
 /** For whole pages only: they load before anything can be typed. Dialogs must not reload the page under open work. */
 export function lazyPage<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
   return lazy(() => load().catch((cause: unknown) => {

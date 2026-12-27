@@ -8,19 +8,17 @@ import { errorMessage, gameDrafts, sessionDrafts, updateSharedGameFromSession } 
 import { useLiveDraft, type LiveDraftModel } from './useLiveDraft'
 import { applySessionDraftPatches, isEmptySessionDraft, isSessionDraftDate, isUnchangedSessionEditDraft, mergeRemoteSessionDraft, type SessionDraft, type SessionDraftPatch, type SessionDraftPatchPath } from './sharedSessionDrafts'
 import { createBlankGameDraft, createGameDraftFromGame, type GameDraft } from './sharedGameDrafts'
-import { createLibraryGameFromVariation, createSessionGameVariation, replaceSessionVariationWithGame, resolveSessionGame, sessionCatalogueGameId } from './sessionGameVariations'
+import { createLibraryGameFromVariation, createSessionGameVariation, replaceSessionVariationWithGame, resolveSessionGame } from './sessionGameVariations'
 import { canPairSessionGames, groupSessionGames, removeSessionGame, reorderSessionGames, unpairSessionGame, type SessionBlock } from './sessions'
 import SessionGameEditor from './SessionGameEditor'
-import GameDetailDialog from './GameDetailDialog'
-import { GameDetailInline, type SessionGameContext } from './GameDetail'
+import FinderGameDialog from './FinderGameDialog'
+import type { SessionGameContext } from './GameDetail'
 import GameForm from './LazyGameForm'
 import SeriesOverview from './SeriesOverview'
-import { getMovedSeries, getPlaceFromSeries, getSeries, getSeriesSteps, type SeriesPlaces } from './seriesPlaces'
+import { getMovedSeries, getPlaceFromSeries, getSeries, type SeriesPlaces } from './seriesPlaces'
 import GamePicker from './GamePicker'
 import { GameSuggestions, SessionGenerator } from './PlanningTools'
-import { ECO_SAVANT_RETIRED_SEED_GAMES } from './data/fallbackSavantGames'
-import { buildFinderIndex, buildSimplifiedIndex, familyNeighbours, getFamilySeriesId, getSavantExtraNote, getSavantReplacedById, getSeriesFamily, hasDefaultGame, isSavantExtra, type FinderFamily } from './finderIndex'
-import { countRealSessionUsage, mergeSavantGames } from './library'
+import type { FinderFamily } from './finderIndex'
 import { getPrimaryPositionLabel } from './primaryPosition'
 import type { RegisterDraftExitGuard } from './draftNavigation'
 
@@ -152,7 +150,29 @@ export type BuilderDraftActions = {
   discard: () => Promise<boolean>
 }
 
-export default function BuilderPage({ draft, games, savantGames: providedSavantGames, viewableGames = games, sessions, seminarSearchText, onEnsureSeminarSearch, categoryMeta, isAdmin, promotedSimplifiedIds, reviewGameIds, pendingSimplifiedIds, onToggleSimplified, seriesPlaces, onMoveSeries, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onGamePublished, onOpenSeminar, registerExitGuard, onDraftSaved, builderActionsRef }: { draft: SessionDraft; games: Game[]; savantGames?: Game[]; viewableGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void; categoryMeta: CategoryMetaMap; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; reviewGameIds?: readonly string[]; pendingSimplifiedIds?: ReadonlySet<string>; onToggleSimplified?: (game: Game, included: boolean) => void; seriesPlaces?: SeriesPlaces; onMoveSeries?: (seriesId: string, placeId: string | null) => Promise<void>; onPublished: (session: SessionPlan) => void; onDiscarded: () => void; onClose: () => void; onRefreshGames: () => Promise<void>; onRefreshSessions: () => Promise<void>; onSelect: (g: Game, context?: SessionGameContext) => void; onGamePublished?: () => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; registerExitGuard: RegisterDraftExitGuard; onDraftSaved: (draft: SessionDraft) => void; builderActionsRef?: MutableRefObject<BuilderDraftActions | null> }) {
+export default function BuilderPage({ draft, games, viewableGames, sessions, extraSearchText, onSearch, categoryMeta, isAdmin, seriesPlaces, onMoveSeries, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onOpenSeminar, registerExitGuard, onDraftSaved, builderActionsRef }: {
+  draft: SessionDraft
+  games: Game[]
+  /** The library plus the removed games that still show as steps in a series. */
+  viewableGames: Game[]
+  sessions: SessionPlan[]
+  extraSearchText?: ReadonlyMap<string, string> | null
+  onSearch: () => void
+  categoryMeta: CategoryMetaMap
+  isAdmin: boolean
+  seriesPlaces?: SeriesPlaces
+  onMoveSeries: (seriesId: string, placeId: string | null) => Promise<void>
+  onPublished: (session: SessionPlan) => void
+  onDiscarded: () => void
+  onClose: () => void
+  onRefreshGames: () => Promise<void>
+  onRefreshSessions: () => Promise<void>
+  onSelect: (g: Game, context?: SessionGameContext) => void
+  onOpenSeminar: (seminarId: string, blockId?: string) => void
+  registerExitGuard: RegisterDraftExitGuard
+  onDraftSaved: (draft: SessionDraft) => void
+  builderActionsRef: MutableRefObject<BuilderDraftActions | null>
+}) {
   const liveDraft = useLiveDraft(draft, onPublished, SESSION_DRAFT_MODEL)
   const latestLiveDraft = useRef(liveDraft)
   latestLiveDraft.current = liveDraft
@@ -197,32 +217,13 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
   const [adjustingGame, setAdjustingGame] = useState<{ sourceId: string; game: Game; source: Game | undefined } | null>(null)
   const [pickerDetail, setPickerDetail] = useState<{ gameId: string; family: FinderFamily | null } | null>(null)
   const gameDraftSourceRef = useRef<string | null>(null)
-  const allSavantGames = useMemo(
-    () => providedSavantGames ?? mergeSavantGames(games, ECO_SAVANT_RETIRED_SEED_GAMES),
-    [providedSavantGames, games],
-  )
   const activeGameById = useMemo(() => new Map(games.map(game => [game.id, game])), [games])
-  const gameById = useMemo(() => new Map([...viewableGames, ...allSavantGames].map(game => [game.id, game])), [viewableGames, allSavantGames])
-  const addedGameIds = useMemo(() => new Set(slots.filter(slot => slot.kind !== 'technique').map(slot => sessionCatalogueGameId(slot.gameId))), [slots])
+  const gameById = useMemo(() => new Map(viewableGames.map(game => [game.id, game])), [viewableGames])
+  const addedGameIds = useMemo(() => new Set(slots.filter(slot => slot.kind !== 'technique').map(slot => slot.gameId)), [slots])
   const [openSeriesId, setOpenSeriesId] = useState<string | null>(null)
   const openSeries = openSeriesId ? getSeries(openSeriesId) : undefined
   const movedSeries = useMemo(() => getMovedSeries(seriesPlaces), [seriesPlaces])
   const pickerGame = pickerDetail ? gameById.get(pickerDetail.gameId) ?? null : null
-  const pickerSavantNote = pickerGame && isSavantExtra(pickerGame.id) ? getSavantExtraNote(pickerGame.id) : undefined
-  const pickerReplacedById = pickerGame ? getSavantReplacedById(pickerGame.id) : undefined
-  const pickerReplacement = pickerReplacedById ? activeGameById.get(pickerReplacedById) ?? null : null
-  const pickerLadder = pickerGame && pickerDetail?.family ? familyNeighbours(pickerDetail.family, pickerGame.id) : null
-  const pickerSeriesId = pickerLadder ? getFamilySeriesId(pickerLadder.family) : null
-  const promotedSet = useMemo(() => new Set(promotedSimplifiedIds ?? []), [promotedSimplifiedIds])
-  const pickerSimplified = useMemo(() => {
-    if (!isAdmin || !onToggleSimplified || !pickerGame) return null
-    const finder = buildFinderIndex(allSavantGames, seriesPlaces)
-    return buildSimplifiedIndex(games, finder, countRealSessionUsage(sessions), promotedSet, allSavantGames, finder, viewableGames, seriesPlaces)
-  }, [isAdmin, onToggleSimplified, pickerGame, games, allSavantGames, viewableGames, sessions, promotedSet, seriesPlaces])
-  const pickerInReview = Boolean(pickerGame && promotedSet.has(pickerGame.id) && reviewGameIds?.includes(pickerGame.id))
-  const pickerSimplifiedStatus = isAdmin && onToggleSimplified && pickerGame && pickerSimplified
-    ? pickerInReview ? 'review' : ((pickerSimplified.promotedIds ?? promotedSet).has(pickerGame.id) ? 'promoted' : pickerSimplified.gameIds.has(pickerGame.id) ? 'built-in' : 'none')
-    : undefined
   const builderCategories = useMemo(() => {
     const present = new Set(games.map(game => game.category))
     return Object.entries(categoryMeta).filter(([key]) => present.has(key))
@@ -291,7 +292,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
   }
 
   const addGame = (game: Game) => {
-    if (slotsRef.current.some(slot => sessionCatalogueGameId(slot.gameId) === game.id)) return
+    if (slotsRef.current.some(slot => slot.gameId === game.id)) return
     heldListTopRef.current = gameListTop()
     updateSlots(current => [...current, { gameId: game.id, duration: 6 }])
   }
@@ -321,7 +322,6 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
       }
       addGame(game)
       setGameUpdateMessage(`Published “${game.title}” and added it to this session.`)
-      onGamePublished?.()
     } catch (cause) {
       setDraftError(errorMessage(cause, 'The game was published, but the class builder could not refresh yet.'))
     }
@@ -397,7 +397,6 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
   }
 
   useEffect(() => {
-    if (!builderActionsRef) return
     builderActionsRef.current = {
       getDraft: () => latestLiveDraft.current.getDraft(),
       publish: publishDraft,
@@ -479,7 +478,7 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
                     const partner = parallelGame ?? (canPairSessionGames(slot, nextBlock?.game, nextBlock?.parallelGame) ? nextBlock.game : undefined)
                     return <SortableSessionSlot key={slot.gameId} block={block} index={index} gameById={gameById}
                       onOpen={openSlotGame}
-                      onAdjust={(entry, game) => setAdjustingGame({ sourceId: entry.gameId, source: activeGameById.get(sessionCatalogueGameId(entry.gameId)), game: entry.variation ? structuredClone(game) : createSessionGameVariation(game) })}
+                      onAdjust={(entry, game) => setAdjustingGame({ sourceId: entry.gameId, source: activeGameById.get(entry.gameId), game: entry.variation ? structuredClone(game) : createSessionGameVariation(game) })}
                       onDurationChange={(id, duration) => updateSlot(id, 'duration', duration)}
                       onNotesChange={(id, nextNotes) => updateSlot(id, 'notes', nextNotes)}
                       onFieldFocus={() => liveDraft.beginField('games')}
@@ -498,12 +497,12 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
           <button type="button" className="builder-quiet-btn" onClick={() => setGenerating(false)}>← Back to the class</button>
           <h2>Generate a class</h2>
           <p>Experimental. Suggests a set of games that you can swap here and edit in the session.</p>
-          <SessionGenerator games={games} savantGames={allSavantGames} promotedSimplifiedIds={promotedSimplifiedIds} seriesPlaces={seriesPlaces} categoryMeta={categoryMeta} categories={builderCategories} sessionLevel={session.level} replacesSession={slots.length > 0} onUse={useGeneratedSession} onPreviewGame={game => onSelect(game)} />
-          {generating && <GameSuggestions slots={slots} games={games} savantGames={allSavantGames} onAdd={addGame} />}
+          <SessionGenerator games={games} seriesPlaces={seriesPlaces} categoryMeta={categoryMeta} categories={builderCategories} sessionLevel={session.level} replacesSession={slots.length > 0} onUse={useGeneratedSession} onPreviewGame={game => onSelect(game)} />
+          {generating && <GameSuggestions slots={slots} games={games} onAdd={addGame} />}
         </section>
       </div>
-      <GamePicker games={games} savantGames={allSavantGames} viewableGames={viewableGames} sessions={sessions} seminarSearchText={seminarSearchText} onEnsureSeminarSearch={onEnsureSeminarSearch} addedGameIds={addedGameIds} isAdmin={isAdmin} promotedSimplifiedIds={promotedSimplifiedIds} reviewGameIds={reviewGameIds} seriesPlaces={seriesPlaces} draftError={draftError} inert={locked}
-        onSelect={(game, family = null) => setPickerDetail({ gameId: game.id, family })} onSelectSeries={setOpenSeriesId} onAdd={addGame} onAddText={addTechnique} onCreateGame={() => void openNewGameDraft()} />
+      <GamePicker games={games} viewableGames={viewableGames} sessions={sessions} extraSearchText={extraSearchText} onSearch={onSearch} addedGameIds={addedGameIds} isAdmin={isAdmin} seriesPlaces={seriesPlaces} draftError={draftError} inert={locked}
+        onSelect={(game, family) => setPickerDetail({ gameId: game.id, family })} onSelectSeries={setOpenSeriesId} onAdd={addGame} onAddText={addTechnique} onCreateGame={() => void openNewGameDraft()} />
       {!generating && <p className="builder-experimental"><button type="button" className="builder-quiet-btn" onClick={openGenerator}>Generate a class</button> Experimental: suggests a set of games you can edit.</p>}
       {!generating && classScrolledAway && <ClassLineup blocks={blocks} gameById={gameById} inert={locked} onEdit={() => window.scrollTo({ top: 0, behavior: 'instant' })} onOpen={openSlotGame} onRemove={removeFromLineup} />}
       {adjustingGame && <SessionGameEditor key={adjustingGame.sourceId} game={adjustingGame.game} libraryTitle={adjustingGame.source?.title ?? adjustingGame.game.title} sourceAvailable={Boolean(adjustingGame.source)} isAdjusted={Boolean(slots.find(slot => slot.gameId === adjustingGame.sourceId)?.variation)} canCreate={isAdmin} canUpdate={isAdmin}
@@ -520,39 +519,32 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
         registerExitGuard={registerExitGuard}
       />}
       {openSeries && !pickerGame && (
-        <GameDetailDialog key={openSeries.id} title={openSeries.label} onClose={() => setOpenSeriesId(null)}>
-          <SeriesOverview
-            series={openSeries}
-            steps={getSeriesSteps(openSeries, activeGameById, seriesPlaces)}
-            seriesPlaces={seriesPlaces}
-            onMove={isAdmin && onMoveSeries ? placeId => onMoveSeries(openSeries.id, placeId) : undefined}
-            onOpenGame={game => {
-              setOpenSeriesId(null)
-              setPickerDetail({ gameId: game.id, family: getSeriesFamily(openSeries, activeGameById, seriesPlaces) })
-            }}
-            renderAction={game => (
-              <button type="button" className={addedGameIds.has(game.id) ? 'builder-add-btn is-added' : 'builder-add-btn'} disabled={addedGameIds.has(game.id)} aria-label={addedGameIds.has(game.id) ? `${game.title} is in this session` : `Add ${game.title}`} onClick={() => addGame(game)}>
-                {addedGameIds.has(game.id) ? 'Added' : '+ Add'}
-              </button>
-            )}
-            onClose={() => setOpenSeriesId(null)}
-          />
-        </GameDetailDialog>
+        <SeriesOverview
+          key={openSeries.id}
+          series={openSeries}
+          gameById={activeGameById}
+          seriesPlaces={seriesPlaces}
+          onMove={isAdmin ? placeId => onMoveSeries(openSeries.id, placeId) : undefined}
+          onOpenGame={(game, family) => {
+            setOpenSeriesId(null)
+            setPickerDetail({ gameId: game.id, family })
+          }}
+          renderAction={game => (
+            <button type="button" className={addedGameIds.has(game.id) ? 'builder-add-btn is-added' : 'builder-add-btn'} disabled={addedGameIds.has(game.id)} aria-label={addedGameIds.has(game.id) ? `${game.title} is in this session` : `Add ${game.title}`} onClick={() => addGame(game)}>
+              {addedGameIds.has(game.id) ? 'Added' : '+ Add'}
+            </button>
+          )}
+          onClose={() => setOpenSeriesId(null)}
+        />
       )}
       {pickerGame && (
-        <GameDetailDialog title={pickerGame.title} onClose={() => setPickerDetail(null)}>
-          <nav className="finder-dialog-ladder" aria-label={pickerLadder && pickerLadder.total > 1 ? (pickerSeriesId ? 'Steps in this progression' : 'Versions of this game') : 'Add game to session'}>
-            {pickerLadder && pickerLadder.total > 1 ? <>
-              <span>
-                {pickerSeriesId ? <button type="button" className="finder-ladder-series" title="Show the whole series" onClick={() => { setPickerDetail(null); setOpenSeriesId(pickerSeriesId) }}>{pickerLadder.family.title}</button> : <strong>{pickerLadder.family.title}</strong>}
-                {' · '}
-                {pickerSeriesId
-                  ? `step ${pickerLadder.index + 1} of ${pickerLadder.total}`
-                  : `${hasDefaultGame(pickerLadder.family) ? 'version' : 'game'} ${pickerLadder.index + 1} of ${pickerLadder.total}`}
-              </span>
-              <button type="button" disabled={!pickerLadder.simpler} onClick={() => pickerLadder.simpler && setPickerDetail(current => current ? { ...current, gameId: pickerLadder.simpler!.id } : null)}>← Previous</button>
-              <button type="button" disabled={!pickerLadder.harder} onClick={() => pickerLadder.harder && setPickerDetail(current => current ? { ...current, gameId: pickerLadder.harder!.id } : null)}>Next →</button>
-            </> : <span>Add this game to your session plan</span>}
+        <FinderGameDialog
+          game={pickerGame}
+          family={pickerDetail!.family}
+          games={viewableGames}
+          categoryMeta={categoryMeta}
+          seriesPlace={getPlaceFromSeries(pickerGame, movedSeries)}
+          action={
             <button
               type="button"
               className={addedGameIds.has(pickerGame.id) ? 'builder-add-btn finder-dialog-add is-added' : 'builder-add-btn finder-dialog-add'}
@@ -561,38 +553,12 @@ export default function BuilderPage({ draft, games, savantGames: providedSavantG
             >
               {addedGameIds.has(pickerGame.id) ? 'Added to session' : '+ Add to session'}
             </button>
-          </nav>
-          {pickerSavantNote && (
-            <div className="finder-savant-banner">
-              <span className="finder-tag finder-tag-savant">Distinct constraint</span>
-              <span className="finder-savant-banner-copy">
-                {pickerSavantNote}
-                {pickerReplacement && (
-                  <>
-                    {' · Compare with '}
-                    <button type="button" className="finder-savant-compare" onClick={() => setPickerDetail({ gameId: pickerReplacement.id, family: null })}>
-                      {pickerReplacement.title} →
-                    </button>
-                  </>
-                )}
-              </span>
-            </div>
-          )}
-          <GameDetailInline
-            key={pickerGame.id}
-            game={pickerGame}
-            games={viewableGames}
-            categoryMeta={categoryMeta}
-            seriesPlace={getPlaceFromSeries(pickerGame, movedSeries)}
-            onClose={() => setPickerDetail(null)}
-            onNavigate={game => setPickerDetail({ gameId: game.id, family: null })}
-            onOpenSeminar={onOpenSeminar}
-            inReview={pickerInReview}
-            simplifiedStatus={pickerSimplifiedStatus}
-            simplifiedPending={Boolean(pendingSimplifiedIds?.has(pickerGame.id))}
-            onToggleSimplified={isAdmin && onToggleSimplified ? included => onToggleSimplified(pickerGame, included) : undefined}
-          />
-        </GameDetailDialog>
+          }
+          onOpen={(gameId, family) => setPickerDetail({ gameId, family })}
+          onOpenSeries={seriesId => { setPickerDetail(null); setOpenSeriesId(seriesId) }}
+          onOpenSeminar={onOpenSeminar}
+          onClose={() => setPickerDetail(null)}
+        />
       )}
     </div>
   )

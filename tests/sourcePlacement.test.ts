@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { ECO_SAVANT_RETIRED_SEED_GAMES } from '../src/gameCatalogue.ts'
 import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import { ADVANCED_CURATED_BUNDLES } from '../src/finderCuration'
-import { buildEconautIndex } from '../src/finderIndex'
-import { mergeSavantGames } from '../src/library'
+import { buildFinderIndex } from '../src/finderIndex'
 
 /** Engagements that fit the Position label the Standard JJ workbook gives a game. Empty when the label names none. */
 function sourceEngagements(position: string): string[] {
@@ -46,7 +44,7 @@ test('Curated Standard JJ games sit in the engagement the source gives them, apa
   // Games outside the curated families are placed by their category and start text, not reviewed one by one.
   const curated = new Set(ADVANCED_CURATED_BUNDLES.flatMap(bundle => bundle.gameIds))
   const homes = new Map<string, Set<string>>()
-  for (const family of buildEconautIndex(mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES)).families) for (const { game } of family.versions) {
+  for (const family of buildFinderIndex(SEED_GAMES).families) for (const { game } of family.versions) {
     const entry = /^standard-jj-(\d{4})-/.exec(game.id)?.[1]
     if (entry && curated.has(game.id)) homes.set(entry, (homes.get(entry) ?? new Set()).add(family.position))
   }

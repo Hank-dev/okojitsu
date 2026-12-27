@@ -17,10 +17,6 @@ export function getCachedSeminarAppearances(): ReadonlyMap<string, SeminarGameAp
   return cached?.appearances ?? null
 }
 
-export function getCachedSeminarSearchText(): ReadonlyMap<string, string> | null {
-  return cached?.searchTextByGameId ?? null
-}
-
 /** Lazily loads seminars.json once so initial Home/Theory/Coaching bundles stay lean. */
 export function loadSeminarIndex(): Promise<SeminarIndexCache> {
   if (cached) return Promise.resolve(cached)

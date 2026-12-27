@@ -213,12 +213,6 @@ class MemoryStatement {
       const [id] = this.values as [string]
       return { meta: { changes: this.database.games.delete(id) ? 1 : 0 } }
     }
-    if (this.query.startsWith('DELETE FROM game_deletion_candidates')) {
-      return { meta: { changes: 0 } }
-    }
-    if (this.query.startsWith('DELETE FROM simplified_games')) {
-      return { meta: { changes: 0 } }
-    }
     if (this.query.startsWith('DELETE FROM custom_categories') && this.query.includes('game_drafts')) {
       const [id, draftId, revision, targetGameId] = this.values as [string, string, number, string | undefined]
       if (this.database.drafts.get(draftId)?.revision !== revision || (targetGameId !== undefined && !this.database.games.has(targetGameId))) {

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 
 const css = readFileSync('src/index.css', 'utf8')
 const sessionsCss = readFileSync('src/sessions.css', 'utf8')
 const reader = readFileSync('src/FieldManualPage.tsx', 'utf8')
 const sessionsPage = readFileSync('src/SessionsPage.tsx', 'utf8')
+const runClass = readFileSync('src/RunClass.tsx', 'utf8')
 const timerAlerts = readFileSync('src/timerAlerts.ts', 'utf8')
 const source = name => readFileSync(`src/${name}.tsx`, 'utf8')
 const builder = source('BuilderPage') + source('GamePicker')
@@ -55,14 +56,11 @@ test('locks mobile header controls to 44px touch targets', () => {
   assert.match(css, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.admin-control\s*\{[^}]*min-height:\s*44px/)
 })
 
-test('class-builder Add Games uses the Simplified finder with Econaut tucked into the footer', () => {
-  const finderSource = source('GameFinder')
+test('Library and Class Builder share one finder', () => {
   assert.match(app, /<BuilderPage[\s\S]*?games=\{allGames\}/)
-  assert.match(builder, /<GameFinder[\s\S]*?savantGames=\{allSavantGames\}/)
-  assert.doesNotMatch(finderSource, /finder-depth-switch|finder-depth-guide|aria-label="Finder depth"/)
-  assert.match(finderSource, /className="finder-depth-footer"[\s\S]*?Full archive \(Econaut\)/)
-  assert.doesNotMatch(finderSource, /Eco Savant/)
-  assert.match(css, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.finder-mobile-problem-bar\s*\{\s*display:\s*flex;\s*\}/)
+  for (const page of [builder, library]) assert.match(page, /<GameFinder[\s\S]*?simplifiedIndex=\{simplifiedIndex\}/)
+  assert.doesNotMatch(source('GameFinder'), /Econaut|Eco Savant|finder-depth/)
+  assert.match(css, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.finder-simple-mobile-bar\s*\{\s*display:\s*grid;/)
   assert.doesNotMatch(builder, /builder-browse-by/)
   assert.doesNotMatch(library, /atlas-browse-by/)
 })
@@ -98,13 +96,13 @@ test('requires a win condition or task and shows Focus underneath when a player 
   assert.match(gameForm, /htmlFor=\{`gf-win-condition-\$\{index\}`\}>\{winLabel\(getWinType\(game, index\)\)\}<\/label>/)
   assert.match(gameForm, /id=\{`gf-win-condition-\$\{index\}`\}[^\n]*required/)
   assert.match(gameForm, /id=\{`gf-win-type-\$\{index\}`\}[^\n]* required>/)
-  for (const view of [source('GameDetail'), source('SeminarsPage'), sessionsPage]) assert.match(view, />\{winLabel\(winType\)\}<\/span>/)
-  for (const view of [source('GameDetail'), source('SeminarsPage'), sessionsPage]) {
+  for (const view of [source('GameDetail'), source('SeminarsPage'), runClass]) assert.match(view, />\{winLabel\(winType\)\}<\/span>/)
+  for (const view of [source('GameDetail'), source('SeminarsPage'), runClass]) {
     assert.match(view, /getTaskFocusLines\(game, i(?:ndex)?\)/)
     assert.match(view, /taskFocus\.length > 0 && [\s\S]{0,200}?>Focus<\/span>/)
     assert.doesNotMatch(view, /Task objective/)
   }
-  assert.doesNotMatch(sessionsPage, /Win condition|Success condition/)
+  assert.doesNotMatch(runClass, /Win condition|Success condition/)
 })
 
 test('edits shared game constraints and keeps session-browser rows from shrinking', () => {
@@ -128,8 +126,7 @@ test('labels games only as Beginner friendly, while a class keeps its level', ()
   assert.match(types, /['"]intermediate['"]\s*:/)
   assert.match(types, /['"]advanced['"]\s*:/)
   assert.match(app, /Object\.entries\(LEVEL_META\)\.map/)
-  for (const name of ['GameDetail', 'SeminarsPage', 'GameForm', 'SessionGameEditor']) assert.doesNotMatch(source(name), /LEVEL_META/)
-  assert.doesNotMatch(sessionsPage, /LEVEL_META\[(?:game|runGame)\.level\]/)
+  for (const name of ['GameDetail', 'SeminarsPage', 'GameForm', 'SessionGameEditor', 'RunClass']) assert.doesNotMatch(source(name), /LEVEL_META/)
   assert.match(source('GameDetail'), /isBeginnerFriendly\(game\) && <span/)
 })
 
@@ -172,10 +169,10 @@ test('offers edit-in-place or copy-and-edit for an existing session', () => {
 })
 
 test('opens full game details from session games and lets an admin pick the subcategory', () => {
-  assert.match(sessionsPage, /Game series/)
+  assert.match(runClass, /Game series/)
   // The same count as the library and the game window, not the numbers stored on the game.
-  assert.match(sessionsPage, /getSeriesStep\(game, gameById\.values\(\)\)/)
-  assert.doesNotMatch(sessionsPage, /progression\.totalSteps/)
+  assert.match(runClass, /getSeriesStep\(game, gameById\.values\(\)\)/)
+  assert.doesNotMatch(runClass, /progression\.totalSteps/)
   assert.match(sessionsPage, /if \(game\) onOpenGame\(game, \{ games: sessionGames, index: item\.gameIndex \}\)/)
   assert.doesNotMatch(sessionsPage, /aria-controls=\{detailId\}/)
   assert.match(gameForm, /<label htmlFor="game-subcategory">Subcategory<\/label>/)
@@ -204,7 +201,7 @@ test('loads custom games and categories from shared storage across pages', () =>
 })
 
 test('gives admins a private entry point to active shared game drafts only when drafts exist', () => {
-  assert.match(library, /isAdmin && \(hasLiveDrafts \|\| gameDraftsOpen\) && <button id="game-drafts-toggle"[^\n]*aria-controls="game-drafts-panel"[^\n]*>Game drafts/)
+  assert.match(library, /isAdmin \? \(\s*<>\s*\{\(hasLiveDrafts \|\| gameDraftsOpen\) && <button id="game-drafts-toggle"[^\n]*aria-controls="game-drafts-panel"[^\n]*>Game drafts/)
   assert.match(library, /id="game-drafts-panel"[^>]*hidden=\{!gameDraftsOpen\}/)
   assert.doesNotMatch(app, /Collaborative workbench/)
   assert.match(library, /gameDrafts\.list\(\)/)
@@ -319,76 +316,52 @@ test('exposes anchored heading focus', () => {
   assert.match(css, /\.manual-section-heading,\s*\.manual-subheading\s*\{[^}]*scroll-margin-top:/s)
 })
 
-test('integrates accessible run-dialog timer controls and lifecycle guards', () => {
-  assert.match(sessionsPage, /from ['"]\.\/sessionTimer['"]/) 
-  for (const helper of ['addMinute', 'createTimerState', 'formatRemainingTime', 'markCompletionSignaled', 'pauseTimer', 'resetTimer', 'sampleTimer', 'startTimer']) {
-    assert.match(sessionsPage, new RegExp(`\\b${helper}\\b`))
-  }
-  assert.match(sessionsPage, /aria-label="Game timer"/)
-  assert.match(sessionsPage, /className="btn btn-primary session-run-timer-toggle"[\s\S]*?aria-label=\{timer\.status === 'running' \? 'Pause timer' : 'Start timer'\}/)
-  assert.match(sessionsPage, /className="btn btn-secondary session-run-timer-add"[\s\S]*?aria-label="Add one minute"[\s\S]*?>\+1 min</)
-  assert.match(sessionsPage, /className="btn btn-secondary session-run-timer-reset"[\s\S]*?aria-label="Reset timer"[\s\S]*?>Reset</)
-  assert.doesNotMatch(sessionsPage, />Start<\/button>/)
-  assert.doesNotMatch(sessionsPage, />Pause<\/button>/)
-  assert.match(sessionsPage, /createTimerState\(entry\.duration\)/)
-  assert.match(sessionsPage, /Date\.now\(\)/)
-  assert.match(timerAlerts, /navigator\.vibrate/)
-  assert.match(timerAlerts, /AudioContext/)
-  assert.match(sessionsPage, /(?:clearInterval|cancelAnimationFrame)/)
-  assert.match(sessionsPage, /markCompletionSignaled/)
-  assert.match(sessionsPage, /\}, \[changeRunGame, closeRun, runGameIndex, timeline\.length\]\)/)
+test('labels the timer controls and follows the clock, not a countdown of its own', () => {
+  assert.match(runClass, /aria-label="Game timer"/)
+  assert.match(runClass, /const toggleLabel = isRunning \? 'Pause timer' : 'Start timer'/)
+  assert.match(runClass, /session-run-timer-toggle" aria-label=\{toggleLabel\}/)
+  assert.match(runClass, /session-run-timer-add" aria-label="Add one minute"[^\n]*>\+1 min</)
+  assert.match(runClass, /session-run-timer-reset" aria-label="Reset timer"[^\n]*>Reset</)
+  assert.match(runClass, /sampleTimer\(timer, now\)/)
+  assert.match(runClass, /window\.clearInterval\(interval\)/)
 })
 
-test('uses a louder, repeating gym completion alarm with patterned vibration and offline WAV playback', () => {
+test('uses a louder, repeating gym completion alarm with patterned vibration', () => {
   assert.match(timerAlerts, /export const ALARM_PEAK_GAIN = 0\.88/)
-  assert.match(timerAlerts, /export const ALARM_DURATION_SECONDS = 3\.0/)
   assert.match(timerAlerts, /export const ALARM_VIBRATION_PATTERN = \[350, 120, 350, 120, 700, 150, 700\]/)
-  assert.match(timerAlerts, /export function encodeMonoWav/)
   assert.match(timerAlerts, /nav\.audioSession\.type = 'playback'/)
   assert.match(timerAlerts, /navigator\.vibrate\(pattern\)/)
 })
 
-test('shows clean role headings without Partner A/B prefixes or role-switch chrome in Run class', () => {
-  assert.match(sessionsPage, /const roleLabel = player\.role\.trim\(\) \|\| `Player \$\{index \+ 1\}`/)
-  assert.match(sessionsPage, /<h4>\{roleLabel\}<\/h4>/)
-  assert.doesNotMatch(sessionsPage, /session-player-number|session-run-swap-btn|session-run-players-bar|Partner \$\{/)
+test('unlocks sound in the tap that opens the class', () => {
+  assert.match(sessionsPage, /onClick=\{\(\) => setRunAlerts\(openTimerAlerts\(active\.id\)\)\}>Run class</)
+})
+
+test('shows clean role headings without Partner A/B prefixes in Run class', () => {
+  assert.match(runClass, /const roleLabel = player\.role\.trim\(\) \|\| `Player \$\{index \+ 1\}`/)
+  assert.match(runClass, /<h4>\{roleLabel\}<\/h4>/)
+  assert.doesNotMatch(runClass, /Partner \$\{/)
 })
 
 test('places the game timer below the game description', () => {
-  const descriptionIndex = sessionsPage.indexOf('<div className="session-run-start">')
-  const playerTasksIndex = sessionsPage.indexOf('<div className="session-player-grid session-run-players">')
-  const timeIndex = sessionsPage.indexOf('<div className="session-run-time">')
-  const timerIndex = sessionsPage.search(/<section className=(?:"session-run-timer"|\{`session-run-timer)/)
-  assert.ok(descriptionIndex >= 0, 'game description should be rendered')
-  assert.ok(playerTasksIndex > descriptionIndex, 'player tasks should follow the starting position')
-  assert.ok(timeIndex > playerTasksIndex, 'game timing summary should follow all game details')
-  assert.ok(timerIndex > playerTasksIndex, 'timer should follow all game details')
-  assert.ok(timerIndex > timeIndex, 'countdown timer should follow the game timing summary')
+  const order = ['className="session-run-start"', 'session-run-players"', 'className="session-run-time"', 'aria-label="Game timer"', '<StationText', '<StationTimer'].map(part => runClass.indexOf(part))
+  assert.ok(order.every(at => at >= 0))
+  assert.deepEqual(order, [...order].sort((a, b) => a - b))
 })
 
-test('keeps run-dialog focus stable while refreshing keyboard navigation', () => {
-  assert.match(sessionsPage, /const runOverlayOpen = runItem !== null/)
-  assert.match(sessionsPage, /dialog\.showModal\(\)[\s\S]*?dialog\.focus\(\)[\s\S]*?\}, \[runOverlayOpen\]\)/s)
-  const keyboardEffect = sessionsPage.match(/useEffect\(\(\) => \{\s*if \(runGameIndex === null\) return[\s\S]*?\}, \[changeRunGame, closeRun, runGameIndex, timeline\.length\]\)/)?.[0] ?? ''
-  assert.doesNotMatch(keyboardEffect, /runDialogRef\.current\?\.focus\(\)/)
+test('keeps run-dialog focus stable while the timer runs', () => {
+  assert.equal(runClass.match(/dialog\.focus\(\)/g).length, 1)
+  assert.match(runClass, /dialog\.showModal\(\)\s*dialog\.focus\(\)[^]*?\n  \}, \[\]\)/)
 })
 
 test('announces meaningful timer actions without putting ticking digits in a live region', () => {
-  assert.match(sessionsPage, /const \[timerAnnouncement, setTimerAnnouncement\] = useState\(''\)/)
-  assert.match(sessionsPage, /aria-live="polite"\s+aria-atomic="true"[^>]*>\{timerAnnouncement\}/s)
-  assert.match(sessionsPage, /setTimerAnnouncement\(`Started\./)
-  assert.match(sessionsPage, /setTimerAnnouncement\(`Paused\./)
-  assert.match(sessionsPage, /setTimerAnnouncement\(`Reset\./)
-  assert.match(sessionsPage, /setTimerAnnouncement\(`Added one minute\./)
-  assert.doesNotMatch(sessionsPage, /<span className="session-run-timer-digits"[^>]*aria-live/)
+  assert.match(runClass, /aria-live="polite" aria-atomic="true">\{timerAnnouncement\}/)
+  for (const words of ['Started.', 'Paused.', 'Reset.', 'Added one minute.', 'Finished.']) assert.ok(runClass.includes(`'${words}'`), words)
+  assert.doesNotMatch(runClass, /<span className="session-run-timer-digits"[^>]*aria-live/)
 })
 
-test('scopes completion signaling to each station timer across block peeks', () => {
-  assert.match(sessionsPage, /<RunStation key=\{`\$\{runKey\}:\$\{entry\.gameId\}`\}/)
-  assert.match(sessionsPage, /window\.clearInterval\(interval\)/)
-  assert.match(sessionsPage, /if \(sampled\.status === 'finished' && sampled\.hasStarted && !sampled\.completionSignaled\)/)
-  assert.match(sessionsPage, /nextMap\.set\(stationKey, markCompletionSignaled\(sampled\)\)/)
-  assert.match(sessionsPage, /triggerStationAlarm\(newlyFinished\[newlyFinished\.length - 1\]\)/)
+test('rings once for each timer that ends', () => {
+  assert.match(runClass, /if \(sampled\.status === 'finished' && sampled\.hasStarted && !sampled\.completionSignaled\) \{\s*next\.set\(key, markCompletionSignaled\(sampled\)\)/)
 })
 
 test('locks phone-first timer presentation and responsive accessibility contracts', () => {
@@ -410,12 +383,12 @@ test('locks phone-first timer presentation and responsive accessibility contract
 })
 
 test('uses a compact mobile coaching dock, expandable timer sheet, and block switcher in Run class', () => {
-  assert.match(sessionsPage, /className="session-run-block-pill"[\s\S]*?aria-controls="session-run-blocks-sheet"/)
-  assert.match(sessionsPage, /id="session-run-blocks-sheet" className="session-run-blocks-sheet"/)
-  assert.match(sessionsPage, /className="session-run-parallel-tabs" role="tablist"/)
-  assert.match(sessionsPage, /className="session-run-dock-timer"/)
-  assert.match(sessionsPage, /className=\{`session-run-dock-clock/)
-  assert.match(sessionsPage, /className=\{`session-run-console\$\{isTimerSheetOpen \? ' is-sheet-open' : ''\}`\}/)
+  assert.match(runClass, /className="session-run-block-pill"[\s\S]*?aria-controls="session-run-blocks-sheet"/)
+  assert.match(runClass, /id="session-run-blocks-sheet" className="session-run-blocks-sheet"/)
+  assert.match(runClass, /className="session-run-parallel-tabs" role="tablist"/)
+  assert.match(runClass, /className="session-run-dock-timer"/)
+  assert.match(runClass, /className=\{`session-run-dock-clock/)
+  assert.match(runClass, /className=\{`session-run-console\$\{isSheetOpen \? ' is-sheet-open' : ''\}`\}/)
   assert.match(sessionsCss, /@media\s*\(max-width:\s*800px\)[\s\S]*?\.session-run-console,\.is-parallel \.session-run-console\s*\{[^}]*display:\s*none;/s)
   assert.match(sessionsCss, /@media\s*\(max-width:\s*800px\)[\s\S]*?\.session-run-console\.is-sheet-open[^{]*\{[^}]*position:\s*fixed;/s)
   assert.match(sessionsCss, /@media\s*\(max-width:\s*800px\)[\s\S]*?\.session-run-dock-timer\s*\{[^}]*display:\s*flex;/s)
@@ -429,8 +402,11 @@ test('uses Coal as the default theme and hides Orange and Light while keeping th
   assert.match(themeTs, /id:\s*'coal',\s*label:\s*'Coal'/)
   assert.doesNotMatch(themeTs, /label:\s*'(?:Orange|Light)'/)
   assert.match(themeTs, /DEFAULT_THEME: ThemeMode = 'coal'/)
-  assert.match(themeTs, /'nordic-cobalt':\s*'https:\/\/fonts\.googleapis\.com\/css2\?family=DM\+Sans[^']*Outfit/)
-  assert.match(themeTs, /'leica-vermilion':\s*'https:\/\/fonts\.googleapis\.com\/css2\?family=JetBrains\+Mono[^']*Plus\+Jakarta\+Sans/)
+  // Every font of every theme comes from this site.
+  const fontsCss = readFileSync('src/fonts.css', 'utf8')
+  const named = [...(css + themesCss).matchAll(/--font-(?:sans|display|mono): '([^']+)'/g)].map(match => match[1])
+  for (const family of named) assert.ok(fontsCss.includes(`font-family: '${family}'`), family)
+  for (const [, file] of fontsCss.matchAll(/url\('([^']+)'\)/g)) assert.ok(existsSync(`public${file}`), file)
   assert.match(themesCss, /:root\[data-theme="nordic-cobalt"\]\s*\{[^}]*--bg-primary:\s*#191f2c;[^}]*--accent:\s*#5e9eff;/s)
   assert.match(themesCss, /:root\[data-theme="leica-vermilion"\]\s*\{[^}]*--bg-primary:\s*#1f2124;[^}]*--accent:\s*#f2553a;[^}]*--field-note:\s*#e2c89c;/s)
 })

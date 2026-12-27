@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { FINDER_PLACES, gameDetailSubcategories, getPlace, withPickedPlace } from '../src/finderPlace.ts'
-import { ECO_SAVANT_RETIRED_SEED_GAMES, SEED_GAMES } from '../src/gameCatalogue.ts'
+import { SEED_GAMES } from '../src/gameCatalogue.ts'
 import { buildFinderIndex, buildSimplifiedIndex, familyNeighbours, getFamilySeriesId, getSeriesFamily, placeForCategory } from '../src/finderIndex.ts'
-import { mergeSavantGames } from '../src/library.ts'
 import { getPrimaryPositionLabel } from '../src/primaryPosition.ts'
 import { generateSession } from '../src/sessionGenerator.ts'
 import { ALL_SERIES, getMovedSeries, getPlaceFromSeries, getSeries, getSeriesSteps, type SeriesPlaces } from '../src/seriesPlaces.ts'
@@ -12,11 +11,9 @@ import type { Game } from '../src/types.ts'
 const byId = (games: readonly Game[]) => new Map(games.map(game => [game.id, game]))
 const seedById = byId(SEED_GAMES)
 
-function finder(games: readonly Game[], places: SeriesPlaces, eager = true) {
-  const all = mergeSavantGames(games, ECO_SAVANT_RETIRED_SEED_GAMES)
-  const index = buildFinderIndex(all, places)
-  const simplified = buildSimplifiedIndex(games, eager ? index : null, {}, undefined, all, eager ? index : undefined, [], places)
-  return { index, sections: [...simplified.sections.values()].flat() }
+function finder(games: readonly Game[], places: SeriesPlaces) {
+  const simplified = buildSimplifiedIndex(games, {}, [], places)
+  return { index: buildFinderIndex(games, places), sections: [...simplified.sections.values()].flat() }
 }
 const sectionsWith = (sections: ReturnType<typeof finder>['sections'], id: string) => sections
   .filter(section => section.items.some(item => item.kind === 'series' && item.id === id)).map(section => section.id)
@@ -26,7 +23,7 @@ test('series ids are unique, and safe to use in the address of the API', () => {
   for (const series of ALL_SERIES) assert.match(series.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/)
 })
 
-test('every series can move as a whole, in both depths, and nothing else moves', () => {
+test('every series can move as a whole, and nothing else moves', () => {
   const before = finder(SEED_GAMES, {})
   for (const series of ALL_SERIES) {
     const steps = getSeriesSteps(series, seedById)
@@ -39,7 +36,7 @@ test('every series can move as a whole, in both depths, and nothing else moves',
     const entry = after.sections.find(section => section.id === target.section)!.items.find(item => item.kind === 'series' && item.id === series.id)!
     assert.deepEqual(entry.kind === 'series' && entry.steps.map(step => step.game.id), steps.map(game => game.id))
 
-    // Econaut keeps the series together, in step order.
+    // It stays together as one family, in step order.
     const family = after.index.families.find(item => item.problem === target.problem && item.position === target.position && item.title === series.label)
     const shown = new Set(before.index.families.flatMap(item => item.versions.map(version => version.game.id)))
     const visible = steps.map(game => game.id).filter(id => shown.has(id))
@@ -49,10 +46,8 @@ test('every series can move as a whole, in both depths, and nothing else moves',
   }
 })
 
-test('every subcategory can hold a series, before and after the full catalogue has loaded', () => {
-  for (const target of FINDER_PLACES) {
-    for (const eager of [true, false]) assert.deepEqual(sectionsWith(finder(SEED_GAMES, { 'double-under': target.id }, eager).sections, 'double-under'), [target.section], target.id)
-  }
+test('every subcategory can hold a series', () => {
+  for (const target of FINDER_PLACES) assert.deepEqual(sectionsWith(finder(SEED_GAMES, { 'double-under': target.id }).sections, 'double-under'), [target.section], target.id)
   assert.deepEqual(sectionsWith(finder(SEED_GAMES, { 'double-under': 'gone/away', 'gone-series': 'legs/enter' }).sections, 'double-under'), ['guarded-top-under'], 'unknown ids are ignored')
 })
 

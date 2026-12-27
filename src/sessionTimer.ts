@@ -54,10 +54,6 @@ export function pauseTimer(state: TimerState, nowMs: number): TimerState {
   return sampled.status === 'finished' ? sampled : { ...sampled, status: 'paused', endAtMs: null }
 }
 
-export function resetTimer(durationMinutes: number): TimerState {
-  return createTimerState(durationMinutes)
-}
-
 export function addMinute(state: TimerState, nowMs: number): TimerState {
   if (state.status === 'running' && state.endAtMs !== null) {
     const remainingSeconds = getRemainingSeconds(state.endAtMs, nowMs)

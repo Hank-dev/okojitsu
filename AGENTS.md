@@ -31,7 +31,7 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 - Before deploying, note the live version (`npx wrangler deployments list`) so it can be rolled back.
 - D1 allows at most five `SELECT`s in one `UNION`; the test database enforces the same limit.
 - Migrations in `drizzle/` are additive. Never edit one that has been applied.
-- If a `ubs` pre-commit scan is installed, it cannot pass `tests/visualContract.test.mjs` (the scan hangs) or `tests/builderFinder.test.ts` (flags the `new Function` test harness). Commit those two separately, and ask before using `--no-verify`.
+- If a `ubs` pre-commit scan is installed, it cannot pass `tests/visualContract.test.mjs` (the scan hangs) or `tests/support/renderComponent.ts` (flags the `new Function` test harness). Commit those two separately, and ask before using `--no-verify`.
 
 ## Architecture
 
@@ -51,30 +51,34 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 | `src/ResourcesPage.tsx`, `src/data/resources.json` | Resources page and its links. |
 | `src/SeminarsPage.tsx`, `src/seminars.ts`, `src/seminars.css`, `src/data/seminars.json` | Seminar view: chronological seminar games, instructor notes, Q&A, timestamps, and Class Builder handoff. |
 | `src/GameDetailDialog.tsx` | Shared game-detail dialog with focus, Escape, and scroll-lock handling. |
-| `src/GameFinder.tsx` | Library and Class Builder finder UI: Simplified (default) and Econaut (see `docs/game-finder.md`). |
+| `src/GameFinder.tsx`, `src/GameSearch.tsx`, `src/FinderGameDialog.tsx` | Finder of the Library and the Class Builder, its search field, and the dialog of a game opened from it (see `docs/game-finder.md`). |
 | `src/finderKeyboard.ts` | Arrow keys, Enter and Escape in the finder. It finds buttons by their CSS class: update its selectors when a finder class is renamed. |
 | `src/finderIndex.ts`, `src/finderGroups.ts` | **Pure logic** for the finder index (placements, families, version ladder) and reviewed placements for turtle, back, submissions, whole-space and stand-up games. |
 | `src/finderPlace.ts` | List of all subcategories, and reading/saving the one picked by hand in the game editor. |
 | `src/seriesPlaces.ts`, `src/SeriesOverview.tsx` | The numbered series, the subcategory an admin picked for a whole series, and the card that opens from a series title. |
 | `src/seriesSteps.ts` | **Pure logic** — which removed games still show as series steps, and which step of its series a game is. |
-| `src/finderCuration.ts`, `src/retiredGames.ts` | Declarative curation: Simplified sections, aliases, exclusions, Econaut extras, and retired seed games. |
+| `src/finderCuration.ts`, `src/retiredGames.ts` | Declarative curation: the sections of the library, the families the session generator uses, exclusions, and retired seed games. |
 | `src/primaryPosition.ts` | Lightweight engagement label for Sessions, so that page does not bundle the finder. |
-| `src/SessionsPage.tsx` | Saved-session browser, timeline, and class runner. |
+| `src/SessionsPage.tsx` | Saved-session browser and timeline. |
+| `src/RunClass.tsx` | Class runner: full-screen timer, agenda and coach cues. Part of the Sessions code on purpose (no lazy load), so that starting a class never waits for the network. |
 | `src/sessionTimer.ts`, `src/timerAlerts.ts`, `src/timerWorker.ts`, `public/audio/` | Class timer state, alert sounds (MP3 with a Web Audio fallback) and background ticks. |
 | `src/GuidePage.tsx`, `src/FieldManualPage.tsx`, `src/fieldManual.ts` | Unified Guide page (grouped Theory and Coaching chapters), article reader, internal links, and block presentation logic. |
 | `src/AccountPage.tsx` | Account setup, sign-in, and user administration. |
 | `src/index.css`, `src/themes.css`, `src/sessions.css` | Design tokens, theme overrides, shared/component styles, and responsive rules. No preprocessor. |
+| `src/fonts.css`, `public/fonts/` | Self-hosted fonts (SIL OFL). Nothing is loaded from other sites; the CSP forbids it. |
 | `src/theme.ts` | Theme list, default and persistence (`okojitsu:theme` + `?theme=` override). |
-| `src/gameCatalogue.ts`, `src/legacyCategories.ts` | Seed game catalog; moves games from merged categories (armbar, half guard, …) to today's. |
+| `src/gameCatalogue.ts`, `src/seedGames.ts`, `src/legacyCategories.ts` | Seed game catalog; splits `games.json` into the library, the games left out and the removed series steps; moves games from merged categories (armbar, half guard, …) to today's. |
+| `src/archivedGames.ts` | Fetches the full archive (Econaut) for the Game Library, or one game outside the library for seminars and older sessions. |
+| `src/pageLoad.tsx` | Loading of page code (`lazyPage`, `loadOnce`) and the reload when a file is gone after a deploy. |
 | `src/draftNavigation.ts` | Saves pending draft changes before leaving the editor. |
 | `src/useLiveDraft.ts` | Live draft editing, autosave and server synchronization for game and session drafts. |
 | `src/usePolling.ts` | Interval/focus/online refresh used for account, games and draft lists. |
 | `src/server/` | Worker API routes (`worker.ts`), password authentication, and D1-backed stores. |
 | `db/schema.ts`, `drizzle/` | Database schema and additive migrations. |
-| `src/types.ts` | TypeScript interfaces (`Game`, `SessionPlan`, `PlayerRole`, `Skill`, `Progression`) and metadata constants (`CATEGORY_META`, `LEVEL_META`, `TYPE_META`, `SKILL_META`, `SKILL_ORDER`). |
+| `src/types.ts` | TypeScript interfaces (`Game`, `SessionPlan`, `PlayerRole`, `Skill`, `Progression`) and metadata constants (`CATEGORY_META`, `LEVEL_META`). |
 | `src/sessionGenerator.ts` | **Pure logic** — deterministic session generator. No React imports. Exports `generateSession(games, options)`. |
 | `src/suggestionEngine.ts` | **Pure logic** — complementary game suggestions. No React imports. Exports `getSuggestions(slotGameIds, games)`. |
-| `src/OriginalGameText.tsx`, `src/data/originalGameTexts.json`, `src/data/formerGameTitles.json` | Wording from before `docs/game-format.md`: the closed "Original text" section on a game, and old titles for search. |
+| `src/OriginalGameText.tsx`, `src/data/originalGameTexts.json`, `src/data/formerTitles.ts` | Wording from before `docs/game-format.md`: the closed "Original text" section on a game, and old titles for search. |
 | `src/data/games.json` | Seed game definitions. Shared overrides and custom games come from the API. |
 | `src/data/theory-full.json` | Theory articles (parsed from source document). |
 | `src/data/coaching-full.json` | Coaching articles. |
@@ -88,7 +92,8 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 - A subcategory picked in the game editor (`getPickedPlace` in `src/finderPlace.ts`) wins over every curation table. Never change the ids in `FINDER_PLACES`: they are saved with games and series. A new or renamed problem or section needs its row there.
 - Subcategories are `SIMPLIFIED_SECTIONS` in `finderCuration.ts` (list and rules in `docs/game-finder.md`). A series is shown whole in one of them, and a step that belongs elsewhere is also listed there on its own. A game not listed there is placed by the position its title starts with (`defaultSectionFor`).
 - Curate by editing `finderCuration.ts` and `retiredGames.ts`, not by deleting games from `games.json`: saved sessions still refer to them. Removed games still show as steps in their series (`src/seriesSteps.ts`) and in seminars, never as separate games or search hits. They follow the game format too, and a seminar uses the game's own title.
-- Vite precomputes the seed catalogue and its placements at build time (`vite.config.ts`). Tests classify at runtime, so check the built app too when placement code changes.
+- Vite prepares the game data at build time (`vite.config.ts`): the seed catalogue with its placements, one small file per game outside the library (`/archive/`) and per original text (`/original/`), and the full archive in one file (`/archive/all.json`). Tests classify at runtime, so check the built app too when placement code changes.
+- The build also writes `library.html`, `sessions.html` and so on: `index.html` plus links to that page's code, so it loads along with the main script. The Worker sends the same file for `/library/<id>` (`serveUnmatchedPath`). A page whose main file is renamed must be renamed in `PAGE_CODE`.
 - Shared games from D1 override seed games with the same id. A change to `games.json` does not show for a game with an override.
 
 ### Themes
@@ -164,5 +169,5 @@ When adding fields to `Game` or any interface, update **every** construction sit
 1. `npm run build`, then `npm test` — both must pass
 2. Check at 1440×1000 (desktop) and 390×844 (mobile)
 3. Navigate to the affected page and at least one other page to confirm no regressions
-4. If touching the library, verify list→detail, search, and both Simplified and Econaut
+4. If touching the library, verify list→detail, search, the full archive, and the Class Builder
 5. If touching responsive CSS, verify `overflow-x` is not triggered

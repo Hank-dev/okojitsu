@@ -1,4 +1,4 @@
 import type { PrecomputedSeedFinderMeta } from '../finderIndex'
 
-// Populated at build time by vite.config.ts; null in non-Vite test runs so runtime classification runs live.
+// The Vite build fills this in (vite.config.ts); tests leave it empty and classify every game as they run.
 export const PRECOMPUTED_SEED_FINDER_META: Readonly<Record<string, PrecomputedSeedFinderMeta>> | null = null

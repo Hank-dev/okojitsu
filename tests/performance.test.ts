@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { ECO_SAVANT_RETIRED_SEED_GAMES } from '../src/gameCatalogue.ts'
 import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import { buildFinderIndex, getPrimaryFinderPosition } from '../src/finderIndex.ts'
 import { getPrimaryPositionLabel } from '../src/primaryPosition.ts'
@@ -16,8 +15,8 @@ import type { Game } from '../src/types.ts'
 
 configureOwner({ OWNER_EMAIL: 'owner@example.test' })
 
-test('lightweight primaryPosition matches getPrimaryFinderPosition across the entire seed and Eco Savant catalogue', () => {
-  for (const game of [...SEED_GAMES, ...ECO_SAVANT_RETIRED_SEED_GAMES]) {
+test('lightweight primaryPosition matches getPrimaryFinderPosition across the entire seed catalogue', () => {
+  for (const game of SEED_GAMES) {
     assert.equal(getPrimaryPositionLabel(game), getPrimaryFinderPosition(game)?.label, game.id)
   }
 })
@@ -72,7 +71,7 @@ test('GET /api/games filters out dead retired seed overrides and invalidates war
     const payload = await after.json() as { games: Game[] }
     assert.deepEqual(payload.games.map(g => g.id), ['custom-fast-1'])
 
-    // Everyone sees a moved series at once, and an admin's own, longer list still loads.
+    // Everyone sees a moved series at once, signed in or not.
     const moved = await call('/api/series/double-under', {
       method: 'PUT', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ place: 'pinning/hold' }),
     })
@@ -80,9 +79,8 @@ test('GET /api/games filters out dead retired seed overrides and invalidates war
     for (const headers of [{}, { cookie }] as HeadersInit[]) {
       const list = await call('/api/games', { headers })
       assert.equal(list.status, 200)
-      const body = await list.json() as { seriesPlaces: Record<string, string>; deletionCandidateGameIds?: string[] }
+      const body = await list.json() as { seriesPlaces: Record<string, string> }
       assert.deepEqual(body.seriesPlaces, { 'double-under': 'pinning/hold' })
-      assert.deepEqual(body.deletionCandidateGameIds, 'cookie' in headers ? [] : undefined)
     }
   } finally {
     sqlite.close()
@@ -106,7 +104,7 @@ test('api client persists SWR cache in localStorage, sends If-None-Match across 
     seenHeaders.push(headers.get('if-none-match'))
     if (String(url) === '/api/games') {
       if (headers.get('if-none-match') === 'W/"v1"') return new Response(null, { status: 304, headers: { etag: 'W/"v1"' } })
-      return Response.json({ games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [], simplifiedGameIds: [] }, { headers: { etag: 'W/"v1"' } })
+      return Response.json({ games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [], seriesPlaces: {} }, { headers: { etag: 'W/"v1"' } })
     }
     if (headers.get('if-none-match') === 'W/"s1"') return new Response(null, { status: 304, headers: { etag: 'W/"s1"' } })
     return Response.json({ sessions: [] }, { headers: { etag: 'W/"s1"' } })
@@ -142,8 +140,7 @@ test('static asset headers cache hashed bundles and fonts immutably and index.ht
   assert.match(headers, /\/img\/\*\s+Cache-Control:\s*public, max-age=604800, stale-while-revalidate=2592000/)
 
   const builtHtml = readFileSync(new URL('../dist/client/index.html', import.meta.url), 'utf8')
-  assert.doesNotMatch(builtHtml, /fonts\.googleapis\.com/)
-  assert.match(builtHtml, /\/fonts\/geist-latin\.woff2/)
+  assert.doesNotMatch(builtHtml + headers, /fonts\.(?:googleapis|gstatic)\.com/)
   assert.doesNotMatch(builtHtml, /games-data-/)
   assert.doesNotMatch(builtHtml, /finder-curation-/)
   assert.doesNotMatch(builtHtml, /retired-games-/)

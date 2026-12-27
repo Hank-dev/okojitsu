@@ -278,14 +278,10 @@ function ManualBlockView({
     const alt = typeof block.alt === 'string' && block.alt.trim() ? block.alt : articleTitle
     return (
       <figure className="manual-image">
-        {src.endsWith('.jpg') ? (
-          <picture>
-            <source srcSet={src.replace(/\.jpg$/, '.webp')} type="image/webp" />
-            <img src={src} alt={alt} decoding="async" />
-          </picture>
-        ) : (
-          <img src={src} alt={alt} decoding="async" />
-        )}
+        <picture>
+          {src.endsWith('.jpg') && <source srcSet={src.replace(/\.jpg$/, '.webp')} type="image/webp" />}
+          <img src={src} width={block.width} height={block.height} alt={alt} decoding="async" />
+        </picture>
       </figure>
     )
   }

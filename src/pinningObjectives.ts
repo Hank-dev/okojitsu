@@ -2,21 +2,7 @@ import { PINNING_GROUPS } from './pinningGroups'
 import { indexReviewedGroups } from './reviewedTaxonomy'
 import type { Game } from './types'
 
-export const PINNING_OBJECTIVES = Object.keys(PINNING_GROUPS)
-export const PINNING_START_LABELS = [
-  'Mount',
-  'Side control',
-  'North–south',
-  'Chest-to-back',
-  'Turtle or grounded ride',
-  'Chest-to-chest, alignment open',
-  'Side-facing hip grip',
-  'Seated opponent',
-  'Mixed starts',
-  'Other or unspecified start',
-] as const
-export const MOUNT_START = PINNING_START_LABELS[0]
-export const MOUNT_GRIP_LABELS = ['Underhooks', 'Wrist control', 'No established grip', 'Other or unspecified grip'] as const
+const MOUNT_START = 'Mount'
 
 const seedIndex = indexReviewedGroups(PINNING_GROUPS)
 
@@ -66,12 +52,4 @@ export function getPinningStarts(game: Game): readonly string[] {
   const specific = starts.filter(start => start !== 'Chest-to-chest, alignment open' || starts.length === 1 || (alternates && !starts.includes(MOUNT_START) && !starts.includes('Side control')))
   if (alternates || specific.length > 1) return [...specific, 'Mixed starts']
   return specific.length ? specific : ['Other or unspecified start']
-}
-
-export function getMountGrip(game: Game): typeof MOUNT_GRIP_LABELS[number] {
-  const setup = game.startingPosition
-  if (/\bwrist(?:s| control| pin)\b/i.test(setup)) return 'Wrist control'
-  if (/\b(?:no|without) (?:established |initial )?(?:grips?|underhooks?|connected hands|under[ -]elbow|connections?)\b|\belbows (?:tucked|against)\b/i.test(setup) || /\bno grips\b/i.test(game.title)) return 'No established grip'
-  if (/\bunderhooks?\b|\bunder(?:neath)? (?:one |both |an? |the |partner's |bottom player's )*(?:elbows?|arm)\b/i.test(setup)) return 'Underhooks'
-  return 'Other or unspecified grip'
 }

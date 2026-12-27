@@ -3,7 +3,6 @@ import { PASSING_GROUPS, REVIEWED_PASSING_STARTS } from './passingGroups'
 import type { Game } from './types'
 
 export const PASSING = 'guard-passing'
-export const PASSING_OBJECTIVES = Object.keys(PASSING_GROUPS)
 
 const startLabels = {
   supine: 'Supine open guard',
@@ -23,7 +22,6 @@ const startLabels = {
 } satisfies Record<keyof typeof REVIEWED_PASSING_STARTS, string>
 
 const otherStart = 'Other or unspecified start'
-export const PASSING_START_LABELS = [...Object.values(startLabels), otherStart]
 
 const reviewedStarts = new Map<string, string[]>()
 for (const key of Object.keys(REVIEWED_PASSING_STARTS) as Array<keyof typeof REVIEWED_PASSING_STARTS>) {

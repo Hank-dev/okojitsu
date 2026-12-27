@@ -8,12 +8,12 @@ export type Arrow = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'
 export type Box = { left: number; right: number; top: number; bottom: number }
 
 const TABS = '.finder-tabs button'
-const RAIL = '.finder-simple-rail button, .finder-problems button'
+const RAIL = '.finder-simple-rail button'
 const CATEGORY_CARDS = '.finder-position'
 const SERIES = '.finder-series-open'
-const GAMES = '.finder-card-open, .finder-step-open, .finder-pick, .finder-ladder-open, .finder-more'
+const GAMES = '.finder-card-open, .finder-step-open'
 const ADD = '.finder-add-btn'
-const ITEMS = `${CATEGORY_CARDS}, ${SERIES}, ${GAMES}, .finder-depth-link`
+const ITEMS = `${CATEGORY_CARDS}, ${SERIES}, ${GAMES}, .finder-archive-link`
 const SEARCH = '.atlas-search input'
 
 /** Neighbouring boxes can overlap by a rounding error. */

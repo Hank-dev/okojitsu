@@ -11,7 +11,7 @@
  *   5. Whole Space         (optional integration closer on longer or whole-space classes)
  *
  * Within each engagement, pairs are scored for ecological coherence:
- *   - Intact curated Simplified progressions or version ladders (simple → complex)
+ *   - Intact curated series or version ladders (simple → complex)
  *   - Shared positional alignment (e.g., Open/Supine, Chest-to-chest, Chest-to-back)
  *   - Round-shape scaffolding (Cont/Term exposure → Terminal / Self-scaled opportunity)
  *   - Constraint-scope escalation (General/Narrow → Expanded/Self-scaled)
@@ -26,7 +26,6 @@ import type { SeriesPlaces } from './seriesPlaces'
 import { ADVANCED_EXCLUDED_IDS, GRIPFIGHT_OPENER_IDS } from './finderCuration'
 import {
   buildFinderIndex,
-  buildSavantIndex,
   buildSimplifiedIndex,
   COMMON_THREADS,
   FINDER_POSITIONS,
@@ -36,12 +35,9 @@ import {
   levelRank,
   OTHER_GAMES,
   type CommonThreadId,
-  type FinderFamily,
-  type FinderIndex,
   type FinderPositionId,
   type GameScope,
   type RoundShape,
-  type SimplifiedIndex,
   type SimplifiedSeriesEntry,
 } from './finderIndex'
 import type { Game, Skill } from './types'
@@ -49,8 +45,6 @@ import type { Game, Skill } from './types'
 // ---------------------------------------------------------------------------
 // Public types
 // ---------------------------------------------------------------------------
-
-export type GeneratorPool = 'simplified' | 'advanced'
 
 export type SessionPhase =
   | 'standing'
@@ -73,14 +67,8 @@ export interface GenerateOptions {
   focus: string
   /** Unifying ecological invariant across phases ('auto' | 'none' | CommonThreadId). */
   thread?: CommonThreadId | 'auto' | 'none'
-  /** Catalogue pool preference: curated Simplified playbook (default) or full Advanced. */
-  pool?: GeneratorPool
   /** Add a Whole Space integration closer block at the end of the session. */
   includeWholeSpace?: boolean
-  /** Admin-promoted game IDs included in the Simplified playbook. */
-  promotedSimplifiedIds?: readonly string[]
-  /** Optional full Eco Savant catalogue so promoted retired Savant games can be picked. */
-  savantGames?: readonly Game[]
   /** Series an admin moved to another subcategory. */
   seriesPlaces?: SeriesPlaces
   /** Deterministic PRNG seed; vary to regenerate fresh ecological combinations. */
@@ -194,151 +182,62 @@ interface IndexedCandidate {
   thread: CommonThreadId
   roundShape: RoundShape
   scope: GameScope
-  inSimplified: boolean
-  familyKey?: string
-  familyOrder?: number
+  familyKey: string
+  familyOrder: number
   seriesId?: string
   seriesTitle?: string
   seriesStep?: number
-  seriesTotal?: number
 }
 
 interface EcologicalContext {
   cleanGames: Game[]
-  finder: FinderIndex
-  simplified: SimplifiedIndex
-  simplifiedIds: Set<string>
   byPosition: Map<FinderPositionId, IndexedCandidate[]>
-  seriesByPosition: Map<FinderPositionId, SimplifiedSeriesEntry[]>
-  familiesByPosition: Map<FinderPositionId, FinderFamily[]>
 }
 
-function buildEcologicalContext(
-  games: readonly Game[],
-  promotedSimplifiedIds?: readonly string[],
-  savantGames?: readonly Game[],
-  seriesPlaces?: SeriesPlaces,
-): EcologicalContext {
-  const promotedSet = promotedSimplifiedIds?.length ? new Set(promotedSimplifiedIds) : undefined
-  // Exclude source-review games and hidden redundant clones from automatic generation,
-  // unless an admin explicitly promoted the game into Simplified.
-  const cleanGames = games.filter(
-    game => !game.tags.includes('source-review') && (!ADVANCED_EXCLUDED_IDS.has(game.id) || Boolean(promotedSet?.has(game.id))),
-  )
-  const cleanIds = new Set(cleanGames.map(game => game.id))
-  const promotedSavantExtras = promotedSet && savantGames
-    ? savantGames.filter(game => promotedSet.has(game.id) && !cleanIds.has(game.id) && !game.tags.includes('source-review'))
-    : []
-  const poolGames = promotedSavantExtras.length ? [...cleanGames, ...promotedSavantExtras] : cleanGames
-  const finder = buildFinderIndex(cleanGames, seriesPlaces)
-  const savantIndex = promotedSet && savantGames ? buildSavantIndex(savantGames) : undefined
-  const simplified = buildSimplifiedIndex(cleanGames, finder, {}, promotedSet, savantGames, savantIndex, [], seriesPlaces)
+function buildEcologicalContext(games: readonly Game[], seriesPlaces?: SeriesPlaces): EcologicalContext {
+  // Games marked for source review and hidden clones are never picked automatically.
+  const cleanGames = games.filter(game => !game.tags.includes('source-review') && !ADVANCED_EXCLUDED_IDS.has(game.id))
 
-  const simplifiedIds = new Set<string>()
-  const seriesByPosition = new Map<FinderPositionId, SimplifiedSeriesEntry[]>()
-  const seriesStepInfo = new Map<string, { id: string; title: string; step: number; total: number; alignment?: string; thread: CommonThreadId }>()
-
-  for (const [pos, sections] of simplified.sections) {
-    const list: SimplifiedSeriesEntry[] = []
-    for (const section of sections) {
-      for (const item of section.items) {
-        if (item.kind === 'series') {
-          list.push(item)
-          item.steps.forEach((step, idx) => {
-            simplifiedIds.add(step.game.id)
-            const key = `${pos}|${step.game.id}`
-            if (!seriesStepInfo.has(key)) {
-              seriesStepInfo.set(key, {
-                id: item.id,
-                title: item.label,
-                step: idx + 1,
-                total: item.steps.length,
-                alignment: item.alignment,
-                thread: item.thread,
-              })
-            }
-          })
-        } else {
-          simplifiedIds.add(item.game.id)
-        }
+  /** The first series a game is a step of, per engagement. */
+  const seriesSteps = new Map<string, { series: SimplifiedSeriesEntry; step: number }>()
+  for (const [position, sections] of buildSimplifiedIndex(cleanGames, {}, [], seriesPlaces).sections) {
+    for (const item of sections.flatMap(section => section.items)) {
+      if (item.kind !== 'series') continue
+      for (const { game, stepNumber } of item.steps) {
+        const key = `${position}|${game.id}`
+        if (!seriesSteps.has(key)) seriesSteps.set(key, { series: item, step: stepNumber })
       }
     }
-    seriesByPosition.set(pos, list)
   }
 
-  const familiesByPosition = new Map<FinderPositionId, FinderFamily[]>()
-  const byPosition = new Map<FinderPositionId, IndexedCandidate[]>()
-  for (const pos of FINDER_POSITIONS) {
-    familiesByPosition.set(pos.id, [])
-    byPosition.set(pos.id, [])
-  }
-
-  // Track the first candidate per (position, gameId).
-  const seenByPos = new Map<string, IndexedCandidate>()
-  for (const family of finder.families) {
-    familiesByPosition.get(family.position)?.push(family)
-    family.versions.forEach((version, idx) => {
+  const byPosition = new Map<FinderPositionId, IndexedCandidate[]>(FINDER_POSITIONS.map(position => [position.id, []]))
+  const seen = new Set<string>()
+  for (const family of buildFinderIndex(cleanGames, seriesPlaces).families) {
+    // Games without a category are listed under Whole Space but are not whole-space rounds.
+    if (family.position === 'whole-space' && family.problem === OTHER_GAMES) continue
+    family.versions.forEach((version, familyOrder) => {
       const key = `${family.position}|${version.game.id}`
-      const sInfo = seriesStepInfo.get(key)
-      const candidate: IndexedCandidate = {
+      if (seen.has(key)) return
+      seen.add(key)
+      const { series, step } = seriesSteps.get(key) ?? {}
+      byPosition.get(family.position)!.push({
         game: version.game,
         position: family.position,
         side: family.side,
         problem: family.problem,
-        alignment: sInfo?.alignment ?? version.alignment,
-        thread: sInfo?.thread ?? family.thread,
+        alignment: series?.alignment ?? version.alignment,
+        thread: series?.thread ?? family.thread,
         roundShape: version.roundShape,
         scope: version.scope,
-        inSimplified: simplifiedIds.has(version.game.id),
         familyKey: family.key,
-        familyOrder: idx,
-        seriesId: sInfo?.id,
-        seriesTitle: sInfo?.title,
-        seriesStep: sInfo?.step,
-        seriesTotal: sInfo?.total,
-      }
-      if (!seenByPos.has(key)) {
-        seenByPos.set(key, candidate)
-        byPosition.get(family.position)?.push(candidate)
-      }
+        familyOrder,
+        seriesId: series?.id,
+        seriesTitle: series?.label,
+        seriesStep: step,
+      })
     })
   }
-
-  // Include any clean or promoted Savant games that weren't placed into an Advanced family.
-  const placedIds = new Set(finder.families.flatMap(family => family.versions.map(version => version.game.id)))
-  for (const game of poolGames) {
-    if (placedIds.has(game.id)) continue
-    const placements = getFinderPlacements(game)
-    const primary = placements[0]
-    if (!primary) continue
-    const key = `${primary.position}|${game.id}`
-    if (seenByPos.has(key)) continue
-    const candidate: IndexedCandidate = {
-      game,
-      position: primary.position,
-      side: primary.side,
-      problem: primary.problem,
-      alignment: primary.alignment,
-      thread: primary.thread,
-      roundShape: getRoundShape(game),
-      scope: getGameScope(game),
-      inSimplified: simplifiedIds.has(game.id),
-    }
-    seenByPos.set(key, candidate)
-    byPosition.get(primary.position)?.push(candidate)
-  }
-  // Games without a category are listed under Whole Space but are not whole-space rounds.
-  byPosition.set('whole-space', (byPosition.get('whole-space') ?? []).filter(candidate => candidate.problem !== OTHER_GAMES))
-
-  return {
-    cleanGames: poolGames,
-    finder,
-    simplified,
-    simplifiedIds,
-    byPosition,
-    seriesByPosition,
-    familiesByPosition,
-  }
+  return { cleanGames, byPosition }
 }
 
 // ---------------------------------------------------------------------------
@@ -455,10 +354,8 @@ function scoreOpener(
   level: string,
   thread: CommonThreadId | undefined,
   preferredCategory: string | null,
-  preferSimplified: boolean,
 ): number {
   let score = levelFitScore(candidate.game.level, level)
-  if (preferSimplified && candidate.inSimplified) score += 22
   if (preferredCategory && candidate.game.category === preferredCategory) score += 45
   score += threadMatchScore(candidate, thread)
 
@@ -490,20 +387,18 @@ function scorePair(
   level: string,
   thread: CommonThreadId | undefined,
   preferredCategory: string | null,
-  preferSimplified: boolean,
 ): { score: number; relationship: string } {
   let score =
-    scoreOpener(first, level, thread, preferredCategory, preferSimplified) +
+    scoreOpener(first, level, thread, preferredCategory) +
     levelFitScore(second.game.level, level) +
     threadMatchScore(second, thread)
 
-  if (preferSimplified && second.inSimplified) score += 22
   if (preferredCategory && second.game.category === preferredCategory) score += 45
   if (level === 'beginner' && second.roundShape === 'cont-cont') score -= 24
 
   let relationship = ''
 
-  // 1. Intact curated Simplified Series consecutive steps (strongest ecological bond).
+  // 1. Consecutive steps of a curated series (strongest ecological bond).
   if (first.seriesId && first.seriesId === second.seriesId && first.seriesStep !== undefined && second.seriesStep === first.seriesStep + 1) {
     score += 48
     relationship = `${first.seriesTitle} progression (${first.seriesStep} → ${second.seriesStep})`
@@ -515,11 +410,7 @@ function scorePair(
   ) {
     score += 42
     relationship = `${first.game.progression.chainLabel} progression`
-  } else if (
-    first.familyKey &&
-    first.familyKey === second.familyKey &&
-    (first.familyOrder ?? 0) < (second.familyOrder ?? 0)
-  ) {
+  } else if (first.familyKey === second.familyKey && first.familyOrder < second.familyOrder) {
     score += 28
     relationship = 'version ladder escalation'
   }
@@ -613,7 +504,6 @@ function pickEngagementSlots(
   level: string,
   thread: CommonThreadId | undefined,
   preferredCategory: string | null,
-  pool: GeneratorPool,
   usedIds: Set<string>,
   warnings: string[],
   rng: () => number,
@@ -624,56 +514,32 @@ function pickEngagementSlots(
     return []
   }
 
-  const levelEligible = allForPos.filter(c => isLevelAllowed(c.game.level, level))
-  if (!levelEligible.length) {
+  const pool = allForPos.filter(c => isLevelAllowed(c.game.level, level))
+  if (!pool.length) {
     warnings.push(`${phaseDisplayName(position)}: no games at or below '${level}'; omitted this block.`)
     return []
   }
 
-  // Prefer Simplified pool first when requested, widening cleanly to full Advanced when needed
-  // (e.g., when intermediate/advanced rooms have fewer higher-level games in the core Simplified set).
-  const preferSimplified = pool === 'simplified'
-  const simplifiedEligible = levelEligible.filter(c => c.inSimplified)
-  const hasPreferredCategoryInSimple =
-    !preferredCategory || simplifiedEligible.some(c => c.game.category === preferredCategory)
-  const hasEnoughLevelDepthInSimple =
-    level === 'beginner' || level === 'all-levels'
-      ? simplifiedEligible.length >= count
-      : simplifiedEligible.filter(c =>
-          level === 'advanced'
-            ? c.game.level === 'advanced' || c.game.level === 'intermediate'
-            : c.game.level === 'intermediate' || c.game.level === 'all-levels',
-        ).length >= Math.max(4, count)
-  const workingPool =
-    preferSimplified && simplifiedEligible.length >= count && hasPreferredCategoryInSimple && hasEnoughLevelDepthInSimple
-      ? simplifiedEligible
-      : levelEligible
-  const simplifiedBonusActive = preferSimplified && workingPool === simplifiedEligible
-
-  // A session always opens with a low-variability gripfight (from Simplified when that pool is chosen).
-  const gripfights = position === 'standing'
-    ? levelEligible.filter(c => GRIPFIGHT_OPENER_IDS.has(c.game.id))
-    : []
-  const simplifiedGripfights = preferSimplified ? gripfights.filter(c => c.inSimplified) : []
-  const openerPool = simplifiedGripfights.length ? simplifiedGripfights : gripfights
-  const opener = openerPool.length ? openerPool[Math.floor(rng() * openerPool.length)] : undefined
+  // A session always opens with a low-variability gripfight.
+  const gripfights = position === 'standing' ? pool.filter(c => GRIPFIGHT_OPENER_IDS.has(c.game.id)) : []
+  const opener = gripfights.length ? gripfights[Math.floor(rng() * gripfights.length)] : undefined
 
   // Ensure a requested category is represented whenever it exists in the eligible pool.
   const mustIncludeCategory =
-    preferredCategory && workingPool.some(c => c.game.category === preferredCategory)
+    preferredCategory && pool.some(c => c.game.category === preferredCategory)
       ? preferredCategory
       : null
 
-  if (count === 1 || (!opener && workingPool.length === 1)) {
+  if (count === 1 || (!opener && pool.length === 1)) {
     const candidates = opener
       ? [opener]
       : mustIncludeCategory
-      ? workingPool.filter(c => c.game.category === mustIncludeCategory)
-      : workingPool
+      ? pool.filter(c => c.game.category === mustIncludeCategory)
+      : pool
     const ranked = candidates
       .map(candidate => ({
         candidate,
-        score: scoreOpener(candidate, level, thread, mustIncludeCategory, simplifiedBonusActive),
+        score: scoreOpener(candidate, level, thread, mustIncludeCategory),
       }))
       .sort((a, b) => b.score - a.score || a.candidate.game.id.localeCompare(b.candidate.game.id))
     const bestScore = ranked[0].score
@@ -694,11 +560,11 @@ function pickEngagementSlots(
 
   // For 2-game blocks (the heart of 2-2-2): score ecological pairs (Game 1 → Game 2),
   // then sample among the top distinct high-coherence pairs so Regenerate offers real variety.
-  const followers = opener ? workingPool.filter(c => !GRIPFIGHT_OPENER_IDS.has(c.game.id)) : workingPool
-  const topOpeners = opener ? [opener] : workingPool
+  const followers = opener ? pool.filter(c => !GRIPFIGHT_OPENER_IDS.has(c.game.id)) : pool
+  const topOpeners = opener ? [opener] : pool
     .map(candidate => ({
       candidate,
-      base: scoreOpener(candidate, level, thread, mustIncludeCategory, simplifiedBonusActive),
+      base: scoreOpener(candidate, level, thread, mustIncludeCategory),
     }))
     .sort((a, b) => b.base - a.base || a.candidate.game.id.localeCompare(b.candidate.game.id))
     .slice(0, 32)
@@ -712,7 +578,6 @@ function pickEngagementSlots(
           base:
             levelFitScore(candidate.game.level, level) +
             threadMatchScore(candidate, thread) +
-            (preferSimplified && candidate.inSimplified ? 10 : 0) +
             (mustIncludeCategory && candidate.game.category === mustIncludeCategory ? 45 : 0),
         }))
         .sort((a, b) => b.base - a.base || a.candidate.game.id.localeCompare(b.candidate.game.id))
@@ -727,7 +592,7 @@ function pickEngagementSlots(
       if (mustIncludeCategory && first.game.category !== mustIncludeCategory && second.game.category !== mustIncludeCategory) {
         continue
       }
-      const { score, relationship } = scorePair(first, second, level, thread, mustIncludeCategory, simplifiedBonusActive)
+      const { score, relationship } = scorePair(first, second, level, thread, mustIncludeCategory)
       scoredPairs.push({ first, second, score, relationship })
     }
   }
@@ -775,7 +640,7 @@ function pickEngagementSlots(
       const last = chosen[chosen.length - 1]
       const thirdRanked = remaining
         .map(candidate => {
-          const { score } = scorePair(last, candidate, level, thread, mustIncludeCategory, simplifiedBonusActive)
+          const { score } = scorePair(last, candidate, level, thread, mustIncludeCategory)
           return { candidate, score }
         })
         .sort((a, b) => b.score - a.score || a.candidate.game.id.localeCompare(b.candidate.game.id))
@@ -954,10 +819,7 @@ export function generateSession(
     level,
     focus,
     thread: requestedThread = 'auto',
-    pool = 'simplified',
     includeWholeSpace = false,
-    promotedSimplifiedIds,
-    savantGames,
     seriesPlaces,
     seed = 0,
   } = options
@@ -968,7 +830,7 @@ export function generateSession(
   }
 
   const rng = makeRng(seed)
-  const ctx = buildEcologicalContext(games, promotedSimplifiedIds, savantGames, seriesPlaces)
+  const ctx = buildEcologicalContext(games, seriesPlaces)
 
   if (!ctx.cleanGames.length) {
     warnings.push('No eligible games available (all games are flagged for source review).')
@@ -1048,7 +910,6 @@ export function generateSession(
       level,
       activeThread,
       block.preferredCategory,
-      pool,
       exclude,
       warnings,
       rng,
@@ -1118,15 +979,14 @@ export function getSwapAlternatives(
   games: readonly Game[],
   currentSlots: readonly SessionSlot[],
   index: number,
-  options: Pick<GenerateOptions, 'level' | 'focus' | 'thread' | 'pool' | 'promotedSimplifiedIds' | 'savantGames' | 'seriesPlaces'>,
+  options: Pick<GenerateOptions, 'level' | 'focus' | 'thread' | 'seriesPlaces'>,
 ): Game[] {
   const slot = currentSlots[index]
   if (!slot) return []
 
-  const ctx = buildEcologicalContext(games, options.promotedSimplifiedIds, options.savantGames, options.seriesPlaces)
+  const ctx = buildEcologicalContext(games, options.seriesPlaces)
   const usedIds = new Set(currentSlots.map(item => item.gameId))
   const currentGame = ctx.cleanGames.find(game => game.id === slot.gameId)
-  const preferSimplified = (options.pool ?? 'simplified') === 'simplified'
   const thread = options.thread && options.thread !== 'auto' && options.thread !== 'none'
     ? options.thread
     : slot.thread
@@ -1153,7 +1013,6 @@ export function getSwapAlternatives(
   return candidates
     .map(candidate => {
       let score = levelFitScore(candidate.game.level, options.level) + threadMatchScore(candidate, thread)
-      if (preferSimplified && candidate.inSimplified) score += 20
       if (slot.alignment && candidate.alignment === slot.alignment) score += 16
       if (siblingSlot?.alignment && candidate.alignment === siblingSlot.alignment) score += 12
       if (options.level === 'beginner' && candidate.roundShape === 'cont-cont') score -= 20

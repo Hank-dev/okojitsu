@@ -1,197 +1,102 @@
-import { readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
-import { RETIRED_SEED_GAMES } from './src/retiredGames.ts'
-import { SIMPLIFIED_SECTIONS } from './src/finderCuration.ts'
-import { normalizeLegacyGame } from './src/legacyCategories.ts'
-import { normalizeGameTitles } from './src/gameTitles.ts'
-import { getFinderPlacements, getGameScope, getRoundShape, type PrecomputedSeedFinderMeta } from './src/finderIndex.ts'
-import { findRemovedSeriesGames } from './src/seriesSteps.ts'
-import type { Game } from './src/types.ts'
+import { getFinderPlacements, getGameScope, getRoundShape, placeArchive } from './src/finderIndex.ts'
+import { splitSeedGames } from './src/seedGames.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-function encodeFinderMetaTable(meta: Record<string, PrecomputedSeedFinderMeta>) {
-  const strings: string[] = []
-  const index = new Map<string, number>()
-  const intern = (value: string | undefined): number => {
-    if (value === undefined) return -1
-    let idx = index.get(value)
-    if (idx === undefined) {
-      idx = strings.length
-      strings.push(value)
-      index.set(value, idx)
-    }
-    return idx
-  }
-  const rows: Record<string, [number, number, [number, number, number, number, number[], number, number, number][]]> = {}
-  for (const [id, entry] of Object.entries(meta)) {
-    rows[id] = [
-      intern(entry.scope),
-      intern(entry.roundShape),
-      entry.placements.map(p => [
-        intern(p.position),
-        intern(p.side),
-        intern(p.problem),
-        intern(p.family),
-        p.starts.map(s => intern(s)),
-        intern(p.alignment),
-        intern(p.subfocus),
-        intern(p.thread),
-      ]),
-    ]
-  }
-  return { s: strings, r: rows }
-}
-
 /**
- * At build time:
- * 1. Moves retired seed games to a separate archive chunk and
- *    pre-normalizes categories/titles once so browsers skip ~130-400 ms
- *    of runtime startup normalization.
- * 2. Splits static seeds into a lean ~174-game Core chunk (Simplified + Seminars)
- *    and a deferred Extended chunk (Advanced-only + Eco Savant retired).
- * 3. Precomputes compact string-interned finder placements, scope, and roundShape
- *    for unmodified seed games so Game Finder index builds skip regex classification.
+ * Prepares the game data once, so that browsers download only what a page shows:
+ * - the modules in `modules` become ready-made JSON: the library, its places in the finder and its former titles;
+ * - the finder's tables lose the lines of games that are not in the library;
+ * - games outside the library and original texts become one small file each, fetched when needed;
+ * - the games of the full archive are also in one file, archive/all.json, fetched when a coach opens the archive.
  */
-function precomputeSeedCatalogue(): Plugin {
-  const gamesJsonPath = path.resolve(__dirname, 'src/data/games.json')
-  const seminarsJsonPath = path.resolve(__dirname, 'src/data/seminars.json')
-  const seedDataPath = path.resolve(__dirname, 'src/data/seedCatalogueData.ts')
-  const coreSeedDataPath = path.resolve(__dirname, 'src/data/coreSeedData.ts')
-  const extendedSeedDataPath = path.resolve(__dirname, 'src/data/extendedSeedData.ts')
-  const archivedSeedDataPath = path.resolve(__dirname, 'src/data/archivedSeedData.ts')
-  const seedMetaPath = path.resolve(__dirname, 'src/data/seedFinderMeta.ts')
+function gameData(): Plugin {
+  const readData = (name: string) => JSON.parse(readFileSync(path.resolve(__dirname, 'src/data', name), 'utf8'))
+  const originals: Record<string, { title: string }> = readData('originalGameTexts.json')
+  const { library, archived, removedSeriesGames, archive } = splitSeedGames(readData('games.json'))
+  const shownIds = new Set([...library, ...removedSeriesGames].map(game => game.id))
+  const hiddenIds = new Set(archived.map(game => game.id).filter(id => !shownIds.has(id)))
 
-  let cached: {
-    seedGames: Game[]
-    coreSeedGames: Game[]
-    extendedSeedGames: Game[]
-    savantGames: Game[]
-    archivedGames: Game[]
-    finderMeta: Record<string, PrecomputedSeedFinderMeta>
-  } | null = null
-
-  function compute() {
-    if (cached) return cached
-    const raw = JSON.parse(readFileSync(gamesJsonPath, 'utf8')) as Game[]
-    const seminars = JSON.parse(readFileSync(seminarsJsonPath, 'utf8')) as Array<{ blocks?: Array<{ kind?: string; gameId?: string }> }>
-    const coreIds = new Set<string>()
-    for (const section of SIMPLIFIED_SECTIONS) {
-      for (const item of section.items) {
-        if (item.kind === 'series') {
-          for (const id of item.stepIds) coreIds.add(id)
-        } else {
-          coreIds.add(item.gameId)
-          if (item.preferIds) for (const id of item.preferIds) coreIds.add(id)
-        }
-      }
-    }
-    for (const seminar of seminars) {
-      for (const block of seminar.blocks ?? []) {
-        if (block.kind === 'game' && block.gameId) coreIds.add(block.gameId)
-      }
-    }
-
-    const normalize = (game: Game): Game => normalizeGameTitles(normalizeLegacyGame(game))
-    const seedGames: Game[] = []
-    const coreSeedGames: Game[] = []
-    const extendedSeedGames: Game[] = []
-    const savantGames: Game[] = [] // retired games never return as Econaut extras in this library
-    const archivedGames: Game[] = []
-    const finderMeta: Record<string, PrecomputedSeedFinderMeta> = {}
-    for (const game of raw) {
-      const retired = Object.hasOwn(RETIRED_SEED_GAMES, game.id)
-      const normalized = normalize(game)
-      if (retired) {
-        archivedGames.push(normalized)
-        continue
-      } else {
-        seedGames.push(normalized)
-        if (coreIds.has(normalized.id)) coreSeedGames.push(normalized)
-        else extendedSeedGames.push(normalized)
-      }
-      finderMeta[normalized.id] = {
-        placements: getFinderPlacements(normalized),
-        scope: getGameScope(normalized),
-        roundShape: getRoundShape(normalized),
-      }
-    }
-    cached = { seedGames, coreSeedGames, extendedSeedGames, savantGames, archivedGames, finderMeta }
-    return cached
+  const modules: Record<string, Record<string, unknown>> = {
+    'seedCatalogueData.ts': { SEED_GAMES: library, REMOVED_SERIES_GAMES: removedSeriesGames },
+    'seedFinderMeta.ts': {
+      PRECOMPUTED_SEED_FINDER_META: Object.fromEntries(library.map(game => [game.id, {
+        placements: getFinderPlacements(game), scope: getGameScope(game), roundShape: getRoundShape(game),
+      }])),
+    },
+    'formerTitles.ts': {
+      FORMER_TITLES: Object.fromEntries(Object.entries(originals)
+        .filter(([id]) => shownIds.has(id) || id.startsWith('custom-')).map(([id, { title }]) => [id, title])),
+    },
   }
+  const files = new Map<string, unknown>([
+    ['archive/all.json', placeArchive(library, archive).map(item => ({ ...item, formerTitle: originals[item.game.id]?.title }))],
+    ...archived.map((game): [string, unknown] => [`archive/${game.id}.json`, { game, formerTitle: originals[game.id]?.title }]),
+    ...Object.entries(originals).map(([id, original]): [string, unknown] => [`original/${id}.json`, original]),
+  ])
 
   return {
-    name: 'okojitsu-precompute-seed-catalogue',
+    name: 'okojitsu-game-data',
     enforce: 'pre',
     load(id) {
-      const clean = path.resolve(id.split('?')[0])
-      if (clean === archivedSeedDataPath) {
-        return `export const ARCHIVED_SEED_GAMES = JSON.parse(${JSON.stringify(JSON.stringify(compute().archivedGames))})\n`
+      const file = path.relative(path.resolve(__dirname, 'src/data'), id.split('?')[0])
+      return modules[file] && Object.entries(modules[file])
+        .map(([name, value]) => `export const ${name} = JSON.parse(${JSON.stringify(JSON.stringify(value))})`).join('\n')
+    },
+    transform(code, id) {
+      if (!/\/src\/(?:archivePlaces|finderCuration|\w+Groups|wrestling(?:Catalogue|HandLocks))\.ts$/.test(id)) return
+      return code.replace(/^ *['"]([\w-]+)['"](?:: [^{[\n]*)?,?$/gm, (line, gameId) => hiddenIds.has(gameId) ? '' : line)
+    },
+    writeBundle({ dir }) {
+      for (const folder of ['archive', 'original']) mkdirSync(path.join(dir!, folder), { recursive: true })
+      for (const [name, value] of files) writeFileSync(path.join(dir!, name), JSON.stringify(value))
+    },
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const value = files.get(decodeURIComponent(request.url ?? '').slice(1))
+        if (value) response.end(JSON.stringify(value))
+        else next()
+      })
+    },
+  }
+}
+
+/** The code each page shows first. The Class Builder is left out: it starts with a list of drafts that needs none. */
+const PAGE_CODE: Record<string, string[]> = {
+  library: ['LibraryPage.tsx', 'gameCatalogue.ts'],
+  sessions: ['SessionsPage.tsx', 'gameCatalogue.ts'],
+  seminars: ['SeminarsPage.tsx', 'gameCatalogue.ts'],
+  guide: ['GuidePage.tsx'],
+  resources: ['ResourcesPage.tsx'],
+}
+
+/** Writes library.html, sessions.html, … : index.html plus links to that page's code and styles, so they load along with the main script. */
+function pagePreloads(): Plugin {
+  return {
+    name: 'okojitsu-page-preloads',
+    writeBundle({ dir }, bundle) {
+      const html = readFileSync(path.join(dir!, 'index.html'), 'utf8')
+      const chunks = Object.values(bundle).filter(file => file.type === 'chunk')
+      for (const [page, modules] of Object.entries(PAGE_CODE)) {
+        const needed = new Set(modules.map(name => chunks.find(chunk => chunk.facadeModuleId === path.resolve(__dirname, 'src', name))!))
+        for (const chunk of needed) for (const file of chunk.imports) needed.add(chunks.find(other => other.fileName === file)!)
+        const links = [...needed].filter(chunk => !html.includes(chunk.fileName)).flatMap(chunk => [
+          ...[...chunk.viteMetadata!.importedCss].map(file => `    <link rel="stylesheet" crossorigin href="/${file}">\n`),
+          `    <link rel="modulepreload" crossorigin href="/${chunk.fileName}">\n`,
+        ])
+        writeFileSync(path.join(dir!, `${page}.html`), html.replace('  </head>', `${links.join('')}  </head>`))
       }
-      if (clean === coreSeedDataPath) {
-        const { coreSeedGames, seedGames, archivedGames } = compute()
-        return [
-          `export const CORE_SEED_GAMES = JSON.parse(${JSON.stringify(JSON.stringify(coreSeedGames))})`,
-          `export const REMOVED_SERIES_GAMES = JSON.parse(${JSON.stringify(JSON.stringify(findRemovedSeriesGames(seedGames, archivedGames)))})`,
-        ].join('\n')
-      }
-      if (clean === extendedSeedDataPath) {
-        const { extendedSeedGames, savantGames } = compute()
-        return [
-          `export const EXTENDED_SEED_GAMES = JSON.parse(${JSON.stringify(JSON.stringify(extendedSeedGames))})`,
-          `export const EXTENDED_SAVANT_RETIRED_GAMES = JSON.parse(${JSON.stringify(JSON.stringify(savantGames))})`,
-        ].join('\n')
-      }
-      if (clean === seedDataPath) {
-        const { seedGames, savantGames } = compute()
-        const seedJson = JSON.stringify(JSON.stringify(seedGames))
-        const savantJson = JSON.stringify(JSON.stringify(savantGames))
-        return [
-          `export const SEED_GAMES = JSON.parse(${seedJson})`,
-          `export const ECO_SAVANT_RETIRED_SEED_GAMES = JSON.parse(${savantJson})`,
-        ].join('\n')
-      }
-      if (clean === seedMetaPath) {
-        const encoded = encodeFinderMetaTable(compute().finderMeta)
-        const payload = JSON.stringify(JSON.stringify(encoded))
-        return [
-          `const _d = JSON.parse(${payload});`,
-          `const _s = _d.s;`,
-          `const _m = Object.create(null);`,
-          `for (const id in _d.r) {`,
-          `  const row = _d.r[id];`,
-          `  _m[id] = {`,
-          `    scope: _s[row[0]],`,
-          `    roundShape: _s[row[1]],`,
-          `    placements: row[2].map(p => ({`,
-          `      position: _s[p[0]],`,
-          `      side: _s[p[1]],`,
-          `      problem: _s[p[2]],`,
-          `      ...(p[3] >= 0 ? { family: _s[p[3]] } : {}),`,
-          `      starts: p[4].map(i => _s[i]),`,
-          `      ...(p[5] >= 0 ? { alignment: _s[p[5]] } : {}),`,
-          `      ...(p[6] >= 0 ? { subfocus: _s[p[6]] } : {}),`,
-          `      thread: _s[p[7]],`,
-          `    })),`,
-          `  };`,
-          `}`,
-          `export const PRECOMPUTED_SEED_FINDER_META = _m;`,
-        ].join('\n')
-      }
-      if (clean === gamesJsonPath) {
-        const { seedGames, savantGames } = compute()
-        return JSON.stringify([...seedGames, ...savantGames])
-      }
-      return null
     },
   }
 }
 
 export default defineConfig({
-  plugins: [precomputeSeedCatalogue(), react()],
+  plugins: [gameData(), react(), pagePreloads()],
   json: {
     stringify: true,
   },
@@ -205,21 +110,6 @@ export default defineConfig({
           }
           if (id.includes('/node_modules/@dnd-kit/')) {
             return 'vendor-dnd'
-          }
-          if (id.includes('/src/data/coreSeedData.ts')) {
-            return 'core-games-data'
-          }
-          if (id.includes('/src/data/archivedSeedData.ts')) {
-            return 'archived-games-data'
-          }
-          if (id.includes('/src/data/extendedSeedData.ts')) {
-            return 'extended-games-data'
-          }
-          if (id.includes('/src/data/seedCatalogueData.ts') || id.includes('/src/data/games.json')) {
-            return 'games-data'
-          }
-          if (id.includes('/src/data/seedFinderMeta.ts')) {
-            return 'seed-finder-meta'
           }
           if (id.includes('/src/data/seminars.json')) {
             return 'seminars-data'

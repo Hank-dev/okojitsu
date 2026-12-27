@@ -4,19 +4,17 @@ import test from 'node:test'
 import gamesData from '../src/data/games.json' with { type: 'json' }
 import seminars from '../src/data/seminars.json' with { type: 'json' }
 import originalTexts from '../src/data/originalGameTexts.json' with { type: 'json' }
-import { ECO_SAVANT_RETIRED_SEED_GAMES, normalizeLegacyGame } from '../src/gameCatalogue.ts'
+import { normalizeLegacyGame } from '../src/legacyCategories.ts'
 import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import { ADVANCED_CURATED_BUNDLES } from '../src/finderCuration.ts'
-import { buildEconautIndex } from '../src/finderIndex.ts'
 import type { Game } from '../src/types.ts'
 import { CATEGORY_META, LEVEL_META } from '../src/types.ts'
-import { filterGames, mergeSavantGames } from '../src/library.ts'
 import { createGameDraftFromGame, applyGameDraftPatches, isGameDraft } from '../src/sharedGameDrafts.ts'
 import { isGame, getIncompleteGameFields } from '../src/sharedGames.ts'
 import { createLibraryGameFromVariation, createSessionGameVariation, updateLibraryGameFromVariation } from '../src/sessionGameVariations.ts'
 import { generateSession } from '../src/sessionGenerator.ts'
 import { getSuggestions } from '../src/suggestionEngine.ts'
-import { REMOVED_SERIES_GAMES } from '../src/data/coreSeedData.ts'
+import { REMOVED_SERIES_GAMES } from '../src/data/seedCatalogueData.ts'
 import { RETIRED_SEED_GAMES } from '../src/retiredGames.ts'
 import { D1CustomGameStore } from '../src/server/customGameStore.ts'
 import { sqliteDatabase } from './support/sqlite.ts'
@@ -69,7 +67,7 @@ test('every imported ladder is contiguous, reciprocal, acyclic and usable by sug
 
 test('all source difficulty tiers filter and survive drafts and session-only edits', () => {
   for (const level of ['beginner', 'intermediate', 'advanced']) {
-    const pool = filterGames(imported.filter(game => !isRewritten(game.id)), { category: 'all', level, type: 'all', skill: 'all', query: '' })
+    const pool = imported.filter(game => !isRewritten(game.id) && game.level === level)
     const rewritten = audit.rows.filter((row: { gameId: string; disposition: string; sourceDifficulty: string }) => row.disposition === 'added' && isRewritten(row.gameId) && row.sourceDifficulty.toLowerCase().includes(level))
     assert.equal(pool.length, audit.difficultyCounts[level] - rewritten.length)
     const game = pool[0]
@@ -166,7 +164,7 @@ test('no curated game in the library gives a player a stock task that does not f
   const stock = /^(Defend the leg entanglement; work to free legs|Escape the pin or coverage; work back to guard|Defend against top player's objectives;)/
   // The other workbook games kept on this branch still carry some stock tasks from the import.
   const curated = new Set(ADVANCED_CURATED_BUNDLES.flatMap(bundle => bundle.gameIds))
-  const shown = buildEconautIndex(mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES, [])).families.flatMap(family => family.versions.map(version => version.game)).filter(game => curated.has(game.id))
+  const shown = SEED_GAMES.filter(game => curated.has(game.id))
   assert.ok(shown.length > 400)
   assert.deepEqual(shown.filter(game => game.players.some(player => stock.test(player.objective))).map(game => game.id), [])
 })

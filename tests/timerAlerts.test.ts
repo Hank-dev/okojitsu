@@ -15,64 +15,26 @@ import {
 } from '../src/sessionTimer.ts'
 import {
   ALARM_MAX_CYCLES,
-  ALARM_PEAK_GAIN,
   ALARM_REPEAT_INTERVAL_MS,
-  ALARM_TAIL_SILENCE_SECONDS,
   ALARM_VIBRATION_PATTERN,
   START_VIBRATION_PATTERN,
   TEST_VIBRATION_PATTERN,
   TIMER_AUDIO_PATHS,
   WARNING_VIBRATION_PATTERN,
   createTimerAlertEngine,
-  encodeMonoWav,
-  synthesizeCueSamples,
-  synthesizeGymAlarmSamples,
-  synthesizeSilenceSamples,
-  synthesizeTestSamples,
+  silentWav,
 } from '../src/timerAlerts.ts'
 
-test('encodes valid 16-bit mono RIFF/WAVE audio with loud alarm peak and clean silent unlock tail', () => {
-  const sampleRate = 22_050
-  const alarmSamples = synthesizeGymAlarmSamples(sampleRate)
-  const wav = encodeMonoWav(alarmSamples, sampleRate)
-  const view = new DataView(wav.buffer, wav.byteOffset, wav.byteLength)
-
-  const ascii = (start: number, len: number) =>
-    String.fromCharCode(...wav.slice(start, start + len))
-
-  assert.equal(ascii(0, 4), 'RIFF')
-  assert.equal(ascii(8, 4), 'WAVE')
-  assert.equal(ascii(12, 4), 'fmt ')
-  assert.equal(view.getUint16(20, true), 1) // PCM
-  assert.equal(view.getUint16(22, true), 1) // mono
-  assert.equal(view.getUint32(24, true), sampleRate)
-  assert.equal(view.getUint16(34, true), 16)
-  assert.equal(ascii(36, 4), 'data')
-  assert.equal(view.getUint32(40, true), alarmSamples.length * 2)
-  assert.equal(wav.byteLength, 44 + alarmSamples.length * 2)
-
-  let peak = 0
-  for (let i = 0; i < alarmSamples.length; i += 1) {
-    peak = Math.max(peak, Math.abs(alarmSamples[i]))
-  }
-  assert.ok(peak >= 0.75, `expected loud alarm peak >= 0.75, got ${peak}`)
-  assert.ok(ALARM_PEAK_GAIN >= 0.8)
-
-  // Verify silent tail at the end for click-free unmuted iOS unlock priming
-  const tailSamples = Math.floor((ALARM_TAIL_SILENCE_SECONDS - 0.05) * sampleRate)
-  let tailPeak = 0
-  for (let i = alarmSamples.length - tailSamples; i < alarmSamples.length; i += 1) {
-    tailPeak = Math.max(tailPeak, Math.abs(alarmSamples[i]))
-  }
-  assert.equal(tailPeak, 0, 'alarm WAV should end with pure silence for unmuted unlock priming')
-
-  const silence = synthesizeSilenceSamples(8_000, 1)
-  assert.equal(silence.length, 8_000)
-  assert.equal(silence.every(v => v === 0), true)
-
-  assert.ok(synthesizeTestSamples(sampleRate).some(v => Math.abs(v) > 0.5))
-  assert.ok(synthesizeCueSamples('start', sampleRate).some(v => Math.abs(v) > 0.3))
-  assert.ok(synthesizeCueSamples('warning', sampleRate).some(v => Math.abs(v) > 0.4))
+test('the clip that unlocks sound on iOS is one second of silence in a valid 16-bit mono WAV file', () => {
+  const wav = silentWav()
+  const view = new DataView(wav.buffer)
+  const ascii = (start: number, end: number) => String.fromCharCode(...wav.slice(start, end))
+  assert.deepEqual([ascii(0, 4), ascii(8, 12), ascii(12, 16), ascii(36, 40)], ['RIFF', 'WAVE', 'fmt ', 'data'])
+  assert.equal(view.getUint32(4, true), wav.byteLength - 8)
+  assert.deepEqual([view.getUint16(20, true), view.getUint16(22, true), view.getUint16(34, true)], [1, 1, 16])
+  assert.deepEqual([view.getUint32(24, true), view.getUint32(28, true)], [8_000, 16_000])
+  assert.equal(view.getUint32(40, true), 16_000)
+  assert.ok(wav.slice(44).every(byte => byte === 0))
 })
 
 test('detects 10-second warning crossing cleanly without misfiring on short or jumped-to-zero timers', () => {

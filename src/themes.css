@@ -1,43 +1,3 @@
-/* ============ ØKOJITSU THEMES: Vercel Dark, Vercel Light, Nordic Cobalt, Leica Vermilion, Eco-Autism ============ */
-
-/* =====================================================================
-   VERCEL DARK — Geist Design System (Pure Monochrome Black & White)
-   ===================================================================== */
-:root[data-theme="vercel-dark"] {
-  color-scheme: dark;
-  --bg-primary: #000000;
-  --bg-secondary: #0a0a0a;
-  --bg-card: #0a0a0a;
-  --bg-elevated: #141414;
-  --bg-hover: #1a1a1a;
-  --border: rgba(255, 255, 255, 0.11);
-  --border-light: rgba(255, 255, 255, 0.16);
-  --border-strong: rgba(255, 255, 255, 0.32);
-  --text-primary: #ededed;
-  --text-secondary: #a1a1a1;
-  --text-muted: #737373;
-  --accent: #ededed;
-  --accent-dim: #ffffff;
-  --accent-ink: #0a0a0a;
-  --accent-glow: rgba(255, 255, 255, 0.07);
-  --accent-glow-strong: rgba(255, 255, 255, 0.13);
-  --accent-border: rgba(255, 255, 255, 0.26);
-  --field-note: #a1a1a1;
-  --orange: #a1a1a1;
-  --danger: #ff6166;
-  --warning: #ffb224;
-  --info: #52a8ff;
-
-  --font-display: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'Geist Mono', 'JetBrains Mono', monospace;
-  --radius: 8px;
-  --radius-sm: 6px;
-  --radius-xs: 5px;
-  --shadow-card: none;
-  --shadow-elevated: 0 24px 64px rgba(0, 0, 0, 0.85);
-}
-
 /* =====================================================================
    VERCEL LIGHT — Geist Design System (Pure Monochrome White & Black)
    ===================================================================== */
@@ -64,7 +24,6 @@
   --orange: #666666;
   --danger: #e5484d;
   --warning: #a35200;
-  --info: #0068d6;
 
   --font-display: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -77,18 +36,8 @@
 }
 
 /* Shared Vercel Geist Architecture (Dark + Light) */
-:root[data-theme="vercel-dark"] .header,
-:root[data-theme="vercel-dark"] .atlas-toolbar,
-:root[data-theme="vercel-dark"] .seminar-toolbar {
-  background: rgba(0, 0, 0, 0.86);
-}
-
-:root[data-theme="vercel-dark"] .finder-sticky-chrome {
-  background: rgba(0, 0, 0, 0.90);
-}
 
 :root[data-theme="vercel-light"] .header,
-:root[data-theme="vercel-light"] .atlas-toolbar,
 :root[data-theme="vercel-light"] .seminar-toolbar {
   background: rgba(250, 250, 250, 0.90);
 }
@@ -97,13 +46,11 @@
   background: rgba(250, 250, 250, 0.94);
 }
 
-:root[data-theme="vercel-dark"] .header-logo,
 :root[data-theme="vercel-light"] .header-logo {
   font-weight: 600;
   letter-spacing: -0.03em;
 }
 
-:root[data-theme="vercel-dark"] .nav-item,
 :root[data-theme="vercel-light"] .nav-item {
   height: 60px;
   border-radius: 0;
@@ -112,20 +59,17 @@
   font-weight: 400;
 }
 
-:root[data-theme="vercel-dark"] .nav-item:hover,
 :root[data-theme="vercel-light"] .nav-item:hover {
   background: transparent;
   color: var(--text-primary);
 }
 
-:root[data-theme="vercel-dark"] .nav-item.active,
 :root[data-theme="vercel-light"] .nav-item.active {
   background: transparent;
   color: var(--text-primary);
   font-weight: 500;
 }
 
-:root[data-theme="vercel-dark"] .nav-item.active::after,
 :root[data-theme="vercel-light"] .nav-item.active::after {
   left: 8px;
   right: 8px;
@@ -135,92 +79,62 @@
   background: var(--text-primary);
 }
 
-:root[data-theme="vercel-dark"] .hero h1,
 :root[data-theme="vercel-light"] .hero h1 {
   font-weight: 700;
   letter-spacing: -0.055em;
   line-height: 0.96;
 }
 
-:root[data-theme="vercel-dark"] .hero-title-accent,
 :root[data-theme="vercel-light"] .hero-title-accent {
   color: var(--text-muted);
 }
 
-:root[data-theme="vercel-dark"] .hero-visual,
 :root[data-theme="vercel-light"] .hero-visual {
   border-radius: 12px;
   padding: 6px;
 }
 
-:root[data-theme="vercel-dark"] .hero-image,
 :root[data-theme="vercel-light"] .hero-image {
   border-radius: 8px;
 }
 
-:root[data-theme="vercel-dark"] .atlas-hero h1,
-:root[data-theme="vercel-light"] .atlas-hero h1,
-:root[data-theme="vercel-dark"] .session-title-group h1,
 :root[data-theme="vercel-light"] .session-title-group h1,
-:root[data-theme="vercel-dark"] .seminar-header h1,
 :root[data-theme="vercel-light"] .seminar-header h1,
-:root[data-theme="vercel-dark"] .manual-title,
 :root[data-theme="vercel-light"] .manual-title {
   font-weight: 700;
   letter-spacing: -0.045em;
 }
 
-:root[data-theme="vercel-dark"] .btn-primary,
 :root[data-theme="vercel-light"] .btn-primary {
   box-shadow: none;
   font-weight: 500;
 }
 
-:root[data-theme="vercel-dark"] .btn-secondary,
 :root[data-theme="vercel-light"] .btn-secondary {
   font-weight: 500;
 }
 
-:root[data-theme="vercel-dark"] .badge,
 :root[data-theme="vercel-light"] .badge {
   border-radius: 9999px;
   padding: 2px 9px;
   font-weight: 500;
 }
 
-:root[data-theme="vercel-dark"] .badge-level-beginner,
-:root[data-theme="vercel-dark"] .badge-level-all-levels,
-:root[data-theme="vercel-dark"] .badge-level-intermediate,
-:root[data-theme="vercel-dark"] .badge-level-advanced {
-  background: rgba(255, 255, 255, 0.06);
-  color: #d4d4d4;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
 :root[data-theme="vercel-light"] .badge-level-beginner,
-:root[data-theme="vercel-light"] .badge-level-all-levels,
-:root[data-theme="vercel-light"] .badge-level-intermediate,
-:root[data-theme="vercel-light"] .badge-level-advanced {
+:root[data-theme="vercel-light"] .badge-level-intermediate {
   background: rgba(0, 0, 0, 0.04);
   color: #444444;
   border: 1px solid rgba(0, 0, 0, 0.12);
 }
 
-:root[data-theme="vercel-dark"] .detail-starting-position,
 :root[data-theme="vercel-light"] .detail-starting-position,
-:root[data-theme="vercel-dark"] .session-run-start,
 :root[data-theme="vercel-light"] .session-run-start,
-:root[data-theme="vercel-dark"] .seminar-game-start,
 :root[data-theme="vercel-light"] .seminar-game-start {
   background: var(--bg-secondary);
   border-color: var(--border-light);
   border-left-color: var(--text-primary);
 }
 
-:root[data-theme="vercel-dark"] .detail-player-constraints,
-:root[data-theme="vercel-dark"] .session-constraints-block,
-:root[data-theme="vercel-dark"] .session-shared-constraints,
-:root[data-theme="vercel-dark"] .seminar-game-constraints,
 :root[data-theme="vercel-light"] .detail-player-constraints,
 :root[data-theme="vercel-light"] .session-constraints-block,
 :root[data-theme="vercel-light"] .session-shared-constraints,
@@ -229,12 +143,6 @@
   border-color: var(--border-light);
 }
 
-:root[data-theme="vercel-dark"] .detail-player-constraints .detail-field-key,
-:root[data-theme="vercel-dark"] .detail-constraints li::before,
-:root[data-theme="vercel-dark"] .session-constraints-block .session-detail-label,
-:root[data-theme="vercel-dark"] .session-shared-constraints .session-detail-label,
-:root[data-theme="vercel-dark"] .seminar-player-constraints .seminar-detail-label,
-:root[data-theme="vercel-dark"] .seminar-game-constraints .seminar-detail-label,
 :root[data-theme="vercel-light"] .detail-player-constraints .detail-field-key,
 :root[data-theme="vercel-light"] .detail-constraints li::before,
 :root[data-theme="vercel-light"] .session-constraints-block .session-detail-label,
@@ -244,30 +152,14 @@
   color: var(--text-primary);
 }
 
-:root[data-theme="vercel-dark"] .seminar-filter-tabs button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .seminar-filter-tabs button[aria-pressed="true"],
-:root[data-theme="vercel-dark"] .seminar-scope-switch button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .seminar-scope-switch button[aria-pressed="true"],
-:root[data-theme="vercel-dark"] .seminar-coach-filter button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .seminar-coach-filter button[aria-pressed="true"] {
   background: var(--text-primary);
   border-color: var(--text-primary);
   color: var(--bg-primary);
 }
 
-:root[data-theme="vercel-dark"] .finder-view-switch button[aria-pressed="true"] {
-  background: var(--bg-elevated);
-  border-color: var(--border-light);
-  color: var(--text-primary);
-}
-
-:root[data-theme="vercel-dark"] .finder-econaut-alignments button[aria-pressed="true"] {
-  background: var(--accent-glow);
-  border-color: var(--accent-border);
-  color: var(--text-primary);
-}
-
-:root[data-theme="vercel-light"] .finder-view-switch button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .finder-simple-sides button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .finder-mobile-sides button[aria-pressed="true"] {
   background: var(--bg-card);
@@ -276,13 +168,6 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
-:root[data-theme="vercel-light"] .finder-econaut-alignments button[aria-pressed="true"] {
-  background: rgba(0, 0, 0, 0.06);
-  border-color: var(--border-strong);
-  color: var(--text-primary);
-}
-
-:root[data-theme="vercel-dark"] .finder-section-links button[aria-pressed="true"],
 :root[data-theme="vercel-light"] .finder-section-links button[aria-pressed="true"] {
   background: transparent;
   color: var(--text-primary);
@@ -304,11 +189,6 @@
 
 :root[data-theme="vercel-light"] .session-run-dock-action.is-stop-alarm {
   color: #ffffff;
-}
-
-:root[data-theme="vercel-dark"] .atlas-detail-overlay,
-:root[data-theme="vercel-dark"] .modal-overlay {
-  background: rgba(0, 0, 0, 0.78);
 }
 
 /* =====================================================================
@@ -336,7 +216,6 @@
   --field-note: #f0be59;
   --orange: #f0b44c;
   --danger: #f4717a;
-  --info: #5e9eff;
 
   --font-display: 'Outfit', 'DM Sans', sans-serif;
   --radius: 10px;
@@ -347,7 +226,6 @@
 }
 
 :root[data-theme="nordic-cobalt"] .header,
-:root[data-theme="nordic-cobalt"] .atlas-toolbar,
 :root[data-theme="nordic-cobalt"] .seminar-toolbar {
   background: rgba(25, 31, 44, 0.92);
 }
@@ -357,7 +235,6 @@
 }
 
 :root[data-theme="nordic-cobalt"] .hero h1,
-:root[data-theme="nordic-cobalt"] .atlas-hero h1,
 :root[data-theme="nordic-cobalt"] .session-title-group h1 {
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -390,7 +267,6 @@
   --orange: #e09a52;
   --danger: #ff6b6b;
   --warning: #f5c038;
-  --info: #70aef8;
 
   --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -403,7 +279,6 @@
 }
 
 :root[data-theme="leica-vermilion"] .header,
-:root[data-theme="leica-vermilion"] .atlas-toolbar,
 :root[data-theme="leica-vermilion"] .seminar-toolbar {
   background: rgba(31, 33, 36, 0.93);
 }
@@ -436,12 +311,10 @@
   color: var(--accent);
 }
 
-:root[data-theme="leica-vermilion"] .atlas-hero h1,
 :root[data-theme="leica-vermilion"] .session-title-group h1,
 :root[data-theme="leica-vermilion"] .seminar-header h1,
 :root[data-theme="leica-vermilion"] .manual-title,
 :root[data-theme="leica-vermilion"] .detail-title,
-:root[data-theme="leica-vermilion"] .finder-results-head h2,
 :root[data-theme="leica-vermilion"] .session-run-content h2 {
   font-family: var(--font-display);
   font-weight: 700;
@@ -461,16 +334,8 @@
   border-color: var(--accent-dim);
 }
 
-:root[data-theme="leica-vermilion"] .badge-category {
-  background: var(--accent-glow);
-  color: var(--accent);
-  border: 1px solid var(--accent-border);
-}
-
 :root[data-theme="leica-vermilion"] .badge-level-beginner,
-:root[data-theme="leica-vermilion"] .badge-level-all-levels,
-:root[data-theme="leica-vermilion"] .badge-level-intermediate,
-:root[data-theme="leica-vermilion"] .badge-level-advanced {
+:root[data-theme="leica-vermilion"] .badge-level-intermediate {
   background: rgba(255, 255, 255, 0.06);
   color: #cfd4dc;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -482,18 +347,6 @@
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
-}
-
-:root[data-theme="leica-vermilion"] .finder-view-switch button[aria-pressed="true"] {
-  background: var(--bg-elevated);
-  border-color: var(--border-light);
-  color: var(--text-primary);
-}
-
-:root[data-theme="leica-vermilion"] .finder-econaut-alignments button[aria-pressed="true"] {
-  background: var(--accent-glow);
-  border-color: var(--accent-border);
-  color: var(--accent);
 }
 
 :root[data-theme="leica-vermilion"] .finder-tabs button[aria-pressed="true"] {
@@ -531,10 +384,6 @@
   color: var(--field-note);
 }
 
-:root[data-theme="leica-vermilion"] .session-run-dock {
-  background: rgba(37, 40, 44, 0.96);
-}
-
 /* =====================================================================
    ECO-AUTISM — Pitch Black, Gray, Sharp 0px Corners, Green Accent + JetBrains Mono
    Built from Omarchy's vantablack palette, 0px Hyprland rounding,
@@ -563,7 +412,6 @@
   --orange: #8d8d8d;
   --danger: #d46a6a;
   --warning: #c8b272;
-  --info: #a4a4a4;
 
   --font-display: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
   --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
@@ -577,7 +425,6 @@
 }
 
 :root[data-theme="eco-autism"] .header,
-:root[data-theme="eco-autism"] .atlas-toolbar,
 :root[data-theme="eco-autism"] .seminar-toolbar {
   background: #000000;
   border-bottom: 1px solid var(--border-light);
@@ -649,11 +496,9 @@
   border-radius: 0;
 }
 
-:root[data-theme="eco-autism"] .atlas-hero h1,
 :root[data-theme="eco-autism"] .session-title-group h1,
 :root[data-theme="eco-autism"] .seminar-header h1,
 :root[data-theme="eco-autism"] .manual-title,
-:root[data-theme="eco-autism"] .finder-results-head h2,
 :root[data-theme="eco-autism"] .session-run-content h2 {
   font-family: var(--font-mono);
   font-weight: 700;
@@ -664,13 +509,9 @@
 :root[data-theme="eco-autism"] .admin-control,
 :root[data-theme="eco-autism"] .theme-menu-trigger,
 :root[data-theme="eco-autism"] .theme-menu-item,
-:root[data-theme="eco-autism"] .atlas-toolbar > button,
 :root[data-theme="eco-autism"] .atlas-toolbar-actions > button,
 :root[data-theme="eco-autism"] .atlas-head-actions > button,
 :root[data-theme="eco-autism"] .finder-tabs button,
-:root[data-theme="eco-autism"] .finder-view-switch button,
-:root[data-theme="eco-autism"] .finder-econaut-alignments button,
-:root[data-theme="eco-autism"] .finder-search-spillover,
 :root[data-theme="eco-autism"] .finder-simple-sides button,
 :root[data-theme="eco-autism"] .finder-mobile-sides button,
 :root[data-theme="eco-autism"] .finder-section-links button {
@@ -720,27 +561,16 @@
 
 :root[data-theme="eco-autism"] .finder-position,
 :root[data-theme="eco-autism"] .finder-position-card,
-:root[data-theme="eco-autism"] .finder-family,
-:root[data-theme="eco-autism"] .finder-list-family,
 :root[data-theme="eco-autism"] .finder-card,
 :root[data-theme="eco-autism"] .finder-series,
 :root[data-theme="eco-autism"] .finder-step-num,
-:root[data-theme="eco-autism"] .finder-econaut-exit,
-:root[data-theme="eco-autism"] .finder-view-switch,
-:root[data-theme="eco-autism"] .finder-refine-toggle,
-:root[data-theme="eco-autism"] .finder-pills button,
-:root[data-theme="eco-autism"] .finder-control-reset,
-:root[data-theme="eco-autism"] .finder-active-chips button,
 :root[data-theme="eco-autism"] .atlas-search input,
 :root[data-theme="eco-autism"] .atlas-search-trigger,
-:root[data-theme="eco-autism"] .atlas-search .atlas-search-clear,
 :root[data-theme="eco-autism"] .atlas-search .atlas-clear-all,
 :root[data-theme="eco-autism"] .finder-mobile-problem-select,
-:root[data-theme="eco-autism"] .finder-mobile-step,
 :root[data-theme="eco-autism"] .finder-simple-rail,
 :root[data-theme="eco-autism"] .finder-simple-sides,
 :root[data-theme="eco-autism"] .finder-mobile-sides,
-:root[data-theme="eco-autism"] .finder-spillover,
 :root[data-theme="eco-autism"] .finder-savant-banner,
 :root[data-theme="eco-autism"] .session-timeline-item,
 :root[data-theme="eco-autism"] .session-workspace-header,
@@ -753,14 +583,8 @@
   box-shadow: none;
 }
 
-:root[data-theme="eco-autism"] :is(.finder-card-rules, .finder-rules) div {
+:root[data-theme="eco-autism"] .finder-card-rules div {
   grid-template-columns: 108px minmax(0, 1fr);
-}
-
-:root[data-theme="eco-autism"] .finder-side button {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  border-radius: 0;
 }
 
 :root[data-theme="eco-autism"] .finder-position-card:hover {
@@ -774,7 +598,6 @@
 }
 
 :root[data-theme="eco-autism"] .finder-position strong,
-:root[data-theme="eco-autism"] .finder-family-head h3,
 :root[data-theme="eco-autism"] .finder-simple-section-head h2,
 :root[data-theme="eco-autism"] .finder-simple-section-head h3,
 :root[data-theme="eco-autism"] .finder-card-title,
@@ -811,9 +634,7 @@
 }
 
 :root[data-theme="eco-autism"] .badge-level-beginner,
-:root[data-theme="eco-autism"] .badge-level-all-levels,
-:root[data-theme="eco-autism"] .badge-level-intermediate,
-:root[data-theme="eco-autism"] .badge-level-advanced {
+:root[data-theme="eco-autism"] .badge-level-intermediate {
   background: rgba(255, 255, 255, 0.06);
   color: #d4d4d4;
   border: 1px solid var(--border-light);
@@ -825,18 +646,6 @@
   background: var(--accent);
   border-color: var(--accent);
   color: #000000;
-}
-
-:root[data-theme="eco-autism"] .finder-view-switch button[aria-pressed="true"] {
-  background: var(--bg-elevated);
-  border-color: var(--border-strong);
-  color: var(--text-primary);
-}
-
-:root[data-theme="eco-autism"] .finder-econaut-alignments button[aria-pressed="true"] {
-  background: var(--accent-glow);
-  border-color: var(--accent-border);
-  color: var(--accent);
 }
 
 :root[data-theme="eco-autism"] .finder-tabs button[aria-pressed="true"] {
@@ -990,14 +799,12 @@
   .header {
     gap: 8px;
   }
-  :root[data-theme="vercel-dark"] .header,
   :root[data-theme="vercel-light"] .header,
   :root[data-theme="nordic-cobalt"] .header,
   :root[data-theme="leica-vermilion"] .header,
   :root[data-theme="eco-autism"] .header {
     background: var(--bg-primary);
   }
-  :root[data-theme="vercel-dark"] .finder-sticky-chrome,
   :root[data-theme="vercel-light"] .finder-sticky-chrome,
   :root[data-theme="nordic-cobalt"] .finder-sticky-chrome,
   :root[data-theme="leica-vermilion"] .finder-sticky-chrome,
@@ -1005,10 +812,9 @@
     background: transparent;
     border-bottom: 0;
   }
-  :root[data-theme="eco-autism"] :is(.finder-card-rules, .finder-rules) div {
+  :root[data-theme="eco-autism"] .finder-card-rules div {
     grid-template-columns: minmax(0, 1fr);
   }
-  :root[data-theme="vercel-dark"] .nav-item,
   :root[data-theme="vercel-light"] .nav-item,
   :root[data-theme="eco-autism"] .nav-item {
     height: auto;
@@ -1070,10 +876,8 @@
   --accent-border: rgba(125, 36, 51, 0.34);
   --field-note: #474943;
   --orange: #6b5421;
-  --purple: #5b3a7a;
   --danger: #a81d16;
   --warning: #7a4f00;
-  --info: #1f527f;
 
   --font-display: 'Libre Franklin', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -1086,7 +890,6 @@
 }
 
 :root:is([data-theme="stone"], [data-theme="coal"]) .header,
-:root:is([data-theme="stone"], [data-theme="coal"]) .atlas-toolbar,
 :root:is([data-theme="stone"], [data-theme="coal"]) .seminar-toolbar,
 :root:is([data-theme="stone"], [data-theme="coal"]) .finder-sticky-chrome { background: rgba(236, 235, 230, 0.95); }
 
@@ -1112,9 +915,7 @@
 
 :root:is([data-theme="stone"], [data-theme="coal"]) .badge,
 :root:is([data-theme="stone"], [data-theme="coal"]) .badge-level-beginner,
-:root:is([data-theme="stone"], [data-theme="coal"]) .badge-level-all-levels,
-:root:is([data-theme="stone"], [data-theme="coal"]) .badge-level-intermediate,
-:root:is([data-theme="stone"], [data-theme="coal"]) .badge-level-advanced { background: transparent; border-color: var(--border-light); color: var(--text-secondary); border-radius: 2px; }
+:root:is([data-theme="stone"], [data-theme="coal"]) .badge-level-intermediate { background: transparent; border-color: var(--border-light); color: var(--text-secondary); border-radius: 2px; }
 
 :root:is([data-theme="stone"], [data-theme="coal"]) .atlas-search input { box-shadow: none; }
 :root:is([data-theme="stone"], [data-theme="coal"]) .atlas-detail-overlay,
@@ -1163,10 +964,8 @@
   --accent-border: rgba(224, 131, 143, 0.38);
   --field-note: #b3b4ac;
   --orange: #c8ab6d;
-  --purple: #b89ae0;
   --danger: #ff7a70;
   --warning: #e3b457;
-  --info: #7db4e8;
 
   --font-display: 'Libre Franklin', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -1179,7 +978,6 @@
 }
 
 :root[data-theme="coal"] .header,
-:root[data-theme="coal"] .atlas-toolbar,
 :root[data-theme="coal"] .seminar-toolbar,
 :root[data-theme="coal"] .finder-sticky-chrome { background: rgba(15, 16, 14, 0.95); }
 :root[data-theme="coal"] .atlas-detail-overlay,
