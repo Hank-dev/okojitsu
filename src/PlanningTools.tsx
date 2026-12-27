@@ -2,7 +2,7 @@ import type { SeriesPlaces } from './seriesPlaces'
 import { useMemo, useState } from 'react'
 import type { CategoryMetaMap, Game, SessionGame } from './types'
 import { LEVEL_META } from './types'
-import { COMMON_THREADS, FINDER_POSITIONS, getGameScope, getRoundShape, type CommonThreadId, type GameScope, type RoundShape } from './gameFinder'
+import { COMMON_THREADS, FINDER_POSITIONS, getGameScope, getRoundShape, type CommonThreadId, type GameScope, type RoundShape } from './finderIndex'
 import {
   generateSession,
   getSwapAlternatives,
@@ -16,7 +16,7 @@ import { getSuggestions, type SuggestionType } from './suggestionEngine'
 const PHASES: readonly { id: SessionPhase; label: string }[] = [
   { id: 'standing', label: 'Standing' },
   { id: 'guarded', label: 'Guarded' },
-  { id: 'pinning-finishing', label: 'Pinning & Finishing' },
+  { id: 'pinning-finishing', label: 'Pinning' },
   { id: 'legs', label: 'Legs' },
   { id: 'whole-space', label: 'Whole Space' },
   { id: 'focus', label: '' },
@@ -76,7 +76,7 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, se
   const level = chosenLevel ?? sessionLevel
   const [focus, setFocus] = useState('balanced')
   const [thread, setThread] = useState<CommonThreadId | 'auto' | 'none'>('auto')
-  const [pool, setPool] = useState<GeneratorPool>('simplified')
+  const pool: GeneratorPool = 'simplified'
   const [includeWholeSpace, setIncludeWholeSpace] = useState(false)
   const [seedCounter, setSeedCounter] = useState(1)
   const [swapCounts, setSwapCounts] = useState<Record<number, number>>({})
@@ -137,7 +137,7 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, se
       gameId: replacement.id,
       roundShape: nextShape,
       scope: nextScope,
-      reason: `Swapped · ${SHAPE_SHORT[nextShape]} · ${SCOPE_SHORT[nextScope]} (${LEVEL_META[replacement.level]?.label ?? replacement.level})`,
+      reason: `Swapped · ${SHAPE_SHORT[nextShape]} · ${SCOPE_SHORT[nextScope]}`,
     }
     setSwapCounts(current => ({ ...current, [index]: cursor + 1 }))
     setResult({ ...result, games: next })
@@ -182,13 +182,6 @@ export function SessionGenerator({ games, savantGames, promotedSimplifiedIds, se
             <option value="auto">Pick one for me</option>
             <option value="none">None</option>
             {COMMON_THREADS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-          </select>
-        </div>
-        <div className="gen-field">
-          <label htmlFor="gen-pool">Games from</label>
-          <select id="gen-pool" value={pool} onChange={event => setPool(event.target.value as GeneratorPool)}>
-            <option value="simplified">Simplified</option>
-            <option value="advanced">Full archive (Econaut)</option>
           </select>
         </div>
       </div>

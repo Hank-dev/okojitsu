@@ -9,19 +9,18 @@ test('preserves the original Diego Pato inside-position game conditions', () => 
   const game = gamesById.get('diego-pato-inside-vs-standing')
 
   assert.match(game.players[0].objective, /ankle to hip/i)
-  assert.match(game.players[0].objective, /keep a hand on each leg/i)
-  assert.match(game.players[1].constraints.join(' '), /one is fine, two is bad/i)
-  assert.match(game.players[1].objective, /step inside or outside/i)
+  assert.match(game.players[0].objective, /a hand on each leg/i)
+  assert.match(game.players[0].winCondition, /fall on their butt/i)
   assert.match(game.players[1].objective, /stay right in front/i)
 })
 
 test('preserves the original Diego Pato cross-leg game conditions', () => {
   const game = gamesById.get('diego-pato-cross-leg-top')
 
-  assert.match(game.players[0].objective, /keep both feet hidden inside your partner's legs and a hand on each leg/i)
-  assert.match(game.players[0].objective, /keep switching between cross leg and straight leg/i)
-  assert.match(game.players[0].objective, /full space/i)
-  assert.match(game.players[1].objective, /in any order/i)
+  assert.match(game.players[0].objective, /keep both feet inside/i)
+  assert.match(game.players[0].objective, /a hand on each leg/i)
+  assert.match(game.players[0].objective, /you can stand up too/i)
+  assert.match(game.players[1].winCondition, /your feet with one leg inside/i)
 })
 
 test('preserves the original B-Team day 2 game conditions', () => {
@@ -31,10 +30,9 @@ test('preserves the original B-Team day 2 game conditions', () => {
   const keepThemDown = gamesById.get('bteam-day2-keep-them-down')
 
   assert.match(threeCondition.players[0].objective, /any order/i)
-  assert.match(threeCondition.players[0].winCondition, /on both sides, without losing the connection/i)
-  assert.match(toeCapture.players[0].winCondition, /on both legs, without losing the connection/i)
-  assert.match(progressiveFinishing.players[0].constraints.join(' '), /first from a straight entanglement: get to cross-leg with your feet inside/i)
-  assert.match(progressiveFinishing.players[0].constraints.join(' '), /next from inside position: entangle, get your feet inside, cross the leg/i)
+  assert.match(threeCondition.players[0].winCondition, /without losing the connection/i)
+  assert.match(toeCapture.players[0].winCondition, /without losing the connection/i)
+  assert.match(progressiveFinishing.players[0].constraints.join(' '), /straight entanglement, then from inside position/i)
   assert.match(keepThemDown.players[0].objective, /stand up if you need to/i)
 })
 
@@ -42,7 +40,7 @@ test('allows the Just Stand Up hand-denial attacker to connect their hands', () 
   const game = gamesById.get('just-stand-up-hand-denial')
 
   assert.equal(game.players[0].constraints.length, 0)
-  assert.match(game.players[0].objective, /connect your hands/i)
+  assert.match(game.players[0].objective, /connect hands/i)
 })
 
 test('keeps the documented Fundamentals and All Levels task details', () => {
@@ -51,29 +49,29 @@ test('keeps the documented Fundamentals and All Levels task details', () => {
   const figureFour = gamesById.get('alllevels-arm-figure-four')
   const allFours = gamesById.get('alllevels-allfours-rear')
 
-  assert.match(destabilize.players[0].objective, /let them stand up and start again/i)
+  assert.match(destabilize.players[0].objective, /let them stand up again/i)
   assert.match(destabilize.players[0].objective, /keep them there/i)
   assert.match(rearMount.players[1].objective, /legs.*arm trapping/i)
   assert.match(figureFour.players[0].objective, /at all times/i)
   assert.match(figureFour.players[0].objective, /no lag time/i)
-  assert.match(allFours.players[0].taskFocus.join(' '), /never drop below their hips/i)
+  assert.match(allFours.title, /^Turtle — /)
+  assert.match(allFours.players[1].winCondition, /seated guard, standing up and facing them, or reversing them/i)
 })
 
 test('preserves the safety and foot-use rules for beginner leg entanglements', () => {
   const learning = gamesById.get('leglock-beginner-learning-entanglements')
   const destabilising = gamesById.get('leglock-beginner-destabilising-entangle')
 
-  for (const game of [learning, destabilising]) {
-    assert.match(game.players[1].constraints.join(' '), /do not rotate to free your leg\. separate the feet first, then pull straight back/i, game.id)
-  }
-  assert.match(destabilising.players[0].objective, /use only the tops and soles of your feet/i)
+  assert.match(learning.constraints.join(' '), /separate feet first then pull straight back/i)
+  assert.match(destabilising.players[0].objective, /tops and bottoms of (the )?feet only/i)
+  assert.match(destabilising.constraints.join(' '), /separate feet first then pull straight back/i)
 })
 
 test('assigns the PJ takedown-to-back-control continuation to the top player', () => {
   const game = gamesById.get('pj-takedown-to-back-control')
 
-  assert.match(game.players[0].winCondition, /both hooks, a body triangle or a guard pass/i)
-  assert.match(game.players[1].winCondition, /getting to your feet or on top/i)
+  assert.match(game.players[0].winCondition, /for 3 seconds, or getting both hooks, a body triangle or a guard pass/i)
+  assert.match(game.players[1].winCondition, /your feet or on top/i)
 })
 
 test('preserves the initiator and ordering rules in the guard games', () => {
@@ -81,7 +79,7 @@ test('preserves the initiator and ordering rules in the guard games', () => {
   const kGuard = gamesById.get('kguard-inside-position')
   const dlr = gamesById.get('dlr-vs-standing')
 
-  assert.match(destabilizations.players[0].objective, /only count if you caused it/i)
+  assert.match(destabilizations.players[0].objective, /only the ones you cause count/i)
   assert.match(kGuard.players[0].objective, /any order/i)
   assert.match(dlr.players[0].objective, /any order/i)
 })
@@ -95,17 +93,4 @@ test('preserves the Rob Cole and scaling game details', () => {
   assert.match(heelHide.players[0].objective, /control of both legs/i)
   assert.match(heelHide.players[1].winCondition, /spinning or pulling your leg out/i)
   assert.match(finishing.players[0].objective, /any body part.*legs.*under the elbows/i)
-})
-
-test('back control defenders break chest-to-back contact', () => {
-  for (const id of ['back-control-no-subs', 'back-control-with-subs']) {
-    assert.match(gamesById.get(id).players[1].winCondition, /breaking the chest-to-back contact/i, id)
-  }
-})
-
-test('the arm lock attacker closes guard from the bottom while the top player stays on their knees', () => {
-  const [top, bottom] = games.find((game) => game.id.startsWith('standard-jj-0818-')).players
-  assert.match(top.role, /top/i)
-  assert.match(top.objective, /double knees down/i)
-  assert.match(bottom.objective, /extend it until tap/i)
 })

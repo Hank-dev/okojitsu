@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { SEED_GAMES } from '../src/gameCatalogue.ts'
+import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import { getLegLockStart, suggestLegLockGroup } from '../src/legLockTaxonomy.ts'
 
 test('distinguishes the starting position, finishing objective, and explicit no-submission rule', () => {

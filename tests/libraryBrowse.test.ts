@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import ts from 'typescript'
 import gamesData from '../src/data/games.json' with { type: 'json' }
-import { ECO_SAVANT_RETIRED_SEED_GAMES, SEED_GAMES, normalizeLegacyGame } from '../src/gameCatalogue.ts'
+import { ECO_SAVANT_RETIRED_SEED_GAMES, normalizeLegacyGame } from '../src/gameCatalogue.ts'
+import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import type { Game } from '../src/types.ts'
 import * as library from '../src/library.ts'
 import * as pinning from '../src/pinningObjectives.ts'
@@ -15,7 +16,7 @@ import { GUARD_GROUPS } from '../src/guardGroups.ts'
 import * as wrestling from '../src/wrestlingObjectives.ts'
 import * as handLocks from '../src/wrestlingHandLocks.ts'
 import * as wrestlingBrowse from '../src/wrestlingBrowse.ts'
-import * as gameFinder from '../src/gameFinder.ts'
+import * as gameFinder from '../src/finderIndex.ts'
 import * as seriesPlaces from '../src/seriesPlaces.ts'
 import { CATEGORY_META, LEVEL_META, TYPE_META, SKILL_ORDER, SKILL_META } from '../src/types.ts'
 
@@ -104,7 +105,7 @@ test('LibraryPage renders GameFinder directly without legacy Subcategories or Se
   assert.equal(finder.props.matchingIds.size, SEED_GAMES.length)
   assert.equal(finder.props.savantMatchingIds.size, SEED_GAMES.length + ECO_SAVANT_RETIRED_SEED_GAMES.length)
 
-  // Search starts collapsed as an icon button, expands when clicked, and finds retired Eco Savant games.
+  // Search starts collapsed as an icon button, expands when clicked, and finds distinct-constraint games, which are active in this library.
   assert.ok(!nodes.some(node => node.type === 'button' && textOf(node).startsWith('Filters')))
   assert.ok(!nodes.some(node => node.type === 'input' && node.props['aria-label'] === 'Search games'), 'search input is collapsed until opened')
   const searchTrigger = ui.find(node => node.type === 'button' && node.props.className === 'atlas-search-trigger' && node.props['aria-label'] === 'Search games')
@@ -114,19 +115,16 @@ test('LibraryPage renders GameFinder directly without legacy Subcategories or Se
   searchInput.props.onChange({ target: { value: 'Back-to-Back Standing' } })
   const searchedFinder = ui.find(node => node.type === 'GameFinder')
   assert.equal(searchedFinder.props.searching, true)
-  assert.equal(searchedFinder.props.matchingIds.has('standard-jj-0225-back-to-back-standing-game'), false)
+  assert.equal(searchedFinder.props.matchingIds.has('standard-jj-0225-back-to-back-standing-game'), true)
   assert.equal(searchedFinder.props.savantMatchingIds.has('standard-jj-0225-back-to-back-standing-game'), true)
 
-  // Opening a retired Eco Savant game displays the Eco Savant banner and comparison button.
-  const retiredSavant = ECO_SAVANT_RETIRED_SEED_GAMES.find(game => game.id === 'standard-jj-0225-back-to-back-standing-game')!
-  searchedFinder.props.onOpen(retiredSavant, null, null)
+  // Opening one displays its note, without a comparison button because no other game replaces it.
+  const savantExtra = SEED_GAMES.find(game => game.id === 'standard-jj-0225-back-to-back-standing-game')!
+  searchedFinder.props.onOpen(savantExtra, null, null)
   const dialogNodes = ui.all()
   assert.ok(dialogNodes.some(node => node.props.className === 'finder-savant-banner'))
-  const compareBtn = dialogNodes.find(node => node.props.className === 'finder-savant-compare')!
-  assert.ok(compareBtn)
-  compareBtn.props.onClick()
-  const switchedDetail = ui.find(node => node.type === 'GameDetailInline')
-  assert.equal(switchedDetail.props.game.id, gameFinder.getSavantReplacedById(retiredSavant.id))
+  assert.ok(!dialogNodes.some(node => node.props.className === 'finder-savant-compare'))
+  assert.equal(ui.find(node => node.type === 'GameDetailInline').props.game.id, savantExtra.id)
 
   // Clear all resets search and restores full matching sets.
   ui.find(node => node.props.className === 'atlas-clear-all').props.onClick()

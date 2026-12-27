@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ADVANCED_EXCLUDED_IDS, GRIPFIGHT_OPENER_IDS } from '../src/finderCuration.ts'
-import { SEED_GAMES, normalizeLegacyGame } from '../src/gameCatalogue.ts'
-import { COMMON_THREADS, FINDER_POSITIONS, getPrimaryFinderPosition } from '../src/gameFinder.ts'
+import { normalizeLegacyGame } from '../src/gameCatalogue.ts'
+import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
+import { COMMON_THREADS, FINDER_POSITIONS, getPrimaryFinderPosition } from '../src/finderIndex.ts'
 import { CORE_ENGAGEMENTS, generateSession, getSwapAlternatives } from '../src/sessionGenerator.ts'
 import { getSuggestions } from '../src/suggestionEngine.ts'
 
@@ -122,7 +123,7 @@ test('GameSuggestions balances across ecological engagements including guard gam
   const standingGame = SEED_GAMES.find(game => getPrimaryFinderPosition(game)?.id === 'standing' && !ADVANCED_EXCLUDED_IDS.has(game.id))!
   const suggestions = getSuggestions([standingGame.id], SEED_GAMES)
   assert.ok(suggestions.some(s => s.type === 'balance' && /Guarded/i.test(s.reason)))
-  assert.ok(suggestions.some(s => s.type === 'balance' && /Pinning & Finishing/i.test(s.reason)))
+  assert.ok(suggestions.some(s => s.type === 'balance' && /Pinning/i.test(s.reason)))
   assert.ok(suggestions.every(s => !ADVANCED_EXCLUDED_IDS.has(s.gameId)))
 })
 

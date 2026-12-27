@@ -11,10 +11,14 @@ export interface Progression {
   nextId: string | null
 }
 
+/** Terminal: the player wins by reaching something. Continuous: by keeping something up for the whole round. */
+export type WinType = 'terminal' | 'continuous'
+
 export interface PlayerRole {
   role: string;
-  objective: string;
+  objective: string; // shown as "Task focus"; '' when the win condition says it all
   winCondition: string;
+  winType?: WinType;
   constraints: string[];
   taskFocus?: string[];
 }
@@ -23,8 +27,6 @@ export interface Game {
   id: string;
   title: string;
   category: string;
-  /** Legacy single-value field kept for previously published games. */
-  subcategory?: string;
   subcategories?: string[];
   source: string;
   level: string;
@@ -80,7 +82,6 @@ export interface CategoryMeta {
   color: string;
   description: string;
   image?: string;
-  subcategories?: string[];
 }
 
 export type CategoryMetaMap = Record<string, CategoryMeta>

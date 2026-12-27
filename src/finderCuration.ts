@@ -1,6 +1,6 @@
 // Pure declarative curation tables for the Simplified (default) and Trimmed Advanced finders.
 // No React imports. Every retirement/exclusion/alias is reversible in one line.
-import type { CommonThreadId, FinderPositionId, FinderSide } from './gameFinder'
+import type { CommonThreadId, FinderPositionId, FinderSide } from './finderIndex'
 import { K_GUARD_ALIGNMENT } from './guardObjectives'
 
 export interface CuratedAdvancedBundle {
@@ -1048,7 +1048,6 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "gameIds": [
       "seminar-guard-pass-hips-shoulders",
       "standard-jj-0319-hip-to-shoulder-connection-game-three-starting-positions",
-      "crab-ride-hips-shoulders",
       "standard-jj-0359-chest-to-chest-hips-to-shoulders-head-and-arm-attachment",
       "standard-jj-0848-phase-shifted-finish-condition-game"
     ],
@@ -1252,6 +1251,8 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "representative": "pinning-stopping-rotation-back",
     "gameIds": [
       "pinning-stopping-rotation-back",
+      "crab-ride-hips-shoulders",
+      "okojitsu-part-2-hips-to-shoulders",
       "standard-jj-0833-chest-to-back-hip-coverage-chase",
       "standard-jj-0821-back-control-elbow-management-no-hooks",
       "standard-jj-0854-back-control-maintenance"
@@ -1497,7 +1498,6 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
       "back-control-with-subs",
       "standard-jj-0792-chest-to-back-submit-from-behind-or-defend",
       "okojitsu-submit-from-behind",
-      "okojitsu-part-2-hips-to-shoulders",
       "back-arm-trap-finish",
       "custom-359df540-2449-4dfa-b691-3e62203a6e8a"
     ],
@@ -1555,14 +1555,11 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "position": "legs",
     "side": "any",
     "problem": "Enter an entanglement",
-    "title": "Enter from K-guard, DLR, seated & disconnected",
-    "representative": "kguard-inside-position",
+    "title": "Enter from seated & disconnected",
+    "representative": "standard-jj-0528-guard-single-hook-start-entangle-at-any-time-version-2",
     "gameIds": [
-      "kguard-inside-position",
-      "dlr-vs-standing",
       "standard-jj-0528-guard-single-hook-start-entangle-at-any-time-version-2",
-      "standard-jj-0240-seated-vs-standing-entangle-destabilize-toe-catch-or-double-x",
-      "standard-jj-0486-reverse-x-hip-collection-game"
+      "standard-jj-0240-seated-vs-standing-entangle-destabilize-toe-catch-or-double-x"
     ],
     "thread": "isolation-finishing"
   },
@@ -1717,7 +1714,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "position": "legs",
     "side": "any",
     "problem": "Secure a finishing grip",
-    "title": "Capture toes & build the false grip",
+    "title": "Get the false grip",
     "representative": "standard-jj-0738-inside-entanglement-false-grip-capture-game-1",
     "gameIds": [
       "standard-jj-0738-inside-entanglement-false-grip-capture-game-1",
@@ -1905,17 +1902,20 @@ export const GRIPFIGHT_OPENER_IDS: ReadonlySet<string> = new Set([
   'grip-fighting-more-grips',
   'standard-jj-0621-hand-fight-inside-or-outside-with-head-continuous',
   'pj-hand-fighting-inside-position',
-  'pj-hand-fighting-post-round',
 ])
 
-/** Default Simplified playbook: one prototype per concept + intact & unified progressions + linked club custom games. */
+/**
+ * The library's subcategories, named after the position a game starts from where that says enough.
+ * A series is shown whole in one section. A step that belongs somewhere else is also listed there on its own.
+ * Games not listed here are placed by `defaultSectionFor` in finderIndex.ts.
+ */
 export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
   {
     "id": "standing-handfight",
     "position": "standing",
     "side": "any",
-    "label": "Handfight & grips",
-    "hint": "Inside space, head position, snapdowns, two-on-ones, and consecutive touches",
+    "label": "Hand Fighting",
+    "hint": "Grips, head position, inside space, and touches",
     "items": [
       {
         "kind": "game",
@@ -1934,13 +1934,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       },
       {
         "kind": "game",
-        "gameId": "standard-jj-0105-consecutive-touch-hand-fight-game",
-        "concept": "Consecutive touches (pure)"
-      },
-      {
-        "kind": "game",
-        "gameId": "corbe-singapore-snap-or-lift",
-        "concept": "Snapdown or two leg lifts"
+        "gameId": "pj-hand-fighting-inside-position"
       },
       {
         "kind": "series",
@@ -1950,6 +1944,15 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
           "standard-jj-0728-2v1-hand-fight-to-underhook",
           "standard-jj-0729-2v1-hand-fight-to-underhook-to-close-hand-connection"
         ]
+      },
+      {
+        "kind": "game",
+        "gameId": "greg-bteam-hand-fight-collect",
+        "concept": "Collect touches to lock hands"
+      },
+      {
+        "kind": "game",
+        "gameId": "greg-hands-down-knee-touch"
       }
     ]
   },
@@ -1957,28 +1960,9 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "id": "standing-clinch",
     "position": "standing",
     "side": "any",
-    "label": "Lock hands & clinch",
-    "hint": "Over-under, overhook/underhook dilemmas, foot sweeps, and touches to locked hands",
+    "label": "Clinch",
+    "hint": "Over/under and locked hands",
     "items": [
-      {
-        "kind": "game",
-        "gameId": "standard-jj-0663-over-under-to-close-hand-connection",
-        "concept": "Over-under to locked hands"
-      },
-      {
-        "kind": "game",
-        "gameId": "scaling-handfight",
-        "concept": "Self-scaled handfight ladder"
-      },
-      {
-        "kind": "game",
-        "gameId": "standard-jj-0061-foot-sweep-game",
-        "preferIds": [
-          "custom-3a7aa615-bcf1-440a-8399-dac230d738d8",
-          "standard-jj-0061-foot-sweep-game"
-        ],
-        "concept": "Foot sweeps vs. underhook lock"
-      },
       {
         "kind": "series",
         "id": "10p-series",
@@ -1991,8 +1975,11 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       },
       {
         "kind": "game",
-        "gameId": "greg-bteam-hand-fight-collect",
-        "concept": "Collect touches to lock hands"
+        "gameId": "scott-over-under-disconnect"
+      },
+      {
+        "kind": "game",
+        "gameId": "sjj-queretaro-day2-over-under-to-single-leg"
       }
     ]
   },
@@ -2000,14 +1987,9 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "id": "standing-legs",
     "position": "standing",
     "side": "any",
-    "label": "Single leg & takedowns",
-    "hint": "One hold-and-move single leg, entries from neutral/clinch, finishes, double leg, and connected takedowns",
+    "label": "Single Leg & Takedowns",
+    "hint": "Leg attacks from entry to finish",
     "items": [
-      {
-        "kind": "game",
-        "gameId": "standard-jj-0622-hand-fight-with-win-conditions-underhook-or-leg-pick",
-        "concept": "Open standing leg pickup"
-      },
       {
         "kind": "series",
         "id": "sjj-queretaro-day2-standing",
@@ -2025,11 +2007,6 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       },
       {
         "kind": "game",
-        "gameId": "custom-1787506789109",
-        "concept": "Head-inside single leg finish"
-      },
-      {
-        "kind": "game",
         "gameId": "standard-jj-0677-single-leg-destabilize-and-cover-the-hips-terminal",
         "concept": "Single leg & cover the hips"
       },
@@ -2037,6 +2014,10 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         "kind": "game",
         "gameId": "standard-jj-0482-double-leg-development-progression-game",
         "concept": "Single leg to double leg"
+      },
+      {
+        "kind": "game",
+        "gameId": "scott-two-on-one-single"
       },
       {
         "kind": "series",
@@ -2047,6 +2028,18 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
           "greg-connection-cycling",
           "custom-09a11a2d-bacb-45ec-930f-791ce17bbfbe"
         ]
+      },
+      {
+        "kind": "game",
+        "gameId": "10p-upper-vs-lower"
+      },
+      {
+        "kind": "game",
+        "gameId": "standard-jj-0369-leg-shot-finishing-defender-hands-behind-back"
+      },
+      {
+        "kind": "game",
+        "gameId": "pj-takedown-to-back-control"
       }
     ]
   },
@@ -2054,8 +2047,8 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "id": "standing-behind",
     "position": "standing",
     "side": "any",
-    "label": "Get behind",
-    "hint": "Getting behind from neutral, rear bodylock control, mat returns, and hand denial",
+    "label": "Getting Behind",
+    "hint": "Getting behind, staying there, and mat returns",
     "items": [
       {
         "kind": "series",
@@ -2073,22 +2066,17 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         "concept": "Rear bodylock mat returns"
       },
       {
-        "kind": "series",
-        "id": "just-stand-up-connect",
-        "label": "Rear hand denial & re-attacks",
-        "stepIds": [
-          "just-stand-up-hand-denial",
-          "just-stand-up-reattack"
-        ]
+        "kind": "game",
+        "gameId": "custom-09a11a2d-bacb-45ec-930f-791ce17bbfbe"
       }
     ]
   },
   {
-    "id": "guarded-bottom-connection",
+    "id": "guarded-bottom-supine",
     "position": "guarded",
     "side": "bottom",
-    "label": "Keep connection & inside space",
-    "hint": "Inside hooks, guard retention, seated handfighting, and knee-shield recovery",
+    "label": "Supine Guard",
+    "hint": "On the back with the feet in front, inside position and Reverse X included",
     "items": [
       {
         "kind": "series",
@@ -2115,24 +2103,48 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       },
       {
         "kind": "game",
-        "gameId": "corbe-london-stay-seated",
-        "alignment": "Open / Supine & Seated",
-        "concept": "Seated guard retention"
+        "gameId": "pj-guard-pummeling"
       },
       {
         "kind": "game",
-        "gameId": "okojitsu-finding-closed-connections",
-        "alignment": "Half & Knee shield",
-        "concept": "Knee-shield retention & recovery"
+        "gameId": "corbe-london-stand-to-neutral"
+      },
+      {
+        "kind": "game",
+        "gameId": "diego-pato-inside-vs-standing"
+      },
+      {
+        "kind": "game",
+        "gameId": "standard-jj-0486-reverse-x-hip-collection-game",
+        "alignment": K_GUARD_ALIGNMENT
       }
     ]
   },
   {
-    "id": "guarded-bottom-destabilize",
+    "id": "guarded-bottom-outside",
     "position": "guarded",
     "side": "bottom",
-    "label": "Destabilize & wrestle up",
-    "hint": "Seated guard to wrestle-ups, knee-shield off-balances, height cues, closed-guard posts, and K-guard / De La Riva entries",
+    "label": "Outside Guards",
+    "hint": "K-Guard and De La Riva",
+    "items": [
+      {
+        "kind": "game",
+        "gameId": "kguard-inside-position",
+        "alignment": K_GUARD_ALIGNMENT
+      },
+      {
+        "kind": "game",
+        "gameId": "dlr-vs-standing",
+        "alignment": K_GUARD_ALIGNMENT
+      }
+    ]
+  },
+  {
+    "id": "guarded-bottom-seated",
+    "position": "guarded",
+    "side": "bottom",
+    "label": "Seated & Butterfly Guard",
+    "hint": "Hand fighting, wrestling up, and upper-body connections from a seat",
     "items": [
       {
         "kind": "series",
@@ -2148,6 +2160,41 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         ]
       },
       {
+        "kind": "game",
+        "gameId": "seated-handfight"
+      },
+      {
+        "kind": "game",
+        "gameId": "standard-jj-0580-double-knees-down-adding-standing-option-shift-focus-to-legs-when-partner-stands",
+        "concept": "Kneeling-to-standing height shift",
+        "alignment": "Open / Supine & Seated"
+      },
+      {
+        "kind": "game",
+        "gameId": "seated-upper-stay-connected"
+      },
+      {
+        "kind": "game",
+        "gameId": "seated-upper-clinch-back"
+      },
+      {
+        "kind": "game",
+        "gameId": "seated-upper-wrist-control"
+      },
+      {
+        "kind": "game",
+        "gameId": "seated-upper-overhook-escape"
+      }
+    ]
+  },
+  {
+    "id": "guarded-bottom-half",
+    "position": "guarded",
+    "side": "bottom",
+    "label": "Half Guard",
+    "hint": "Half guard and knee shield for the guard player",
+    "items": [
+      {
         "kind": "series",
         "id": "halfguard-knee-shield",
         "label": "Knee-shield half guard",
@@ -2157,29 +2204,22 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
           "halfguard-knee-shield-feet-inside",
           "halfguard-knee-shield-entanglement"
         ]
-      },
-      {
-        "kind": "game",
-        "gameId": "standard-jj-0580-double-knees-down-adding-standing-option-shift-focus-to-legs-when-partner-stands",
-        "alignment": "Open / Supine & Seated",
-        "concept": "Kneeling-to-standing height shift"
-      },
-      {
-        "kind": "game",
-        "gameId": "standard-jj-0756-closed-guard-cause-three-postings",
-        "alignment": "Closed guard",
-        "concept": "Closed guard: force three posts"
-      },
-      ...kGuardEntries.map(gameId => ({ kind: 'game' as const, gameId, alignment: K_GUARD_ALIGNMENT }))
+      }
     ]
   },
   {
-    "id": "guarded-bottom-upper",
+    "id": "guarded-bottom-closed",
     "position": "guarded",
     "side": "bottom",
-    "label": "Upper-body attacks & closed guard",
-    "hint": "Punishing posts with underhooks, shoulder transitions, triangles, and armlocks",
+    "label": "Closed Guard",
+    "hint": "Posts, shoulder connections, triangles and armbars",
     "items": [
+      {
+        "kind": "game",
+        "gameId": "standard-jj-0756-closed-guard-cause-three-postings",
+        "concept": "Closed guard: force three posts",
+        "alignment": "Closed guard"
+      },
       {
         "kind": "series",
         "id": "standard-jj-week14full-closed-guard-post-to-underhook-to-locked-hands-59",
@@ -2193,8 +2233,18 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "game",
         "gameId": "kguard-dlr-closed-guard-together",
+        "concept": "Closed guard integration (shoulders or legs)",
+        "alignment": "Closed guard"
+      },
+      {
+        "kind": "series",
+        "id": "standard-jj-week26-unlock-breaking-position-direct-finish-68",
+        "label": "Closed guard to armlock finish",
         "alignment": "Closed guard",
-        "concept": "Closed guard integration (shoulders or legs)"
+        "stepIds": [
+          "standard-jj-0831-unlock-breaking-position-direct-finish",
+          "standard-jj-0832-closed-guard-setup-to-unlock-breaking-position"
+        ]
       },
       {
         "kind": "series",
@@ -2207,14 +2257,8 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         ]
       },
       {
-        "kind": "series",
-        "id": "standard-jj-week26-unlock-breaking-position-direct-finish-68",
-        "label": "Closed guard to armlock finish",
-        "alignment": "Closed guard",
-        "stepIds": [
-          "standard-jj-0831-unlock-breaking-position-direct-finish",
-          "standard-jj-0832-closed-guard-setup-to-unlock-breaking-position"
-        ]
+        "kind": "game",
+        "gameId": "seated-upper-head-arm-trap"
       }
     ]
   },
@@ -2222,14 +2266,14 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "id": "guarded-top-clear",
     "position": "guarded",
     "side": "top",
-    "label": "Clear feet & hold the knee line",
-    "hint": "Strip feet, hold inside/outside knee lines, passing touches, and open closed guard",
+    "label": "Open the Guard & Clear the Feet",
+    "hint": "Opening closed guard, clearing the feet, and holding the knee line",
     "items": [
       {
         "kind": "game",
         "gameId": "ttbjj-eirik-1124-stay-on-top-keep-them-down",
-        "alignment": "Open / Supine & Seated",
-        "concept": "Stay on top, keep feet off"
+        "concept": "Stay on top, keep feet off",
+        "alignment": "Open / Supine & Seated"
       },
       {
         "kind": "series",
@@ -2244,16 +2288,6 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       },
       {
         "kind": "series",
-        "id": "club-clear-feet-touches",
-        "label": "Clear the feet & outside touches",
-        "alignment": "Open / Supine & Seated",
-        "stepIds": [
-          "custom-484f0138-a988-4636-839f-60bf884e4e9a",
-          "custom-74dd4889-72fe-42c1-9897-1f47a2788f53"
-        ]
-      },
-      {
-        "kind": "series",
         "id": "outside-camping",
         "label": "Outside camping & knee line",
         "alignment": "Open / Supine & Seated",
@@ -2264,36 +2298,51 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         ]
       },
       {
-        "kind": "series",
-        "id": "standard-jj-greg-souders-a-constraints-led-approach-to-guard-passing-both-knee-pit-touches-49",
-        "label": "Knee-pit touches to outside passing",
-        "alignment": "Open / Supine & Seated",
-        "stepIds": [
-          "standard-jj-0608-both-knee-pit-touches",
-          "standard-jj-0609-outside-touch-around-both-sides"
-        ]
-      },
-      {
         "kind": "game",
         "gameId": "standard-jj-0613-closed-guard-opening-hands-on-body",
-        "alignment": "Closed guard",
-        "concept": "Open closed guard"
+        "concept": "Open closed guard",
+        "alignment": "Closed guard"
       }
     ]
   },
   {
-    "id": "guarded-top-finish",
+    "id": "guarded-top-hips",
     "position": "guarded",
     "side": "top",
-    "label": "Advance to hips & finish the pass",
-    "hint": "Touches to center lock, double-under passing, wrist-pin passing, and half-guard passing",
+    "label": "Pass to the Hips or Shoulders",
+    "hint": "Past the legs to locked hands or a pin",
     "items": [
       {
         "kind": "game",
         "gameId": "ttbjj-eirik-1124-touch-both-sides-then-connect",
-        "alignment": "Open / Supine & Seated",
-        "concept": "Touch both sides, then connect"
+        "concept": "Touch both sides, then connect",
+        "alignment": "Open / Supine & Seated"
       },
+      {
+        "kind": "game",
+        "gameId": "bteam-pass-insides"
+      },
+      {
+        "kind": "game",
+        "gameId": "seminar-standing-to-locked-hands"
+      },
+      {
+        "kind": "game",
+        "gameId": "seminar-denying-feet-disconnected"
+      },
+      {
+        "kind": "game",
+        "gameId": "seminar-full-process-seated"
+      }
+    ]
+  },
+  {
+    "id": "guarded-top-under",
+    "position": "guarded",
+    "side": "top",
+    "label": "Under-the-Legs Passing",
+    "hint": "Double under",
+    "items": [
       {
         "kind": "series",
         "id": "double-under",
@@ -2304,13 +2353,16 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
           "double-under-connecting-hands",
           "double-under-knees-from-standing"
         ]
-      },
-      {
-        "kind": "game",
-        "gameId": "seminar-guard-pass-hips-shoulders",
-        "alignment": "Open / Supine & Seated",
-        "concept": "Hips to shoulders (scaled distance)"
-      },
+      }
+    ]
+  },
+  {
+    "id": "guarded-top-half",
+    "position": "guarded",
+    "side": "top",
+    "label": "Passing Half Guard",
+    "hint": "Half guard and knee cut for the passer",
+    "items": [
       {
         "kind": "series",
         "id": "wrist-pin-passing",
@@ -2321,59 +2373,39 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
           "wrist-pin-under-elbows",
           "wrist-pin-clearing-knee"
         ]
-      },
-      {
-        "kind": "series",
-        "id": "club-half-guard-passing",
-        "label": "Half-guard passing",
-        "alignment": "Half & Knee shield",
-        "stepIds": [
-          "custom-bd8d997b-d1c0-4e6c-a4d8-0c2ee37a457a",
-          "custom-25cc9448-f8c3-478a-adec-9e0aed8e1693"
-        ]
       }
     ]
   },
   {
-    "id": "pinning-ride",
+    "id": "pinning-turtle",
     "position": "pinning-finishing",
     "side": "any",
-    "label": "Breaking base & taking the back",
-    "hint": "Turtle rides, rear bodylocks, back takes from scrambles, get-ups, and pin escapes",
+    "label": "Turtle",
+    "hint": "Rides, breakdowns, get-ups, and back takes from turtle",
     "items": [
       {
         "kind": "game",
         "gameId": "standard-jj-0392-rear-body-lock-grounded-turtle-continuous-control",
-        "alignment": "Turtle & Front headlock",
-        "concept": "Turtle rear bodylock ride"
+        "concept": "Turtle rear bodylock ride",
+        "alignment": "Turtle & Front headlock"
       },
       {
         "kind": "game",
         "gameId": "turtle-stay-behind",
-        "alignment": "Turtle & Front headlock",
-        "concept": "Turtle stay behind & break base"
+        "concept": "Turtle stay behind & break base",
+        "alignment": "Turtle & Front headlock"
       },
       {
         "kind": "series",
-        "id": "club-turtle-to-back",
-        "label": "Turtle to back take",
-        "alignment": "Turtle & Front headlock",
+        "id": "just-stand-up-getup",
+        "label": "Grounded get-ups & breakdowns",
+        "alignment": "Chest-to-chest",
         "stepIds": [
-          "custom-1787602769475",
-          "custom-variation-267cef02-3878-4588-8852-42e00423847d"
+          "just-stand-up-one-hand-knee",
+          "just-stand-up-turtle-breakdown",
+          "just-stand-up-chest-no-hands",
+          "just-stand-up-chest-free-grip"
         ]
-      },
-      {
-        "kind": "game",
-        "gameId": "seminar-back-take-hip",
-        "alignment": "Chest-to-back & Back",
-        "concept": "Back take from hip control"
-      },
-      {
-        "kind": "game",
-        "gameId": "sjj-all-levels-0921-chest-to-back-before-they-stand",
-        "alignment": "Chest-to-back & Back",
-        "concept": "Chest-to-back before they stand"
       },
       {
         "kind": "series",
@@ -2388,14 +2420,51 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       },
       {
         "kind": "series",
-        "id": "just-stand-up-getup",
-        "label": "Grounded get-ups & breakdowns",
-        "alignment": "Chest-to-chest",
+        "id": "club-turtle-to-back",
+        "label": "Turtle to back take",
+        "alignment": "Turtle & Front headlock",
         "stepIds": [
-          "just-stand-up-one-hand-knee",
-          "just-stand-up-turtle-breakdown",
-          "just-stand-up-chest-no-hands",
-          "just-stand-up-chest-free-grip"
+          "custom-1787602769475",
+          "custom-variation-267cef02-3878-4588-8852-42e00423847d"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pinning-back",
+    "position": "pinning-finishing",
+    "side": "any",
+    "label": "Back Taking & Back Control",
+    "hint": "Getting to the back and keeping it",
+    "items": [
+      {
+        "kind": "game",
+        "gameId": "pinning-stopping-rotation-back",
+        "concept": "Chest-to-back without hooks",
+        "alignment": "Chest-to-back & Back"
+      },
+      {
+        "kind": "game",
+        "gameId": "crab-ride-hips-shoulders"
+      },
+      {
+        "kind": "game",
+        "gameId": "okojitsu-part-2-hips-to-shoulders"
+      },
+      {
+        "kind": "game",
+        "gameId": "custom-variation-267cef02-3878-4588-8852-42e00423847d"
+      },
+      {
+        "kind": "series",
+        "id": "back-control-prog",
+        "label": "Back control & arm traps",
+        "alignment": "Chest-to-back & Back",
+        "stepIds": [
+          "back-control-no-subs",
+          "back-arm-trap-survival",
+          "back-arm-trap-finish",
+          "back-control-with-subs"
         ]
       }
     ]
@@ -2404,8 +2473,8 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "id": "pinning-hold",
     "position": "pinning-finishing",
     "side": "any",
-    "label": "Hold & complete the pin",
-    "hint": "Unified chest-to-chest elbow pinning ladder, side pin completion, and chest-to-back control",
+    "label": "Pins & Mount",
+    "hint": "Holding down, getting under the elbows, and precursors",
     "items": [
       {
         "kind": "series",
@@ -2421,45 +2490,27 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         ]
       },
       {
-        "kind": "series",
-        "id": "seminar-pinning-prog",
-        "label": "Complete the pin from side",
-        "alignment": "Chest-to-chest",
-        "stepIds": [
-          "seminar-segmentation-to-pin",
-          "seminar-completing-full-pin-side"
-        ]
+        "kind": "game",
+        "gameId": "seminar-completing-full-pin-side",
+        "alignment": "Chest-to-chest"
       },
       {
         "kind": "game",
-        "gameId": "pinning-stopping-rotation-back",
-        "alignment": "Chest-to-back & Back",
-        "concept": "Chest-to-back without hooks"
+        "gameId": "fundamentals-side-control",
+        "concept": "Side control precursor menu",
+        "alignment": "Chest-to-chest"
       },
       {
         "kind": "game",
-        "gameId": "standard-jj-0109-chest-to-back-control-game",
-        "alignment": "Chest-to-back & Back",
-        "concept": "Hold full back control"
-      }
-    ]
-  },
-  {
-    "id": "pinning-isolate",
-    "position": "pinning-finishing",
-    "side": "any",
-    "label": "Isolate limbs & arm traps",
-    "hint": "Kimura progression, unified mount-to-submission ladder, side-control precursors, and back transitions",
-    "items": [
+        "gameId": "just-stand-up-chest-no-hands"
+      },
       {
-        "kind": "series",
-        "id": "kimura-prog",
-        "label": "Kimura control & attack",
-        "alignment": "Chest-to-chest",
-        "stepIds": [
-          "kimura-keeping-arm-bent",
-          "kimura-attack-from-grip"
-        ]
+        "kind": "game",
+        "gameId": "pinning-getting-elbows-mount"
+      },
+      {
+        "kind": "game",
+        "gameId": "armbar-holding-from-mount"
       },
       {
         "kind": "series",
@@ -2475,24 +2526,16 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       },
       {
         "kind": "game",
-        "gameId": "fundamentals-side-control",
-        "alignment": "Chest-to-chest",
-        "concept": "Side control precursor menu"
-      },
-      {
-        "kind": "game",
-        "gameId": "standard-jj-0110-chest-to-back-to-precursor-transitions-game",
-        "alignment": "Chest-to-back & Back",
-        "concept": "Back to chest-to-chest precursors"
+        "gameId": "armbar-full-process-mount"
       }
     ]
   },
   {
-    "id": "pinning-finish",
+    "id": "pinning-submissions",
     "position": "pinning-finishing",
     "side": "any",
-    "label": "Finish strangles & breaks",
-    "hint": "Front headlock progression, back control & arm-trap finishes, and unified mount-to-armbar ladder",
+    "label": "Upper Body Submissions",
+    "hint": "Front headlock, triangle, armbar, kimura, and submissions from pins and the back",
     "items": [
       {
         "kind": "series",
@@ -2506,16 +2549,26 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         ]
       },
       {
+        "kind": "game",
+        "gameId": "sjj-queretaro-day2-front-headlock-strangle-grips"
+      },
+      {
+        "kind": "game",
+        "gameId": "sjj-queretaro-day2-front-headlock-grip-and-legs"
+      },
+      {
         "kind": "series",
-        "id": "back-control-prog",
-        "label": "Back control & arm traps",
-        "alignment": "Chest-to-back & Back",
+        "id": "triangle-prog",
+        "label": "Triangle setup & finish",
+        "alignment": "Closed guard",
         "stepIds": [
-          "back-control-no-subs",
-          "back-arm-trap-survival",
-          "back-arm-trap-finish",
-          "back-control-with-subs"
+          "triangle-threat-lock",
+          "triangle-full-finish"
         ]
+      },
+      {
+        "kind": "game",
+        "gameId": "seated-upper-head-arm-trap"
       },
       {
         "kind": "series",
@@ -2528,6 +2581,46 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
           "armbar-isolating-breaking",
           "armbar-lock-finish"
         ]
+      },
+      {
+        "kind": "game",
+        "gameId": "armbar-full-process-mount"
+      },
+      {
+        "kind": "series",
+        "id": "standard-jj-week26-unlock-breaking-position-direct-finish-68",
+        "label": "Closed guard to armlock finish",
+        "alignment": "Closed guard",
+        "stepIds": [
+          "standard-jj-0831-unlock-breaking-position-direct-finish",
+          "standard-jj-0832-closed-guard-setup-to-unlock-breaking-position"
+        ]
+      },
+      {
+        "kind": "series",
+        "id": "kimura-prog",
+        "label": "Kimura control & attack",
+        "alignment": "Chest-to-chest",
+        "stepIds": [
+          "kimura-keeping-arm-bent",
+          "kimura-attack-from-grip"
+        ]
+      },
+      {
+        "kind": "game",
+        "gameId": "10p-submitting-under-elbows"
+      },
+      {
+        "kind": "game",
+        "gameId": "mount-under-elbow-submission"
+      },
+      {
+        "kind": "game",
+        "gameId": "back-arm-trap-finish"
+      },
+      {
+        "kind": "game",
+        "gameId": "back-control-with-subs"
       }
     ]
   },
@@ -2535,33 +2628,33 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "id": "ws-enter",
     "position": "legs",
     "side": "any",
-    "label": "Enter an entanglement",
-    "hint": "Beginner leg entries, K-guard, DLR, and inside-position entries",
+    "label": "Entering",
+    "hint": "From inside position to an entanglement",
     "items": [
       {
-        "kind": "series",
-        "id": "leglock-beginner",
-        "label": "Beginner leg entanglements",
-        "stepIds": [
-          "leglock-beginner-learning-entanglements",
-          "leglock-beginner-switching-legs",
-          "leglock-beginner-destabilising-entangle"
-        ]
-      },
-      {
         "kind": "game",
-        "gameId": "kguard-inside-position",
-        "concept": "K-Guard inside position"
-      },
-      {
-        "kind": "game",
-        "gameId": "dlr-vs-standing",
-        "concept": "De La Riva vs. standing"
+        "gameId": "custom-8979da8d-b9cf-4642-b59b-ee45d50bf450"
       },
       {
         "kind": "game",
         "gameId": "supine-inside-vs-entanglement",
         "concept": "Supine inside position vs. entanglement"
+      },
+      {
+        "kind": "game",
+        "gameId": "sjj-queretaro-day2-standing-destabilize-then-entangle"
+      },
+      {
+        "kind": "game",
+        "gameId": "sjj-queretaro-day2-inside-entangle-both-legs"
+      },
+      {
+        "kind": "game",
+        "gameId": "bteam-day2-keep-them-down"
+      },
+      {
+        "kind": "game",
+        "gameId": "leglock-supine-entry-vs-standing"
       }
     ]
   },
@@ -2569,8 +2662,8 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "id": "ws-control",
     "position": "legs",
     "side": "any",
-    "label": "Control, switch & come up / back",
-    "hint": "Club SLX-to-ankle ladder, B-Team progressive leg control, Diego Pato cross-leg, back takes, and standing entanglements",
+    "label": "Holding & Switching",
+    "hint": "Keeping, switching, and getting out of entanglements",
     "items": [
       {
         "kind": "series",
@@ -2595,6 +2688,28 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         ]
       },
       {
+        "kind": "game",
+        "gameId": "sjj-queretaro-day2-entanglement-outside-and-inside"
+      },
+      {
+        "kind": "game",
+        "gameId": "rob-cole-upgrade-race-5050"
+      },
+      {
+        "kind": "game",
+        "gameId": "standard-jj-0253-weighed-foot-standing-entanglement-kajim-s-kid",
+        "concept": "Standing entanglement: hold it vs. clear it"
+      }
+    ]
+  },
+  {
+    "id": "ws-comeup",
+    "position": "legs",
+    "side": "any",
+    "label": "Leg Drag & Coming Up",
+    "hint": "From the legs to the hips, the back, or a pin",
+    "items": [
+      {
         "kind": "series",
         "id": "diego-pato-series",
         "label": "Inside position to cross-leg control",
@@ -2606,11 +2721,6 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       },
       {
         "kind": "game",
-        "gameId": "alllevels-leg-entanglements",
-        "concept": "Breaking or taking the back"
-      },
-      {
-        "kind": "game",
         "gameId": "leglock-finish-or-backtake",
         "concept": "Leg drag: heel hook or back"
       },
@@ -2618,11 +2728,6 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         "kind": "game",
         "gameId": "sjj-all-levels-0921-legs-to-mount-back-or-submit",
         "concept": "Legs start: pin or take back before stand-up"
-      },
-      {
-        "kind": "game",
-        "gameId": "standard-jj-0253-weighed-foot-standing-entanglement-kajim-s-kid",
-        "concept": "Standing entanglement: hold it vs. clear it"
       }
     ]
   },
@@ -2630,13 +2735,30 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "id": "ws-finish",
     "position": "legs",
     "side": "any",
-    "label": "Finishing grips & leg breaks",
-    "hint": "Ankle-vs-heel dilemmas, false grip to connected hands, hiding the heel, outside heel hook, and kneebar",
+    "label": "Grips & Finishes",
+    "hint": "False grips, ankle locks, heel hooks, and knee bars",
     "items": [
       {
         "kind": "game",
-        "gameId": "leglock-ankle-heel-dilemma",
-        "concept": "Ankle lock & heel hook dilemma"
+        "gameId": "carvalho-heel-hip-false-grip",
+        "concept": "Hide the heel vs. false grip"
+      },
+      {
+        "kind": "game",
+        "gameId": "rob-cole-false-grip-hunt"
+      },
+      {
+        "kind": "game",
+        "gameId": "leglock-inside-heel-no-release"
+      },
+      {
+        "kind": "game",
+        "gameId": "bteam-day2-toe-capture"
+      },
+      {
+        "kind": "game",
+        "gameId": "standard-jj-0548-inside-entanglement-false-grip-to-connected-hands",
+        "concept": "Connect the hands in the false grip"
       },
       {
         "kind": "game",
@@ -2645,8 +2767,12 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       },
       {
         "kind": "game",
-        "gameId": "standard-jj-0548-inside-entanglement-false-grip-to-connected-hands",
-        "concept": "False grip to connected hands"
+        "gameId": "custom-2857763a-9033-4a4e-a181-8feda1c9cf54"
+      },
+      {
+        "kind": "game",
+        "gameId": "leglock-ankle-heel-dilemma",
+        "concept": "Ankle lock & heel hook dilemma"
       },
       {
         "kind": "game",
@@ -2657,16 +2783,6 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         "kind": "game",
         "gameId": "standard-jj-0470-knee-bar-conditions-game",
         "concept": "Kneebar breaking conditions"
-      },
-      {
-        "kind": "game",
-        "gameId": "carvalho-heel-hip-false-grip",
-        "concept": "Hide the heel vs. false grip"
-      },
-      {
-        "kind": "game",
-        "gameId": "standard-jj-0174-straight-ankle-defense",
-        "concept": "Straight ankle: finish vs. defend"
       }
     ]
   },
@@ -2674,8 +2790,8 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "id": "ws-across",
     "position": "whole-space",
     "side": "any",
-    "label": "Across heights",
-    "hint": "Play across standing, guard, pins, and legs",
+    "label": "Across Positions",
+    "hint": "Rounds that move between standing, guard, pins, and legs",
     "items": [
       {
         "kind": "series",
@@ -2688,48 +2804,17 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
         ]
       },
       {
-        "kind": "series",
-        "id": "diego-pato-whole-space",
-        "label": "Inside position to cross-leg control",
-        "stepIds": [
-          "diego-pato-inside-vs-standing",
-          "diego-pato-cross-leg-top",
-          "diego-pato-cross-leg-hip"
-        ]
+        "kind": "game",
+        "gameId": "sjj-queretaro-day2-standing-headlock-to-strangle-or-entangle"
       },
       {
         "kind": "game",
-        "gameId": "leglock-finish-or-backtake",
-        "concept": "Leg drag: heel hook or back"
-      },
-      {
-        "kind": "game",
-        "gameId": "alllevels-leg-entanglements",
-        "concept": "Breaking or taking the back"
-      }
-    ]
-  },
-  {
-    "id": "ws-open",
-    "position": "whole-space",
-    "side": "any",
-    "label": "Open rounds",
-    "hint": "Structured open rounds with clear win conditions",
-    "items": [
-      {
-        "kind": "game",
-        "gameId": "fundamentals-whole-game",
-        "concept": "Fundamentals full-chain round"
+        "gameId": "corbe-cebu-back-even-scramble"
       },
       {
         "kind": "game",
         "gameId": "sjj-all-levels-0921-round-mount-back-or-submit",
         "concept": "Open round: mount, back or sub"
-      },
-      {
-        "kind": "game",
-        "gameId": "sjj-all-levels-0921-score-then-finish",
-        "concept": "Score, then finish cleanly"
       }
     ]
   },
@@ -2936,7 +3021,7 @@ export const ECO_SAVANT_EXTRAS: readonly EcoSavantExtraSpec[] = [
     bundleTitle: 'Wrist-pin passing: clear frames, under elbows & knee cut',
   },
 
-  // ---- Pinning & Finishing (22) ----
+  // ---- Pinning (22) ----
   {
     gameId: 'standard-jj-0853-first-to-chest-to-back-find-maintain-and-submit',
     distinctConstraint: 'Neutral seated elbow-to-elbow start; first to chest-to-back becomes attacker, and live sub threats override losing contact.',
@@ -3051,7 +3136,7 @@ export const ECO_SAVANT_EXTRAS: readonly EcoSavantExtraSpec[] = [
   {
     gameId: 'standard-jj-0588-cross-leg-orientation-with-foot-precursor',
     distinctConstraint: 'Must move both feet outside or inside as a precursor, cross leg for false grip, then reverse all the way back to start.',
-    bundleTitle: 'Capture toes & build the false grip',
+    bundleTitle: 'Get the false grip',
   },
   {
     gameId: 'standard-jj-0535-entanglement-series-mixed-outside-inside-progression',
@@ -3088,7 +3173,7 @@ export const ECO_SAVANT_EXTRAS: readonly EcoSavantExtraSpec[] = [
   },
   {
     gameId: 'standard-jj-0206-false-grip-heel-hook-maintenance',
-    distinctConstraint: 'Continuous open-hand false-grip maintenance (cannot lock hands) with defender limited to straight extraction (no standing/rolling).',
+    distinctConstraint: 'Continuous open-hand false grip maintenance (cannot lock hands) with defender limited to straight extraction (no standing/rolling).',
   },
   {
     gameId: 'standard-jj-0290-whole-game-round-open-guard-starting-position',

@@ -1,23 +1,8 @@
 import type { Game } from './types'
 
 export const LEG_LOCKS = 'leg-locks'
-const separator = ' › '
 
 export type LegLockGroup = { objective: string; subcategory: string }
-
-function validLegLockGroupName(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 0 && value.length <= 80
-    && value.trim() === value && !/[›\r\n]/.test(value) && !/^series\s*:/i.test(value)
-    && value.toLowerCase() !== 'all'
-}
-
-export function savedLegLockGroup(game: Game): LegLockGroup | null {
-  if (game.category !== LEG_LOCKS) return null
-  const [objective, subcategory, ...extra] = (game.subcategory ?? '').split(separator)
-  return !extra.length && validLegLockGroupName(objective) && validLegLockGroupName(subcategory)
-    ? { objective, subcategory }
-    : null
-}
 
 export const LEG_LOCK_STARTS = [
   'SLX / standard ashi', 'Saddle / cross ashi', 'Outside ashi', '50/50', '80/20 or 90/10',
@@ -74,9 +59,25 @@ const toTop = /\b(?:wrestle[ -]?up|back[ -]?tak(?:e|ing)|tak(?:e|ing) (?:the |th
 const transition = /\b(?:transition|switch(?:ing)?|toggle|upgrad\w+|transformation|cross (?:the )?leg|move (?:the |their |partner.s )?leg (?:across|to (?:the )?(?:opposite|other) side)|straight to cross|leg across)\b/i
 const retention = /\b(?:stay attached|stay connected|maintain (?:the |your )?(?:false grip|connection|entanglement|control)|hold(?:ing)? (?:the |them |partner )?down|keep (?:the |them |partner )?down|control (?:the )?(?:entanglement|secondary leg)|retention|maintenance)\b/i
 
+/** Reviewed goals for games whose wording points to more than one. */
+const REVIEWED_GOALS: Readonly<Record<string, LegLockGroup>> = {
+  'leglock-supine-entry-vs-standing': { objective: cap.enter, subcategory: 'Off-balance first' },
+  'leglock-inside-heel-no-release': { objective: cap.grip, subcategory: 'Keep both ankle grips' },
+  'sjj-all-levels-0921-legs-to-mount-back-or-submit': { objective: 'Keep them down', subcategory: 'Mount, back mount or submission' },
+  'bteam-day2-keep-them-down': { objective: cap.control, subcategory: 'Open or unspecified rules' },
+  'custom-47391664-31a1-4b13-9b5e-173098fbbdbd': { objective: cap.control, subcategory: 'Open or unspecified rules' },
+  'sjj-foundations-pt2-w3-standard-to-outside-false-grip': { objective: cap.switch, subcategory: 'No submissions' },
+  'sjj-foundations-pt2-w3-even-hooks-race-to-outside-false-grip': { objective: cap.grip, subcategory: 'Toe or heel capture' },
+  'rob-cole-upgrade-race-5050': { objective: cap.switch, subcategory: 'Open or unspecified rules' },
+  'rob-cole-saddle-9010-upgrade': { objective: cap.switch, subcategory: 'Open or unspecified rules' },
+}
+
 export function suggestLegLockGroup(game: Game): LegLockGroup | null {
+  const reviewed = REVIEWED_GOALS[game.id]
+  if (reviewed) return reviewed
   const title = game.title.replace(/\s+/g, ' ')
-  const conditions = game.players.map(player => player.winCondition).join(' ')
+  // "Getting a false grip, no finish" is a grip game, not a finish.
+  const conditions = game.players.map(player => player.winCondition.replace(/,? \bno finish\b/gi, '')).join(' ')
   const tasks = game.players.map(player => player.objective).join(' ')
   const goals = [conditions, tasks].join(' ')
   const constraints = [...game.constraints, ...game.players.flatMap(player => player.constraints)].join(' ')

@@ -4,7 +4,7 @@ import test from 'node:test'
 
 import seminarsData from '../src/data/seminars.json' with { type: 'json' }
 import coachingData from '../src/data/coaching-full.json' with { type: 'json' }
-import { SEED_GAMES } from '../src/gameCatalogue.ts'
+import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import { filterGames, gameMatchesSearch } from '../src/library.ts'
 import {
   buildSeminarGameIndex,
@@ -56,7 +56,8 @@ test('seminar game index surfaces all 145 coach cues, timestamps, and multi-semi
       assert.match(entry.videoUrl, /^https:\/\/www\.youtube\.com\/watch\?v=|^https:\/\/youtu\.be\//)
     }
   }
-  assert.equal(index.size, 57)
+  // One game appears twice in the same seminar, and one appears in two seminars.
+  assert.equal(index.size, 56)
   assert.equal(totalAppearances, 58)
   assert.equal(totalCues, 145)
 

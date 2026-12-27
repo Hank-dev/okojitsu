@@ -32,7 +32,7 @@ test('serves custom games and categories publicly while protecting writes', asyn
       ['/api/games/bulk', 'PUT', { games: [game] }],
       ['/api/categories', 'POST', { key: 'turtle', category }],
       ['/api/categories/turtle', 'DELETE'],
-      ['/api/games/beginner-feet-off', 'DELETE'],
+      ['/api/games/beginner-inside-position', 'DELETE'],
     ]
     for (const [path, method, body] of writes) {
       const response = await worker.fetch(request(path, { method, headers: { 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) }))
@@ -45,9 +45,9 @@ test('serves custom games and categories publicly while protecting writes', asyn
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: 'turtle', category }),
     }))
     assert.equal(categoryResponse.status, 201)
-    assert.equal((await worker.fetch(request('/api/games/beginner-feet-off', { method: 'DELETE' }))).status, 204)
+    assert.equal((await worker.fetch(request('/api/games/beginner-inside-position', { method: 'DELETE' }))).status, 204)
     assert.deepEqual(await catalogue(), {
-      games: [game], categories: { turtle: category }, deletedSeedGameIds: ['beginner-feet-off'], deletedCategoryIds: [], simplifiedGameIds: [], reviewGameIds: [], seriesPlaces: {}, deletionCandidateGameIds: [],
+      games: [game], categories: { turtle: category }, deletedSeedGameIds: ['beginner-inside-position'], deletedCategoryIds: [], simplifiedGameIds: [], reviewGameIds: [], seriesPlaces: {}, deletionCandidateGameIds: [],
     })
   } finally { sqlite.close() }
 })
@@ -76,7 +76,7 @@ function databaseWorker(isAdmin = async () => true) {
 test('admins can mark and unmark built-in and custom games without modifying the games', async () => {
   let isAdmin = true
   const { worker, sqlite, bulk, catalogue } = databaseWorker(async () => isAdmin)
-  const seedId = 'beginner-feet-off'
+  const seedId = 'beginner-inside-position'
   const mark = (id: string, deletionCandidate: unknown) => worker.fetch(request(`/api/games/${id}`, {
     method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ deletionCandidate }),
   }))
@@ -109,7 +109,7 @@ test('admins can mark and unmark built-in and custom games without modifying the
 test('admins can add and remove Advanced, retired Eco Savant, and custom games in Simplified with ETag updates', async () => {
   let isAdmin = true
   const { worker, sqlite, bulk, catalogue } = databaseWorker(async () => isAdmin)
-  const advancedId = 'beginner-feet-off'
+  const advancedId = 'beginner-inside-position'
   const retiredSavantId = 'standard-jj-0225-back-to-back-standing-game'
   const setSimplified = (id: string, simplified: unknown) => worker.fetch(request(`/api/games/${id}`, {
     method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ simplified }),
@@ -187,7 +187,7 @@ test('admins can move a series to another subcategory and back', async () => {
 test('deleting an edited seed removes it from the effective catalogue on reload', async () => {
   const { worker, sqlite, bulk, catalogue } = databaseWorker()
   try {
-    const seed = SEED_GAMES.find(game => game.id === 'beginner-feet-off')!
+    const seed = SEED_GAMES.find(game => game.id === 'beginner-inside-position')!
     await bulk([{ ...seed, title: 'Edited seed' }])
     assert.equal((await worker.fetch(request(`/api/games/${seed.id}`, { method: 'DELETE' }))).status, 204)
     const shared = await catalogue()
@@ -199,22 +199,22 @@ test('deleting an edited seed removes it from the effective catalogue on reload'
 test('category deletion checks normalized seeds and respects saved category changes', async () => {
   const { worker, sqlite, bulk, catalogue } = databaseWorker()
   try {
-    await bulk(SEED_GAMES.filter(game => game.category === 'turtle' && game.id !== 'alllevels-allfours-rear').map(game => ({ ...game, category: 'standing' })))
+    await bulk(SEED_GAMES.filter(game => game.category === 'turtle' && game.id !== 'turtle-stay-behind').map(game => ({ ...game, category: 'standing' })))
     assert.equal((await worker.fetch(request('/api/categories/turtle', { method: 'DELETE' }))).status, 409)
-    const lastTurtle = SEED_GAMES.find(game => game.id === 'alllevels-allfours-rear')!
-    await bulk([{ ...lastTurtle, category: 'standing', subcategory: '' }])
+    const lastTurtle = SEED_GAMES.find(game => game.id === 'turtle-stay-behind')!
+    await bulk([{ ...lastTurtle, category: 'standing' }])
     const shared = await catalogue()
     assert.equal(shared.games.find(game => game.id === lastTurtle.id)?.category, 'standing')
     assert.equal((await worker.fetch(request('/api/categories/turtle', { method: 'DELETE' }))).status, 204)
   } finally { sqlite.close() }
 })
 
-test('published guard membership remains explicitly empty after reload', async () => {
+test('saved games that still have the old topic labels load like before', async () => {
   const { sqlite, bulk, catalogue } = databaseWorker()
   try {
     const guard = SEED_GAMES.find(game => game.category === 'guard')!
-    await bulk([{ ...guard, subcategory: '', subcategories: [] }])
+    await bulk([{ ...guard, title: 'Edited', subcategory: 'Closed guard', subcategories: ['Armbar'] } as typeof guard])
     const shared = await catalogue()
-    assert.equal(mergeGamesWithOverrides(SEED_GAMES, shared.games).find(game => game.id === guard.id)?.subcategory, '')
+    assert.equal(mergeGamesWithOverrides(SEED_GAMES, shared.games).find(game => game.id === guard.id)?.title, 'Edited')
   } finally { sqlite.close() }
 })

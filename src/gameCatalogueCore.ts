@@ -1,4 +1,4 @@
-import { CORE_SEED_GAMES as RAW_CORE_SEED_GAMES } from './data/coreSeedData'
+import { CORE_SEED_GAMES as RAW_CORE_SEED_GAMES, REMOVED_SERIES_GAMES } from './data/coreSeedData'
 import { mergeGamesWithOverrides, mergeSavantGames } from './library'
 import { registerUnmodifiedSeedGames } from './seedRegistry'
 import type { Game } from './types'
@@ -17,4 +17,4 @@ export function loadExtendedSeedData(): Promise<{ extraSeedGames: Game[]; ecoSav
   return extendedPromise
 }
 
-export { mergeGamesWithOverrides, mergeSavantGames }
+export { mergeGamesWithOverrides, mergeSavantGames, REMOVED_SERIES_GAMES }

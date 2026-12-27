@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { FINDER_PLACES, getPlace, withPickedPlace } from '../src/finderPlace.ts'
+import { FINDER_PLACES, gameDetailSubcategories, getPlace, withPickedPlace } from '../src/finderPlace.ts'
 import { ECO_SAVANT_RETIRED_SEED_GAMES, SEED_GAMES } from '../src/gameCatalogue.ts'
-import { buildFinderIndex, buildSimplifiedIndex, familyNeighbours, getFamilySeriesId, getSeriesFamily, placeForCategory } from '../src/gameFinder.ts'
-import { gameDetailSubcategories } from '../src/gameObjectives.ts'
+import { buildFinderIndex, buildSimplifiedIndex, familyNeighbours, getFamilySeriesId, getSeriesFamily, placeForCategory } from '../src/finderIndex.ts'
 import { mergeSavantGames } from '../src/library.ts'
 import { getPrimaryPositionLabel } from '../src/primaryPosition.ts'
 import { generateSession } from '../src/sessionGenerator.ts'
@@ -16,7 +15,7 @@ const seedById = byId(SEED_GAMES)
 function finder(games: readonly Game[], places: SeriesPlaces, eager = true) {
   const all = mergeSavantGames(games, ECO_SAVANT_RETIRED_SEED_GAMES)
   const index = buildFinderIndex(all, places)
-  const simplified = buildSimplifiedIndex(games, eager ? index : null, {}, undefined, all, eager ? index : undefined, places)
+  const simplified = buildSimplifiedIndex(games, eager ? index : null, {}, undefined, all, eager ? index : undefined, [], places)
   return { index, sections: [...simplified.sections.values()].flat() }
 }
 const sectionsWith = (sections: ReturnType<typeof finder>['sections'], id: string) => sections
@@ -32,8 +31,9 @@ test('every series can move as a whole, in both depths, and nothing else moves',
   for (const series of ALL_SERIES) {
     const steps = getSeriesSteps(series, seedById)
     if (!steps.length) continue
-    assert.deepEqual(sectionsWith(before.sections, series.id), [series.home.section], series.id)
-    const target = FINDER_PLACES.find(place => place.position !== series.home.position && place.id !== 'whole-space/other')!
+    const homeSections = sectionsWith(before.sections, series.id)
+    assert.ok(homeSections.includes(series.home.section), series.id)
+    const target = FINDER_PLACES.find(place => !homeSections.includes(place.section) && place.position !== series.home.position && place.id !== 'whole-space/other')!
     const after = finder(SEED_GAMES, { [series.id]: target.id })
     assert.deepEqual(sectionsWith(after.sections, series.id), [target.section], series.id)
     const entry = after.sections.find(section => section.id === target.section)!.items.find(item => item.kind === 'series' && item.id === series.id)!
@@ -53,7 +53,7 @@ test('every subcategory can hold a series, before and after the full catalogue h
   for (const target of FINDER_PLACES) {
     for (const eager of [true, false]) assert.deepEqual(sectionsWith(finder(SEED_GAMES, { 'double-under': target.id }, eager).sections, 'double-under'), [target.section], target.id)
   }
-  assert.deepEqual(sectionsWith(finder(SEED_GAMES, { 'double-under': 'gone/away', 'gone-series': 'legs/enter' }).sections, 'double-under'), ['guarded-top-finish'], 'unknown ids are ignored')
+  assert.deepEqual(sectionsWith(finder(SEED_GAMES, { 'double-under': 'gone/away', 'gone-series': 'legs/enter' }).sections, 'double-under'), ['guarded-top-under'], 'unknown ids are ignored')
 })
 
 test('a step with its own subcategory stays out of the moved series', () => {
@@ -73,8 +73,8 @@ test('the steps of a moved series are labelled and edited where the series is', 
   const hold = getPlace('pinning/hold')!
   assert.equal(getPlaceFromSeries(game, getMovedSeries({ [series.id]: 'pinning/hold' })), hold)
   assert.equal(getMovedSeries({ [series.id]: series.home.id }).size, 0)
-  assert.deepEqual(gameDetailSubcategories(game, hold), ['Hold & complete the pin'])
-  assert.equal(getPrimaryPositionLabel(game, hold), 'Pinning & Finishing')
+  assert.deepEqual(gameDetailSubcategories(game, hold), ['Pins & Mount'])
+  assert.equal(getPrimaryPositionLabel(game, hold), 'Pinning')
   assert.equal(placeForCategory(game, 'pinning', hold), null, 'the category of the series needs no place of its own')
   assert.equal(placeForCategory(game, 'standing', hold)?.position, 'standing')
 
@@ -91,5 +91,5 @@ test('the session generator uses a moved series where it is now', () => {
     .filter(slots => slots.some(slot => series.stepIds.includes(slot.gameId))).length
   const places = { [series.id]: 'legs/enter' }
   assert.ok(picked('legs', places) > picked('legs'), 'more often where it moved to')
-  assert.ok(picked('guarded', places) < picked('guarded'), 'less often where it was')
+  assert.ok(picked('guard-passing', places) < picked('guard-passing'), 'less often where it was')
 })

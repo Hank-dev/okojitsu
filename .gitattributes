@@ -1,0 +1,16 @@
+# Keep LF in the working tree on every OS. Tests and tooling match source
+# text with line anchors, and Windows' core.autocrlf would otherwise check
+# files out with CRLF.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.docx binary
+*.xlsx binary
+*.pdf binary

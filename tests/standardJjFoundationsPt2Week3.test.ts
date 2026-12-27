@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { SEED_GAMES } from '../src/gameCatalogue.ts'
-import { buildFinderIndex, getFinderPlacements } from '../src/gameFinder.ts'
+import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
+import { buildFinderIndex, getFinderPlacements } from '../src/finderIndex.ts'
 import { gameMatchesSearch } from '../src/library.ts'
 
 const ids = [

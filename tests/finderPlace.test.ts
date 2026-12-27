@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ADVANCED_CURATED_BUNDLES, SIMPLIFIED_SECTIONS } from '../src/finderCuration.ts'
-import { categoryForPlace, FINDER_PLACES, findPlace, getPickedPlace, placeOptionLabel, withPickedPlace } from '../src/finderPlace.ts'
+import { categoryForPlace, FINDER_PLACES, findPlace, gameDetailSubcategories, getPickedPlace, placeOptionLabel, withPickedPlace } from '../src/finderPlace.ts'
 import { SEED_GAMES } from '../src/gameCatalogue.ts'
-import { buildFinderIndex, buildSimplifiedIndex, getAutomaticPlace, getFinderPlacements, getPrimaryFinderPosition, placeForCategory } from '../src/gameFinder.ts'
-import { gameDetailSubcategories } from '../src/gameObjectives.ts'
-import { getManualGameSubcategories } from '../src/gameSubcategories.ts'
+import { buildFinderIndex, buildSimplifiedIndex, getAutomaticPlace, getFinderPlacements, getPrimaryFinderPosition, placeForCategory } from '../src/finderIndex.ts'
 import { getPrimaryPositionId } from '../src/primaryPosition.ts'
 import { parseGamePayload } from '../src/sharedGames.ts'
 import type { Game } from '../src/types.ts'
@@ -70,8 +68,7 @@ test('going back to automatic restores the curated place and keeps other labels'
   const game = { ...seed(ADVANCED_CURATED_BUNDLES[0].gameIds[0]), subcategories: ['Hand fighting', 'Series: Old'] }
   const moved = pick(pick(game, 'legs/enter'), 'pinning/hold')
   assert.deepEqual(moved.subcategories, ['Hand fighting', 'Series: Old', 'Place: pinning/hold'])
-  assert.deepEqual(getManualGameSubcategories(moved), getManualGameSubcategories(game), 'the picked place is not a topic label')
-  assert.deepEqual(gameDetailSubcategories(moved), ['Hold & complete the pin'])
+  assert.deepEqual(gameDetailSubcategories(moved), ['Pins & Mount'])
   assert.equal(getAutomaticPlace(moved), getAutomaticPlace(game))
   const restored = pick(moved, null)
   assert.deepEqual(restored.subcategories, game.subcategories)
@@ -90,7 +87,7 @@ test('category and subcategory follow each other', () => {
   assert.equal(categoryForPlace('submissions', findPlace('guarded', 'bottom', 'Destabilize the passer')!, findPlace('guarded', 'bottom', 'Attach to upper body & attack')), 'submissions')
 
   // The curated tables go by id, so a new category has to come with a picked place.
-  const curated = seed(ADVANCED_CURATED_BUNDLES.find(bundle => bundle.position === 'standing')!.gameIds[0])
+  const curated = seed(SIMPLIFIED_SECTIONS.find(section => section.position === 'standing')!.items.flatMap(item => item.kind === 'game' ? [item.gameId] : item.stepIds).find(id => SEED_GAMES.some(g => g.id === id))!)
   assert.equal(placeForCategory(curated, 'pinning')?.position, 'pinning-finishing')
   assert.equal(placeForCategory(pick(curated, 'pinning/hold'), 'standing'), null)
   assert.equal(placeForCategory({ ...curated, id: 'custom-new' }, 'pinning'), null, 'a new game stays automatic')

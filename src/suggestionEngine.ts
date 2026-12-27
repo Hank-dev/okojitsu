@@ -14,7 +14,7 @@
  */
 
 import { ADVANCED_EXCLUDED_IDS } from './finderCuration'
-import { getPrimaryFinderPosition, type FinderPositionId } from './gameFinder'
+import { getPrimaryFinderPosition, type FinderPositionId } from './finderIndex'
 import type { Game } from './types'
 
 // ---------------------------------------------------------------------------
@@ -47,7 +47,7 @@ const MAX_SUGGESTIONS = 6;
 const CORE_ENGAGEMENTS: readonly { id: FinderPositionId; label: string }[] = [
   { id: 'standing', label: 'Standing' },
   { id: 'guarded', label: 'Guarded' },
-  { id: 'pinning-finishing', label: 'Pinning & Finishing' },
+  { id: 'pinning-finishing', label: 'Pinning' },
 ];
 
 /**

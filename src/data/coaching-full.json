@@ -1,5 +1,264 @@
 [
   {
+    "id": "how-to-use-okojitsu",
+    "title": "How to Use ØkoJitsu",
+    "blocks": [
+      {
+        "type": "paragraph",
+        "text": "ØkoJitsu is a working tool for ecological jiu-jitsu coaching: a game library organized around live problems, a class builder for turning those problems into sessions, and a mat-side runner for coaching them. This guide covers both the ecological coaching model behind the site and the practical workflow of every page."
+      },
+      {
+        "type": "heading",
+        "level": "2",
+        "text": "How ØkoJitsu Maps to Ecological Coaching"
+      },
+      {
+        "type": "heading",
+        "level": "3",
+        "text": "Five Engagements Instead of a Technique Tree"
+      },
+      {
+        "type": "paragraph",
+        "text": "Traditional curricula sort grappling into isolated moves. Under [The Ecological Approach & CLA](/guide/ecological-approach), skill does not live in memorized steps — it emerges from perception and action coupled under live resistance, anchored to the physical constants in [The Game of Immobilization & Invariants](/guide/invariants). The [Game Library](/library) reflects that directly: games are grouped into **five engagements** and **23 position and phase subcategories** rather than a technique tree."
+      },
+      {
+        "type": "table",
+        "headers": [
+          "Engagement",
+          "Subcategories"
+        ],
+        "rows": [
+          [
+            "Standing",
+            "Hand Fighting, Clinch, Single Leg & Takedowns, Getting Behind"
+          ],
+          [
+            "Guarded — Guard player",
+            "Supine Guard, Outside Guards, Seated & Butterfly Guard, Half Guard, Closed Guard"
+          ],
+          [
+            "Guarded — Passer",
+            "Open the Guard & Clear the Feet, Pass to the Hips or Shoulders, Under-the-Legs Passing, Passing Half Guard"
+          ],
+          [
+            "Pinning",
+            "Turtle, Back Taking & Back Control, Pins & Mount, Upper Body Submissions"
+          ],
+          [
+            "Legs",
+            "Entering, Holding & Switching, Leg Drag & Coming Up, Grips & Finishes"
+          ],
+          [
+            "Whole Space",
+            "Across Positions, and Other games (uncategorized or custom-category games)"
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "Most subcategories are named after where the exchange starts so you can locate a problem space quickly. Standing, passing, and Legs are split by what the player is trying to accomplish, because the starting stance alone says too little there."
+      },
+      {
+        "type": "heading",
+        "level": "3",
+        "text": "How Every Game Encodes a Live Problem"
+      },
+      {
+        "type": "paragraph",
+        "text": "Every game on the site follows one compact format designed to be read aloud from the edge of the mat. Each field maps to a specific coaching lever:"
+      },
+      {
+        "type": "table",
+        "headers": [
+          "Field",
+          "What it encodes for the coach"
+        ],
+        "rows": [
+          [
+            "Starting position",
+            "The affordance landscape: where bodies begin and which grips exist so both players collide with the intended problem right away."
+          ],
+          [
+            "Wins by",
+            "A **terminal** win condition. Reaching this observable outcome ends and resets the round (for example, *Making their hips touch the mat*). Great for crisp feedback and natural pauses."
+          ],
+          [
+            "Task",
+            "A **continuous** job with no reset (for example, *Stay behind both elbows*). The player maintains the condition for the whole round. One player can have **Task** while the other has **Wins by**, keeping rounds zero-sum without burning everyone out."
+          ],
+          [
+            "Focus",
+            "Optional attention cues shown underneath the main line. Not a move-by-move script — just where to direct attention when the main line alone is not enough. Left blank when **Wins by** or **Task** says it all."
+          ],
+          [
+            "Constraints",
+            "Short rules that narrow exploration or protect safety (such as *Only one hook at a time* or *Do not rip the heel*). Obvious class logistics like switching roles or round length are omitted. When securing a grip is the win, the win line simply ends with “no finish”."
+          ],
+          [
+            "Game rationale",
+            "Optional coach-only note explaining *why* the game works or what invariant it exposes."
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": "3",
+        "text": "Coaching a Class with the Site"
+      },
+      {
+        "type": "paragraph",
+        "text": "Use the library as a starting point, never as a rigid script. A typical class follows five steps:"
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          "**Pick one engagement or invariant.** Build a block around one live problem — or connect two adjacent blocks such as Guarded into Pinning (see [Running a Class](/guide/session-structure)).",
+          "**Layer a series (1 → 2 → 3).** Start simpler and more constrained, then add one condition or remove a starting advantage as the room settles in (see [Designing CLA Games](/guide/design-games)).",
+          "**Give minimal pre-round framing.** State the starting position, each player's **Wins by** or **Task**, and any constraints — under 90 seconds. Start the clock and let players feel the problem before offering advice.",
+          "**Drop Focus cues between rounds.** Watch what actually breaks down on the mat, then offer one short external cue from **Focus** (or your own observation) rather than lecturing beforehand (see [Coaching in Real Time: Cues & Iteration](/guide/coaching-cues)).",
+          "**Scale the task, not the talk.** If a round is too chaotic or too easy, change the starting position, tighten or loosen a constraint, or adjust partner matchups rather than stopping class to explain a fix (see [Beginners, Advanced & Mixed Rooms](/guide/scaling))."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": "2",
+        "text": "Using the Game Library"
+      },
+      {
+        "type": "paragraph",
+        "text": "The [Game Library](/library) is built for fast scanning when you are planning a class or checking rules between rounds."
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Engagement cards and Guarded sides:** Your first visit in a browser session opens on the five engagement cards; after that, the library reopens where you left off for the rest of the session. Inside **Guarded**, switch between **Guard player** and **Passer** in the left rail (or top bar on mobile).",
+          "**Scrolling rail across 23 subcategories:** Each engagement opens at its first subcategory with the rest stacked underneath. Clicking a subcategory in the rail (or picking it from the mobile dropdown) scrolls straight to it instead of filtering the others out; as you scroll down, subcategories fade in and the rail tracks where you are.",
+          "**Search by traditional or ecological names:** Click the search icon or press **/** anywhere in the library. Search checks titles (including former titles), starting positions, tasks, constraints, rationale, and seminar coach cues. It also translates common synonyms automatically — searching **SLX** or **standard entanglement** finds *Straight Ashi*, **saddle** or **411** finds *Cross Ashi*, **quadpod** finds *one hand and one knee*, and **heel hook grip** finds games written with **false grip**.",
+          "**Compact cards vs. full Game Detail:** Library cards show only the title, starting position, and each player's **Wins by** or **Task** line so you can compare games at a glance. Click any card to open full Game Detail with **Focus**, **Constraints**, **Game rationale**, **Seminar notes & coach cues** (including timestamped video links and **Open in seminar →**), series stepping (**← Previous** and **Next →**), and a collapsible **Original text** section on games rewritten to the current format.",
+          "**Series cards, muted steps, and Series Overview:** Connected progressions appear as numbered series cards (**1 → 2 → 3**). Steps removed from the standalone library appear dimmed inside their series (“Only shown in this series”) — kept out of standalone search and the class generator so the library stays clean, while keeping the progression intact and still addable to a session. Click any series title to open **Series Overview** with every step's start, win condition, and focus side by side. Admins can also move a whole series to another category and subcategory right from that card.",
+          "**Beginner friendly badge:** This is the only level label on games. It means the game *also* works for beginners — a fixed starting position, low variability, and no heel hook finish — not that it is only for beginners."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": "3",
+        "text": "Keyboard Navigation"
+      },
+      {
+        "type": "paragraph",
+        "text": "The finder supports full keyboard navigation in both the Game Library and Class Builder:"
+      },
+      {
+        "type": "table",
+        "headers": [
+          "Key",
+          "Action"
+        ],
+        "rows": [
+          [
+            "/",
+            "Open search in the Game Library; press **Down** from the search box to jump to the first match."
+          ],
+          [
+            "Arrow keys",
+            "Move between game cards, series steps, and category cards. **Left** from the first column jumps to the subcategory rail; **Up** from the top row jumps to the engagement tabs (via the series title when inside a series). In Class Builder, **Right** from a game moves to its **+** add button, and **Up** / **Down** stay on the add buttons."
+          ],
+          [
+            "Enter",
+            "Open the focused game or series title, or select a category, side, or subcategory and move straight to its first game (**Right** does the same from the subcategory rail)."
+          ],
+          [
+            "Escape",
+            "Close an open game dialog and return focus to where you opened it; from the game list, jump back to the engagement tabs."
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": "2",
+        "text": "Sessions and Class Builder"
+      },
+      {
+        "type": "heading",
+        "level": "3",
+        "text": "Browsing Saved Sessions"
+      },
+      {
+        "type": "paragraph",
+        "text": "Open [Sessions](/sessions) to browse published classes beside the active session timeline (on mobile, tap the top bar to expand or collapse the session list). Signed-in coaches can toggle **All sessions** and **My sessions**, and click the search icon to filter by title, focus, level, notes, or game name. Click any game in a session timeline to open its full rules and step through the class with **← Previous game** and **Next game →**."
+      },
+      {
+        "type": "paragraph",
+        "text": "To start a new class, click the **+** icon on Sessions. On a session you manage, **Edit session** lets you choose **Edit this session** (update in place) or **Copy & edit** (fork into a new session without touching the original); coaches viewing another coach's session see **Copy & edit** directly. Deleting a session is tucked inside the **•••** menu."
+      },
+      {
+        "type": "heading",
+        "level": "3",
+        "text": "Building a Class in Class Builder"
+      },
+      {
+        "type": "paragraph",
+        "text": "Class Builder opens from **+** or edit actions on Sessions (it has no separate header tab; **← Sessions** returns you there). Everything you type autosaves to the server as a **live draft** — if you leave before publishing, your unfinished work waits in the collapsible **Drafts** bar on Sessions (and an unpublished-edits banner appears on the session itself when editing an existing class). Click **Publish session** or **Publish changes** in the sticky top bar when ready, or **Discard** to drop the draft."
+      },
+      {
+        "type": "list",
+        "items": [
+          "**One centered page:** Your class details (title, date, level, focus, notes) and game slots sit on top; the full game finder sits directly underneath. Adding a game holds the game list steady on screen so your place never jumps.",
+          "**Games, cues, text blocks, and parallel stations:** Click **+** on any game (or inside a game or series dialog) to add it, drag handles to reorder blocks, set each block's duration in minutes, and click **Add cue** on a slot to attach a short **Coach cue** that appears prominently in Run class. Use **Add text block** for brief demos or verbal framing, and **Pair with next** to run two games **At the same time** as parallel stations (split them back with **Run separately**).",
+          "**Adjusting a game for just one class:** Click **Adjust** on any game slot to open the Session Game Editor. Clicking **Save to this session** marks the slot **Adjusted** without altering the shared library — and **Use library version** restores the original anytime. Admins can also choose **Save to session and update library** (previously saved sessions keep their own snapshots) or **Create as new game** to open a separate library draft.",
+          "**Sticky Class Lineup bar:** Once your class plan at the top scrolls out of view while you browse below, the **In this class** bar sticks to the bottom of the screen so you never add games blind. Open or remove games directly from the bar, or click **Edit** to jump back to the top.",
+          "**Experimental class generator:** Below the game list, **Generate a class** offers an experimental starting sketch (alongside complementary game suggestions) that you can swap and edit. Treat it as a quick prompt when you are short on time — never as a replacement for your own read of the room."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": "3",
+        "text": "Running a Class Mat-Side"
+      },
+      {
+        "type": "paragraph",
+        "text": "Click **Run class** on any session to open a clean mat-side view showing one block at a time — starting position, player tasks, your slot **Coach cue**, expandable **Coaching details** (series context, game rationale, and class notes), and a **Class flow** jump list. Move between blocks with **Previous block** and **Next block**, **Left** and **Right** arrow keys, or horizontal swipes on mobile."
+      },
+      {
+        "type": "paragraph",
+        "text": "Each block — and each station inside a parallel pair, with station tabs on mobile — has its own independent countdown timer (**Start**, **Pause**, **+1 min**, **Reset**). If you jump to another block while a clock is ticking, a pill in the header shows the running block and remaining time. You can toggle **Sound**, **Vibrate**, and **Pocket** (keep-alive mode for locked screens) and check them ahead of class with **Test**. Screen wake lock stays active while Run class is open, and when a clock hits zero a **Time’s up** alarm banner lets you **Stop alarm**, add **+1 min**, or step straight to **Next block**."
+      },
+      {
+        "type": "heading",
+        "level": "2",
+        "text": "Studying Real-World Seminars"
+      },
+      {
+        "type": "paragraph",
+        "text": "Open [Seminars](/seminars) (also linked from **Resources → Open Seminar Breakdowns →**) to study chronological breakdowns of full real-world seminars. Each seminar weaves together instructor **coach notes**, numbered **games** with seminar-specific coach cues, post-session **Q&A** blocks, and clickable **YouTube timestamps** that jump straight to that moment in the recording."
+      },
+      {
+        "type": "paragraph",
+        "text": "Filter by coach or block type (**Full flow**, **Games**, **Notes & Q&A**), search across **All seminars** or **This seminar**, or click **Open full game →** on any game block to inspect its full library entry. When you want to run a seminar's progression with your own room, click **Build class from seminar** to hand the game sequence directly into Class Builder as an editable live draft."
+      },
+      {
+        "type": "heading",
+        "level": "2",
+        "text": "For Admins: Maintaining the Library"
+      },
+      {
+        "type": "paragraph",
+        "text": "Admins keep the shared catalogue crisp, searchable, and immediately runnable on the mat. Always search the library before creating a new game — if a game with the same rules already exists, improve it instead of adding a near-duplicate."
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Creating and editing with live drafts:** Click **+** (**Create game**) in the Game Library or Class Builder, or **Edit** inside any Game Detail dialog. Edits autosave as live drafts and remain accessible under **Game drafts** in the library header until you click **Publish game** or **Discard draft**.",
+          "**Titles and terminology:** Follow *Position — What You Do* in Title Case, starting with a standard jiu-jitsu position name (always *Turtle*, never “all fours”; *Back Control* only when both hooks or a body triangle are in place, otherwise *Back Taking*). Leg entanglements use the short ashi name in the title (*Straight Ashi*, *Outside Ashi*, *Cross Ashi*, *Inside Ashi*, *50/50*) and the ecological name in the starting position (*straight entanglement*, never “standard entanglement”). Always write *false grip* rather than “heel hook grip” — search already finds both.",
+          "**Starting position, Wins by / Task, and Focus:** Write the starting position out in full (never “Same as the previous game”) using one name per position. Choose **Terminal** (**Wins by**, starting with an *-ing* verb like *Making their hips touch the mat*) or **Continuous** (**Task**, imperative like *Stay behind both elbows*) for each player independently so the main line reads clearly on compact cards. Leave **Focus** empty whenever the main line already says it all, keep **Constraints** short (include safety rules; omit obvious logistics; end grip wins with “no finish”), and tick **Beginner friendly** only when the game has a fixed start, low variability, and no heel hook finish.",
+          "**Automatic vs. manual subcategory placement:** Leaving **Subcategory** on **Automatic** places the game via curation or the position its title starts with. Picking a specific subcategory manually overrides automatic placement across the Library, Class Builder, and Sessions (category and subcategory stay synchronized; picking a manual subcategory on a series step moves that step out of its series).",
+          "**Moving an entire series:** To relocate a progression without creating per-game overrides, click the series title to open **Series Overview**, choose the new **Category** and **Subcategory**, and click **Move series** (or **Move back to …** to restore its original home)."
+        ]
+      }
+    ]
+  },
+  {
     "id": "design-games",
     "title": "Designing CLA Games",
     "emoji": "🦧",

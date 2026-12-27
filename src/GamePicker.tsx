@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react'
 import type { Game, SessionPlan } from './types'
 import { countGameUsage, countRealSessionUsage, DEFAULT_LIBRARY_FILTERS, filterGames, type LibraryFilters } from './library'
 import GameFinder from './GameFinder'
-import { buildFinderIndex, buildSimplifiedIndex, type FinderFamily } from './gameFinder'
+import { buildFinderIndex, buildSimplifiedIndex, type FinderFamily } from './finderIndex'
 import type { SeriesPlaces } from './seriesPlaces'
 
 /** The Class Builder's "Add Games" panel. */
-export default function GamePicker({ games, savantGames, sessions, seminarSearchText, onEnsureSeminarSearch, addedGameIds, isAdmin, promotedSimplifiedIds, reviewGameIds, seriesPlaces, draftError, inert, onSelect, onSelectSeries, onAdd, onAddText, onCreateGame }: {
-  games: Game[]; savantGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void
+export default function GamePicker({ games, savantGames, viewableGames, sessions, seminarSearchText, onEnsureSeminarSearch, addedGameIds, isAdmin, promotedSimplifiedIds, reviewGameIds, seriesPlaces, draftError, inert, onSelect, onSelectSeries, onAdd, onAddText, onCreateGame }: {
+  games: Game[]; savantGames?: Game[]; viewableGames?: Game[]; sessions: SessionPlan[]; seminarSearchText?: ReadonlyMap<string, string> | null; onEnsureSeminarSearch?: () => void
   addedGameIds?: ReadonlySet<string>; isAdmin: boolean; promotedSimplifiedIds?: readonly string[]; reviewGameIds?: readonly string[]; seriesPlaces?: SeriesPlaces; draftError: string; inert: boolean
   onSelect: (game: Game, family?: FinderFamily | null) => void; onSelectSeries?: (seriesId: string) => void; onAdd: (game: Game) => void; onAddText: () => void; onCreateGame: () => void
 }) {
@@ -27,8 +27,8 @@ export default function GamePicker({ games, savantGames, sessions, seminarSearch
   const allSavantGameIds = useMemo(() => new Set(allSavantGames.map(game => game.id)), [allSavantGames])
   const finderIndex = useMemo(() => buildFinderIndex(allSavantGames, seriesPlaces), [allSavantGames, seriesPlaces])
   const simplifiedIndex = useMemo(
-    () => buildSimplifiedIndex(games, finderIndex, realUsage, promotedSet, allSavantGames, finderIndex, seriesPlaces),
-    [games, finderIndex, realUsage, promotedSet, allSavantGames, seriesPlaces],
+    () => buildSimplifiedIndex(games, finderIndex, realUsage, promotedSet, allSavantGames, finderIndex, viewableGames, seriesPlaces),
+    [games, finderIndex, realUsage, promotedSet, allSavantGames, viewableGames, seriesPlaces],
   )
   const hasFilters = search.trim() !== ''
   const finderMatchingIds = useMemo(

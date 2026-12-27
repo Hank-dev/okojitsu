@@ -43,7 +43,9 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 | `src/LibraryPage.tsx` | Game Library: finder, game dialog and admin game drafts. |
 | `src/BuilderPage.tsx`, `src/GamePicker.tsx`, `src/PlanningTools.tsx` | Class Builder: session form and slots; "Add games" list; session generator and suggestions. |
 | `src/GameForm.tsx`, `src/GameDetail.tsx` | Live game-draft editor and game details. |
-| `src/library.ts`, `src/gameObjectives.ts` | Catalogue filters, session usage and objective labels used by game details and the editor. |
+| `src/beginnerFriendly.ts` | The "Beginner friendly" tag and label. |
+| `src/winType.ts` | Terminal or continuous for each player, with a fallback for older games, and its label. |
+| `src/library.ts` | Catalogue filters, search names and session usage. |
 | `src/api.ts` | The only client for the Worker API (`api()` plus typed helpers, `gameDrafts`, `sessionDrafts`). |
 | `src/router.ts` | Page paths and URL parsing. |
 | `src/ResourcesPage.tsx`, `src/data/resources.json` | Resources page and its links. |
@@ -51,9 +53,10 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 | `src/GameDetailDialog.tsx` | Shared game-detail dialog with focus, Escape, and scroll-lock handling. |
 | `src/GameFinder.tsx` | Library and Class Builder finder UI: Simplified (default) and Econaut (see `docs/game-finder.md`). |
 | `src/finderKeyboard.ts` | Arrow keys, Enter and Escape in the finder. It finds buttons by their CSS class: update its selectors when a finder class is renamed. |
-| `src/gameFinder.ts`, `src/finderGroups.ts` | **Pure logic** for the finder index (placements, families, version ladder) and reviewed placements for turtle, back, submissions, whole-space and stand-up games. |
+| `src/finderIndex.ts`, `src/finderGroups.ts` | **Pure logic** for the finder index (placements, families, version ladder) and reviewed placements for turtle, back, submissions, whole-space and stand-up games. |
 | `src/finderPlace.ts` | List of all subcategories, and reading/saving the one picked by hand in the game editor. |
 | `src/seriesPlaces.ts`, `src/SeriesOverview.tsx` | The numbered series, the subcategory an admin picked for a whole series, and the card that opens from a series title. |
+| `src/seriesSteps.ts` | **Pure logic** — which removed games still show as series steps, and which step of its series a game is. |
 | `src/finderCuration.ts`, `src/retiredGames.ts` | Declarative curation: Simplified sections, aliases, exclusions, Econaut extras, and retired seed games. |
 | `src/primaryPosition.ts` | Lightweight engagement label for Sessions, so that page does not bundle the finder. |
 | `src/SessionsPage.tsx` | Saved-session browser, timeline, and class runner. |
@@ -62,7 +65,7 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 | `src/AccountPage.tsx` | Account setup, sign-in, and user administration. |
 | `src/index.css`, `src/themes.css`, `src/sessions.css` | Design tokens, theme overrides, shared/component styles, and responsive rules. No preprocessor. |
 | `src/theme.ts` | Theme list, default and persistence (`okojitsu:theme` + `?theme=` override). |
-| `src/gameCatalogue.ts` | Seed game catalog and legacy-game normalization. |
+| `src/gameCatalogue.ts`, `src/legacyCategories.ts` | Seed game catalog; moves games from merged categories (armbar, half guard, …) to today's. |
 | `src/draftNavigation.ts` | Saves pending draft changes before leaving the editor. |
 | `src/useLiveDraft.ts` | Live draft editing, autosave and server synchronization for game and session drafts. |
 | `src/usePolling.ts` | Interval/focus/online refresh used for account, games and draft lists. |
@@ -78,12 +81,13 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 
 ### Finder and categories
 
-- Five engagements: **Standing, Guarded** (Guard player | Passer), **Pinning & Finishing, Legs, Whole Space**. The ids are `FinderPositionId` in `src/gameFinder.ts`.
+- Five engagements: **Standing, Guarded** (Guard player | Passer), **Pinning, Legs, Whole Space**. The ids are `FinderPositionId` in `src/finderIndex.ts`.
 - `Game.category` is a stored key (`guard-passing`, `leg-locks`, …), not an engagement. `getFinderPlacements` maps a game to its engagement and problem.
 - `category` may be `''`. Those games, and games in custom categories, are listed under Whole Space as "Other games" and are never used as Whole Space rounds by the generator.
 - `getPrimaryPositionId` must agree with `getPrimaryFinderPosition` for every seed game; add an override in `primaryPosition.ts` when a placement changes. `tests/performance.test.ts` checks this.
 - A subcategory picked in the game editor (`getPickedPlace` in `src/finderPlace.ts`) wins over every curation table. Never change the ids in `FINDER_PLACES`: they are saved with games and series. A new or renamed problem or section needs its row there.
-- Curate by editing `finderCuration.ts` and `retiredGames.ts`, not by deleting games from `games.json`: saved sessions still refer to them.
+- Subcategories are `SIMPLIFIED_SECTIONS` in `finderCuration.ts` (list and rules in `docs/game-finder.md`). A series is shown whole in one of them, and a step that belongs elsewhere is also listed there on its own. A game not listed there is placed by the position its title starts with (`defaultSectionFor`).
+- Curate by editing `finderCuration.ts` and `retiredGames.ts`, not by deleting games from `games.json`: saved sessions still refer to them. Removed games still show as steps in their series (`src/seriesSteps.ts`) and in seminars, never as separate games or search hits. They follow the game format too, and a seminar uses the game's own title.
 - Vite precomputes the seed catalogue and its placements at build time (`vite.config.ts`). Tests classify at runtime, so check the built app too when placement code changes.
 - Shared games from D1 override seed games with the same id. A change to `games.json` does not show for a game with an override.
 
@@ -99,7 +103,10 @@ Set with `data-theme` and listed in `src/theme.ts`. Offered: `coal` ("Coal", dar
 - **Session actions**: editing offers Edit this session or Copy & edit; deletion is in the three-dot menu.
 - **Game library**: the first visit in a browser session shows one card per category, name only; after that it reopens in the last category (`sessionStorage`). A category starts in its uppermost subcategory; the next ones fade in while scrolling, and the rail follows along and scrolls, it does not filter. Game cards open a full game-detail dialog on desktop and mobile.
 - **Create game**: category choices use the library's names and order, and category is optional.
-- **Game text**: follow `docs/game-format.md` (Eirik's format): `Position — What You Do`, then start, task, "Wins by", constraints and task focus. A player who cannot win (a continuous or holding task) gets no "Wins by"; never invent one. All Simplified games use it, and so do the games from Eirik's collection marked “E” (under review, see `docs/game-finder.md`); the other Econaut games still have the older style, where the objective says how that player wins. Never drop what a coach wrote when rewriting: move it to the right field and keep the old wording in `originalGameTexts.json`.
+- **Game format**: read `docs/game-format.md` (in Norwegian) before you write, add or edit a game. It has the template, every position name, examples and the steps for adding a game. The next three points are the short version; keep both in step.
+- **Game titles**: `Position — What You Do` in Title Case, starting with a standard position name (the list is in `tests/gameFormat.test.ts`); variations follow after a comma. Use the traditional jiu-jitsu name: always Turtle, never "all fours". Back Control needs both hooks or a body triangle; everything about getting there is Back Taking. Half guard games that are mainly about passing start with Passing Half Guard. No source, number or level in the title.
+- **Game text**: write the starting position out in full (never "Same as …") using one name per position. Do not list other names there: add them to `POSITION_SEARCH_NAMES` in `src/library.ts` so search still finds them. Leg entanglements use the ashi name in the title (Straight Ashi, Outside Ashi, Cross Ashi, Inside Ashi; 50/50 stands alone), and the eco name in the starting position ("straight entanglement", never "standard entanglement"). The grip on the heel is always called a false grip, never a heel hook grip or "capture the toes" (search knows both names); write "with one arm" when the hands are not connected. Each player gets a primary line (`winCondition`) that makes sense alone, because library cards show only that line. Every player is terminal or continuous (`winType`, per player): terminal players show **Wins by** (starting with an `-ing` word, e.g. "Making their hips touch the mat."), and continuous players show **Task** (imperative, e.g. "Stay behind both elbows."); never add the type, "until the round ends" or "as long as you can". `objective` is shown underneath as **Focus**: what the player should focus on. It is optional; leave it empty (`''`) when the primary line says it all, and never repeat the primary line there. `taskFocus` lists are only for older games. `Game.type` follows the players and is `mixed` when they differ (`src/winType.ts`). Leave out obvious rules such as switching roles; keep safety rules as a short constraint. When a grip is the win, end the win line with ", no finish" instead of adding a constraint.
+- **Beginner friendly** is the only level label on games. It is the `beginner-friendly` tag (`src/beginnerFriendly.ts`) and means the game also suits beginners: a fixed start, low variability, no heel hook finish. `Game.level` stays stored for the session generator (`beginner` with the tag, otherwise `intermediate`). A class still has its own level.
 - **Guide (Theory & Coaching)**: unified `Guide` tab with grouped `Theory` / `Coaching` rail on desktop and `<optgroup>` chapter picker on mobile; legacy `/theory` and `/coaching` paths redirect into it. One plain column: no search, article numbers, boxes or block labels. Quotes are set in “quotation marks”.
 - **Class Builder**: no tab in the header; it opens from the + on Sessions (or Edit / a draft there), and closing it returns to Sessions. One centred page with no tabs: the class on top (title, details, one compact line per game), the games right under it, set larger than in the library. Publish stays in the sticky top bar. When the class has scrolled away, a bar at the bottom lists it (`ClassLineup`), so nobody adds games blind. Adding a game must not move the game list on screen. No time totals or targets, and no "e.g." placeholders. The generator is experimental: a small, explained link after the games, never a main view or button.
 - **Sessions**: saved-session browser beside the timeline on desktop, collapsible browser on mobile. Search and new session are icon buttons; the search field opens on demand.
@@ -140,7 +147,7 @@ interface Game {
   id: string; title: string; category: string /* '' = none */; source: string;
   level: string; type: string; startingPosition: string;
   players: PlayerRole[]; constraints: string[];
-  subcategories?: string[]; taskFocus?: string[];
+  taskFocus?: string[];
   roundOutcome?: string; progressionNotes?: string;
   designRationale?: string; tags: string[];
   skills: Skill[]; progression: Progression | null;

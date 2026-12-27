@@ -2,6 +2,7 @@
 export const GUARD_GROUPS = {
   "Keep guard under pressure": {
     "Stay seated and deny flattening": {
+      'seated-handfight': ['seatedFree'],
       'corbe-london-stay-seated': ['seatedFree'],
       'standard-jj-0445-butterfly-seated-warm-up-double-inside-hip-control': ['butterfly'],
     },

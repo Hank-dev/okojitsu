@@ -1,8 +1,8 @@
 // Pure logic for the ecological game finder. No React imports.
 //
 // Two ecological lenses over the same catalogue:
-// 1. By Engagement (Standing · Guarded · Pinning & Finishing · Legs · Whole Space) → Key Problem (by side) → Game Families
-// 2. By Common Thread (Greg Souders' invariant cycle across Standing → Guarded → Pinning & Finishing → Legs → Whole Space)
+// 1. By Engagement (Standing · Guarded · Pinning · Legs · Whole Space) → Key Problem (by side) → Game Families
+// 2. By Common Thread (Greg Souders' invariant cycle across Standing → Guarded → Pinning → Legs → Whole Space)
 //
 // Every game is also classified by practice-design Round Shape (Cont/Term, Terminal, Cont/Cont) and
 // Constraint Scope (General, Narrow, Expanded, Self-scaled) so coaches can sequence Game 1 → 2 → 3.
@@ -11,12 +11,12 @@ import { FINDER_PLACES, findPlace, getPickedPlace, placeArea, withPickedPlace, t
 import { PRECOMPUTED_SEED_FINDER_META } from './data/seedFinderMeta'
 import { isUnmodifiedSeedGame } from './seedRegistry'
 import {
-  ADVANCED_CURATED_BUNDLES, ADVANCED_EXCLUDED_IDS, ECO_SAVANT_EXTRAS, ECO_SAVANT_EXTRA_BY_ID, ECO_SAVANT_EXTRA_IDS,
-  SIMPLIFIED_EXCLUDED_IDS, SIMPLIFIED_GAME_ALIASES, SIMPLIFIED_SECTIONS, type CuratedAdvancedBundle,
+  ADVANCED_CURATED_BUNDLES, ECO_SAVANT_EXTRAS, ECO_SAVANT_EXTRA_BY_ID, ECO_SAVANT_EXTRA_IDS,
+  SIMPLIFIED_GAME_ALIASES, SIMPLIFIED_SECTIONS, type CuratedAdvancedBundle,
 } from './finderCuration'
 import { RETIRED_SEED_GAMES } from './retiredGames'
 import { K_GUARD_ALIGNMENT, K_GUARD_START, getGuardObjectives, getGuardStarts, getGuardVariations } from './guardObjectives'
-import { LEG_LOCKS, getLegLockStart, savedLegLockGroup, suggestLegLockGroup } from './legLockTaxonomy'
+import { LEG_LOCKS, getLegLockStart, suggestLegLockGroup } from './legLockTaxonomy'
 import { getPassingObjectives, getPassingStarts, getPassingVariations } from './passingObjectives'
 import { getPinningObjective, getPinningStarts, getPinningVariations } from './pinningObjectives'
 import { getMovedSeries, getSeries, getSeriesPlace, getSeriesSteps, NO_SERIES_PLACES, type GameSeries, type SeriesPlaces } from './seriesPlaces'
@@ -68,7 +68,7 @@ export const FINDER_POSITIONS: readonly FinderPosition[] = [
   },
   {
     id: 'pinning-finishing',
-    label: 'Pinning & Finishing',
+    label: 'Pinning',
     hint: 'Past the legs — chest-to-chest, chest-to-back, turtle, get-ups, upper-body breaks & strangles',
     sides: [{ id: 'any', label: 'Either player' }],
     alignments: ['Chest-to-chest', 'Chest-to-back & Back', 'Turtle & Front headlock'],
@@ -126,7 +126,7 @@ export interface FinderPlacement {
   /** Reviewed family title; a game without one is a family of its own. */
   family?: string
   starts: readonly string[]
-  /** Ecological alignment cluster within Guarded or Pinning & Finishing. */
+  /** Ecological alignment cluster within Guarded or Pinning. */
   alignment?: string
   /** Optional sub-focus pill inside large problems (e.g. Inside ties vs. Touches). */
   subfocus?: string
@@ -224,7 +224,7 @@ export interface FinderIndex {
   /** Every family once. */
   families: FinderFamily[]
   problems: Map<FinderPositionId, FinderProblem[]>
-  /** Families grouped by Common Thread, ordered Standing → Guarded → Pinning & Finishing → Legs → Whole Space. */
+  /** Families grouped by Common Thread, ordered Standing → Guarded → Pinning → Legs → Whole Space. */
   threads: Map<CommonThreadId, FinderThreadGroup[]>
 }
 
@@ -562,7 +562,7 @@ function legSkillFamily(game: Game, objective: string): string {
     }
     case 'Keep the entanglement':
     case 'Switch or upgrade the entanglement': {
-      if (/\b(?:50[ /-]?50|80[ /-]?20|90[ /-]?10|saddle|cross ashi|woj|upgrade)\b/i.test(title)) {
+      if (/\b(?:50[ /-]?50|80[ /-]?20|90[ /-]?10|saddle|woj|upgrade)\b/i.test(title)) {
         return 'Upgrade to dominant ashi (50/50, 90/10, saddle)'
       }
       if (/\b(?:second(?:ary)? leg|both legs|foot separation|three[- ]condition|space fill)\b/i.test(text)) {
@@ -580,7 +580,7 @@ function legSkillFamily(game: Game, objective: string): string {
       if (/\b(?:connect(?:ed|ing)? (?:the )?(?:hands|palms)|palm[- ]to[- ]palm|hand connection|figure[- ]four|lock(?:ing)? hands)\b/i.test(text)) {
         return 'Connect hands on the breaking grip'
       }
-      return 'Capture the toes & build false grip'
+      return 'Get the false grip'
     }
     case 'Finish a submission': {
       const hasHeel = /\b(?:heel hook|twist)\b/i.test(text)
@@ -594,7 +594,7 @@ function legSkillFamily(game: Game, objective: string): string {
       return 'Wrestle up to top & pass'
     }
     case 'Escape or defend the leg': {
-      if (/\b(?:heel|toe|ankle|false grip|hide)\b/i.test(text)) return 'Hide the heel & deny toe capture'
+      if (/\b(?:heel|toe|ankle|false grip|hide)\b/i.test(text)) return 'Hide the heel & deny the grip'
       return 'Win inside position & clear the knee line'
     }
     case 'Keep them down':
@@ -605,7 +605,7 @@ function legSkillFamily(game: Game, objective: string): string {
 }
 
 function classifyLegLock(game: Game): FinderPlacement {
-  const group = savedLegLockGroup(game) ?? suggestLegLockGroup(game)
+  const group = suggestLegLockGroup(game)
   const objective = group?.objective ?? 'Other leg-lock games'
   const start = getLegLockStart(game)
   const starts = [start]
@@ -693,14 +693,13 @@ function classifyReviewed(game: Game, entry: { position: LegacyPos; side: Legacy
 
 function fallbackPlacement(game: Game): FinderPlacement {
   const text = `${game.title} ${game.startingPosition}`
-  const sub = `${game.subcategory ?? ''} ${(game.subcategories ?? []).join(' ')} ${game.title}`
   switch (game.category) {
     case 'turtle':
       return { position: 'pinning-finishing', side: 'any', problem: 'Breaking base & taking the back', starts: [], alignment: 'Turtle & Front headlock', thread: 'destabilization' }
     case 'back-control':
-      return /strangle|choke|rnc/i.test(sub)
+      return /strangle|choke|rnc/i.test(game.title)
         ? { position: 'pinning-finishing', side: 'any', problem: 'Finish strangles & breaks', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
-        : /arm[ -]?trap/i.test(sub)
+        : /arm[ -]?trap/i.test(game.title)
           ? { position: 'pinning-finishing', side: 'any', problem: 'Isolate & trap limbs', starts: [], alignment: 'Chest-to-back & Back', thread: 'isolation-finishing' }
           : { position: 'pinning-finishing', side: 'any', problem: 'Complete & hold the pin', starts: [], alignment: 'Chest-to-back & Back', thread: 'immobilization' }
     case 'submissions':
@@ -1145,9 +1144,6 @@ function buildProblemIndex(games: readonly Game[], seriesPlaces: SeriesPlaces): 
   }
   const buckets = new Map<string, Bucket>()
   for (const game of games) {
-    const isSavant = ECO_SAVANT_EXTRA_IDS.has(game.id)
-    if (ADVANCED_EXCLUDED_IDS.has(game.id) && !isSavant) continue
-    if (Object.hasOwn(RETIRED_SEED_GAMES, game.id) && !isSavant) continue
     const curatedBundles = curatedBundlesByGameId.get(game.id)
     const fallback = getFinderPlacements(game)
     const curated: (FinderPlacement & { curatedRep?: string; skipSplit?: boolean; steps?: readonly string[] })[] = curatedBundles
@@ -1331,12 +1327,13 @@ export interface SimplifiedGameEntry {
   readonly thread: CommonThreadId
   readonly advancedFamily: FinderFamily | null
   readonly extraVariants: readonly FinderVersion[]
-  readonly autoFromSession?: boolean
   readonly promotedToSimplified?: boolean
   readonly fromSavant?: boolean
 }
 
 export interface SimplifiedSeriesStep {
+  /** Taken out of the library, but still part of its series. */
+  readonly removed?: boolean
   readonly stepNumber: number
   readonly totalSteps: number
   readonly game: Game
@@ -1432,6 +1429,88 @@ export function getFamilySeriesId(family: FinderFamily): string | null {
   return family.key.startsWith(SERIES_FAMILY) ? family.key.slice(SERIES_FAMILY.length) : null
 }
 
+/** The position a title starts with decides the subcategory, within the engagement the game is already in. */
+const SECTION_BY_TITLE: Readonly<Record<string, readonly (readonly [RegExp, string])[]>> = {
+  standing: [
+    [/^Rear Body Lock\b/i, 'standing-behind'],
+    [/^Standing Over\/Under\b/i, 'standing-clinch'],
+    [/^(?:Single|Double) Leg\b/i, 'standing-legs'],
+  ],
+  'guarded-bottom': [
+    [/^(?:K-Guard|(?:Reverse )?De La Riva)\b/i, 'guarded-bottom-outside'],
+    [/^(?:Half|Quarter) Guard\b/i, 'guarded-bottom-half'],
+    [/^(?:(?:Reverse )?Closed Guard|Triangle|Armbar|Kimura)\b/i, 'guarded-bottom-closed'],
+    [/^(?:Seated Guard|Butterfly Guard|Double Seated)\b/i, 'guarded-bottom-seated'],
+    [/^(?:Supine Guard|Inside Position|Reverse X)\b/i, 'guarded-bottom-supine'],
+  ],
+  'guarded-top': [
+    [/^(?:(?:Passing )?Half Guard|Quarter Guard|Knee Cut)\b/i, 'guarded-top-half'],
+    [/^Double Under\b/i, 'guarded-top-under'],
+  ],
+  'pinning-finishing': [
+    [/^(?:Front Headlock|Triangle|Armbar|Kimura)\b/i, 'pinning-submissions'],
+    [/^Turtle\b/i, 'pinning-turtle'],
+    [/^Back (?:Control|Taking)\b/i, 'pinning-back'],
+    [/^(?:Pin|Mount)\b/i, 'pinning-hold'],
+  ],
+  legs: [
+    [/^(?:Double Seated )?Leg Drag\b/i, 'ws-comeup'],
+    [/^Knee Bar\b/i, 'ws-finish'],
+  ],
+}
+
+type SectionPlacement = Pick<FinderPlacement, 'position' | 'side' | 'problem' | 'alignment'>
+
+/** Subcategory for a game that is not listed in SIMPLIFIED_SECTIONS, such as one a coach just made. */
+export function defaultSectionFor(title: string, { position, side, problem, alignment }: SectionPlacement): string {
+  const byTitle = SECTION_BY_TITLE[position === 'guarded' ? `guarded-${side === 'top' ? 'top' : 'bottom'}` : position]
+    ?.find(([pattern]) => pattern.test(title))
+  if (byTitle) return byTitle[1]
+  if (position === 'standing') {
+    if (problem === 'Lock hands around center mass') return 'standing-clinch'
+    if (problem === 'Attack & finish legs' || problem === 'Destabilize to hands, knees or hips') return 'standing-legs'
+    if (problem === 'Get behind & control from behind') return 'standing-behind'
+    return 'standing-handfight'
+  }
+  if (position === 'guarded') {
+    if (side === 'top') {
+      if (alignment === 'Half & Knee shield') return 'guarded-top-half'
+      return problem === 'Clear feet & hold the knee line' ? 'guarded-top-clear' : 'guarded-top-hips'
+    }
+    if (alignment === 'Closed guard') return 'guarded-bottom-closed'
+    if (alignment === 'Half & Knee shield') return 'guarded-bottom-half'
+    if (alignment === K_GUARD_ALIGNMENT) return 'guarded-bottom-outside'
+    return problem === 'Build height & wrestle up' || problem === 'Attach to upper body & attack' ? 'guarded-bottom-seated' : 'guarded-bottom-supine'
+  }
+  if (position === 'pinning-finishing') {
+    if (problem === 'Finish strangles & breaks') return 'pinning-submissions'
+    if (alignment === 'Chest-to-back & Back') return 'pinning-back'
+    if (alignment === 'Turtle & Front headlock') return 'pinning-turtle'
+    return problem === 'Isolate & trap limbs' ? 'pinning-submissions' : 'pinning-hold'
+  }
+  if (position === 'whole-space') return problem === OTHER_GAMES ? 'ws-other' : 'ws-across'
+  if (problem === 'Enter an entanglement') return 'ws-enter'
+  if (problem === 'Come up or take the back') return 'ws-comeup'
+  if (problem === 'Secure a finishing grip' || problem === 'Finish a leg break') return 'ws-finish'
+  return 'ws-control'
+}
+
+const sectionById = new Map(SIMPLIFIED_SECTIONS.map(section => [section.id, section]))
+
+/** Where the library shows a game, such as "Guarded › Outside Guards". A picked place wins; otherwise a listed game gives its first place. */
+export function getLibraryPlace(game: Game): string | null {
+  const picked = getPickedPlace(game)
+  if (picked) {
+    const pos = FINDER_POSITIONS.find(position => position.id === picked.position)
+    return pos ? `${pos.label} › ${picked.label}` : picked.label
+  }
+  const placement = getFinderPlacements(game)[0]
+  const section = SIMPLIFIED_SECTIONS.find(({ items }) => items.some(item => item.kind === 'series' ? item.stepIds.includes(game.id) : item.gameId === game.id))
+    ?? (placement && sectionById.get(defaultSectionFor(game.title, placement)))
+  if (!section) return null
+  return `${FINDER_POSITIONS.find(position => position.id === section.position)!.label} › ${section.label}`
+}
+
 export const EMPTY_FINDER_INDEX: FinderIndex = {
   families: [],
   problems: new Map(),
@@ -1445,9 +1524,12 @@ export function buildSimplifiedIndex(
   promotedIds?: ReadonlySet<string>,
   savantGames?: readonly Game[],
   savantIndex?: FinderIndex,
+  /** Lookup for series steps that are no longer in the library. */
+  viewableGames: readonly Game[] = [],
   seriesPlaces: SeriesPlaces = NO_SERIES_PLACES,
 ): SimplifiedIndex {
   const byId = new Map(games.map(game => [game.id, game]))
+  const viewableById = new Map(viewableGames.map(game => [game.id, game]))
   const savantById = new Map((savantGames ?? []).map(game => [game.id, game]))
 
   // Map each game ID to its Advanced (and optionally Savant) family and version metadata.
@@ -1512,14 +1594,19 @@ export function buildSimplifiedIndex(
     return false
   }
   const movedSeries: { section: string; entry: SimplifiedSeriesEntry }[] = []
+  const movedSeriesIds = new Set<string>()
   const sectionBuckets = new Map<string, { spec: typeof SIMPLIFIED_SECTIONS[number]; items: SimplifiedEntry[] }>()
 
   for (const spec of SIMPLIFIED_SECTIONS) {
     const items: SimplifiedEntry[] = []
     for (const item of spec.items) {
       if (item.kind === 'series') {
-        const seriesPlace = getSeriesPlace(getSeries(item.id)!, seriesPlaces)
-        const presentGames = item.stepIds.map(id => byId.get(id)).filter((game): game is Game => Boolean(game) && staysIn(game!, seriesPlace.section))
+        const seriesMeta = getSeries(item.id)!
+        const seriesPlace = getSeriesPlace(seriesMeta, seriesPlaces)
+        const isMoved = seriesPlace !== seriesMeta.home
+        const targetSection = isMoved ? seriesPlace.section : spec.id
+        if (isMoved && movedSeriesIds.has(item.id)) continue
+        const presentGames = item.stepIds.map(id => byId.get(id)).filter((game): game is Game => Boolean(game) && staysIn(game!, targetSection))
         if (!presentGames.length) continue
         const seriesStepSet = new Set(presentGames.map(game => game.id))
         const familyOf = (id: string) => advFamilyByPositionAndGameId.get(`${seriesPlace.position}|${id}`) ?? advFamilyByGameId.get(id)
@@ -1527,16 +1614,23 @@ export function buildSimplifiedIndex(
         const firstPlacement = firstFamily ? undefined : getFinderPlacements(presentGames[0])[0]
         const thread: CommonThreadId = firstFamily?.thread ?? firstPlacement?.thread ?? 'connection'
         const alignment = item.alignment ?? advVersionByGameId.get(presentGames[0].id)?.alignment ?? firstPlacement?.alignment
-        const steps: SimplifiedSeriesStep[] = presentGames.map((game, index) => {
-          placedOwnIds.add(game.id)
-          allSimplifiedIds.add(game.id)
+        const seriesGames = item.stepIds
+          .map(id => byId.get(id) ?? viewableById.get(id))
+          .filter((game): game is Game => Boolean(game) && (!byId.has(game!.id) || (getPickedPlace(game!)?.section ?? targetSection) === targetSection))
+        const steps: SimplifiedSeriesStep[] = seriesGames.map((game, index) => {
+          const removed = !byId.has(game.id)
+          if (!removed) {
+            placedOwnIds.add(game.id)
+            allSimplifiedIds.add(game.id)
+          }
           const family = familyOf(game.id) ?? null
           const extraVariants = family
             ? family.versions.filter(version => !seriesStepSet.has(version.game.id))
             : []
           return {
+            ...(removed ? { removed } : {}),
             stepNumber: index + 1,
-            totalSteps: presentGames.length,
+            totalSteps: seriesGames.length,
             game,
             usageCount: rolledUsage[game.id] ?? 0,
             roundShape: getRoundShape(game),
@@ -1547,15 +1641,18 @@ export function buildSimplifiedIndex(
         })
         const entry: SimplifiedSeriesEntry = {
           kind: 'series',
-          key: `${seriesPlace.section}|series|${item.id}`,
+          key: `${targetSection}|series|${item.id}`,
           id: item.id,
           label: item.label,
           alignment,
           thread,
           steps,
         }
-        if (seriesPlace.section === spec.id) items.push(entry)
-        else movedSeries.push({ section: seriesPlace.section, entry })
+        if (targetSection === spec.id) items.push(entry)
+        else {
+          movedSeriesIds.add(item.id)
+          movedSeries.push({ section: targetSection, entry })
+        }
       } else {
         const chosenId = item.preferIds?.find(id => byId.has(id)) ?? item.gameId
         const game = byId.get(chosenId)
@@ -1622,7 +1719,7 @@ export function buildSimplifiedIndex(
         ? { position: family.position, side: family.side, problem: family.problem, thread: family.thread, alignment: version?.alignment }
         : getFinderPlacements(game)[0]
       if (!placement) continue
-      const targetSectionId = findPlace(placement.position, placement.side, placement.problem)?.section ?? 'ws-other'
+      const targetSectionId = getPickedPlace(game)?.section ?? defaultSectionFor(game.title, placement)
       const bucket = sectionBuckets.get(targetSectionId)
       if (!bucket) continue
       placedOwnIds.add(game.id)
@@ -1646,23 +1743,18 @@ export function buildSimplifiedIndex(
     }
   }
 
-  // Auto-surface any session-used game not already placed, aliased, or explicitly excluded.
-  const sessionUsed = games
-    .filter(game =>
-      (usageCounts[game.id] ?? 0) > 0
-      && !placedOwnIds.has(game.id)
-      && !SIMPLIFIED_EXCLUDED_IDS.has(game.id)
-      && !dynamicAliases.has(game.id),
-    )
+  // This library has one view, so every remaining game follows the curated ones in its section.
+  const remaining = games
+    .filter(game => !placedOwnIds.has(game.id))
     .sort((a, b) => (usageCounts[b.id] ?? 0) - (usageCounts[a.id] ?? 0) || a.title.localeCompare(b.title))
 
-  for (const game of sessionUsed) {
+  for (const game of remaining) {
     const family = advFamilyByGameId.get(game.id) ?? null
     const placement = family
       ? { position: family.position, side: family.side, problem: family.problem, thread: family.thread, alignment: advVersionByGameId.get(game.id)?.alignment }
       : getFinderPlacements(game)[0]
     if (!placement) continue
-    const targetSectionId = findPlace(placement.position, placement.side, placement.problem)?.section ?? 'ws-other'
+    const targetSectionId = getPickedPlace(game)?.section ?? defaultSectionFor(game.title, placement)
     const bucket = sectionBuckets.get(targetSectionId)
     if (!bucket) continue
     placedOwnIds.add(game.id)
@@ -1670,7 +1762,7 @@ export function buildSimplifiedIndex(
     const extraVariants = family ? family.versions.filter(v => v.game.id !== game.id) : []
     bucket.items.push({
       kind: 'game',
-      key: `${targetSectionId}|session|${game.id}`,
+      key: `${targetSectionId}|more|${game.id}`,
       game,
       alignment: placement.alignment,
       usageCount: rolledUsage[game.id] ?? 0,
@@ -1679,7 +1771,6 @@ export function buildSimplifiedIndex(
       thread: placement.thread,
       advancedFamily: family,
       extraVariants,
-      autoFromSession: true,
     })
   }
 

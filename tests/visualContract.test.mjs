@@ -91,18 +91,19 @@ test('lets the new game form create a category with a name and emoji', () => {
   assert.match(gameForm, /Emoji/)
 })
 
-test('uses one required task objective, a separate win line and source-backed optional task focus', () => {
-  assert.match(gameForm, /Every player needs one Task objective/)
-  assert.match(gameForm, /htmlFor=\{`gf-task-objective-\$\{index\}`\}>Task objective<\/label>/)
-  assert.match(gameForm, /id=\{`gf-task-objective-\$\{index\}`\}[\s\S]*?rows=\{3\} required/)
-  assert.match(gameForm, /htmlFor=\{`gf-win-condition-\$\{index\}`\}>Wins by<\/label>/)
-  assert.match(gameForm, /if \(player\.winCondition && player\.winCondition === player\.objective\) updateField\(playerPath\(index, 'winCondition'\), ''\)/)
-  assert.match(gameForm, /Task focus \(one option per line\)/)
-  assert.match(app, /getPresentedTaskFocus\(game, i\)/)
-  assert.match(sessionsPage, /session-detail-label">Task objective<\/span>/)
-  assert.match(sessionsPage, /session-detail-label">Wins by<\/span>/)
-  assert.match(app, /detail-field-key">Wins by<\/span>/)
-  assert.match(sessionsPage, /session-detail-label">Task focus<\/span>/)
+test('requires a win condition or task and shows Focus underneath when a player has one', () => {
+  assert.match(gameForm, /Every player needs a win condition or task\. Focus is optional/)
+  assert.match(gameForm, /htmlFor=\{`gf-task-objective-\$\{index\}`\}>Focus \(optional\)<\/label>/)
+  assert.doesNotMatch(gameForm, /id=\{`gf-task-objective-\$\{index\}`\}[^\n]*required/)
+  assert.match(gameForm, /htmlFor=\{`gf-win-condition-\$\{index\}`\}>\{winLabel\(getWinType\(game, index\)\)\}<\/label>/)
+  assert.match(gameForm, /id=\{`gf-win-condition-\$\{index\}`\}[^\n]*required/)
+  assert.match(gameForm, /id=\{`gf-win-type-\$\{index\}`\}[^\n]* required>/)
+  for (const view of [source('GameDetail'), source('SeminarsPage'), sessionsPage]) assert.match(view, />\{winLabel\(winType\)\}<\/span>/)
+  for (const view of [source('GameDetail'), source('SeminarsPage'), sessionsPage]) {
+    assert.match(view, /getTaskFocusLines\(game, i(?:ndex)?\)/)
+    assert.match(view, /taskFocus\.length > 0 && [\s\S]{0,200}?>Focus<\/span>/)
+    assert.doesNotMatch(view, /Task objective/)
+  }
   assert.doesNotMatch(sessionsPage, /Win condition|Success condition/)
 })
 
@@ -121,13 +122,15 @@ test('requires a session date and shows focus in the session browser', () => {
   assert.match(sessionsPage, /sortSessionsByDateDescending|formatSessionDate/)
 })
 
-test('presents restored game difficulties consistently across the library and builder', () => {
+test('labels games only as Beginner friendly, while a class keeps its level', () => {
   assert.ok(games.length > 0)
   assert.ok(games.every(game => ['beginner', 'intermediate', 'advanced', 'all-levels'].includes(game.level)))
   assert.match(types, /['"]intermediate['"]\s*:/)
   assert.match(types, /['"]advanced['"]\s*:/)
   assert.match(app, /Object\.entries\(LEVEL_META\)\.map/)
-  assert.match(source('GameDetail'), /LEVEL_META\[game\.level\]/)
+  for (const name of ['GameDetail', 'SeminarsPage', 'GameForm', 'SessionGameEditor']) assert.doesNotMatch(source(name), /LEVEL_META/)
+  assert.doesNotMatch(sessionsPage, /LEVEL_META\[(?:game|runGame)\.level\]/)
+  assert.match(source('GameDetail'), /isBeginnerFriendly\(game\) && <span/)
 })
 
 test('does not publish the Hidden Logic theory article', () => {
@@ -170,7 +173,9 @@ test('offers edit-in-place or copy-and-edit for an existing session', () => {
 
 test('opens full game details from session games and lets an admin pick the subcategory', () => {
   assert.match(sessionsPage, /Game series/)
-  assert.match(sessionsPage, /Game \{game\.progression\.step\} of \{game\.progression\.totalSteps\}/)
+  // The same count as the library and the game window, not the numbers stored on the game.
+  assert.match(sessionsPage, /getSeriesStep\(game, gameById\.values\(\)\)/)
+  assert.doesNotMatch(sessionsPage, /progression\.totalSteps/)
   assert.match(sessionsPage, /if \(game\) onOpenGame\(game, \{ games: sessionGames, index: item\.gameIndex \}\)/)
   assert.doesNotMatch(sessionsPage, /aria-controls=\{detailId\}/)
   assert.match(gameForm, /<label htmlFor="game-subcategory">Subcategory<\/label>/)
@@ -288,7 +293,7 @@ test('renders a selected session as a timeline with highlighted game instruction
   assert.match(sessionsCss, /\.session-timeline-trigger\s*\{[^}]*min-height:\s*78px;/s)
   assert.match(sessionsCss, /\.technique-timeline\s*\{[^}]*grid-template-columns:\s*minmax\(0,1fr\);[^}]*padding:\s*19px 16px/s)
   assert.match(sessionsCss, /\.session-run-start\s*\{[^}]*border-left:\s*3px solid var\(--accent\)/s)
-  assert.match(sessionsCss, /\.session-objective-block,\.session-win-block\s*\{[^}]*border:\s*1px solid var\(--border-light\)/s)
+  assert.match(sessionsCss, /\.session-objective-block p,\.session-win-block p\s*\{[^}]*color:\s*var\(--text-primary\)/s)
   assert.match(sessionsCss, /\.session-constraints-block,\.session-shared-constraints\s*\{[^}]*background:\s*rgba\(249,115,22,\.08\)/s)
 })
 

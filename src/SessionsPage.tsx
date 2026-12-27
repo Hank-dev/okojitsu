@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from 'react'
 import type { Game, PlayerRole, SessionGame, SessionPlan } from './types'
 import { LEVEL_META } from './types'
+import { BEGINNER_FRIENDLY_LABEL, isBeginnerFriendly } from './beginnerFriendly'
 import { getPrimaryPositionLabel } from './primaryPosition'
 import type { FinderPlace } from './finderPlace'
 import type { SeriesPlaces } from './seriesPlaces'
-import { normalizeGameTaxonomy } from './gameSubcategories'
-import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedTaskFocus, getPresentedTaskObjective, getPresentedWinCondition, getSourceDocumentRationale } from './sourceDocumentPresentation'
+import { normalizeLegacyGame } from './legacyCategories'
+import { getWinType, winLabel } from './winType'
+import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedWinCondition, getSourceDocumentRationale, getTaskFocusLines } from './sourceDocumentPresentation'
 import type { SessionDraftSummary } from './sharedSessionDrafts'
 import SessionDraftList from './SessionDraftList'
 import { buildSessionTimeline, filterSessions, resolveActiveSession, type SessionTimelineItem } from './sessions'
 import { resolveSessionGame, sessionCatalogueGameId } from './sessionGameVariations'
+import type { SeriesStep } from './seriesSteps'
 import {
   addMinute,
   createTimerState,
@@ -121,35 +124,43 @@ function formatSessionDate(value: string) {
 }
 
 function PlayerTask({ game, player, index }: { game: Game; player: PlayerRole; index: number }) {
-  const taskFocus = getPresentedTaskFocus(game, index)
+  const taskFocus = getTaskFocusLines(game, index)
   const winCondition = getPresentedWinCondition(game, index)
+  const winType = getWinType(game, index)
   const roleLabel = player.role.trim() || `Player ${index + 1}`
   return (
     <section className={`session-player session-player-${index + 1}`}>
       <div className="session-player-heading">
         <h4>{roleLabel}</h4>
       </div>
-      <div className="session-task-block session-objective-block"><span className="session-detail-label">Task objective</span><p>{getPresentedTaskObjective(game, index) || 'Not provided.'}</p></div>
-      {winCondition && <div className="session-task-block session-win-block"><span className="session-detail-label">Wins by</span><p>{winCondition}</p></div>}
+      {(winCondition || winType === 'continuous') && <div className="session-task-block session-win-block"><span className="session-detail-label">{winLabel(winType)}</span><p>{winCondition || 'Keep the task going.'}</p></div>}
+      {taskFocus.length > 0 && <div className="session-task-block session-objective-block">
+        <span className="session-detail-label">Focus</span>
+        {taskFocus.length === 1 ? <p>{taskFocus[0]}</p> : <ul className="session-focus-list">{taskFocus.map((focus, focusIndex) => <li key={focusIndex}>{focus}</li>)}</ul>}
+      </div>}
       {player.constraints.length > 0 && <div className="session-task-block session-constraints-block">
         <span className="session-detail-label">Constraints</span>
         <ul className="session-constraint-list">{player.constraints.map((constraint, constraintIndex) => <li key={`${constraint}-${constraintIndex}`}>{constraint}</li>)}</ul>
-      </div>}
-      {taskFocus.length > 0 && <div className="session-task-block session-focus-block">
-        <span className="session-detail-label">Task focus</span>
-        {taskFocus.length === 1 ? <p>{taskFocus[0]}</p> : <ul className="session-focus-list">{taskFocus.map((focus, focusIndex) => <li key={focusIndex}>{focus}</li>)}</ul>}
       </div>}
     </section>
   )
 }
 
 function GameSeriesDetails({ game, gameById }: { game: Game; gameById: ReadonlyMap<string, Game> }) {
-  if (!game.progression) return null
-  const previous = game.progression.prevId ? gameById.get(game.progression.prevId) : undefined
-  const next = game.progression.nextId ? gameById.get(game.progression.nextId) : undefined
-  return <section className="session-game-series" aria-label={`Game series: ${game.progression.chainLabel}`}>
+  const [series, setSeries] = useState<SeriesStep | null>(null)
+  // Loaded on demand: the list of series comes with the whole library setup, which this page does not need.
+  useEffect(() => {
+    let cancelled = false
+    void import('./seriesSteps').then(({ getSeriesStep }) => {
+      if (!cancelled) setSeries(getSeriesStep(game, gameById.values()))
+    }).catch(() => {})
+    return () => { cancelled = true }
+  }, [game, gameById])
+  if (!series) return null
+  const { label, step, total, previous, next } = series
+  return <section className="session-game-series" aria-label={`Game series: ${label}`}>
     <span className="session-detail-label">Game series</span>
-    <div className="session-game-series-heading"><strong>{game.progression.chainLabel}</strong><span>Game {game.progression.step} of {game.progression.totalSteps}</span></div>
+    <div className="session-game-series-heading"><strong>{label}</strong><span>Game {step} of {total}</span></div>
     {(previous || next) && <div className="session-game-series-neighbours">
       {previous && <span><small>Previous</small>{previous.title}</span>}
       {next && <span><small>Next</small>{next.title}</span>}
@@ -162,7 +173,6 @@ function GameSupportingDetails({ game, gameById }: { game: Game; gameById: Reado
   const gameTaskFocus = getPresentedGameTaskFocus(game)
   return <>
     <GameSeriesDetails game={game} gameById={gameById} />
-    <div className="session-game-focus"><span className="session-detail-label">Difficulty</span><p>{LEVEL_META[game.level]?.label ?? game.level}</p></div>
     {gameTaskFocus.length > 0 && <div className="session-game-focus"><span className="session-detail-label">Task focus</span><p>{gameTaskFocus.join(' · ')}</p></div>}
     {sourceRationale && <div className="session-game-rationale"><span className="session-detail-label">Game rationale</span><p>{sourceRationale}</p></div>}
   </>
@@ -307,7 +317,7 @@ function RunStation({
         <p className="session-run-game-number">{entry.kind === 'technique' ? 'Technique' : `Game${stationNumber ? ` ${stationNumber}` : ''}`}<span className="session-run-block-of-desktop"> · Block {block.index + 1} of {blockCount}</span> · {formatDurationMinutes(entry.duration)} min</p>
         {entry.kind !== 'technique' && runGame && (
           <div className="session-run-badges">
-            <span className={`badge badge-level-${runGame.level}`}>{LEVEL_META[runGame.level]?.label ?? runGame.level}</span>
+            {isBeginnerFriendly(runGame) && <span className="badge badge-level-beginner">{BEGINNER_FRIENDLY_LABEL}</span>}
             {runGame.tags.includes('source-review') && <span className="badge badge-level-intermediate">Source needs review</span>}
           </div>
         )}
@@ -421,7 +431,7 @@ function blockTitle(block: SessionTimelineItem, gameById: ReadonlyMap<string, Ga
 
 function sessionGameCategory(slot: SessionGame, savedGame: Game | undefined, games: ReadonlyMap<string, Game>, seriesPlaceOf: (game: Game) => FinderPlace | undefined): string {
   const id = sessionCatalogueGameId(slot.gameId)
-  const game = games.get(id) ?? (savedGame && normalizeGameTaxonomy({ ...savedGame, id }))
+  const game = games.get(id) ?? (savedGame && normalizeLegacyGame({ ...savedGame, id }))
   return (game && getPrimaryPositionLabel(game, seriesPlaceOf(game))) ?? 'Game'
 }
 

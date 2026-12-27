@@ -1,4 +1,5 @@
-import type { DraftGameLevel, Game, PlayerRole, Progression, Skill } from './types'
+import type { DraftGameLevel, Game, PlayerRole, Progression, Skill, WinType } from './types'
+import { isPlaceLabel } from './finderPlace'
 
 export type DraftPublishMode = 'create' | 'replace'
 
@@ -28,10 +29,10 @@ export interface GameDraftSummary {
 }
 
 export type GameDraftPatchPath =
-  | 'title' | 'category' | 'subcategory' | 'subcategories' | 'level' | 'type' | 'source' | 'startingPosition'
+  | 'title' | 'category' | 'subcategories' | 'level' | 'type' | 'source' | 'startingPosition'
   | 'constraints' | 'taskFocus' | 'designRationale' | 'roundOutcome' | 'progressionNotes' | 'tags' | 'pendingCategory' | 'pendingCategory.label'
   | 'pendingCategory.emoji' | `players.${number}.role`
-  | `players.${number}.objective` | `players.${number}.winCondition`
+  | `players.${number}.objective` | `players.${number}.winCondition` | `players.${number}.winType`
   | `players.${number}.constraints` | `players.${number}.taskFocus`
 
 export interface GameDraftPatch {
@@ -42,17 +43,18 @@ export interface GameDraftPatch {
 const SKILLS: ReadonlySet<Skill> = new Set(['connection', 'distance', 'destabilize', 'segment', 'isolate', 'immobilize'])
 const DRAFT_LEVELS: ReadonlySet<DraftGameLevel> = new Set(['beginner', 'intermediate', 'advanced', 'all-levels'])
 const PATCH_PATHS: ReadonlySet<string> = new Set([
-  'title', 'category', 'subcategory', 'subcategories', 'level', 'type', 'source', 'startingPosition', 'constraints', 'taskFocus', 'designRationale', 'tags',
+  'title', 'category', 'subcategories', 'level', 'type', 'source', 'startingPosition', 'constraints', 'taskFocus', 'designRationale', 'tags',
   'roundOutcome', 'progressionNotes', 'pendingCategory', 'pendingCategory.label', 'pendingCategory.emoji',
 ])
 const DRAFT_KEYS: ReadonlySet<string> = new Set([
   'id', 'sourceGameId', 'publishMode', 'game', 'pendingCategory', 'revision', 'isPublishing', 'createdAt', 'updatedAt',
 ])
+// subcategory and subcategories are old labels. Saved drafts may still have them; cloneGame drops them.
 const GAME_KEYS: ReadonlySet<string> = new Set([
   'id', 'title', 'category', 'subcategory', 'subcategories', 'source', 'level', 'type', 'startingPosition', 'players', 'constraints',
   'taskFocus', 'designRationale', 'roundOutcome', 'progressionNotes', 'instructionsEdited', 'tags', 'skills', 'progression', 'sourceUrl',
 ])
-const PLAYER_KEYS: ReadonlySet<string> = new Set(['role', 'objective', 'winCondition', 'constraints', 'taskFocus'])
+const PLAYER_KEYS: ReadonlySet<string> = new Set(['role', 'objective', 'winCondition', 'winType', 'constraints', 'taskFocus'])
 const PROGRESSION_KEYS: ReadonlySet<string> = new Set(['chain', 'chainLabel', 'step', 'totalSteps', 'prevId', 'nextId'])
 const PENDING_CATEGORY_KEYS: ReadonlySet<string> = new Set(['label', 'emoji'])
 
@@ -86,6 +88,7 @@ function isPlayerRoleDraft(value: unknown): value is PlayerRole {
     && typeof value.role === 'string'
     && typeof value.objective === 'string'
     && typeof value.winCondition === 'string'
+    && (value.winType === undefined || value.winType === 'terminal' || value.winType === 'continuous')
     && isStringArray(value.constraints)
     && (value.taskFocus === undefined || isStringArray(value.taskFocus))
 }
@@ -147,7 +150,7 @@ function isTimestamp(value: unknown): value is string {
 function isGameDraftPatchPath(value: unknown): value is GameDraftPatchPath {
   if (typeof value !== 'string') return false
   if (PATCH_PATHS.has(value)) return true
-  return /^players\.\d+\.(role|objective|winCondition|constraints|taskFocus)$/.test(value)
+  return /^players\.\d+\.(role|objective|winCondition|winType|constraints|taskFocus)$/.test(value)
 }
 
 export function categoryKey(label: string): string {
@@ -164,8 +167,9 @@ export function isGameDraftPatch(value: unknown): value is GameDraftPatch {
   if (!isRecord(value) || !isGameDraftPatchPath(value.path)) return false
 
   if (value.path === 'pendingCategory') return value.value === null
-  if (value.path === 'constraints' || value.path === 'taskFocus' || value.path === 'tags' || value.path === 'subcategories' || value.path.endsWith('.constraints') || value.path.endsWith('.taskFocus')) return isStringArray(value.value)
+  if (value.path === 'subcategories' || value.path === 'constraints' || value.path === 'taskFocus' || value.path === 'tags' || value.path.endsWith('.constraints') || value.path.endsWith('.taskFocus')) return isStringArray(value.value)
   if (value.path === 'level') return isDraftLevel(value.value)
+  if (value.path.endsWith('.winType')) return value.value === '' || value.value === 'terminal' || value.value === 'continuous'
   return typeof value.value === 'string'
 }
 
@@ -174,6 +178,7 @@ function clonePlayer(player: PlayerRole): PlayerRole {
     role: player.role,
     objective: player.objective,
     winCondition: player.winCondition,
+    ...(player.winType ? { winType: player.winType } : {}),
     constraints: [...player.constraints],
     taskFocus: [...(player.taskFocus ?? [])],
   }
@@ -191,12 +196,12 @@ function cloneProgression(progression: Progression | null): Progression | null {
 }
 
 function cloneGame(game: Game): Game {
+  const placeLabels = game.subcategories?.filter(isPlaceLabel)
   return {
     id: game.id,
     title: game.title,
     category: game.category,
-    subcategory: game.subcategory ?? '',
-    subcategories: game.subcategories ? [...game.subcategories] : [],
+    ...(placeLabels?.length ? { subcategories: placeLabels } : {}),
     source: game.source,
     level: game.level,
     type: game.type,
@@ -247,8 +252,6 @@ export function createBlankGameDraft(id: string): GameDraft {
       id: `custom-${crypto.randomUUID()}`,
       title: '',
       category: '',
-      subcategory: '',
-      subcategories: [],
       source: '',
       level: 'beginner',
       type: 'mixed',
@@ -277,8 +280,6 @@ export function isEmptyGameDraft(draft: GameDraft): boolean {
     && draft.pendingCategory === null
     && game.title.trim() === ''
     && (game.category === '' || game.category === 'guard-passing') // drafts used to start as Passing
-    && !(game.subcategory ?? '').trim()
-    && !(game.subcategories ?? []).length
     && game.source.trim() === ''
     && game.level === 'beginner'
     && game.type === 'mixed'
@@ -288,9 +289,11 @@ export function isEmptyGameDraft(draft: GameDraft): boolean {
       player.role === `Player ${index + 1}`
       && player.objective.trim() === ''
       && player.winCondition.trim() === ''
+      && !player.winType
       && !player.constraints.length
       && !(player.taskFocus ?? []).length,
     )
+    && !(game.subcategories?.length)
     && !game.constraints.length
     && !(game.taskFocus ?? []).length
     && !(game.designRationale ?? '').trim()
@@ -334,7 +337,7 @@ function applyOnePatch(draft: GameDraft, patch: GameDraftPatch): GameDraft {
     return draft
   }
 
-  if (patch.path === 'constraints' || patch.path === 'taskFocus' || patch.path === 'tags' || patch.path === 'subcategories') {
+  if (patch.path === 'subcategories' || patch.path === 'constraints' || patch.path === 'taskFocus' || patch.path === 'tags') {
     draft.game[patch.path] = [...patch.value as string[]]
     return draft
   }
@@ -358,6 +361,15 @@ function applyOnePatch(draft: GameDraft, patch: GameDraftPatch): GameDraft {
     return draft
   }
 
+  const winTypeMatch = patch.path.match(/^players\.(\d+)\.winType$/)
+  if (winTypeMatch) {
+    const playerIndex = Number(winTypeMatch[1])
+    if (!draft.game.players[playerIndex]) throw new Error('Invalid player patch path.')
+    const { winType: _old, ...player } = draft.game.players[playerIndex]
+    draft.game.players[playerIndex] = patch.value ? { ...player, winType: patch.value as WinType } : player
+    return draft
+  }
+
   const playerMatch = patch.path.match(/^players\.(\d+)\.(role|objective|winCondition)$/)
   if (playerMatch) {
     const playerIndex = Number(playerMatch[1])
@@ -367,7 +379,7 @@ function applyOnePatch(draft: GameDraft, patch: GameDraftPatch): GameDraft {
     return draft
   }
 
-  const field = patch.path as 'title' | 'category' | 'subcategory' | 'level' | 'type' | 'source' | 'startingPosition' | 'designRationale' | 'roundOutcome' | 'progressionNotes'
+  const field = patch.path as 'title' | 'category' | 'level' | 'type' | 'source' | 'startingPosition' | 'designRationale' | 'roundOutcome' | 'progressionNotes'
   draft.game[field] = patch.value as never
   return draft
 }
@@ -404,7 +416,6 @@ function readPatchAtPath(draft: GameDraft, path: GameDraftPatchPath): GameDraftP
   if (path === 'tags') return { path, value: [...draft.game.tags] }
   if (path === 'constraints') return { path, value: [...draft.game.constraints] }
   if (path === 'taskFocus') return { path, value: [...(draft.game.taskFocus ?? [])] }
-  if (path === 'subcategories') return { path, value: [...(draft.game.subcategories ?? [])] }
   if (path.endsWith('.constraints') || path.endsWith('.taskFocus')) {
     const playerIndex = Number(path.match(/^players\.(\d+)/)?.[1])
     if (!draft.game.players[playerIndex]) throw new Error('Invalid player patch path.')
@@ -416,15 +427,15 @@ function readPatchAtPath(draft: GameDraft, path: GameDraftPatchPath): GameDraftP
     return { path, value: draft.pendingCategory?.[field] || '' }
   }
 
-  const playerMatch = path.match(/^players\.(\d+)\.(role|objective|winCondition)$/)
+  const playerMatch = path.match(/^players\.(\d+)\.(role|objective|winCondition|winType)$/)
   if (playerMatch) {
     const playerIndex = Number(playerMatch[1])
     if (!draft.game.players[playerIndex]) throw new Error('Invalid player patch path.')
-    const field = playerMatch[2] as 'role' | 'objective' | 'winCondition'
-    return { path, value: draft.game.players[playerIndex][field] }
+    const field = playerMatch[2] as 'role' | 'objective' | 'winCondition' | 'winType'
+    return { path, value: draft.game.players[playerIndex][field] ?? '' }
   }
 
-  const field = path as 'title' | 'category' | 'subcategory' | 'level' | 'type' | 'source' | 'startingPosition' | 'designRationale' | 'roundOutcome' | 'progressionNotes'
+  const field = path as 'title' | 'category' | 'level' | 'type' | 'source' | 'startingPosition' | 'designRationale' | 'roundOutcome' | 'progressionNotes'
   return { path, value: draft.game[field] || '' }
 }
 

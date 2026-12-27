@@ -2,10 +2,15 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import ts from 'typescript'
-import { ECO_SAVANT_RETIRED_SEED_GAMES, SEED_GAMES } from '../src/gameCatalogue.ts'
+import { ECO_SAVANT_RETIRED_SEED_GAMES, SEED_GAMES as LIBRARY_GAMES } from '../src/gameCatalogue.ts'
+import { getSeriesStep } from '../src/seriesSteps.ts'
+import { REMOVED_SERIES_GAMES } from '../src/data/coreSeedData.ts'
+import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import * as library from '../src/library.ts'
-import * as gameFinder from '../src/gameFinder.ts'
-import { gameDetailSubcategories } from '../src/gameObjectives.ts'
+import * as beginnerFriendly from '../src/beginnerFriendly.ts'
+import { categoryForPlace, gameDetailSubcategories } from '../src/finderPlace.ts'
+import * as gameFinder from '../src/finderIndex.ts'
+import * as winType from '../src/winType.ts'
 import * as sourceDocPresentation from '../src/sourceDocumentPresentation.ts'
 import { CATEGORY_META, LEVEL_META, REVIEW_LABEL, type Game } from '../src/types.ts'
 
@@ -44,6 +49,7 @@ function createHarness<P>(compiled: string, name: string, extraBindings: Record<
       return state[slot]
     },
     window: { localStorage: { getItem: () => null, setItem: () => {} }, requestAnimationFrame: () => {} },
+    ...winType,
     ...extraBindings,
   }
   const component = new Function(...Object.keys(bindings), `${compiled}\nreturn ${name}`)(...Object.values(bindings))
@@ -75,7 +81,9 @@ const textOf = (node: any): string => Array.isArray(node)
       : ''
 
 const pickerCompiled = transpileComponent('GamePicker.tsx', 'GamePicker')
-const finderCompiled = transpileComponent('GameFinder.tsx', 'GameFinder')
+const singleViewCompiled = transpileComponent('GameFinder.tsx', 'GameFinder')
+// The Econaut view from main is switched off in this library; these tests keep it working.
+const finderCompiled = singleViewCompiled.replace('const SHOW_ECONAUT = false', 'const SHOW_ECONAUT = true')
 const detailCompiled = transpileComponent('GameDetail.tsx', 'GameDetailInline')
 
 test('Class Builder GamePicker renders the ecological finder directly without legacy Categories or Series views', () => {
@@ -109,7 +117,7 @@ test('Class Builder GamePicker renders the ecological finder directly without le
   assert.equal(finder.props.storageKey, 'okojitsu:builder-finder')
   assert.equal(finder.props.resultsId, 'builder-finder-results')
   assert.equal(finder.props.addedIds.has('beginner-feet-off'), true)
-  assert.ok(finder.props.savantMatchingIds.size > finder.props.matchingIds.size)
+  assert.equal(finder.props.savantMatchingIds.size, SEED_GAMES.length + ECO_SAVANT_RETIRED_SEED_GAMES.length)
   const sample = SEED_GAMES[0]
   finder.props.onAdd(sample)
   assert.deepEqual(added.map(item => item.id), [sample.id])
@@ -127,7 +135,7 @@ test('Class Builder GamePicker renders the ecological finder directly without le
   searchInput.props.onChange({ target: { value: 'guard' } })
   const narrowed = ui.all().find(node => node.type === 'GameFinder')!
   assert.ok(narrowed.props.matchingIds.size > 0 && narrowed.props.matchingIds.size < SEED_GAMES.length)
-  assert.ok(narrowed.props.savantMatchingIds.size > narrowed.props.matchingIds.size)
+  assert.ok([...narrowed.props.matchingIds].every(id => narrowed.props.savantMatchingIds.has(id)))
 })
 
 test('GameFinder defaults to flat Simplified playbook and supports intuitive Econaut navigation with + Add / Added state', () => {
@@ -175,13 +183,13 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   assert.ok(!builderFinder.all().some(node => node.type === 'button' && textOf(node) === 'Rules'))
   assert.ok(!builderFinder.all().some(node => node.props.className === 'finder-used'))
 
-  // Simplified has no alignment dropdown, and get-ups live under "Breaking base & taking the back".
+  // Simplified has no alignment dropdown, and get-ups live under Turtle.
   assert.ok(!builderFinder.all().some(node => node.type === 'select' && node.props['aria-label'] === 'Alignment'))
   builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Pinning'))!.props.onClick()
   assert.ok(!builderFinder.all().some(node => node.type === 'select' && node.props['aria-label'] === 'Alignment'))
   assert.ok(!builderFinder.all().some(node => node.type === 'h3' && textOf(node) === 'Get-ups & pin escapes'))
-  const rideSection = simplifiedIndex.sections.get('pinning-finishing')!.find(section => section.id === 'pinning-ride')!
-  assert.ok(rideSection.items.some(entry => entry.kind === 'series' && entry.id === 'just-stand-up-getup'))
+  const turtleSection = simplifiedIndex.sections.get('pinning-finishing')!.find(section => section.id === 'pinning-turtle')!
+  assert.ok(turtleSection.items.some(entry => entry.kind === 'series' && entry.id === 'just-stand-up-getup'))
   builderFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Guarded'))!.props.onClick()
 
   // The title of a series opens its overview.
@@ -283,11 +291,11 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   libraryFinder.all().find(node => node.type === 'button' && textOf(node).startsWith('Guarded'))!.props.onClick()
   assert.ok(!libraryFinder.all().some(node => String(node.props.className ?? '').includes('finder-add-btn')))
 
-  // Guarded keeps its Guard player | Passer split in the left focus rail + mobile focus bar, while Pinning & Finishing, Legs and Whole Space omit side switchers.
+  // Guarded keeps its Guard player | Passer split in the left focus rail + mobile focus bar, while Pinning, Legs and Whole Space omit side switchers.
   assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-simple-rail'), 'Simplified engagement renders left focus rail')
   assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-simple-mobile-bar'), 'Simplified engagement renders mobile/builder focus bar')
   assert.ok(libraryFinder.all().some(node => node.props.className === 'finder-simple-sides'), 'Guarded shows Guard player | Passer switch')
-  for (const label of ['Pinning & Finishing', 'Legs', 'Whole Space']) {
+  for (const label of ['Pinning', 'Legs', 'Whole Space']) {
     libraryFinder.all().find(node => node.type === 'button' && textOf(node) === label)!.props.onClick()
     assert.ok(!libraryFinder.all().some(node => node.props.className === 'finder-simple-sides'), `${label} omits side switch in Simplified`)
   }
@@ -304,11 +312,11 @@ test('GameFinder defaults to flat Simplified playbook and supports intuitive Eco
   }
   assert.deepEqual(focusLinks().map(node => node.props['aria-pressed']), focusLinks().map((_, at) => at === 0), 'a category starts in its uppermost subcategory')
   const sectionsBefore = stack(standingNodes).length
-  focusLinks().find(node => textOf(node) === 'Lock hands & clinch')!.props.onClick()
-  assert.equal(textOf(focusLinks().find(node => node.props['aria-pressed'])), 'Lock hands & clinch', 'Standing focus rail lists Lock hands & clinch without count')
+  focusLinks().find(node => textOf(node) === 'Clinch')!.props.onClick()
+  assert.equal(textOf(focusLinks().find(node => node.props['aria-pressed'])), 'Clinch', 'Standing focus rail lists Clinch without count')
   assert.equal(stack(libraryFinder.all()).length, sectionsBefore, 'the rail scrolls to a subcategory and does not filter')
   libraryFinder.all().find(node => node.type === 'button' && node.props.className === 'finder-depth-link' && textOf(node) === 'Full archive (Econaut)')!.props.onClick()
-  for (const label of ['Pinning & Finishing', 'Legs']) {
+  for (const label of ['Pinning', 'Legs']) {
     libraryFinder.all().find(node => node.type === 'button' && textOf(node) === label)!.props.onClick()
     assert.ok(stack(libraryFinder.all()).length > 1, `${label} opens on its stacked subcategories in Econaut`)
     assert.ok(libraryFinder.all().some(node => node.type === 'article'), `${label} shows games without another click`)
@@ -344,7 +352,7 @@ test('the finder starts on the category cards and returns to the last category o
 })
 
 test('Econaut search counts a game once across its distinct placements and migrates legacy saved depths', () => {
-  const gameId = 'standard-jj-0486-reverse-x-hip-collection-game'
+  const gameId = 'leglock-finish-or-backtake'
   const index = gameFinder.buildFinderIndex(SEED_GAMES)
   const ui = createHarness(finderCompiled, 'GameFinder', { ...gameFinder, LEVEL_META, REVIEW_LABEL }, {
     index, matchingIds: new Set([gameId]), searching: true, usageCounts: {}, onOpen: () => {}, storageKey: null,
@@ -387,22 +395,64 @@ test('GameDetail omits the Mark as deletion candidate UI button', () => {
   assert.doesNotMatch(detailSource, /onToggleDeletionCandidate/)
 })
 
+test('the finder has one view: no Econaut link, badge or saved Econaut depth', () => {
+  const index = gameFinder.buildFinderIndex(SEED_GAMES)
+  const simplifiedIndex = gameFinder.buildSimplifiedIndex(SEED_GAMES, index)
+  const ids = new Set(SEED_GAMES.map(game => game.id))
+  for (const searching of [false, true]) {
+    const ui = createHarness(singleViewCompiled, 'GameFinder', {
+      ...gameFinder,
+      LEVEL_META,
+      window: {
+        localStorage: { getItem: () => JSON.stringify({ depth: 'econaut' }), setItem: () => {} },
+        sessionStorage: { getItem: () => null, setItem: () => {} },
+        requestAnimationFrame: () => {},
+      },
+    }, { index, simplifiedIndex, savantGames: SEED_GAMES, matchingIds: ids, savantMatchingIds: ids, searching, usageCounts: {}, onOpen: () => {}, storageKey: 'finder' })
+    const nodes = ui.all()
+    assert.ok(nodes.some(node => node.props.className === 'finder'))
+    assert.ok(!nodes.some(node => /Econaut/.test(textOf(node))))
+    if (searching) assert.equal(textOf(nodes.find(node => node.props.className === 'finder-summary')), `${SEED_GAMES.length} games match in Simplified.`)
+  }
+})
+
+test('removed games show in their series, but never as a search hit', () => {
+  const viewable = [...LIBRARY_GAMES, ...REMOVED_SERIES_GAMES]
+  const index = gameFinder.buildFinderIndex(LIBRARY_GAMES)
+  const simplifiedIndex = gameFinder.buildSimplifiedIndex(LIBRARY_GAMES, index, {}, undefined, LIBRARY_GAMES, index, viewable)
+  const removed = REMOVED_SERIES_GAMES.find(game => game.id === 'outside-camping-line-holding')!
+  const opened: Array<{ game: Game; family: any }> = []
+  const search = (ids: string[]) => createHarness(singleViewCompiled, 'GameFinder', { ...gameFinder, LEVEL_META }, {
+    index, simplifiedIndex, savantGames: LIBRARY_GAMES, matchingIds: new Set(ids), searching: true, usageCounts: {}, storageKey: null,
+    onOpen: (game: Game, family: unknown) => opened.push({ game, family }),
+  }).all()
+
+  const whole = search(['outside-camping-knee-line', 'outside-camping-outside-knee'])
+  assert.equal(textOf(whole.find(node => node.props.className === 'finder-summary')), '2 games match in Simplified.')
+  whole.find(node => node.type === 'button' && node.props['aria-label'] === removed.title)!.props.onClick({ currentTarget: null })
+  assert.equal(opened[0].game.id, removed.id)
+  assert.deepEqual(opened[0].family.versions.map((version: { game: Game }) => version.game.id), ['outside-camping-knee-line', 'outside-camping-outside-knee', removed.id])
+
+  assert.ok(!search(['outside-camping-knee-line']).some(node => node.props['aria-label'] === removed.title))
+})
+
 test('admins can promote Econaut (including distinct-constraint) games into Simplified and remove them back out', () => {
   const econautGames = library.mergeSavantGames(SEED_GAMES, ECO_SAVANT_RETIRED_SEED_GAMES)
   const index = gameFinder.buildFinderIndex(econautGames)
   const baseSimplified = gameFinder.buildSimplifiedIndex(SEED_GAMES, index, {}, undefined, econautGames, index)
 
-  const advPick = SEED_GAMES.find(game => !baseSimplified.gameIds.has(game.id) && index.families.some(f => f.versions.some(v => v.game.id === game.id)))!
-  const retiredExtraPick = ECO_SAVANT_RETIRED_SEED_GAMES.find(game => game.id === 'standard-jj-0225-back-to-back-standing-game')!
-  assert.ok(advPick, 'found an Econaut-only game')
-  assert.ok(retiredExtraPick, 'found a distinct-constraint Econaut game')
+  const uncurated = [...baseSimplified.sections.values()].flat().flatMap(section => section.items).find(item => item.key.includes('|more|'))
+  const advPick = SEED_GAMES.find(game => uncurated?.kind === 'game' && game.id === uncurated.game.id)!
+  const extraPick = econautGames.find(game => game.id === 'standard-jj-0225-back-to-back-standing-game')!
+  assert.ok(advPick, 'found a game outside the curated sections')
+  assert.ok(extraPick, 'found a distinct-constraint Econaut game')
 
-  const promoted = new Set([advPick.id, retiredExtraPick.id])
+  const promoted = new Set([advPick.id, extraPick.id])
   const promotedSimplified = gameFinder.buildSimplifiedIndex(SEED_GAMES, index, {}, promoted, econautGames, index)
   assert.equal(promotedSimplified.gameIds.has(advPick.id), true)
-  assert.equal(promotedSimplified.gameIds.has(retiredExtraPick.id), true)
+  assert.equal(promotedSimplified.gameIds.has(extraPick.id), true)
   assert.equal(promotedSimplified.promotedIds?.has(advPick.id), true)
-  assert.equal(promotedSimplified.promotedIds?.has(retiredExtraPick.id), true)
+  assert.equal(promotedSimplified.promotedIds?.has(extraPick.id), true)
 
   // Both promoted games appear in Simplified search results with unified From Econaut badge, without inline finder buttons.
   const ui = createHarness(finderCompiled, 'GameFinder', { ...gameFinder, LEVEL_META, REVIEW_LABEL }, {
@@ -410,7 +460,7 @@ test('admins can promote Econaut (including distinct-constraint) games into Simp
     simplifiedIndex: promotedSimplified,
     savantGames: econautGames,
     matchingIds: new Set([advPick.id]),
-    savantMatchingIds: new Set([advPick.id, retiredExtraPick.id]),
+    savantMatchingIds: new Set([advPick.id, extraPick.id]),
     searching: true,
     usageCounts: {},
     onOpen: () => {},
@@ -441,15 +491,17 @@ test('admins can promote Econaut (including distinct-constraint) games into Simp
   let detailToggles = 0, lastToggle: boolean | null = null
   const detailUi = createHarness(detailCompiled, 'GameDetailInline', {
     OriginalGameText: 'OriginalGameText',
-    LEVEL_META,
     REVIEW_LABEL,
-    SEMINAR_RECORDINGS: new Map(),
+    categoryForPlace,
     gameDetailSubcategories,
+    ...beginnerFriendly,
+    SEMINAR_RECORDINGS: new Map(),
+    getSeriesStep,
     ...sourceDocPresentation,
     getCachedSeminarAppearances: () => new Map(),
     loadSeminarIndex: async () => ({ appearances: new Map() }),
   }, {
-    game: retiredExtraPick,
+    game: extraPick,
     games: econautGames,
     categoryMeta: CATEGORY_META,
     onClose: () => {},
@@ -465,7 +517,7 @@ test('admins can promote Econaut (including distinct-constraint) games into Simp
   assert.equal(detailToggles, 1)
 
   detailUi.setProps({ simplifiedStatus: 'promoted' })
-  const removeBtn = detailUi.all().find(node => node.type === 'button' && node.props['aria-label'] === `Remove ${retiredExtraPick.title} from Simplified`)!
+  const removeBtn = detailUi.all().find(node => node.type === 'button' && node.props['aria-label'] === `Remove ${extraPick.title} from Simplified`)!
   assert.ok(removeBtn, 'GameDetailInline exposes remove toggle for promoted games')
 
   detailUi.setProps({ simplifiedStatus: 'built-in' })

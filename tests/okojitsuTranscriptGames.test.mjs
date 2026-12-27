@@ -59,21 +59,22 @@ test('preserves the Submit from Behind starts and terminal outcomes', () => {
   assert.match(text, /rear body/i)
   assert.match(text, /single leg/i)
   assert.match(text, /keep your hands locked around them while you stand/i)
-  assert.match(text, /hooks, leg entanglements and attacks on the whole body are allowed/i)
-  assert.match(text, /turn to face your partner, then get on top/i)
-  assert.match(text, /back to your feet/i)
+  assert.match(text, /hooks and leg entanglements are allowed/i)
+  assert.match(game.players[0].winCondition, /submitting from chest-to-back/i)
+  assert.match(game.players[1].winCondition, /facing them on top or on your feet/i)
 })
 
 test('preserves both player win sets in Finding Closed Connections', () => {
   const game = gamesById.get('okojitsu-finding-closed-connections')
-  const [bottom, top] = game.players
-  assert.match(game.startingPosition, /half guard with a knee shield/i)
-  assert.match(bottom.winCondition, /stable seated guard with both feet in front and no connections/i)
-  assert.match(bottom.winCondition, /closing your guard or legs around the hips or shoulders/i)
-  assert.match(bottom.winCondition, /reversing to top, or standing up/i)
-  assert.match(top.winCondition, /locking your hands around the hips or shoulders, chest-to-chest or chest-to-back/i)
-  assert.match(top.constraints.join(' '), /do not have to pass the feet/i)
-  assert.match(game.constraints.join(' '), /stable before it counts/i)
+  const text = JSON.stringify(game)
+  assert.match(game.startingPosition, /knee-shield half guard/i)
+  assert.match(text, /seated open guard/i)
+  assert.match(text, /closed leg connection/i)
+  assert.match(text, /reversal/i)
+  assert.match(text, /standing up/i)
+  assert.match(text, /closed-hands connection/i)
+  assert.match(text, /chest-to-chest or chest-to-back/i)
+  assert.match(text, /stable/i)
 })
 
 test('keeps Submit from Chest to Back distinct from Submit from Behind', () => {

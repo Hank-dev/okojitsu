@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import seminarsData from './data/seminars.json'
 import type { CategoryMetaMap, Game, SessionPlan } from './types'
-import { LEVEL_META } from './types'
+import { BEGINNER_FRIENDLY_LABEL, isBeginnerFriendly } from './beginnerFriendly'
 import type { SessionGameContext } from './GameDetail'
 import {
   getPresentedSharedConstraints,
-  getPresentedTaskFocus,
-  getPresentedTaskObjective,
   getPresentedWinCondition,
+  getTaskFocusLines,
 } from './sourceDocumentPresentation'
+import { getWinType, winLabel } from './winType'
 import {
   buildSessionPlanFromSeminar,
   countSeminarBlocks,
@@ -107,7 +107,7 @@ function GameBlockCard({
         <div className="seminar-game-meta-left">
           <span className="seminar-block-kicker is-game">Game {String(block.gameNumber).padStart(2, '0')}</span>
           {block.label && <span className="seminar-game-sublabel">{block.label}</span>}
-          {game && <span className={`badge badge-level-${game.level}`}>{LEVEL_META[game.level]?.label ?? game.level}</span>}
+          {game && isBeginnerFriendly(game) && <span className="badge badge-level-beginner">{BEGINNER_FRIENDLY_LABEL}</span>}
           {category && <span className="seminar-game-category" style={{ color: category.color }}>{category.label}</span>}
         </div>
         <div className="seminar-game-meta-right">
@@ -131,19 +131,24 @@ function GameBlockCard({
 
           <div className="seminar-player-grid">
             {game.players.map((player, index) => {
-              const taskFocus = getPresentedTaskFocus(game, index)
+              const taskFocus = getTaskFocusLines(game, index)
               const winCondition = getPresentedWinCondition(game, index)
+              const winType = getWinType(game, index)
               return (
                 <section key={index} className={`seminar-player seminar-player-${index + 1}`}>
                   <div className="seminar-player-role">{player.role || `Player ${index + 1}`}</div>
-                  <div className="seminar-player-objective">
-                    <span className="seminar-detail-label">Task objective</span>
-                    <p>{getPresentedTaskObjective(game, index) || 'Not provided.'}</p>
-                  </div>
-                  {winCondition && (
+                  {(winCondition || winType === 'continuous') && (
                     <div className="seminar-player-objective seminar-player-win">
-                      <span className="seminar-detail-label">Wins by</span>
-                      <p>{winCondition}</p>
+                      <span className="seminar-detail-label">{winLabel(winType)}</span>
+                      <p>{winCondition || 'Keep the task going.'}</p>
+                    </div>
+                  )}
+                  {taskFocus.length > 0 && (
+                    <div className="seminar-player-objective">
+                      <span className="seminar-detail-label">Focus</span>
+                      {taskFocus.length === 1
+                        ? <p>{taskFocus[0]}</p>
+                        : <ul>{taskFocus.map((focus, focusIndex) => <li key={focusIndex}>{focus}</li>)}</ul>}
                     </div>
                   )}
                   {player.constraints.length > 0 && (
@@ -154,14 +159,6 @@ function GameBlockCard({
                           <li key={constraintIndex}>{constraint}</li>
                         ))}
                       </ul>
-                    </div>
-                  )}
-                  {taskFocus.length > 0 && (
-                    <div className="seminar-player-focus">
-                      <span className="seminar-detail-label">Task focus</span>
-                      {taskFocus.length === 1
-                        ? <p>{taskFocus[0]}</p>
-                        : <ul>{taskFocus.map((focus, focusIndex) => <li key={focusIndex}>{focus}</li>)}</ul>}
                     </div>
                   )}
                 </section>

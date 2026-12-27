@@ -24,9 +24,14 @@ function homeOf(section: string, stepIds: readonly string[]): FinderPlace {
   return places.reduce((best, place) => steps(place) > steps(best) ? place : best)
 }
 
-const seriesById = new Map<string, GameSeries>(SIMPLIFIED_SECTIONS.flatMap(section => section.items.flatMap(item => item.kind === 'series'
-  ? [[item.id, { id: item.id, label: item.label, stepIds: item.stepIds, home: homeOf(section.id, item.stepIds) }] as const]
-  : [])))
+const seriesById = new Map<string, GameSeries>()
+for (const section of SIMPLIFIED_SECTIONS) {
+  for (const item of section.items) {
+    if (item.kind === 'series' && !seriesById.has(item.id)) {
+      seriesById.set(item.id, { id: item.id, label: item.label, stepIds: item.stepIds, home: homeOf(section.id, item.stepIds) })
+    }
+  }
+}
 
 export const ALL_SERIES: readonly GameSeries[] = [...seriesById.values()]
 

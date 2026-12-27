@@ -1,29 +1,26 @@
 # Spillformatet i ØkoJitsu
 
-Dette er Eiriks format for spill i biblioteket. Alle spill i standardvisningen (Simplified) følger det. Econaut-spillene skrives om etter hvert, og nye spill skrives slik fra start. Det gjelder både når du skriver et spill selv og når du lar en LLM gjøre det. Forklaringen er på norsk, men spillene skrives på engelsk.
+Dette er formatet alle spill i appen følger, også de som bare vises i en serie eller et seminar. Det gjelder både når du skriver et spill selv og når du lar en LLM gjøre det. Forklaringen er på norsk, men spillene skrives på engelsk.
 
 Målet er at et spill skal være
 
 - **lett å finne:** tittelen starter med posisjonen, og hver posisjon har ett fast navn
-- **lett å forstå:** startposisjon, oppgaver og hvordan man vinner står hver for seg
+- **lett å forstå:** startposisjon, hva man bør fokusere på og hvordan man vinner står hver for seg
 - **kort:** brukerne er trenere, så det opplagte utelates
-- **komplett:** det treneren har skrevet, skal ikke gå tapt når et spill skrives om (se punkt 7)
 
 ## Et ferdig spill
 
-> **Single Leg — Out to the Ankle and Put Hips Down**
+> **Single Leg — Out to the Ankle and Put Hips Down** · Beginner friendly
 >
 > **Starting position:** Both players standing. The attacker holds a single leg at the knee.
 >
 > **Attacker**
-> - Task: Move your partner around and slide your grip from the knee out to the ankle, into either armpit or any other ankle grip. Then put them down.
 > - Wins by: Making their hips touch the mat. Hands alone do not count.
-> - Constraints: Get out to the ankle before you finish.
-> - Task focus: You can take them to their hands first.
+> - Focus: Slide your grip from the knee out to the ankle, then put your partner down.
 >
 > **Defender**
-> - Task: Stay on your feet and fight the attacker's hands.
 > - Wins by: Pulling your leg completely free.
+> - Focus: Stay on your feet and fight the attacker's hands.
 >
 > **Game rationale:** Shows how lifting and controlling the ankle brings the hips down to the mat.
 
@@ -31,17 +28,16 @@ Målet er at et spill skal være
 
 ```text
 Title:              Position — What You Do
+Beginner friendly:  yes / no
 Starting position:  1–2 sentences
 Player 1 role:
-  Task:
-  Wins by:
+  Wins by:          (or Task)
+  Focus:            (only if the main line does not say it all)
   Constraints:      (only if needed)
-  Task focus:       (cues and priorities, if the coach has any)
 Player 2 role:
-  Task:
-  Wins by:
+  Wins by:          (or Task)
+  Focus:            (only if the main line does not say it all)
   Constraints:      (only if needed)
-  Task focus:       (cues and priorities, if the coach has any)
 Game rationale:     (only if it helps the coach)
 Source:             (seminar, video or coach, with link if there is one)
 ```
@@ -75,17 +71,20 @@ Vi bruker de tradisjonelle jiu-jitsu-navnene, ikke omskrivninger. Et spill som s
 | Back Control | Angriperen har allerede begge hooks eller body triangle. Det gjelder også om en arm er fanget under hooken. |
 | Mount | Mount. |
 | Pin | All annen toppkontroll enn mount, for eksempel side control. |
-| Supine Guard | Bunnspilleren ligger på ryggen mot en stående partner, og det er ikke viktig hvor føttene er. |
+| Supine Guard | Bunnspilleren ligger på ryggen i åpen guard, vanligvis mot en stående partner, og det er ikke viktig hvor føttene er. |
 | Inside Position | Begge føttene er mellom partnerens knær, vanligvis med grep om anklene, og den starten er viktig for spillet. |
 | Seated Guard | Bunnspilleren sitter. |
 | Butterfly Guard | Bunnspilleren sitter i butterfly guard. |
 | Closed Guard | Closed guard. |
+| Reverse Closed Guard | Angriperen har beina lukket rundt overkroppen, med hodet mot partnerens hofter. |
 | Half Guard | Half guard. Med knee shield: `Half Guard, Knee Shield`. |
+| Passing Half Guard | Half guard der spillet mest handler om at toppspilleren skal passere. |
 | Quarter Guard | En løsere variant av half guard. |
 | K-Guard | K-guard. |
 | De La Riva | De La Riva guard. |
+| Reverse X | Reverse X-guard. |
 | Knee Cut | Toppspilleren har et kne på vei gjennom. |
-| Double Under | Toppspilleren har begge armene under beina. |
+| Double Under | Toppspilleren har begge armene under beina, eller jobber for å komme dit. |
 | Leg Drag | Toppspilleren har dratt partnerens bein over til siden. |
 | Double Seated Leg Drag | Leg drag mens begge sitter. |
 | Double Seated | Begge sitter i nøytral start, med én fot inne og én ute. |
@@ -94,12 +93,14 @@ Vi bruker de tradisjonelle jiu-jitsu-navnene, ikke omskrivninger. Et spill som s
 | Cross Ashi | Se beinlåsposisjonene under. |
 | Inside Ashi | Se beinlåsposisjonene under. |
 | 50/50 | 50/50. 90/10 regnes som en slags 50/50. |
+| Any Ashi | Angriperen velger selv hvilken beinlåsposisjon de starter i. |
+| Both Ankles | Angriperen har kontroll på begge anklene. |
+| Knee Bar | Spillet handler om å fullføre en knee bar. |
 | Armbar | Spillet starter i eller like før en armbar. |
 | Kimura | Spillet starter med et kimuragrep. |
 | Triangle | Spillet starter i eller like før en triangle. |
-| Reverse X | Bunnspilleren er i reverse X. |
-| Leg Entanglement | En beinlås der utøverne velger posisjonen selv, eller der den ikke er bestemt. |
-| Open Round | En hel runde uten en bestemt start. |
+| Scramble | En jevn start der ingen har overtaket. |
+| Open Round | En vanlig runde uten bestemt start. |
 
 Mangler posisjonen? Bli enige om navnet først. Legg det så til i tabellen her og i listen `POSITIONS` i `tests/gameFormat.test.ts`.
 
@@ -117,6 +118,10 @@ Tittelen bruker ashi-navnet fordi det er kort. Startposisjonen bruker det økolo
 
 Inside ashi og cross ashi er **ikke** samme posisjon. 411 er en mer spesifikk cross ashi.
 
+### Grepet på hælen
+
+Tærne i armhulen og håndleddet under hælen heter alltid **false grip**. Ikke bruk andre navn i spillet, som «heel hook grip» eller «capture the toes». Søket kjenner begge navnene. Skal grepet tas uten å koble hendene, skriv «a false grip with one arm». Må du skille mellom sidene, skriv «inside false grip» og «outside false grip».
+
 ## 2. Startposisjon
 
 Beskriv starten så to utøvere kan stille seg opp uten å spørre.
@@ -124,36 +129,49 @@ Beskriv starten så to utøvere kan stille seg opp uten å spørre.
 - Skriv én til to korte setninger: hvem som er hvor, og hvilke grep de har hvis det betyr noe.
 - Skriv den alltid helt ut. Aldri «Same as the previous game».
 - Bruk ett navn per posisjon. Ikke list opp andre navn, for eksempel «cross ashi, saddle, 411».
-- Finnes det flere starter å veksle mellom, står alle her.
 - Hvis starten er en annen posisjon enn tittelen sier, må den nevnes. `Back Taking — From Crab Ride to the Back` starter med «Crab ride. …», og da finner søket den også.
 
-Søket finner likevel vanlige alternative navn: «saddle» og «411» gir Cross Ashi, og «SLX» gir Straight Ashi. De ligger i `POSITION_SEARCH_NAMES` i `src/library.ts`, og nye alternative navn legges til der.
+Søket finner likevel vanlige alternative navn: «saddle» og «411» gir Cross Ashi, «SLX» gir Straight Ashi, og «heel hook grip» gir spill med false grip. De ligger i `POSITION_SEARCH_NAMES` i `src/library.ts`, og nye alternative navn legges til der.
 
 ## 3. Spillerne
 
-Hver spiller har en rolle og én oppgave. Spillere som kan vinne runden, har også én linje om hvordan.
+Hver spiller har en rolle og én hovedlinje (`Wins by` eller `Task`). Under den kan det stå et valgfritt «Focus».
 
-**Rolle:** `Attacker` / `Defender` eller `Top player` / `Bottom player`. Bruk `Both players` med én felles oppgave når begge gjør det samme.
+**Rolle:** `Attacker` / `Defender` eller `Top player` / `Bottom player`. Bruk `Both players` én gang når begge gjør det samme.
 
-**Task** sier hva spilleren skal gjøre. Skriv det som en kort oppfordring, gjerne rundt ti ord: «Break your partner down to a hip and keep them there.»
+**Hovedlinjen** er alltid enten terminal eller continuous:
 
-**Wins by** sier nøyaktig hva som avgjør runden.
+- **Wins by** (terminal): spilleren vinner i det øyeblikket noe er oppnådd. Start med -ing-form, så linjen leses som én setning: «Wins by making their hips touch the mat.»
+- **Task** (continuous): spilleren har en løpende oppgave uten nullstilling. Skriv i imperativ (bydeform): «Task: Stay behind both elbows.»
 
-- Start med -ing-form: «Making …», «Getting …», «Pulling …».
-- Linjen må gi mening alene, for kortene i biblioteket viser startposisjonen og denne linjen, men ikke oppgaven. Uten «Wins by» viser kortet oppgaven.
+De to spillerne kan ha hver sin type. Ofte er den ene continuous og den andre terminal.
+
+Slik skriver du linjen:
+
+- Terminal (`Wins by`): start med -ing-form («Making …», «Getting …», «Pulling …»).
+- Continuous (`Task`): start med imperativ («Stay …», «Keep …», «Hold …»).
+- Linjen må gi mening alene, for kortene i biblioteket viser startposisjonen og denne linjen, men ikke «Focus».
+- Er det flere måter å vinne på, skill dem med «or». Må flere ting være på plass samtidig, så si det: «…, all at the same time.»
+- Når et grep er seieren, skriv «no finish» rett i linjen: «Getting a false grip, no finish.» Ikke lag en constraint av det.
 - Den må kunne sees av en som ser på. Skriv hva som teller, og hva som ikke teller hvis det er lett å misforstå.
-- **Kan ikke spilleren vinne, skal det ikke stå noen «Wins by».** Det gjelder når spilleren bare holder på noe, eller når kilden sier «continuous» eller «no win condition». Da må oppgaven si alt spilleren skal gjøre, gjerne med «for as long as you can». Ikke lag en seier som ingen trener har skrevet eller godkjent.
-- Ikke gjenta oppgaven ord for ord.
+- Ikke skriv «until the round ends», «as long as you can» eller «as many times as you can». Det ligger allerede i «Task».
 
 | Ikke slik | Slik |
 |---|---|
-| Getting them down. | Making their hips touch the mat. Hands alone do not count. |
-| Control. | Ingen «Wins by». Oppgaven sier det: «Stay behind both elbows.» |
-| Holding all three. | Connecting your hands under both elbows, chest connected and hips covered. |
+| Getting them down. | Wins by: Making their hips touch the mat. Hands alone do not count. |
+| Control. | Task: Stay behind both elbows. |
+| Holding all three. | Wins by: Connecting your hands under both elbows, with your chest connected and the hips covered. |
+
+**Focus** står under hovedlinjen og er det spilleren bør fokusere på. Det er **valgfritt**: bruk det bare når veien til målet ikke er opplagt.
+
+- Trengs ikke når hovedlinjen sier alt. I «Have More Grips Than Them» holder det med «Task: Have more grips than your partner.»
+- Trengs når spilleren må gjøre noe bestemt først, eller når et råd gjør spillet bedre: «Slide your grip from the knee out to the ankle and put your partner down, then go for whichever win opens up.»
+- Skriv én eller to korte oppfordringer. Ikke gjenta hovedlinjen med andre ord.
+- Regler hører ikke hjemme her. De er constraints.
 
 ## 4. Constraints
 
-Ta bare med regler som forandrer spillet, og sett dem på spilleren de gjelder: «Do not connect your hands.», «No chest-to-chest.», «Only one hook at a time.» Mange spillere trenger ingen, men behold alle regler treneren har satt.
+Ta bare med regler som forandrer spillet, og sett dem på spilleren de gjelder: «Do not connect your hands.», «No chest-to-chest.», «Only one hook at a time.» De fleste spillere trenger ingen, og sjelden mer enn én.
 
 Utelat det trenere bestemmer selv:
 
@@ -163,40 +181,33 @@ Utelat det trenere bestemmer selv:
 
 **Sikkerhetsregler skal være med**, men korte: «Do not rip the heel.» eller «Put them down before you entangle, to protect their knees.»
 
-Et tips som ikke er en regel, står i «Task focus»: «Keep driving their hands to the mat so they cannot fight your connections.» Det gjelder også prioriteringer og sitater fra treneren. Feltet er valgfritt i nye spill, men et task focus treneren har skrevet, blir med videre.
+Et råd som ikke er en regel, hører hjemme i «Task focus»: «Keep driving their hands to the mat so they cannot fight your grips.»
 
 ## 5. Game rationale
 
 Valgfritt. Skriv én eller to korte setninger hvis de hjelper treneren å forstå hvorfor spillet virker, eller hvordan det kan tilpasses. La feltet stå tomt heller enn å gjenta reglene.
 
-## 6. Nivå
+## 6. Beginner friendly
 
-Nivåene (`beginner`, `intermediate`, `advanced`, `all-levels`) er de samme som før. Nivået står i sitt eget felt, aldri i tittelen eller teksten.
+Dette er det eneste nivået et spill kan ha. Det betyr at spillet *også* passer for nybegynnere, ikke at det bare er for dem.
 
-## 7. Skrive om et spill uten å miste noe
+Bruk det når spillet har
 
-Teksten til trenerne har informasjon som ikke skal forsvinne fordi formatet er kortere. Hver opplysning får en fast plass:
+- en fast startposisjon
+- lite variasjon og ett eller to enkle mål
+- ingen heel hook-avslutning (et false grip kan være greit)
 
-| I den gamle teksten | I formatet |
-|---|---|
-| Hva spilleren skal gjøre | Task |
-| Hva som avgjør runden, og hva som ikke teller | Wins by |
-| Regler, begrensninger og sikkerhet | Constraints |
-| Tips, prioriteringer og sitater | Task focus |
-| Hvorfor spillet virker, og hvordan det kan tilpasses | Game rationale |
-| Kildehenvisninger, tidskoder og «neste spill» | Progression & scaling |
+Er du i tvil, la det være.
 
-- Et task focus eller en regel kan bare fjernes når det samme fortsatt står et annet sted i spillet.
-- Det som sto flere steder, sies én gang.
-- Bytte av roller, omstart og rundetid utelates (se punkt 4).
-- Er en regel uklar, spør treneren. Ikke gjett.
-- Hele den gamle teksten ligger i `src/data/originalGameTexts.json` og vises under «Original text» nederst på spillet. Den gamle tittelen ligger i `src/data/formerGameTitles.json`, så søket fortsatt finner den. Legg spillet til i begge når du skriver det om.
-
-## 8. Serier
+## 7. Serier
 
 Knytt spill sammen bare når de faktisk bygger på hverandre. Hvert spill i serien må fortsatt kunne leses alene, med full startposisjon og egne regler.
 
-## 9. Legge til et spill
+Et spill som er fjernet fra biblioteket, vises fortsatt som et trinn i serien sin og i seminaret eller videoen det kommer fra. Det dukker ikke opp i søk eller som eget spill. Det følger likevel hele formatet.
+
+I et seminar har spillet samme tittel som ellers. Vises det bare i et seminar, skal reglene være slik det ble spilt der.
+
+## 8. Legge til et spill
 
 Søk alltid etter posisjonen i biblioteket først. Finnes det allerede et spill med de samme reglene, er det bedre å forbedre det enn å lage et nytt.
 
@@ -208,24 +219,27 @@ Krever administratortilgang. Åpne Game Library og velg **Create game**.
 |---|---|
 | Title | Tittelen, etter mønsteret over |
 | Category (optional) | Der spillet hører hjemme. «Lands in» under feltet viser hvor det havner. |
-| Level | Nivået |
-| Round type | `Terminal`: man vinner ved å oppnå noe. `Continuous`: man holder på noe så lenge som mulig. `Mixed`: spillerne har hver sin type. |
+| Beginner friendly | Kryss av hvis det passer |
 | Source | Seminar, video eller trener |
 | Starting position | Startposisjonen |
-| Player role, Task objective, Wins by | Rolle og oppgave for hver spiller. «Wins by» bare for spillere som kan vinne. |
-| Constraints & focus | Regler for den spilleren, og eventuelt et tips |
+| Player role | Rollen, én per spiller |
+| Win condition | Terminal (wins by) eller continuous (task), for hver spiller |
+| Wins by / Task | Terminal i -ing-form, continuous i imperativ |
+| Focus (optional) | Hva spilleren bør fokusere på. La det stå tomt når hovedlinjen sier alt. |
+| Constraints | Regler for den spilleren |
 | Game rationale | Under «Coaching notes & metadata», hvis det trengs |
 
-La «Win & reset» stå tomt. «Shared constraints» er for regler som gjelder begge, og «Progression & scaling» for kilde- og progresjonsnotater.
+La «Win & reset», «Shared constraints» og «Progression & scaling» stå tomme til vanlig.
 
-**Siden kontrollerer ikke formatet.** Den krever bare tittel, startposisjon, rolle og oppgave. Den sier ikke fra om en feil posisjon i tittelen eller en «Wins by» som mangler der spilleren kan vinne. Serier kan ikke settes opp i skjemaet.
+**Siden kontrollerer ikke formatet.** Den krever bare tittel, startposisjon, rolle og vinnkondisjon. Den sier ikke fra om en feil posisjon i tittelen eller en uklar vinnkondisjon. Serier kan ikke settes opp i skjemaet. Spillet havner i subkategorien som passer til posisjonen tittelen starter med, så skriv posisjonsnavnet riktig.
 
 ### I koden
 
 1. Legg spillet til i `src/data/games.json`.
 2. Øk `totalGames` og tallet for kategorien i `src/data/games-meta.json`.
-3. Kjør `npm run build`, og deretter `npm test`. Ikke kjør dem samtidig.
-4. Åpne spillet i biblioteket og se at det ligger på riktig sted.
+3. Legg id-en inn i riktig subkategori i `SIMPLIFIED_SECTIONS` i `src/finderCuration.ts`. Et spill som er steg i en serie, kan også stå alene i en annen subkategori. Inndelingen er forklart i `docs/game-finder.md`.
+4. Kjør `npm run build`, og deretter `npm test`. Ikke kjør dem samtidig.
+5. Åpne spillet i biblioteket og se at det ligger på riktig sted.
 
 ```json
 {
@@ -239,22 +253,22 @@ La «Win & reset» stå tomt. «Shared constraints» er for regler som gjelder b
   "players": [
     {
       "role": "Attacker",
-      "objective": "Stay behind both of your partner's elbows and keep them between your arms and legs.",
-      "winCondition": "",
-      "constraints": ["Only one hook at a time."],
-      "taskFocus": ["Keep driving their hands to the mat so they cannot fight your connections."]
+      "objective": "Keep their elbows between your arms and legs, and keep driving their hands to the mat so they cannot fight your grips.",
+      "winCondition": "Stay behind both elbows.",
+      "winType": "continuous",
+      "constraints": ["Only one hook at a time."]
     },
     {
       "role": "Defender",
-      "objective": "Stand up or turn around.",
+      "objective": "",
       "winCondition": "Standing with both hands off the mat, or facing your partner.",
+      "winType": "terminal",
       "constraints": []
     }
   ],
   "constraints": [],
   "designRationale": "",
-  "instructionsEdited": true,
-  "tags": ["turtle", "back-control", "stay-behind", "hooks"],
+  "tags": ["turtle", "back-control", "stay-behind", "hooks", "beginner-friendly"],
   "skills": ["connection", "immobilize"],
   "progression": null,
   "sourceUrl": null
@@ -265,21 +279,22 @@ La «Win & reset» stå tomt. «Shared constraints» er for regler som gjelder b
 |---|---|
 | `id` | Unik, små bokstaver med bindestrek. Endres aldri, heller ikke når tittelen endres, for lagrede økter viser til den. |
 | `category` | `standing`, `guard`, `guard-passing`, `stand-up`, `pinning`, `turtle`, `back-control`, `submissions`, `leg-locks` eller `whole-space`. Må være fylt ut her. |
-| `level` | `beginner`, `intermediate`, `advanced` eller `all-levels` |
-| `type` | `terminal`, `continuous` eller `mixed` |
-| `objective` / `winCondition` | «Task» og «Wins by». `winCondition` er tom når spilleren ikke kan vinne. |
-| `constraints` | Regler for spilleren. Listen på selve spillet er for regler som gjelder begge, for eksempel «Stay connected.» |
-| `taskFocus` | Valgfritt tips til spilleren, ikke en regel. Kan utelates. |
-| `instructionsEdited` | `true` for spill i dette formatet. Da vises teksten akkurat slik den står her. |
+| `level` | `beginner` når spillet har taggen `beginner-friendly`, ellers `intermediate`. Vises ikke, men styrer øktgeneratoren. |
+| `objective` | «Task focus». Tom tekst (`""`) når vinnkondisjonen sier alt. |
+| `winCondition` | Vinnkondisjonen, uten «Wins by» eller «Wins while» foran |
+| `winType` | `terminal` («Wins by») eller `continuous` («Wins while»), for hver spiller |
+| `type` | Det samme som `winType` når spillerne har samme type, ellers `mixed` |
+| `constraints` | Regler for spilleren. Listen på selve spillet er for regler som gjelder begge, og er vanligvis tom. |
 | `skills` | Én eller flere av `connection`, `distance`, `destabilize`, `segment`, `isolate`, `immobilize` |
 | `progression` | `null`, eller plassen i en serie. Oppdater da også `prevId`, `nextId` og `totalSteps` på de andre spillene i serien. |
 
-- `tests/gameFormat.test.ts` sjekker blant annet posisjonsnavn, like titler, «Wins by» og at originalteksten er tatt vare på. Den kan ikke sjekke om spillet gir mening på matta.
+- `tests/gameFormat.test.ts` sjekker blant annet posisjonsnavn, like titler, vinnkondisjoner og Beginner friendly. Den kan ikke sjekke om spillet gir mening på matta.
 - Hvis en test sier at posisjonen ikke stemmer, legg spillet til i `POSITION_OVERRIDES` i `src/primaryPosition.ts`.
+- Endrer du tittelen på et spill som er med i et seminar, endre den også i `src/data/seminars.json`. Testen sier fra hvis de er ulike.
 - Slett aldri et spill fra `games.json`. Ta det ut av biblioteket i `src/retiredGames.ts`, for lagrede økter kan fortsatt bruke det.
 - Et spill som er endret på nettsiden, ligger i databasen og går foran versjonen i `games.json`.
 
-## 10. Til LLM-er
+## 9. Til LLM-er
 
 LLM-er misforstår ofte jiu-jitsu. Følg derfor disse reglene:
 
@@ -294,9 +309,11 @@ LLM-er misforstår ofte jiu-jitsu. Følg derfor disse reglene:
 
 - [ ] Tittelen starter med et navn fra tabellen og sier hva man gjør
 - [ ] Startposisjonen er skrevet helt ut, med ett navn per posisjon
-- [ ] Hver spiller har én kort oppgave
-- [ ] «Wins by» gir mening alene og kan sees av en som ser på, og står bare på spillere som kan vinne
+- [ ] Hver vinnkondisjon er merket terminal eller continuous, og leses naturlig etter «Wins by» eller «Wins while»
+- [ ] Grepet på hælen heter false grip, og «no finish» står i vinnkondisjonen når grepet er seieren
+- [ ] «Task focus» er bare med når det sier noe mer enn vinnkondisjonen
+- [ ] Vinnkondisjonen gir mening alene og kan sees av en som ser på
 - [ ] Bare regler som forandrer spillet er med, og sikkerhetsreglene er korte
-- [ ] Ingenting treneren har skrevet, er borte, og uklare regler er tatt opp med treneren
+- [ ] Beginner friendly er bare brukt når det passer
 - [ ] Ingen andre spill i biblioteket har de samme reglene
 - [ ] En trener har godkjent spillet

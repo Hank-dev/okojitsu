@@ -3,11 +3,13 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import ts from 'typescript'
+import gamesJson from '../src/data/games.json' with { type: 'json' }
 import { SEED_GAMES } from '../src/gameCatalogue.ts'
-import { getRoundShape } from '../src/gameFinder.ts'
+import { getRoundShape } from '../src/finderIndex.ts'
 import { createSessionGameVariation, updateLibraryGameFromVariation } from '../src/sessionGameVariations.ts'
 import { getPresentedTaskObjective } from '../src/sourceDocumentPresentation.ts'
 import { getIncompleteGameFields } from '../src/sharedGames.ts'
+import { getWinType, WIN_TYPE_LABELS, winLabel, withWinType } from '../src/winType.ts'
 import { LEVEL_META, type Game } from '../src/types.ts'
 import * as sessionModel from '../src/sharedSessionDrafts.ts'
 import { mountHook } from './support/hookHarness.mjs'
@@ -66,7 +68,7 @@ test('offline editors expose Retry, Leave/Close without saving, and auto-retry p
 })
 
 test('preserves distinct winCondition when editing non-objective fields and respects instructionsEdited on library seed edits', () => {
-  const contTermSeed = SEED_GAMES.find(game => game.id === 'scott-back-single-back')!
+  const contTermSeed = SEED_GAMES.find(game => game.id === 'seated-handfight')!
   assert.equal(getRoundShape(contTermSeed), 'cont-term')
 
   const variation = createSessionGameVariation(contTermSeed)
@@ -86,7 +88,7 @@ test('preserves distinct winCondition when editing non-objective fields and resp
   }
   type Node = { type: unknown; props: Record<string, any>; children: Node[] }
   const React = { createElement: (type: unknown, props: Record<string, any> | null, ...children: Node[]): Node => ({ type, props: props ?? {}, children }) }
-  const Component = new Function('React', 'useState', 'GameDetailDialog', 'getIncompleteGameFields', 'LEVEL_META', `${compiled}\nreturn SessionGameEditor`)(React, useState, 'Dialog', getIncompleteGameFields, LEVEL_META)
+  const Component = new Function('React', 'useState', 'GameDetailDialog', 'getIncompleteGameFields', 'LEVEL_META', 'getWinType', 'WIN_TYPE_LABELS', 'winLabel', 'withWinType', `${compiled}\nreturn SessionGameEditor`)(React, useState, 'Dialog', getIncompleteGameFields, LEVEL_META, getWinType, WIN_TYPE_LABELS, winLabel, withWinType)
   const saved: Game[] = []
   const props = { game: variation, libraryTitle: contTermSeed.title, sourceAvailable: true, isAdjusted: false, canCreate: true, canUpdate: true, onSave: (g: Game) => saved.push(g), onRestore: () => {}, onCreate: async () => {}, onUpdate: async () => {}, onClose: () => {} }
   const descendants = (tree: any): Node[] => Array.isArray(tree) ? tree.flatMap(descendants) : (!tree || typeof tree !== 'object' || !('children' in tree)) ? [] : [tree, ...descendants(tree.children)]
@@ -103,7 +105,7 @@ test('preserves distinct winCondition when editing non-objective fields and resp
   // Library edits mark instructionsEdited: true so source overrides never mask published edits
   const library = read('LibraryPage.tsx')
   assert.match(library, /instructionsEdited:\s*true/)
-  const overriddenSeed = SEED_GAMES.find(game => game.id === 'pj-adcc-simulation')!
+  const overriddenSeed = (gamesJson as Game[]).find(game => game.id === 'pj-adcc-simulation')!
   const edited = { ...structuredClone(overriddenSeed), instructionsEdited: true }
   edited.players[0].objective = 'Custom coach objective'
   assert.equal(getPresentedTaskObjective(edited, 0), 'Custom coach objective')

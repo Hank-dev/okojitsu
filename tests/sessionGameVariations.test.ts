@@ -13,7 +13,7 @@ import { D1SessionDraftStore } from '../src/server/sessionDraftStore.ts'
 import { D1SessionStore } from '../src/server/sessionStore.ts'
 import { sqliteDatabase } from './support/sqlite.ts'
 
-const source = SEED_GAMES.find(game => game.id === 'seminar-segmentation-to-pin')!
+const source = SEED_GAMES.find(game => game.id === 'seminar-completing-full-pin-side')!
 
 function adjustedSlot(): SessionGame {
   const variation = createSessionGameVariation(source)
@@ -54,17 +54,17 @@ test('adjustments resolve in the timeline and search while the library and other
   assert.deepEqual(source, before)
 })
 
-test('saved Seated Handfight slots use the Stay Seated game while preserving explicit adjustments', () => {
-  const replacement = SEED_GAMES.find(game => game.id === 'corbe-london-stay-seated')!
-  const catalogue = new Map([[replacement.id, replacement]])
+test('saved Seated Handfight slots keep their own game and instructions', () => {
+  const game = SEED_GAMES.find(item => item.id === 'seated-handfight')!
+  const catalogue = new Map([[game.id, game]])
   const snapshot = { ...createSessionGameVariation(source), title: 'Seated Handfight' }
-  const slot = { gameId: 'seated-handfight', duration: 7, notes: 'Switch roles each round', snapshot }
+  const slot = { gameId: game.id, duration: 7, notes: 'Switch roles each round', snapshot }
   const session = applySessionDraftPatches(createBlankSessionDraft('legacy-seated'), [{ path: 'games', value: [slot] }]).session
 
-  assert.equal(resolveSessionGame(slot, catalogue), replacement)
+  assert.equal(resolveSessionGame({ gameId: game.id, duration: 7 }, catalogue), game)
+  assert.equal(resolveSessionGame(slot, catalogue)?.title, 'Seated Handfight')
   assert.deepEqual(session.games, [slot])
-  assert.deepEqual(filterSessions([session], [replacement], 'Deny the Lock'), [session])
-  assert.deepEqual(countGameUsage([session]), { [replacement.id]: 1 })
+  assert.deepEqual(countGameUsage([session]), { [game.id]: 1 })
   assert.equal(resolveSessionGame({ ...slot, variation: adjustedSlot().variation }, catalogue)?.title, 'Session only: no grips')
 })
 

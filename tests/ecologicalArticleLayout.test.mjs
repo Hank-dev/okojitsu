@@ -4,7 +4,7 @@ import test from 'node:test'
 import theory from '../src/data/theory-full.json' with { type: 'json' }
 import coaching from '../src/data/coaching-full.json' with { type: 'json' }
 
-test('keeps the Guide consolidated to five published Theory chapters and four Coaching chapters', () => {
+test('keeps the Guide consolidated to five published Theory chapters and five Coaching chapters', () => {
   const publishedTheory = theory.filter((entry) => entry.id !== 'hidden-logic')
   assert.deepEqual(
     publishedTheory.map((entry) => entry.id),
@@ -12,11 +12,31 @@ test('keeps the Guide consolidated to five published Theory chapters and four Co
   )
   assert.deepEqual(
     coaching.map((entry) => entry.id),
-    ['design-games', 'session-structure', 'scaling', 'coaching-cues'],
+    ['how-to-use-okojitsu', 'design-games', 'session-structure', 'scaling', 'coaching-cues'],
   )
   assert.equal(theory.find((entry) => entry.id === 'further-reading'), undefined)
   assert.equal(theory.find((entry) => entry.id === 'what-is-bjj'), undefined)
   assert.equal(theory.find((entry) => entry.id === 'cla-theory'), undefined)
+})
+
+test('keeps the How to Use ØkoJitsu chapter structured with core sections and no hardcoded game counts', () => {
+  const guide = coaching.find((entry) => entry.id === 'how-to-use-okojitsu')
+  assert.ok(guide)
+  assert.equal(guide.title, 'How to Use ØkoJitsu')
+
+  const h2s = guide.blocks
+    .filter((block) => block.type === 'heading' && block.level === '2')
+    .map((block) => block.text)
+  assert.deepEqual(h2s, [
+    'How ØkoJitsu Maps to Ecological Coaching',
+    'Using the Game Library',
+    'Sessions and Class Builder',
+    'Studying Real-World Seminars',
+    'For Admins: Maintaining the Library',
+  ])
+
+  const allText = JSON.stringify(guide.blocks)
+  assert.doesNotMatch(allText, /\b\d+\s+games\b/i)
 })
 
 test('uses a clear heading hierarchy and comparison table in the ecological approach article', () => {

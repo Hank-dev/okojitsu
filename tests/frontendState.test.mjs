@@ -33,7 +33,7 @@ test('a failed shared-game refresh preserves the last successful catalogue and d
 })
 
 test('a successful refresh preserves administrator taxonomy edits without historical remapping', async () => {
-  const custom = { id: 'alllevels-allfours-rear', category: 'standing', subcategory: '', level: 'beginner' }
+  const custom = { id: 'alllevels-allfours-rear', category: 'standing', level: 'beginner' }
   let shared
   const refresh = sourceFunction('  const refreshSharedGames = useCallback(async () => {', '\n  }, [])', {
     gameRequestIdRef: { current: 0 },

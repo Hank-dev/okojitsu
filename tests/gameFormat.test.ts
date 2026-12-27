@@ -1,75 +1,93 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import formerTitles from '../src/data/formerGameTitles.json' with { type: 'json' }
-import originalTexts from '../src/data/originalGameTexts.json' with { type: 'json' }
-import { SIMPLIFIED_SECTIONS } from '../src/finderCuration.ts'
-import { ECO_SAVANT_RETIRED_SEED_GAMES, SEED_GAMES } from '../src/gameCatalogue.ts'
+import { BEGINNER_FRIENDLY_TAG, isBeginnerFriendly, setBeginnerFriendlyTag } from '../src/beginnerFriendly.ts'
+import { ARCHIVED_SEED_GAMES } from '../src/data/archivedSeedData.ts'
+import { REMOVED_SERIES_GAMES } from '../src/data/coreSeedData.ts'
+import seminars from '../src/data/seminars.json' with { type: 'json' }
+import { SEED_GAMES } from '../src/gameCatalogue.ts'
+import { suggestLegLockGroup } from '../src/legLockTaxonomy.ts'
 import { gameMatchesSearch } from '../src/library.ts'
 import { getPresentedWinCondition } from '../src/sourceDocumentPresentation.ts'
 
-/** The position a title may start with (docs/game-format.md). Variations follow after a comma. */
+/** The position a title may start with. Variations follow after a comma. */
 const POSITIONS = [
   'Standing', 'Single Leg', 'Standing Over/Under', 'Rear Body Lock', 'Front Headlock', 'Standing Front Headlock',
-  'Turtle', 'Back Control', 'Back Taking', 'Mount', 'Pin', 'Half Guard', 'Quarter Guard', 'Knee Cut',
-  'Supine Guard', 'Inside Position', 'Seated Guard', 'Butterfly Guard', 'Closed Guard', 'K-Guard', 'De La Riva',
-  'Double Under', 'Leg Drag', 'Double Seated Leg Drag', 'Double Seated', 'Reverse X',
-  'Straight Ashi', 'Outside Ashi', 'Cross Ashi', 'Inside Ashi', '50/50', 'Leg Entanglement',
-  'Armbar', 'Kimura', 'Triangle', 'Open Round',
+  'Turtle', 'Back Control', 'Back Taking', 'Mount', 'Pin', 'Half Guard', 'Passing Half Guard', 'Quarter Guard', 'Knee Cut',
+  'Supine Guard', 'Inside Position', 'Seated Guard', 'Butterfly Guard', 'Closed Guard', 'Reverse Closed Guard', 'K-Guard', 'De La Riva', 'Reverse X',
+  'Double Under', 'Leg Drag', 'Double Seated Leg Drag', 'Double Seated',
+  'Straight Ashi', 'Outside Ashi', 'Cross Ashi', 'Inside Ashi', 'Any Ashi', '50/50', 'Both Ankles', 'Armbar', 'Kimura', 'Triangle', 'Knee Bar',
+  'Scramble', 'Open Round',
 ]
 
-/** The source has no win here, but the coaches chose the win Eirik wrote. */
-const CHOSEN_WINS = new Set(['pj-hand-fighting-inside-position', 'tournament-pinning'])
+const seminarBlocks = seminars.flatMap(seminar => seminar.blocks).filter(block => block.kind === 'game')
+const seminarIds = new Set(seminarBlocks.map(block => block.gameId))
+const seriesIds = new Set(REMOVED_SERIES_GAMES.map(game => game.id))
+/** Every game a coach can open: the library, and removed games that still show in a series or a seminar. */
+const SHOWN_GAMES = [...SEED_GAMES, ...ARCHIVED_SEED_GAMES.filter(game => seriesIds.has(game.id) || seminarIds.has(game.id))]
 
-type SeedGame = typeof SEED_GAMES[number]
-const defaultIds = new Set<string>(SIMPLIFIED_SECTIONS.flatMap(section => section.items.flatMap(item => item.kind === 'series' ? [...item.stepIds] : [item.gameId])))
-/** Default games, plus the rewritten games from Eirik's collection. */
-const ALL_GAMES = [...SEED_GAMES, ...ECO_SAVANT_RETIRED_SEED_GAMES]
-const defaultGames = ALL_GAMES.filter(game => defaultIds.has(game.id) || Object.hasOwn(originalTexts, game.id))
-const problems = (check: (game: SeedGame) => boolean) => defaultGames.filter(check).map(game => `${game.id}: ${game.title}`)
+const list = (games: typeof SEED_GAMES, check: (game: typeof SEED_GAMES[number]) => boolean) => games.filter(check).map(game => `${game.id}: ${game.title}`)
+const problems = (check: (game: typeof SEED_GAMES[number]) => boolean) => list(SEED_GAMES, check)
+const wrong = (check: (game: typeof SEED_GAMES[number]) => boolean) => list(SHOWN_GAMES, check)
 
-test('every default title is unique and starts with a standard position name', () => {
-  assert.ok(defaultGames.length > 0)
-  assert.deepEqual(problems(game => {
+test('every win condition is marked terminal or continuous, also for removed games that show in a series or a seminar', () => {
+  assert.ok([...seriesIds, ...seminarIds].every(id => SHOWN_GAMES.some(game => game.id === id)))
+  assert.deepEqual(wrong(game => game.players.some(player => !player.winType || !player.winCondition.trim())), [])
+  assert.deepEqual(wrong(game => game.type !== (new Set(game.players.map(player => player.winType)).size === 1 ? game.players[0].winType : 'mixed')), [])
+  // Terminal lines follow "Wins by" (-ing form); continuous tasks use imperative ("Task: Stay...").
+  assert.deepEqual(wrong(game => game.players.some(player => player.winType === 'terminal'
+    ? !/^[A-Z][a-z]*ing\b/.test(player.winCondition)
+    : /^[A-Z][a-z]*ing\b/.test(player.winCondition))), [])
+  // Focus is one optional text, and it does not repeat the primary line.
+  assert.deepEqual(wrong(game => game.players.some(player => player.taskFocus?.length || player.objective.trim() === player.winCondition.trim())), [])
+  // "Task" already says this.
+  assert.deepEqual(wrong(game => game.players.some(player => /until the round ends|as (?:long|many times) as|\bcontinuous\b|\bterminal\b/i.test(`${player.objective} ${player.winCondition}`))), [])
+})
+
+test('every title is unique and starts with a standard position name', () => {
+  assert.deepEqual(wrong(game => {
     const [position, task, ...rest] = game.title.split(' — ')
     return !task || rest.length > 0 || !POSITIONS.includes(position.split(',')[0])
   }), [])
-  const titles = ALL_GAMES.map(game => game.title)
-  assert.deepEqual(problems(game => titles.filter(title => title === game.title).length > 1), [])
+  assert.equal(new Set(SHOWN_GAMES.map(game => game.title)).size, SHOWN_GAMES.length)
 })
 
-test('every default game stands on its own, and only players who can win get a win line', () => {
-  assert.deepEqual(problems(game => !game.startingPosition.trim() || /\bsame (?:as|start)/i.test(game.startingPosition)), [])
-  const wins = (game: SeedGame) => game.players.map((_, index) => getPresentedWinCondition(game, index))
-  assert.deepEqual(problems(game => game.players.some(player => !player.objective.trim()) || wins(game).some(win => win && !/^[A-Z][a-z]+ing\b/.test(win))), [])
-  assert.deepEqual(problems(game => wins(game).some(win => /until the round ends|as (?:long|many times) as you can/i.test(win))), [])
-  const originals = originalTexts as Record<string, { players: { win?: string }[] }>
-  assert.deepEqual(problems(game => !CHOSEN_WINS.has(game.id) && originals[game.id].players.length === game.players.length
-    && originals[game.id].players.some((player, index) => /\bno (?:terminal )?win/i.test(player.win ?? '') && wins(game)[index])), [])
-  const text = (game: SeedGame) => [game.startingPosition, ...game.constraints, ...game.players.flatMap(player => [player.objective, player.winCondition, ...player.constraints])].join(' ')
-  assert.deepEqual(problems(game => /\b(?:all fours|(?:switch|swap|change) (?:roles|partners))\b/i.test(text(game))), [])
+test('a seminar calls a game by its own title', () => {
+  const titles = new Map(SHOWN_GAMES.map(game => [game.id, game.title]))
+  assert.deepEqual(seminarBlocks.filter(block => block.title !== titles.get(block.gameId!)).map(block => block.title), [])
 })
 
-test('default games use one name per position, and search still finds the other names', () => {
-  const text = (game: SeedGame) => JSON.stringify([game.startingPosition, game.designRationale, game.constraints, game.players])
-  assert.deepEqual(problems(game => /\b(?:ashi|slx|saddle|411|quadpod)\b/i.test(text(game))), [])
+test('every game stands on its own and says how each player wins', () => {
+  assert.deepEqual(wrong(game => !game.startingPosition.trim() || /\bsame (?:as|start)/i.test(game.startingPosition)), [])
+  assert.deepEqual(wrong(game => game.players.some((_, index) => !getPresentedWinCondition(game, index))), [])
+  const text = (game: typeof SEED_GAMES[number]) => [game.startingPosition, ...game.constraints, ...game.players.flatMap(player => [player.objective, player.winCondition, ...player.constraints])].join(' ')
+  assert.deepEqual(wrong(game => /\b(?:all fours|(?:switch|swap|change) (?:roles|partners))\b/i.test(text(game))), [])
+})
+
+test('games use one name per position, and search still finds the other names', () => {
+  const text = (game: typeof SEED_GAMES[number]) => JSON.stringify([game.startingPosition, game.designRationale, game.players, game.progression?.chainLabel])
+  assert.deepEqual(wrong(game => /\b(?:ashi|slx|saddle|411|quadpod)\b/i.test(text(game))), [])
   assert.deepEqual(problems(game => {
     const entanglement = game.title.match(/^(Straight|Outside|Cross|Inside) Ashi — /)?.[1]
     return Boolean(entanglement) && !game.startingPosition.toLowerCase().includes(`${entanglement!.toLowerCase()} entanglement`)
   }), [])
-  const titles = (query: string) => defaultGames.filter(game => gameMatchesSearch(game, query)).map(game => game.title)
+  // One name for the grip on the heel, and "no finish" belongs in the win line.
+  assert.deepEqual(wrong(game => /\bheel[- ]hook[- ]grip\b|\b(?:capture|catch) (?:the |their )?toes\b/i.test(`${game.title} ${text(game)}`)), [])
+  assert.deepEqual(wrong(game => game.players.some(player => player.constraints.some(line => /\bno finish\b/i.test(line)))), [])
+  const titles = (query: string) => SEED_GAMES.filter(game => gameMatchesSearch(game, query)).map(game => game.title)
   for (const name of ['saddle', '411', 'cross ashi']) assert.ok(titles(name).some(title => title.startsWith('Cross Ashi — ')), name)
   for (const name of ['slx', 'straight ashi', 'standard entanglement']) assert.ok(titles(name).some(title => title.startsWith('Straight Ashi — ')), name)
+  assert.ok(titles('false grip').length > 0)
+  assert.ok(titles('false grip').every(title => titles('heel hook grip').includes(title)))
+  const hide = SHOWN_GAMES.find(game => game.id === 'carvalho-heel-hip-false-grip')!
+  assert.equal(suggestLegLockGroup(hide)?.objective, 'Secure a finishing grip')
   assert.ok(titles('outside ashi').some(title => title.startsWith('Outside Ashi — ')))
-  assert.ok(titles('all fours').some(title => title.startsWith('Turtle — ')))
+  assert.ok(titles('quadpod').every(title => title.startsWith('Turtle — ')) && titles('quadpod').length > 0)
 })
 
-test('every rewritten game keeps its original text, and its former title still finds it', () => {
-  const originals = originalTexts as Record<string, { title: string; start: string; players: unknown[] }>
-  const former = formerTitles as Record<string, string>
-  assert.deepEqual(Object.keys(former).sort(), Object.keys(originals).sort())
-  for (const [id, title] of Object.entries(former)) {
-    assert.equal(originals[id].title, title)
-    assert.ok(originals[id].start && originals[id].players.length, id)
-  }
-  assert.deepEqual(problems(game => !originals[game.id] || !gameMatchesSearch(game, former[game.id])), [])
+test('Beginner friendly is one tag that search can find and the session generator follows', () => {
+  assert.ok(SEED_GAMES.some(isBeginnerFriendly))
+  assert.deepEqual(wrong(game => isBeginnerFriendly(game) !== (game.level === 'beginner')), [])
+  assert.deepEqual(problems(game => isBeginnerFriendly(game) !== gameMatchesSearch(game, 'beginner friendly')), [])
+  assert.deepEqual(setBeginnerFriendlyTag(['a'], true), ['a', BEGINNER_FRIENDLY_TAG])
+  assert.deepEqual(setBeginnerFriendlyTag(['a', BEGINNER_FRIENDLY_TAG], false), ['a'])
 })

@@ -1,15 +1,18 @@
 import type { Game, SessionPlan, Skill } from './types'
 import { RETIRED_SEED_GAMES } from './retiredGames'
 import { sessionCatalogueGameId } from './sessionGameVariations'
-import { FORMER_TITLES, normalizeGameTitles } from './gameTitles'
+import { normalizeGameTitles } from './gameTitles'
+import { BEGINNER_FRIENDLY_LABEL, isBeginnerFriendly } from './beginnerFriendly'
+import formerGameTitles from './data/formerGameTitles.json'
 import {
   getPresentedGameTaskFocus,
   getPresentedSharedConstraints,
   getPresentedTaskFocus,
   getPresentedTaskObjective,
-  getPresentedWinCondition,
   getSourceDocumentRationale,
 } from './sourceDocumentPresentation'
+
+const FORMER_TITLES: Readonly<Record<string, string>> = formerGameTitles
 
 export interface LibraryFilters {
   category?: string
@@ -53,11 +56,12 @@ export function mergeSavantGames(
 
 /** Other names coaches may search for. They stay out of the game text, which uses one name per position. */
 const POSITION_SEARCH_NAMES: ReadonlyArray<readonly [position: RegExp, names: string]> = [
-  [/\bstraight (?:entanglement|(?:or|to) (?:an? )?outside entanglement)\b/i, 'straight ashi SLX single leg X standard entanglement'],
+  [/\bstraight (?:entanglement|(?:or|to) outside entanglement)\b/i, 'straight ashi SLX single leg X standard entanglement'],
   [/\boutside entanglement\b/i, 'outside ashi'],
   [/\bcross entanglement\b/i, 'cross ashi saddle 411'],
   [/\binside entanglement\b/i, 'inside ashi'],
-  [/\bin turtle\b/i, 'all fours'],
+  [/\bone hand and one knee\b/i, 'quadpod'],
+  [/\b(?:false|heel hook) grip\b/i, 'false grip heel hook grip'],
 ]
 
 const searchHaystackCache = new WeakMap<Game, string>()
@@ -93,6 +97,7 @@ function gameSearchHaystack(game: Game): string {
     ...getPresentedSharedConstraints(game),
     ...game.constraints,
     ...getPresentedGameTaskFocus(game),
+    isBeginnerFriendly(game) ? BEGINNER_FRIENDLY_LABEL : '',
   ]
   for (let i = 0; i < game.players.length; i += 1) {
     const player = game.players[i]
@@ -100,14 +105,13 @@ function gameSearchHaystack(game: Game): string {
       player.role,
       getPresentedTaskObjective(game, i),
       player.objective,
-      getPresentedWinCondition(game, i),
+      player.winCondition,
       ...player.constraints,
       ...getPresentedTaskFocus(game, i),
     )
   }
   const text = parts.filter(Boolean).join(' ')
-  const names = POSITION_SEARCH_NAMES.filter(([position]) => position.test(text)).map(([, other]) => other)
-  const haystack = normalizeSearchText([text, ...names].join(' '))
+  const haystack = normalizeSearchText([text, ...POSITION_SEARCH_NAMES.filter(([position]) => position.test(text)).map(([, names]) => names)].join(' '))
   searchHaystackCache.set(game, haystack)
   return haystack
 }

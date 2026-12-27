@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { placeArea, placeOptionLabel, getPlace, type FinderPlace } from './finderPlace'
-import { PLACE_GROUPS } from './gameFinder'
+import { PLACE_GROUPS } from './finderIndex'
 import { errorMessage } from './api'
 import { getSeriesPlace, type GameSeries, type SeriesPlaces } from './seriesPlaces'
-import { getPresentedTaskObjective, getPresentedWinCondition } from './sourceDocumentPresentation'
+import { getPresentedWinCondition, getTaskFocusLines } from './sourceDocumentPresentation'
+import { getWinType, winSentence } from './winType'
 import type { Game } from './types'
 
 const placeName = (place: FinderPlace) => `${PLACE_GROUPS.find(group => group.area === placeArea(place))?.label} · ${place.label}`
@@ -89,10 +90,17 @@ export default function SeriesOverview({ series, steps, seriesPlaces, onOpenGame
               {game.startingPosition && <div className="finder-rule-start"><dt>Start</dt><dd>{game.startingPosition}</dd></div>}
               {game.players.map((player, at) => {
                 const wins = getPresentedWinCondition(game, at)
+                const winType = getWinType(game, at)
+                const focus = getTaskFocusLines(game, at)
+                const primary = wins || (winType === 'continuous' ? 'Keep the task going.' : '')
+                const line = primary ? winSentence(winType, primary) : null
                 return (
                   <div key={at}>
                     <dt>{player.role}</dt>
-                    <dd>{getPresentedTaskObjective(game, at)}{wins && <span className="series-step-win">Wins by: {wins}</span>}</dd>
+                    <dd>
+                      {line && <><span className="win-type">{line.label} </span>{line.text}</>}
+                      {focus.length > 0 && <span className="series-step-win">Focus: {focus.join(' ')}</span>}
+                    </dd>
                   </div>
                 )
               })}

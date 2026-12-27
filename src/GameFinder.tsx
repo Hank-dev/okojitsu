@@ -5,13 +5,16 @@ import {
   type CommonThreadId, type FinderFamily, type FinderIndex, type FinderPositionId,
   type FinderProblem, type FinderSide, type FinderVersion, type GameScope, type RoundShape,
   type SimplifiedEntry, type SimplifiedGameEntry, type SimplifiedIndex, type SimplifiedSection, type SimplifiedSeriesEntry,
-} from './gameFinder'
+} from './finderIndex'
 import { listenForFinderKeys } from './finderKeyboard'
 import type { SeriesPlaces } from './seriesPlaces'
 import { REVIEW_LABEL, type Game } from './types'
+import { getWinType, winSentence } from './winType'
 
 const STORAGE_KEY = 'okojitsu:finder'
 const SHOW_COMMON_THREAD_MODE = false
+/** Off here: Simplified already lists every game in this library, so a second view would only repeat it. */
+const SHOW_ECONAUT: boolean = false
 const SHAPE_SHORT: Record<RoundShape, string> = { 'cont-term': 'Cont/Term', terminal: 'Terminal', 'cont-cont': 'Cont/Cont' }
 const SCOPE_SHORT: Record<GameScope, string> = { general: 'General', narrow: 'Narrow', expanded: 'Expanded', 'self-scaled': 'Scaled' }
 
@@ -40,7 +43,7 @@ function readSaved(storageKey: string | null): Place & { depth: FinderDepth; eco
   if (!storageKey) return saved
   try {
     const kept = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null') as Saved | null
-    if (kept?.depth === 'econaut' || kept?.depth === 'advanced' || kept?.depth === 'savant') saved.depth = 'econaut'
+    if (SHOW_ECONAUT && (kept?.depth === 'econaut' || kept?.depth === 'advanced' || kept?.depth === 'savant')) saved.depth = 'econaut'
     if (kept?.econautView === 'list') saved.econautView = 'list'
   } catch { /* storage unavailable */ }
   try {
@@ -97,19 +100,23 @@ function playersFor(game: Game, side: FinderSide) {
   return [...game.players].sort((a, b) => Number(role.test(b.role)) - Number(role.test(a.role)))
 }
 
-function playerGoalRows(game: Game, side: FinderSide): { label: string; text: string }[] {
+function playerGoalRows(game: Game, side: FinderSide): { label: string; text: string; win: { label: string; text: string } | null }[] {
   const rows = playersFor(game, side)
     .slice(0, 2)
-    .map(player => ({ label: roleShort(player.role), text: playerGoal(player) }))
+    .map(player => {
+      const text = playerGoal(player)
+      const type = getWinType(game, game.players.indexOf(player))
+      return { label: roleShort(player.role), text, win: type && text === player.winCondition.trim() ? winSentence(type, text) : null }
+    })
     .filter(row => Boolean(row.text))
   if (rows.length === 2) {
     const first = rows[0].text.trim()
     const second = rows[1].text.trim()
     if (symmetricGoal.test(second) || first.toLowerCase() === second.toLowerCase()) {
-      return [{ label: 'Both', text: first }]
+      return [{ ...rows[0], label: 'Both' }]
     }
     if (symmetricGoal.test(first)) {
-      return [{ label: 'Both', text: second }]
+      return [{ ...rows[1], label: 'Both' }]
     }
   }
   return rows
@@ -137,7 +144,7 @@ function countSimplifiedGames(entries: readonly SimplifiedEntry[]): number {
   const ids = new Set<string>()
   for (const entry of entries) {
     if (entry.kind === 'series') {
-      for (const step of entry.steps) ids.add(step.game.id)
+      for (const step of entry.steps) if (!step.removed) ids.add(step.game.id)
     } else {
       ids.add(entry.game.id)
     }
@@ -163,9 +170,10 @@ function filterSimplifiedEntry(entry: SimplifiedEntry, matchingIds: ReadonlySet<
   if (entry.kind === 'game') {
     return matchingIds.has(entry.game.id) ? entry : null
   }
-  const steps = entry.steps.filter(step => matchingIds.has(step.game.id))
+  const steps = entry.steps.filter(step => !step.removed && matchingIds.has(step.game.id))
   if (!steps.length) return null
-  return { ...entry, steps }
+  // Removed games show in the whole series, but are never a search hit of their own.
+  return entry.steps.every(step => step.removed || matchingIds.has(step.game.id)) ? entry : { ...entry, steps }
 }
 
 const EMPTY_PROBLEMS = new Map<FinderPositionId, FinderProblem[]>()
@@ -299,10 +307,10 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
 
   const fallbackSimplified = useMemo(() => {
     if (providedSimplified) return providedSimplified
-    if (activeGames) return buildSimplifiedIndex(activeGames, providedIndex ?? null, usageCounts, undefined, econautPoolGames, econautIndex, seriesPlaces)
+    if (activeGames) return buildSimplifiedIndex(activeGames, providedIndex ?? null, usageCounts, undefined, econautPoolGames, econautIndex, [], seriesPlaces)
     const unique = new Map<string, Game>()
     for (const family of econautIndex.families) for (const version of family.versions) unique.set(version.game.id, version.game)
-    return buildSimplifiedIndex([...unique.values()], econautIndex, usageCounts, undefined, undefined, undefined, seriesPlaces)
+    return buildSimplifiedIndex([...unique.values()], econautIndex, usageCounts, undefined, undefined, undefined, [], seriesPlaces)
   }, [providedSimplified, activeGames, providedIndex, econautPoolGames, econautIndex, usageCounts, seriesPlaces])
 
   const simplified = providedSimplified ?? fallbackSimplified
@@ -640,7 +648,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     const { game } = entry
     const goalRows = playerGoalRows(game, side)
     const inReview = Boolean(entry.promotedToSimplified && reviewIds?.has(game.id))
-    const hasCardMeta = Boolean((entry.promotedToSimplified && !inReview) || entry.autoFromSession)
+    const hasCardMeta = Boolean(entry.promotedToSimplified && !inReview)
 
     return (
       <article className="finder-card" key={entry.key}>
@@ -650,7 +658,6 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
             {hasCardMeta && (
               <span className="finder-card-meta">
                 {entry.promotedToSimplified && !inReview && <span>From Econaut</span>}
-                {entry.autoFromSession && <span>From sessions</span>}
               </span>
             )}
           </button>
@@ -659,7 +666,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
         <dl className="finder-card-rules">
           {game.startingPosition && <div className="finder-rule-start"><dt>Start</dt><dd>{game.startingPosition}</dd></div>}
           {goalRows.map((row, rowIndex) => (
-            <div key={rowIndex}><dt>{row.label}</dt><dd>{row.text}</dd></div>
+            <div key={rowIndex}><dt>{row.label}</dt><dd>{row.win && <span className="win-type">{row.win.label} </span>}{row.win?.text ?? row.text}</dd></div>
           ))}
         </dl>
       </article>
@@ -675,7 +682,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
         </header>
         <ol className="finder-series-steps">
           {series.steps.map(step => (
-            <li key={step.game.id} className="finder-series-step">
+            <li key={step.game.id} className={step.removed ? 'finder-series-step is-removed' : 'finder-series-step'} title={step.removed ? 'Only shown in this series' : undefined}>
               <button type="button" className="finder-step-open" aria-label={step.game.title} onClick={event => onOpen(step.game, seriesFamily, event.currentTarget)}>
                 <span className="finder-step-num" aria-hidden="true">{step.stepNumber}</span>
                 <span className="finder-step-title">{step.game.title}</span>
@@ -766,7 +773,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
           <dl className="finder-rules">
             {pick.startingPosition && <div className="finder-rule-start"><dt>Start</dt><dd>{pick.startingPosition}</dd></div>}
             {playerGoalRows(pick, family.side).map((row, rowIndex) => (
-              <div key={rowIndex}><dt>{row.label}</dt><dd>{row.text}</dd></div>
+              <div key={rowIndex}><dt>{row.label}</dt><dd>{row.win && <span className="win-type">{row.win.label} </span>}{row.win?.text ?? row.text}</dd></div>
             ))}
           </dl>
           {others > 0 && (
@@ -929,7 +936,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
     </button>
   ) : null
 
-  const renderDepthFooter = () => (
+  const renderDepthFooter = () => SHOW_ECONAUT && (
     <footer className="finder-depth-footer">
       {depth === 'simplified' ? (
         <button type="button" className="finder-depth-link" onClick={() => chooseDepth('econaut')}>
@@ -1018,7 +1025,7 @@ export default function GameFinder({ index: providedIndex, simplifiedIndex: prov
 
   // Count additional matching games in Econaut for the Simplified search spillover prompt.
   const extraEconautMatches = useMemo(() => {
-    if (!searching || depth !== 'simplified') return 0
+    if (!SHOW_ECONAUT || !searching || depth !== 'simplified') return 0
     const seen = new Set<string>()
     for (const family of econautIndex.families) {
       for (const version of family.versions) {

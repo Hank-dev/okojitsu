@@ -70,8 +70,8 @@ def main():
     assert rows.pop(1)['B'] == 'Game Title'
     progressions = dict(tables['🔗 Progressions'])
     assert progressions.pop(1)['A'] == 'From Game'
-    manifest = json.loads((ROOT / 'docs/standard-jj-import.json').read_text())
-    catalog = json.loads((ROOT / 'src/data/games.json').read_text())
+    manifest = json.loads((ROOT / 'docs/standard-jj-import.json').read_text(encoding='utf-8'))
+    catalog = json.loads((ROOT / 'src/data/games.json').read_text(encoding='utf-8'))
     games = {game['id']: game for game in catalog}
     assert len(games) == len(catalog), 'duplicate ids'
     assert len(rows) == manifest['sourceCount'] == len(manifest['rows'])
@@ -179,7 +179,7 @@ def main():
         'result': 'PASS: all asserted source-fidelity and structural checks',
     }
     if len(sys.argv) > 2:
-        Path(sys.argv[2]).write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+        Path(sys.argv[2]).write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
     print(json.dumps(report, ensure_ascii=False))
 
 
