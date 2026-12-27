@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import gamesData from '../src/data/games.json' with { type: 'json' }
 import seminars from '../src/data/seminars.json' with { type: 'json' }
+import originalTexts from '../src/data/originalGameTexts.json' with { type: 'json' }
 import { ECO_SAVANT_RETIRED_SEED_GAMES, normalizeLegacyGame } from '../src/gameCatalogue.ts'
 import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import { ADVANCED_CURATED_BUNDLES } from '../src/finderCuration.ts'
@@ -41,7 +42,7 @@ test('accounts for every source row, resolves aliases and validates every new ga
     assert.deepEqual(getIncompleteGameFields(game), [], game.id)
     assert.ok(CATEGORY_META[game.category], game.id)
     assert.ok(LEVEL_META[game.level], game.id)
-    assert.ok(isRewritten(game.id) || game.roundOutcome?.trim(), game.id)
+    assert.ok(isRewritten(game.id) || game.roundOutcome?.trim() || (originalTexts as Record<string, { outcome?: string }>)[game.id]?.outcome, game.id)
     assert.ok(isGameDraft(createGameDraftFromGame(`draft-${game.id}`, game, 'replace')), game.id)
   }
 })
@@ -151,12 +152,12 @@ test('ambiguous source records remain inspectable but are excluded from automati
 test('games with swapped workbook columns give each player the task its win condition names', () => {
   const corrected = audit.rows.filter((row: { taskCorrection?: string }) => row.taskCorrection?.includes('wrong way round'))
   assert.deepEqual(corrected.map((row: { entry: number }) => row.entry), [387, 388, 394, 395, 399, 403, 408, 410])
-  const bottomTask = [/re-entangle/i, /re-entangle/i, /Must switch to a different shoulder connection/, /Switch to any other shoulder connection/, /collecting toes with false grip/, /achieving all three/, /shoulder connection \(any type\) OR entanglement/, /entangle at hip/]
+  const bottomTask = [/re-entangl/i, /re-entangl/i, /switching to a different shoulder connection/i, /switching from one shoulder connection to any other/i, /collecting the toes with a false grip/i, /achieving all three/i, /shoulder connection \(any type\), or an entanglement/i, /entangling at the hip/i]
   corrected.forEach((row: { gameId: string }, i: number) => {
     const [top, bottom] = byId.get(row.gameId)!.players
     assert.match(top.role, /^Top/)
-    assert.match(bottom.objective, bottomTask[i], row.gameId)
-    assert.doesNotMatch(top.objective, bottomTask[i], row.gameId)
+    assert.match(`${bottom.winCondition} ${bottom.objective}`, bottomTask[i], row.gameId)
+    assert.doesNotMatch(`${top.winCondition} ${top.objective}`, bottomTask[i], row.gameId)
     assert.doesNotMatch(top.objective, /same as/i, row.gameId)
   })
 })

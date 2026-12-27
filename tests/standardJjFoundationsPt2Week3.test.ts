@@ -38,30 +38,32 @@ test('adds all six beginner games from Phase Transitions 2 Week 3 in one progres
   assert.deepEqual(matches.map(game => game.id).sort(), [...ids].sort())
 })
 
-test('spells out win conditions and key constraints inside player objectives', () => {
+test('spells out win conditions and key constraints for each player', () => {
   const g1 = byId.get(ids[0])!
-  assert.match(g1.players[0].objective, /outside entanglement.*false grip/i)
-  assert.match(g1.players[1].objective, /ankle completely free.*grounded/i)
+  assert.match(g1.players[0].winCondition, /outside entanglement.*false grip/i)
+  assert.match(g1.players[0].constraints.join(' '), /no breaking pressure or submissions/i)
+  assert.match(g1.players[1].winCondition, /ankle completely free/i)
+  assert.match(g1.players[1].constraints.join(' '), /grounded/i)
 
   const g2 = byId.get(ids[1])!
-  assert.match(g2.players[0].objective, /palm-to-palm.*slowly rotate.*tap/i)
-  assert.match(g2.players[1].objective, /no standing and no kneeling/i)
+  assert.match(g2.players[0].winCondition, /tap.*slow, controlled.*palm-to-palm/i)
+  assert.match(g2.players[1].constraints.join(' '), /no standing and no kneeling/i)
 
   const g3 = byId.get(ids[2])!
-  assert.match(g3.startingPosition, /one hook inside each/i)
-  assert.match(g3.players[0].objective, /false grip.*both feet on the outside/i)
+  assert.match(g3.startingPosition, /one hook inside/i)
+  assert.match(g3.players[0].winCondition, /both feet on the outside and a false grip/i)
 
   const g4 = byId.get(ids[3])!
-  assert.match(g4.players[0].objective, /lift their knees off the mat.*standard or outside entanglement/i)
-  assert.match(g4.players[1].objective, /driving that knee.*touch the mat/i)
+  assert.match(g4.players[0].winCondition, /straight or outside entanglement.*lifting your partner's knees off the mat/i)
+  assert.match(g4.players[1].winCondition, /driving that knee.*touch the mat/i)
 
   const g5 = byId.get(ids[4])!
-  assert.match(g5.players[0].objective, /two feet to the inside.*underhooks.*entanglement/i)
-  assert.match(g5.players[1].objective, /touch the mat.*chest-on-chest/i)
+  assert.match(g5.players[0].winCondition, /entanglement.*both feet inside.*underhooks/i)
+  assert.match(g5.players[1].winCondition, /touch the mat.*your chest on your partner's chest/i)
 
   const g6 = byId.get(ids[5])!
-  assert.match(g6.players[0].objective, /upper-body submission.*entanglement against a grounded opponent/i)
-  assert.match(g6.players[0].objective, /do not finish heel hooks/i)
+  assert.match(g6.players[0].winCondition, /upper-body submission.*entanglement against a grounded opponent/i)
+  assert.match(g6.constraints.join(' '), /do not finish heel hooks/i)
 })
 
 test('places all six games in sensible ecological Finder engagements, problems and starts', () => {

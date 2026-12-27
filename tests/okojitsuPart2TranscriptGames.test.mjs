@@ -47,7 +47,7 @@ test('preserves the continuous Stay Behind constraints', () => {
   assert.match(text, /no chest-to-chest/i)
   assert.match(text, /no hooks/i)
   assert.match(text, /hands or hips on the mat/i)
-  assert.match(text, /there is no terminal score/i)
+  assert.ok(game.players.every(player => player.winType === 'continuous'))
 })
 
 test('preserves the Hips to Shoulders sequence and both players outcomes', () => {

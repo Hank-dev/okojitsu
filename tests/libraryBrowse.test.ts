@@ -175,7 +175,7 @@ test('every pinning seed has one objective and one variation', () => {
   const indexed = Object.values(PINNING_GROUPS).flatMap(group => Object.values(group).flat())
   assert.deepEqual(indexed.filter(id => seedIds.has(id)).sort(), [...seedIds].sort())
   assert.ok(games.every(game => pinning.getPinningVariations(game, pinning.getPinningObjective(game)!).length === 1))
-  const alternate = games.find(game => game.title.startsWith('Pins — Side Control and North-South:'))!
+  const alternate = games.find(game => game.id.startsWith('standard-jj-0538-'))!
   assert.ok(pinning.getPinningStarts(alternate).includes('Side control'))
   assert.ok(pinning.getPinningStarts(alternate).includes('North–south'))
 })
@@ -202,7 +202,7 @@ test('Guard covers the seed catalogue and retains alternate starts', () => {
     assert.equal(guard.getGuardVariations(game, objective).length, 1)
     assert.ok(!guard.getGuardStarts(game).includes('Other or unspecified start'))
   }
-  const alternate = ALL_SEED_GAMES.find(game => game.title.startsWith('Guarded — Continuity: Switch Between'))!
+  const alternate = ALL_SEED_GAMES.find(game => game.id.startsWith('standard-jj-0769-'))!
   assert.ok(guard.getGuardStarts(alternate).includes('Closed guard'))
   assert.ok(guard.getGuardStarts(alternate).includes('Half guard without a specified knee shield'))
 })

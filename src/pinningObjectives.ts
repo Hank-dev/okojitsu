@@ -55,7 +55,7 @@ const startRules = [
   ['Turtle or grounded ride', /\ball fours\b|\bturtle\b|\breferee position\b|\bgrounded\b|\bbased up\b/i, /\briding bottom position\b/i],
   ['Side-facing hip grip', /\b(?:on (?:their |the |one |his |her )?side|side[ -]facing)\b.*\b(?:hip|waist)|\b(?:hip|waist).*\bon (?:their |the |one |his |her )?side\b/i, /\b(?:hips to shoulders|complet(?:e|ing) (?:the )?(?:full )?pin from side|segmentation game - clearing hands to shoulders)\b/i],
   ['Chest-to-chest, alignment open', /\bchest[ -]to[ -]chest\b/i, /\bchest[ -]to[ -]chest start\b/i],
-  ['Seated opponent', /\b(?:partner|opponent) starts seated\b/i, /\bseated opponent\b/i],
+  ['Seated opponent', /\b(?:partner|opponent|bottom player) starts seated\b/i, /\bseated opponent\b/i],
 ] as const
 
 export function getPinningStarts(game: Game): readonly string[] {

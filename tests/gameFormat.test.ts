@@ -4,6 +4,8 @@ import { BEGINNER_FRIENDLY_TAG, isBeginnerFriendly, setBeginnerFriendlyTag } fro
 import { ARCHIVED_SEED_GAMES } from '../src/data/archivedSeedData.ts'
 import { REMOVED_SERIES_GAMES } from '../src/data/coreSeedData.ts'
 import seminars from '../src/data/seminars.json' with { type: 'json' }
+import { ARCHIVE_PLACES } from '../src/archivePlaces.ts'
+import { FINDER_PLACES } from '../src/finderPlace.ts'
 import { SEED_GAMES } from '../src/gameCatalogue.ts'
 import { suggestLegLockGroup } from '../src/legLockTaxonomy.ts'
 import { gameMatchesSearch } from '../src/library.ts'
@@ -90,4 +92,23 @@ test('Beginner friendly is one tag that search can find and the session generato
   assert.deepEqual(problems(game => isBeginnerFriendly(game) !== gameMatchesSearch(game, 'beginner friendly')), [])
   assert.deepEqual(setBeginnerFriendlyTag(['a'], true), ['a', BEGINNER_FRIENDLY_TAG])
   assert.deepEqual(setBeginnerFriendlyTag(['a', BEGINNER_FRIENDLY_TAG], false), ['a'])
+})
+
+test('the archive follows the same format, and every rewritten archive game keeps its original text', () => {
+  const inArchive = (check: (game: typeof SEED_GAMES[number]) => boolean) => list(ARCHIVED_SEED_GAMES, check)
+  assert.deepEqual(inArchive(game => game.players.some(player => !player.winType || !player.winCondition.trim()
+    || (player.winType === 'terminal') !== /^[A-Z][a-z]*ing\b/.test(player.winCondition)
+    || player.taskFocus?.length || player.objective.trim() === player.winCondition.trim())), [])
+  assert.deepEqual(inArchive(game => {
+    const parts = game.title.split(' — ')
+    return parts.length !== 2 || !POSITIONS.includes(parts[0].split(',')[0])
+  }), [])
+  const all = [...SEED_GAMES, ...ARCHIVED_SEED_GAMES].map(game => game.title)
+  assert.equal(new Set(all).size, all.length)
+  for (const places of Object.values(ARCHIVE_PLACES)) {
+    for (const [id, place] of Object.entries(places)) {
+      assert.ok(ARCHIVED_SEED_GAMES.some(game => game.id === id), id)
+      assert.ok(FINDER_PLACES.some(item => item.id === place), place)
+    }
+  }
 })

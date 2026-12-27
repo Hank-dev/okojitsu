@@ -6,6 +6,7 @@
 //
 // Every game is also classified by practice-design Round Shape (Cont/Term, Terminal, Cont/Cont) and
 // Constraint Scope (General, Narrow, Expanded, Self-scaled) so coaches can sequence Game 1 → 2 → 3.
+import { ARCHIVE_PLACES } from './archivePlaces'
 import { FINDER_GROUPS } from './finderGroups'
 import { FINDER_PLACES, findPlace, getPickedPlace, placeArea, withPickedPlace, type FinderPlace } from './finderPlace'
 import { PRECOMPUTED_SEED_FINDER_META } from './data/seedFinderMeta'
@@ -743,7 +744,7 @@ export function getFinderPlacements(game: Game): FinderPlacement[] {
 
 function computeFinderPlacements(game: Game): FinderPlacement[] {
   const inferred = inferPlacements(game)
-  const picked = getPickedPlace(game)
+  const picked = getPickedPlace(game) ?? FINDER_PLACES.find(place => place.id === ARCHIVE_PLACES[game.category]?.[game.id])
   return picked ? placementsAt(picked, game, inferred, inferred) : inferred
 }
 

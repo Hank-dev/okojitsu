@@ -40,7 +40,7 @@ test('allows the Just Stand Up hand-denial attacker to connect their hands', () 
   const game = gamesById.get('just-stand-up-hand-denial')
 
   assert.equal(game.players[0].constraints.length, 0)
-  assert.match(game.players[0].objective, /connect hands/i)
+  assert.match(game.players[0].winCondition, /connecting your hands/i)
 })
 
 test('keeps the documented Fundamentals and All Levels task details', () => {
@@ -62,9 +62,9 @@ test('preserves the safety and foot-use rules for beginner leg entanglements', (
   const learning = gamesById.get('leglock-beginner-learning-entanglements')
   const destabilising = gamesById.get('leglock-beginner-destabilising-entangle')
 
-  assert.match(learning.constraints.join(' '), /separate feet first then pull straight back/i)
-  assert.match(destabilising.players[0].objective, /tops and bottoms of (the )?feet only/i)
-  assert.match(destabilising.constraints.join(' '), /separate feet first then pull straight back/i)
+  assert.match(learning.players[1].constraints.join(' '), /separate the feet first, then pull straight back/i)
+  assert.match(destabilising.players[0].constraints.join(' '), /only the tops and soles of your feet/i)
+  assert.match(destabilising.players[1].constraints.join(' '), /separate the feet first, then pull straight back/i)
 })
 
 test('assigns the PJ takedown-to-back-control continuation to the top player', () => {

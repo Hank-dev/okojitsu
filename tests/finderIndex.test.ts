@@ -313,7 +313,7 @@ test('Simplified index keeps intact progressions, rolls up aliased session usage
   assert.match(tri.players[0].role, /Bottom/i)
   assert.match(tri.players[1].role, /Top/i)
   const standEnt = SEED_GAMES.find(g => g.id === 'okojitsu-submit-from-chest-to-back')!
-  assert.equal(standEnt.title, 'Clear Standing Entanglement to Closed Connection')
+  assert.equal(standEnt.title, 'Outside Ashi — Clear It and Connect Around the Body')
 
   // Series helper yields step-by-step dialog neighbours.
   const pinningSeries = simplified.sections.get('pinning-finishing')!
