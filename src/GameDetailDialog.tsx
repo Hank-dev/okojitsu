@@ -10,7 +10,7 @@ export default function GameDetailDialog({ title, onClose, children }: { title: 
     if (!shell) return
     const previousFocus = document.activeElement as HTMLElement | null
     const previousOverflow = document.body.style.overflow
-    const focusFrame = window.requestAnimationFrame(() => (shell.querySelector<HTMLElement>('.detail-close-btn') ?? shell).focus())
+    const focusFrame = window.requestAnimationFrame(() => (shell.querySelector<HTMLElement>('.detail-close-btn, .archive-warning button') ?? shell).focus())
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { event.preventDefault(); onCloseRef.current(); return }
       if (event.key !== 'Tab') return

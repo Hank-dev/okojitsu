@@ -31,7 +31,7 @@ The Game Library and the Class Builder show the same finder: five engagements, t
 
 ## Full archive (Econaut)
 
-The link at the bottom right of the Game Library opens the full archive: the same finder with the library's games first in each subcategory, then the games of `ARCHIVE_GAMES`. Search covers all of them. The link at the bottom and **Full archive ×** at the top lead back.
+The link at the bottom right of the Game Library opens the full archive: the same finder with the library's games first in each subcategory, then the games of `ARCHIVE_GAMES`. A warning with one answer, **Yes**, comes first; Escape goes back. Search covers all of them. The link at the bottom and **Full archive ×** at the top lead back.
 
 - The archive is one file, `/archive/all.json`, fetched the first time it is opened, so the library does not wait for it. The build decides the subcategories (`placeArchive`), because the site's own code has no curation for games outside the library; `withArchive` adds the games to the library's index.
 - **Add to library** (admins, on an archive game) opens the game editor with the game filled in and the subcategory picked. Publish saves a copy with the id `custom-<archive id>`. The archive then leaves the original out, and seminars and older sessions keep using it.

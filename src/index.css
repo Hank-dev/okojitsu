@@ -459,6 +459,14 @@
   box-shadow: var(--shadow-elevated);
 }
 
+/* The question before the full archive: a small box, also on phones. */
+.atlas-detail-overlay:has(.archive-warning) { display: grid; padding: 16px; }
+.atlas-detail-shell:has(.archive-warning) {
+  width: min(400px, 100%); height: auto; border: 1px solid var(--border-light); border-radius: var(--radius-xs);
+}
+.archive-warning { display: grid; justify-items: end; gap: 20px; padding: 24px; }
+.archive-warning p { margin: 0; justify-self: start; color: var(--text-primary); font-size: 16px; line-height: 1.5; }
+
 .atlas-detail-shell .detail-panel {
   height: auto;
   overflow: visible;

@@ -54,6 +54,27 @@ test('the library shows every game, search narrows them, and a game opens in a d
   assert.equal(finder().matchingIds.size, SEED_GAMES.length)
 })
 
+test('the full archive asks first, and only Yes loads it', () => {
+  let loads = 0
+  const page = renderComponent('LibraryPage', {
+    ...library, ...seriesPlaces, buildSimplifiedIndex,
+    usePolling: () => {}, loadArchive: () => { loads++; return new Promise(() => {}) },
+    GameFinder: 'GameFinder', GameSearch: 'GameSearch', GameDetailDialog: 'GameDetailDialog',
+  }, {
+    isAdmin: false, games: SEED_GAMES, viewableGames: SEED_GAMES, customGames: [], sessions: [], categoryMeta: CATEGORY_META, onGameRouteChange: () => {},
+  })
+  const warning = () => page.all().find(element => element.type === 'GameDetailDialog')
+  page.button('Full archive (Econaut)').props.onClick()
+  assert.match(textOf(warning()), /^Warning: You are about to enter Greg Souders’ unconscious\. Do you want to continue\?Yes$/)
+  assert.equal(loads, 0)
+  warning()!.props.onClose()
+  assert.equal(warning(), undefined)
+  page.button('Full archive (Econaut)').props.onClick()
+  page.button('Yes').props.onClick()
+  assert.equal(loads, 1)
+  assert.equal(warning(), undefined)
+})
+
 test('search is an icon that opens into a plain field; × clears it first and then closes it', () => {
   const queries: string[] = []
   const search = renderComponent('GameSearch', {}, { query: '', onQuery: (query: string) => queries.push(query) })

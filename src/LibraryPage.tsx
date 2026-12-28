@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CategoryMetaMap, Game, SessionPlan } from './types'
 import FinderGameDialog from './FinderGameDialog'
+import GameDetailDialog from './GameDetailDialog'
 import GameFinder from './GameFinder'
 import GameForm from './LazyGameForm'
 import GameSearch from './GameSearch'
@@ -68,6 +69,7 @@ export default function LibraryPage({ isAdmin, games: allGames, viewableGames, c
   const libraryIds = useMemo(() => new Set(allGames.map(game => game.id)), [allGames])
   const [loadedArchive, setLoadedArchive] = useState<ArchiveGame[]>([])
   const [archiveState, setArchiveState] = useState<'closed' | 'loading' | 'failed' | 'open'>('closed')
+  const [archiveWarning, setArchiveWarning] = useState(false)
   const archiveOpen = archiveState === 'open'
   const archive = useMemo(
     () => loadedArchive.filter(({ game: { id } }) => !libraryIds.has(id) && !libraryIds.has(libraryCopyId(id)) && !deletedSeedGameIds.includes(id)),
@@ -99,6 +101,7 @@ export default function LibraryPage({ isAdmin, games: allGames, viewableGames, c
   const openSeries = openSeriesId ? getSeries(openSeriesId) : undefined
 
   const openArchive = async () => {
+    setArchiveWarning(false)
     setArchiveState('loading')
     try {
       setLoadedArchive(await loadArchive())
@@ -319,7 +322,7 @@ export default function LibraryPage({ isAdmin, games: allGames, viewableGames, c
       {archiveOpen
         ? <button type="button" className="finder-archive-link" onClick={closeArchive}>← Back to the library</button>
         : (
-          <button type="button" className="finder-archive-link" disabled={archiveState === 'loading'} onClick={() => void openArchive()}>
+          <button type="button" className="finder-archive-link" disabled={archiveState === 'loading'} onClick={() => archiveState === 'failed' ? void openArchive() : setArchiveWarning(true)}>
             {{ closed: 'Full archive (Econaut)', loading: 'Loading the archive…', failed: 'Could not load the archive. Try again' }[archiveState]}
           </button>
         )}
@@ -335,7 +338,7 @@ export default function LibraryPage({ isAdmin, games: allGames, viewableGames, c
         headerActions={libraryActions}
         listName={archiveOpen ? 'the full archive' : 'the library'}
         footer={archiveFooter}
-        headerSearch={<>{archiveOpen && <button type="button" className="finder-archive-exit" aria-label="Close the full archive" onClick={closeArchive}>Full archive ×</button>}<GameSearch query={search} onQuery={setSearch} onOpen={onSearch} shortcut={!focused && !openSeriesId && !activeDraft} /></>}
+        headerSearch={<>{archiveOpen && <button type="button" className="finder-archive-exit" aria-label="Close the full archive" onClick={closeArchive}>Full archive ×</button>}<GameSearch query={search} onQuery={setSearch} onOpen={onSearch} shortcut={!focused && !openSeriesId && !activeDraft && !archiveWarning} /></>}
         headerDrawers={libraryDrawers}
         simplifiedIndex={simplifiedIndex}
         matchingIds={matchingIds}
@@ -347,6 +350,14 @@ export default function LibraryPage({ isAdmin, games: allGames, viewableGames, c
         onOpenSeries={openSeriesOverview}
       />
     </div>
+    {archiveWarning && (
+      <GameDetailDialog title="Warning" onClose={() => setArchiveWarning(false)}>
+        <div className="archive-warning">
+          <p>Warning: You are about to enter Greg Souders’ unconscious. Do you want to continue?</p>
+          <button type="button" className="btn btn-primary" onClick={() => void openArchive()}>Yes</button>
+        </div>
+      </GameDetailDialog>
+    )}
     {openSeries && !focusedGame && (
       <SeriesOverview
         key={openSeries.id}
