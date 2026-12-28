@@ -96,16 +96,17 @@ test('requires a win condition or task and shows Focus underneath when a player 
   assert.match(gameForm, /htmlFor=\{`gf-win-condition-\$\{index\}`\}>\{winLabel\(getWinType\(game, index\)\)\}<\/label>/)
   assert.match(gameForm, /id=\{`gf-win-condition-\$\{index\}`\}[^\n]*required/)
   assert.match(gameForm, /id=\{`gf-win-type-\$\{index\}`\}[^\n]* required>/)
-  assert.match(source('GameDetail'), /winSentence\(winType, primary\)/)
-  assert.match(source('GameDetail'), /<DetailNote label="Focus" lines=\{getTaskFocusLines\(game, i\)\} \/>/)
-  assert.doesNotMatch(source('GameDetail'), /Task objective/)
-  for (const view of [source('SeminarsPage'), runClass]) assert.match(view, />\{winLabel\(winType\)\}<\/span>/)
-  for (const view of [source('SeminarsPage'), runClass]) {
-    assert.match(view, /getTaskFocusLines\(game, i(?:ndex)?\)/)
-    assert.match(view, /taskFocus\.length > 0 && [\s\S]{0,200}?>Focus<\/span>/)
-    assert.doesNotMatch(view, /Task objective/)
-  }
-  assert.doesNotMatch(runClass, /Win condition|Success condition/)
+  // The opened game and Run class show the same rules.
+  const rules = source('GameRules')
+  for (const view of [source('GameDetail'), runClass]) assert.match(view, /<GameRules game=\{game\} storedGame=\{storedGame\} \/>/)
+  assert.match(rules, /winSentence\(winType, primary\)/)
+  assert.match(rules, /<DetailNote label="Focus" lines=\{getTaskFocusLines\(game, i\)\} \/>/)
+  const seminars = source('SeminarsPage')
+  assert.match(seminars, />\{winLabel\(winType\)\}<\/span>/)
+  assert.match(seminars, /getTaskFocusLines\(game, index\)/)
+  assert.match(seminars, /taskFocus\.length > 0 && [\s\S]{0,200}?>Focus<\/span>/)
+  for (const view of [rules, seminars, runClass]) assert.doesNotMatch(view, /Task objective/)
+  for (const view of [rules, runClass]) assert.doesNotMatch(view, /Win condition|Success condition/)
 })
 
 test('edits shared game constraints and keeps session-browser rows from shrinking', () => {
@@ -172,7 +173,7 @@ test('offers edit-in-place or copy-and-edit for an existing session', () => {
 })
 
 test('opens full game details from session games and lets an admin pick the subcategory', () => {
-  assert.match(runClass, /Game series/)
+  assert.match(runClass, /<dt>Series<\/dt>/)
   // The same count as the library and the game window, not the numbers stored on the game.
   assert.match(runClass, /getSeriesStep\(game, gameById\.values\(\)\)/)
   assert.doesNotMatch(runClass, /progression\.totalSteps/)
@@ -286,15 +287,13 @@ test('uses Graphite Studio cards and clean emerald active navigation indicator',
   assert.match(css, /\.card\s*\{[^}]*background:\s*var\(--bg-card\)/s)
 })
 
-test('renders a selected session as a timeline with highlighted game instructions', () => {
+test('renders a selected session as a timeline with game instructions large enough to read from the mat', () => {
   assert.match(sessionsCss, /\.session-timeline\s*\{[^}]*position:\s*relative;?/s)
   assert.doesNotMatch(sessionsCss, /\.session-timeline::before|\.session-sequence/)
   assert.match(sessionsCss, /\.session-timeline-item\s*\{[^}]*border:\s*0;[^}]*border-bottom:\s*1px solid var\(--border\)/s)
   assert.match(sessionsCss, /\.session-timeline-trigger\s*\{[^}]*min-height:\s*78px;/s)
   assert.match(sessionsCss, /\.technique-timeline\s*\{[^}]*grid-template-columns:\s*minmax\(0,1fr\);[^}]*padding:\s*19px 16px/s)
-  assert.match(sessionsCss, /\.session-run-start\s*\{[^}]*border-left:\s*3px solid var\(--accent\)/s)
-  assert.match(sessionsCss, /\.session-objective-block p,\.session-win-block p\s*\{[^}]*color:\s*var\(--text-primary\)/s)
-  assert.match(sessionsCss, /\.session-constraints-block,\.session-shared-constraints\s*\{[^}]*background:\s*rgba\(249,115,22,\.08\)/s)
+  assert.match(sessionsCss, /\.session-run-content \.detail-rules dd\s*\{[^}]*font-size:\s*20px/s, 'readable from the mat')
 })
 
 test('keeps reachable large surfaces on semantic tokens and free of gradients', () => {
@@ -341,13 +340,12 @@ test('unlocks sound in the tap that opens the class', () => {
 })
 
 test('shows clean role headings without Partner A/B prefixes in Run class', () => {
-  assert.match(runClass, /const roleLabel = player\.role\.trim\(\) \|\| `Player \$\{index \+ 1\}`/)
-  assert.match(runClass, /<h4>\{roleLabel\}<\/h4>/)
-  assert.doesNotMatch(runClass, /Partner \$\{/)
+  assert.match(source('GameRules'), /<dt>\{player\.role\.trim\(\) \|\| `Player \$\{i \+ 1\}`\}<\/dt>/)
+  for (const view of [source('GameRules'), runClass]) assert.doesNotMatch(view, /Partner \$\{/)
 })
 
 test('places the game timer below the game description', () => {
-  const order = ['className="session-run-start"', 'session-run-players"', 'className="session-run-time"', 'aria-label="Game timer"', '<StationText', '<StationTimer'].map(part => runClass.indexOf(part))
+  const order = ['<GameRules', 'className="session-run-time"', 'aria-label="Game timer"', '<StationText', '<StationTimer'].map(part => runClass.indexOf(part))
   assert.ok(order.every(at => at >= 0))
   assert.deepEqual(order, [...order].sort((a, b) => a - b))
 })

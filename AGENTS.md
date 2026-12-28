@@ -43,6 +43,7 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 | `src/LibraryPage.tsx` | Game Library: finder, game dialog and admin game drafts. |
 | `src/BuilderPage.tsx`, `src/GamePicker.tsx`, `src/PlanningTools.tsx` | Class Builder: session form and slots; "Add games" list; session generator and suggestions. |
 | `src/GameForm.tsx`, `src/GameDetail.tsx` | Live game-draft editor and game details. |
+| `src/GameRules.tsx` | The rules of a game and the “More” fold, shared by the opened game and Run class. |
 | `src/beginnerFriendly.ts` | The "Beginner friendly" tag and label. |
 | `src/winType.ts` | Terminal or continuous for each player, with a fallback for older games, and its label. |
 | `src/positionNames.ts`, `src/AshiNames.tsx` | Shows leg positions with ashi names (default) or the eco name with an explanation, and the switch for it. Display only: games are stored with the eco name. |
@@ -110,6 +111,7 @@ Set with `data-theme` and listed in `src/theme.ts`. Offered: `coal` ("Coal", dar
 - **Session actions**: editing offers Edit this session or Copy & edit; deletion is in the three-dot menu.
 - **Game library**: the first visit in a browser session shows one card per category, name only; after that it reopens in the last category (`sessionStorage`). A category starts in its uppermost subcategory; the next ones fade in while scrolling, and the rail follows along and scrolls, it does not filter. Game cards open a full game-detail dialog on desktop and mobile.
 - **Opened game**: set like its card in the list: a quiet label on the left (Start, the player's role, Constraint) and plain sentences on the right (“Wins by …”, “Focus: …”). No boxes, coloured side lines, capital or mono labels, or a colour per player. Only what a coach needs to run the game is shown; rationale, seminar notes, series and source are folded under “More”, closed by default. Rules never go in there. A game opened from a series shows its steps only in the bar above it.
+- **Run class**: the same rules as the opened game (`GameRules`), set larger so they read from the mat, with the coach cue first and class notes, rationale and series under “More”. The clock and the alarm are the only loud things on the page.
 - **Create game**: category choices use the library's names and order, and category is optional.
 - **Game format**: read `docs/game-format.md` (in Norwegian) before you write, add or edit a game. It has the template, every position name, examples and the steps for adding a game. The next three points are the short version; keep both in step.
 - **Game titles**: `Position — What You Do` in Title Case, starting with a standard position name (the list is in `tests/gameFormat.test.ts`); variations follow after a comma. Use the traditional jiu-jitsu name: always Turtle, never "all fours". Back Control needs both hooks or a body triangle; everything about getting there is Back Taking. Half guard games that are mainly about passing start with Passing Half Guard. No source, number or level in the title.

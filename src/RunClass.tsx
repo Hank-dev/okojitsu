@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode, type TouchEvent } from 'react'
-import type { Game, PlayerRole, SessionGame, SessionPlan } from './types'
+import type { Game, SessionGame, SessionPlan } from './types'
 import { BEGINNER_FRIENDLY_LABEL, isBeginnerFriendly } from './beginnerFriendly'
-import { getWinType, winLabel } from './winType'
-import { AshiNamesToggle, usePositionNames } from './AshiNames'
+import { GameRules, MoreDetails } from './GameRules'
+import { usePositionNames } from './AshiNames'
 import { withPositionNames } from './positionNames'
-import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedWinCondition, getSourceDocumentRationale, getTaskFocusLines } from './sourceDocumentPresentation'
+import { getSourceDocumentRationale } from './sourceDocumentPresentation'
 import type { SessionTimelineItem } from './sessions'
 import { resolveSessionGame } from './sessionGameVariations'
 import type { SeriesStep } from './seriesSteps'
@@ -134,32 +134,9 @@ function testResultMessage({ soundPlayed, vibrated }: TimerTestResult, wanted: {
   return vibrated ? 'Vibration check OK.' : 'Vibration was blocked by device settings.'
 }
 
-function PlayerTask({ game, player, index }: { game: Game; player: PlayerRole; index: number }) {
-  const taskFocus = getTaskFocusLines(game, index)
-  const winCondition = getPresentedWinCondition(game, index)
-  const winType = getWinType(game, index)
-  const roleLabel = player.role.trim() || `Player ${index + 1}`
-  return (
-    <section className={`session-player session-player-${index + 1}`}>
-      <div className="session-player-heading">
-        <h4>{roleLabel}</h4>
-      </div>
-      {(winCondition || winType === 'continuous') && <div className="session-task-block session-win-block"><span className="session-detail-label">{winLabel(winType)}</span><p>{winCondition || 'Keep the task going.'}</p></div>}
-      {taskFocus.length > 0 && <div className="session-task-block session-objective-block">
-        <span className="session-detail-label">Focus</span>
-        {taskFocus.length === 1 ? <p>{taskFocus[0]}</p> : <ul className="session-focus-list">{taskFocus.map((focus, focusIndex) => <li key={focusIndex}>{focus}</li>)}</ul>}
-      </div>}
-      {player.constraints.length > 0 && <div className="session-task-block session-constraints-block">
-        <span className="session-detail-label">Constraints</span>
-        <ul className="session-constraint-list">{player.constraints.map((constraint, constraintIndex) => <li key={`${constraint}-${constraintIndex}`}>{constraint}</li>)}</ul>
-      </div>}
-    </section>
-  )
-}
-
-function GameSeriesDetails({ game, gameById }: { game: Game; gameById: GameLookup }) {
+/** The series of a game. Loaded on demand: the list of series comes with the whole library setup, which this page does not need. */
+function useSeriesStep(game: Game, gameById: GameLookup) {
   const [series, setSeries] = useState<SeriesStep | null>(null)
-  // Loaded on demand: the list of series comes with the whole library setup, which this page does not need.
   useEffect(() => {
     let cancelled = false
     void import('./seriesSteps').then(({ getSeriesStep }) => {
@@ -167,35 +144,31 @@ function GameSeriesDetails({ game, gameById }: { game: Game; gameById: GameLooku
     }).catch(() => {})
     return () => { cancelled = true }
   }, [game, gameById])
-  if (!series) return null
-  const { label, step, total, previous, next } = series
-  return <section className="session-game-series" aria-label={`Game series: ${label}`}>
-    <span className="session-detail-label">Game series</span>
-    <div className="session-game-series-heading"><strong>{label}</strong><span>Game {step} of {total}</span></div>
-    {(previous || next) && <div className="session-game-series-neighbours">
-      {previous && <span><small>Previous</small>{previous.title}</span>}
-      {next && <span><small>Next</small>{next.title}</span>}
-    </div>}
-  </section>
+  return series
 }
 
 function GameInstructions({ game: storedGame, gameById, classNotes }: { game: Game; gameById: GameLookup; classNotes: string }) {
   const game = withPositionNames(storedGame, usePositionNames())
-  const sharedConstraints = getPresentedSharedConstraints(game)
-  const gameTaskFocus = getPresentedGameTaskFocus(game)
   const sourceRationale = getSourceDocumentRationale(game)
+  const series = useSeriesStep(storedGame, gameById)
   return <>
-    <div className="session-run-start"><span className="session-detail-label">Starting position</span><p>{game.startingPosition || 'Not provided.'}</p><AshiNamesToggle games={[storedGame]} /></div>
-    <div className="session-player-grid session-run-players">{game.players.map((player, i) => <PlayerTask key={i} game={game} player={player} index={i} />)}</div>
-    {game.roundOutcome && <div className="session-shared-constraints"><span className="session-detail-label">Win &amp; reset</span><p>{game.roundOutcome}</p></div>}
-    {sharedConstraints.length > 0 && <div className="session-shared-constraints"><span className="session-detail-label">Shared constraints</span><ul className="session-constraint-list">{sharedConstraints.map((constraint, index) => <li key={index}>{constraint}</li>)}</ul></div>}
-    {game.progressionNotes && <div className="session-shared-constraints"><span className="session-detail-label">Source rules &amp; progression notes</span><p>{game.progressionNotes}</p></div>}
-    <details className="session-run-supporting"><summary>Coaching details</summary>
-      <GameSeriesDetails game={storedGame} gameById={gameById} />
-      {gameTaskFocus.length > 0 && <div className="session-game-focus"><span className="session-detail-label">Focus</span><p>{gameTaskFocus.join(' · ')}</p></div>}
-      {sourceRationale && <div className="session-game-rationale"><span className="session-detail-label">Game rationale</span><p>{sourceRationale}</p></div>}
-      {classNotes && <div className="session-run-class-notes"><span className="session-detail-label">Class notes</span><p>{classNotes}</p></div>}
-    </details>
+    <GameRules game={game} storedGame={storedGame} />
+    {(series || sourceRationale || classNotes) && (
+      <MoreDetails>
+        {classNotes && <div><dt>Class notes</dt><dd className="session-run-class-notes">{classNotes}</dd></div>}
+        {sourceRationale && <div><dt>Rationale</dt><dd>{sourceRationale}</dd></div>}
+        {series && (
+          <div>
+            <dt>Series</dt>
+            <dd>
+              {series.label} · step {series.step} of {series.total}
+              {series.previous && <p>Previous: {series.previous.title}</p>}
+              {series.next && <p>Next: {series.next.title}</p>}
+            </dd>
+          </div>
+        )}
+      </MoreDetails>
+    )}
   </>
 }
 
@@ -211,22 +184,13 @@ function StationText({ station, item, stationNumber, blockCount, endMinute, next
   const { entry, game, title } = station
   const isTechnique = entry.kind === 'technique'
   return <div className="session-run-content" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-    <div className="session-run-meta-row">
-      <p className="session-run-game-number">{isTechnique ? 'Technique' : `Game${stationNumber ? ` ${stationNumber}` : ''}`}<span className="session-run-block-of-desktop"> · Block {item.index + 1} of {blockCount}</span> · {formatMinutes(entry.duration)} min</p>
-      {game && (
-        <div className="session-run-badges">
-          {isBeginnerFriendly(game) && <span className="badge badge-level-beginner">{BEGINNER_FRIENDLY_LABEL}</span>}
-          {game.tags.includes('source-review') && <span className="badge badge-level-intermediate">Source needs review</span>}
-        </div>
-      )}
-    </div>
     <h2>{title}</h2>
-    {!isTechnique && entry.notes && (
-      <div className="session-run-coach-cue">
-        <span className="session-detail-label">Coach cue</span>
-        <p className="session-run-coach-note">{entry.notes}</p>
-      </div>
-    )}
+    <p className="session-run-meta">
+      {isTechnique ? 'Technique' : `Game${stationNumber ? ` ${stationNumber}` : ''}`}<span className="session-run-block-of-desktop"> · Block {item.index + 1} of {blockCount}</span> · {formatMinutes(entry.duration)} min
+      {game && isBeginnerFriendly(game) && ` · ${BEGINNER_FRIENDLY_LABEL}`}
+      {game?.tags.includes('source-review') && ' · Source needs review'}
+    </p>
+    {!isTechnique && entry.notes && <dl className="detail-rules session-run-coach-cue"><div><dt>Coach cue</dt><dd>{entry.notes}</dd></div></dl>}
     {isTechnique ? <p className="technique-text">{entry.text || 'No instructions added.'}</p>
       : game ? <GameInstructions game={game} gameById={gameById} classNotes={classNotes} />
         : <p className="session-run-missing" role="status">This game is no longer in the library. You can still use its timer or move to the next game.</p>}
@@ -331,7 +295,7 @@ function BlockList({ blocks, current, timers, onSelect }: { blocks: readonly Blo
     const running = states.find(timer => timer?.status === 'running')
     const isDone = states.some(timer => timer?.status === 'finished' && timer.hasStarted)
     return <button key={index} type="button" className={running && 'has-running-timer'} aria-current={index === current ? 'step' : undefined} onClick={() => onSelect(index)}>
-      <span>{String(index + 1).padStart(2, '0')}</span>
+      <span>{index + 1}</span>
       <strong>{title}</strong>
       <small>{running ? formatRemainingTime(running.remainingSeconds) : isDone ? 'Done' : `${formatMinutes(item.endMinute - item.startMinute)} min`}</small>
     </button>
@@ -641,7 +605,6 @@ export default function RunClass({ session, timeline, gameById, alerts, onClose 
             <svg className="session-run-pill-caret" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
           </button>
           <div className="session-run-header-copy">
-            <p className="sessions-eyebrow">Run class</p>
             <div className="session-run-class-title">{session.title}</div>
           </div>
         </div>
@@ -707,7 +670,7 @@ export default function RunClass({ session, timeline, gameById, alerts, onClose 
           <div className="session-run-blocks-list">{blockList}</div>
           {session.notes && (
             <div className="session-run-blocks-notes">
-              <span className="session-detail-label">Class notes</span>
+              <strong>Class notes</strong>
               <p>{session.notes}</p>
             </div>
           )}
