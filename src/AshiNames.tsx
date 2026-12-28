@@ -32,14 +32,13 @@ export function usePositionNames(): PositionNames {
   return useSyncExternalStore(subscribe, read, () => 'ashi')
 }
 
-/** Switches every game between ashi names and explained positions. Shows only where it changes something. */
+/** Small link that switches every game between ashi names and explained positions; the joke is the way back. Shows only where it changes something. */
 export function AshiNamesToggle({ games }: { games: readonly Game[] }) {
   const names = usePositionNames()
   if (!games.some(hasPositionNames)) return null
   return (
-    <label className="ashi-toggle">
-      <input type="checkbox" role="switch" checked={names === 'ashi'} onChange={event => save(event.target.checked ? 'ashi' : 'eco')} />
-      <span>I have autism and do of course know the ashi names</span>
-    </label>
+    <button type="button" className="ashi-toggle" onClick={() => save(names === 'ashi' ? 'eco' : 'ashi')}>
+      {names === 'ashi' ? 'Explain the positions' : 'I have autism and know the ashi names'}
+    </button>
   )
 }

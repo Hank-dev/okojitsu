@@ -45,7 +45,7 @@ export default function FinderGameDialog({ game, family, games, categoryMeta, se
       )}
       {distinct && (
         <div className="finder-savant-banner">
-          <span className="finder-tag finder-tag-savant">Distinct constraint</span>
+          <strong>Distinct constraint</strong>
           <span className="finder-savant-banner-copy">{distinct}</span>
         </div>
       )}
@@ -55,6 +55,7 @@ export default function FinderGameDialog({ game, family, games, categoryMeta, se
         games={games}
         categoryMeta={categoryMeta}
         seriesPlace={seriesPlace}
+        hideSeries={Boolean(seriesId)}
         onClose={onClose}
         editLabel={editLabel}
         onEdit={onEdit}

@@ -137,6 +137,6 @@ test('wires the Class Builder workspace, Coach Launchpad, GameDetail seminar cue
   assert.doesNotMatch(builder, /builder-sticky|session-summary/)
 
   // GameDetail seminar cues & seminar jump
-  assert.match(detail, /Seminar notes & coach cues/)
+  assert.match(detail, /<dt>Seminar<\/dt>[\s\S]*coachCues/)
   assert.match(detail, /Open in seminar →/)
 })

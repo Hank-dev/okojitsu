@@ -96,8 +96,11 @@ test('requires a win condition or task and shows Focus underneath when a player 
   assert.match(gameForm, /htmlFor=\{`gf-win-condition-\$\{index\}`\}>\{winLabel\(getWinType\(game, index\)\)\}<\/label>/)
   assert.match(gameForm, /id=\{`gf-win-condition-\$\{index\}`\}[^\n]*required/)
   assert.match(gameForm, /id=\{`gf-win-type-\$\{index\}`\}[^\n]* required>/)
-  for (const view of [source('GameDetail'), source('SeminarsPage'), runClass]) assert.match(view, />\{winLabel\(winType\)\}<\/span>/)
-  for (const view of [source('GameDetail'), source('SeminarsPage'), runClass]) {
+  assert.match(source('GameDetail'), /winSentence\(winType, primary\)/)
+  assert.match(source('GameDetail'), /<DetailNote label="Focus" lines=\{getTaskFocusLines\(game, i\)\} \/>/)
+  assert.doesNotMatch(source('GameDetail'), /Task objective/)
+  for (const view of [source('SeminarsPage'), runClass]) assert.match(view, />\{winLabel\(winType\)\}<\/span>/)
+  for (const view of [source('SeminarsPage'), runClass]) {
     assert.match(view, /getTaskFocusLines\(game, i(?:ndex)?\)/)
     assert.match(view, /taskFocus\.length > 0 && [\s\S]{0,200}?>Focus<\/span>/)
     assert.doesNotMatch(view, /Task objective/)
@@ -127,7 +130,7 @@ test('labels games only as Beginner friendly, while a class keeps its level', ()
   assert.match(types, /['"]advanced['"]\s*:/)
   assert.match(app, /Object\.entries\(LEVEL_META\)\.map/)
   for (const name of ['GameDetail', 'SeminarsPage', 'GameForm', 'SessionGameEditor', 'RunClass']) assert.doesNotMatch(source(name), /LEVEL_META/)
-  assert.match(source('GameDetail'), /isBeginnerFriendly\(game\) && <span/)
+  assert.match(source('GameDetail'), /isBeginnerFriendly\(game\) && BEGINNER_FRIENDLY_LABEL/)
 })
 
 test('does not publish the Hidden Logic theory article', () => {

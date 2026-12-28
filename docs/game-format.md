@@ -118,7 +118,7 @@ Tittelen bruker ashi-navnet fordi det er kort. Startposisjonen og resten av teks
 
 Inside ashi og cross ashi er **ikke** samme posisjon. Inside ashi er heller ikke det samme som Inside Position: motstanderens bein er reapet hardt over mens begge føttene er på innsiden. Det er den sterkeste beinlåsposisjonen og brukes sjelden, så skriv ikke «inside ashi» bare fordi begge føttene er inne. 411 er en mer spesifikk cross ashi. Cross ashi med kontroll på det sekundære beinet heter **double trouble**.
 
-Siden bytter navnene selv når spillet vises. Bryteren «I have autism and do of course know the ashi names» er på til vanlig, og da står ashi-navnet i hele spillet. Slås den av, står det økologiske navnet, med en kort forklaring første gang posisjonen nevnes. For at det skal virke:
+Siden bytter navnene selv når spillet vises. Til vanlig står ashi-navnet i hele spillet. Lenken «Explain the positions» bytter til det økologiske navnet, med en kort forklaring første gang posisjonen nevnes, og «I have autism and know the ashi names» bytter tilbake. For at det skal virke:
 
 - Skriv navnet på posisjonen («Switch to cross entanglement»), ikke en omskrivning av den («Cross their leg over your body with both feet inside»).
 - Ikke forklar posisjonen i spillet. Forklaringene ligger i `src/positionNames.ts`.

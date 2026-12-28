@@ -29,7 +29,7 @@ export default function SeriesOverview({ series, gameById, seriesPlaces, onOpenG
       <div className="detail-header">
         <div className="detail-header-text">
           <div className="detail-title">{series.label}</div>
-          <div className="detail-badges"><span className="detail-subcategory-label">{placeName(place)}</span></div>
+          <div className="detail-place">{placeName(place)}</div>
         </div>
         <div className="detail-header-actions">
           <button type="button" className="detail-close-btn" onClick={onClose} aria-label="Close series">Close</button>
