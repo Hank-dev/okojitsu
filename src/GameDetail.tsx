@@ -25,7 +25,7 @@ function DetailNote({ label, lines }: { label: string; lines: readonly string[] 
   return <div className="detail-note">{label}:<DetailLines lines={lines} /></div>
 }
 
-export function GameDetailInline({ game: storedGame, games, categoryMeta, onClose, editLabel = 'Edit', onEdit, onNavigate, onOpenSeminar, seminarAppearances, sessionContext, seriesPlace, hideSeries }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; editLabel?: string; onEdit?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; seminarAppearances?: readonly SeminarGameAppearance[]; sessionContext?: SessionGameContext | null; seriesPlace?: FinderPlace; /** The dialog already shows the steps above the game. */ hideSeries?: boolean }) {
+export function GameDetailInline({ game: storedGame, games, categoryMeta, onClose, editLabel = 'Edit', onEdit, onNavigate, onOpenSeminar, seminarAppearances, sessionContext, seriesPlace, hideSeries, distinct }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; editLabel?: string; onEdit?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; seminarAppearances?: readonly SeminarGameAppearance[]; sessionContext?: SessionGameContext | null; seriesPlace?: FinderPlace; /** The dialog already shows the steps above the game. */ hideSeries?: boolean; /** What sets the game apart from similar ones. */ distinct?: string }) {
   const game = withPositionNames(storedGame, usePositionNames())
   const [loadedAppearances, setLoadedAppearances] = useState<readonly SeminarGameAppearance[] | null>(() => {
     if (seminarAppearances !== undefined) return seminarAppearances
@@ -58,7 +58,7 @@ export function GameDetailInline({ game: storedGame, games, categoryMeta, onClos
   const seminarRecording = appearances.length === 0 ? SEMINAR_RECORDINGS.get(game.id) : undefined
   const series = sessionContext || hideSeries ? null : getSeriesStep(game, games)
   const place = [cat?.label, ...subcategories, isBeginnerFriendly(game) && BEGINNER_FRIENDLY_LABEL, game.tags.includes('source-review') && 'Source needs review'].filter(Boolean)
-  const hasExtra = Boolean(sourceRationale || game.progressionNotes || appearances.length || sessionContext || series || game.source || game.sourceUrl || seminarRecording)
+  const hasMore = Boolean(distinct || sourceRationale || appearances.length || series || game.source || game.sourceUrl || seminarRecording)
   return (
     <div className="detail-panel">
       <div className="detail-header">
@@ -97,87 +97,98 @@ export function GameDetailInline({ game: storedGame, games, categoryMeta, onClos
         {sharedConstraints.length > 0 && <div><dt>{sharedConstraints.length === 1 ? 'Constraint' : 'Constraints'}</dt><dd><DetailLines lines={sharedConstraints} /></dd></div>}
         {gameTaskFocus.length > 0 && <div><dt>Focus</dt><dd><DetailLines lines={gameTaskFocus} /></dd></div>}
         {game.roundOutcome && <div><dt>Win &amp; reset</dt><dd>{game.roundOutcome}</dd></div>}
+        {/* Not under More: on some archive games these notes hold a rule. Library games have none. */}
+        {game.progressionNotes && <div><dt>Notes</dt><dd>{game.progressionNotes}</dd></div>}
       </dl>
-      {hasExtra && (
+      {sessionContext && (
         <dl className="detail-rules detail-extra">
-          {sourceRationale && <div><dt>Rationale</dt><dd>{sourceRationale}</dd></div>}
-          {game.progressionNotes && <div><dt>Notes</dt><dd>{game.progressionNotes}</dd></div>}
-          {appearances.length > 0 && (
-            <div>
-              <dt>Seminar</dt>
-              <dd>
-                {appearances.map(appearance => (
-                  <div key={`${appearance.seminarId}-${appearance.blockId}`} className="detail-seminar-entry">
-                    <p className="detail-seminar-title">{appearance.coach} — {appearance.seminarTitle}</p>
-                    <p>Game {appearance.gameNumber}{appearance.label ? ` · ${appearance.label}` : ''}</p>
-                    {appearance.setupNote && <p>{appearance.setupNote}</p>}
-                    {appearance.coachCues.length > 0 && <DetailLines lines={appearance.coachCues} />}
-                    <div className="detail-links">
-                      <a href={appearance.videoUrl} target="_blank" rel="noopener noreferrer">
-                        {appearance.timestampLabel ? `Watch ${appearance.timestampLabel}` : 'Watch seminar'} ↗
-                      </a>
-                      {onOpenSeminar && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onClose()
-                            onOpenSeminar(appearance.seminarId, appearance.blockId)
-                          }}
-                        >
-                          Open in seminar →
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </dd>
-            </div>
-          )}
-          {sessionContext ? (
-            <div>
-              <dt>{sessionContext.label ?? 'Session'}</dt>
-              <dd>
-                Game {sessionContext.index + 1} of {sessionContext.games.length}
-                <div className="detail-links" role="group" aria-label="Session game navigation">
-                  {([-1, 1] as const).map(direction => {
-                    const index = sessionContext.index + direction
-                    const adjacent = sessionContext.games[index]
-                    return adjacent ? <button key={direction} type="button" onClick={() => onNavigate?.(adjacent, { ...sessionContext, index })}>
-                      {direction === -1 ? `← Previous game: ${adjacent.title}` : `Next game: ${adjacent.title} →`}
-                    </button> : null
-                  })}
-                </div>
-              </dd>
-            </div>
-          ) : series && (
-            <div>
-              <dt>Series</dt>
-              <dd>
-                {series.label} · step {series.step} of {series.total}
-                <div className="detail-links">
-                  {series.previous && <button type="button" onClick={() => onNavigate?.(series.previous!)}>← {series.previous.title}</button>}
-                  {series.next && <button type="button" onClick={() => onNavigate?.(series.next!)}>{series.next.title} →</button>}
-                </div>
-              </dd>
-            </div>
-          )}
-          {(game.source || game.sourceUrl || seminarRecording) && (
-            <div>
-              <dt>Source</dt>
-              <dd>
-                {game.sourceUrl
-                  ? <a href={game.sourceUrl} target="_blank" rel="noopener noreferrer">{game.source || 'Watch'} ↗</a>
-                  : game.source}
-                {seminarRecording && (
-                  <div>
-                    <a href={seminarRecording.url} target="_blank" rel="noopener noreferrer">{seminarRecording.title} ↗</a>
-                    {seminarRecording.variant && <div>{seminarRecording.variant}</div>}
-                  </div>
-                )}
-              </dd>
-            </div>
-          )}
+          <div>
+            <dt>{sessionContext.label ?? 'Session'}</dt>
+            <dd>
+              Game {sessionContext.index + 1} of {sessionContext.games.length}
+              <div className="detail-links" role="group" aria-label="Session game navigation">
+                {([-1, 1] as const).map(direction => {
+                  const index = sessionContext.index + direction
+                  const adjacent = sessionContext.games[index]
+                  return adjacent ? <button key={direction} type="button" onClick={() => onNavigate?.(adjacent, { ...sessionContext, index })}>
+                    {direction === -1 ? `← Previous game: ${adjacent.title}` : `Next game: ${adjacent.title} →`}
+                  </button> : null
+                })}
+              </div>
+            </dd>
+          </div>
         </dl>
+      )}
+      {hasMore && (
+        <details className="detail-more">
+          <summary>
+            More
+            <svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
+          </summary>
+          <dl className="detail-rules detail-extra">
+            {distinct && <div><dt>Distinct constraint</dt><dd>{distinct}</dd></div>}
+            {sourceRationale && <div><dt>Rationale</dt><dd>{sourceRationale}</dd></div>}
+            {appearances.length > 0 && (
+              <div>
+                <dt>Seminar</dt>
+                <dd>
+                  {appearances.map(appearance => (
+                    <div key={`${appearance.seminarId}-${appearance.blockId}`} className="detail-seminar-entry">
+                      <p className="detail-seminar-title">{appearance.coach} — {appearance.seminarTitle}</p>
+                      <p>Game {appearance.gameNumber}{appearance.label ? ` · ${appearance.label}` : ''}</p>
+                      {appearance.setupNote && <p>{appearance.setupNote}</p>}
+                      {appearance.coachCues.length > 0 && <DetailLines lines={appearance.coachCues} />}
+                      <div className="detail-links">
+                        <a href={appearance.videoUrl} target="_blank" rel="noopener noreferrer">
+                          {appearance.timestampLabel ? `Watch ${appearance.timestampLabel}` : 'Watch seminar'} ↗
+                        </a>
+                        {onOpenSeminar && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onClose()
+                              onOpenSeminar(appearance.seminarId, appearance.blockId)
+                            }}
+                          >
+                            Open in seminar →
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </dd>
+              </div>
+            )}
+            {series && (
+              <div>
+                <dt>Series</dt>
+                <dd>
+                  {series.label} · step {series.step} of {series.total}
+                  <div className="detail-links">
+                    {series.previous && <button type="button" onClick={() => onNavigate?.(series.previous!)}>← {series.previous.title}</button>}
+                    {series.next && <button type="button" onClick={() => onNavigate?.(series.next!)}>{series.next.title} →</button>}
+                  </div>
+                </dd>
+              </div>
+            )}
+            {(game.source || game.sourceUrl || seminarRecording) && (
+              <div>
+                <dt>Source</dt>
+                <dd>
+                  {game.sourceUrl
+                    ? <a href={game.sourceUrl} target="_blank" rel="noopener noreferrer">{game.source || 'Watch'} ↗</a>
+                    : game.source}
+                  {seminarRecording && (
+                    <div>
+                      <a href={seminarRecording.url} target="_blank" rel="noopener noreferrer">{seminarRecording.title} ↗</a>
+                      {seminarRecording.variant && <div>{seminarRecording.variant}</div>}
+                    </div>
+                  )}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </details>
       )}
     </div>
   )

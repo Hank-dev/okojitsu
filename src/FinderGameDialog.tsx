@@ -6,7 +6,7 @@ import { GameDetailInline } from './GameDetail'
 import GameDetailDialog from './GameDetailDialog'
 import type { CategoryMetaMap, Game } from './types'
 
-/** A game opened from the finder: its place among its versions or in its series, what sets it apart, and its details. */
+/** A game opened from the finder: its place among its versions or in its series, and its details. */
 export default function FinderGameDialog({ game, family, games, categoryMeta, seriesPlace, action, onOpen, onOpenSeries, onOpenSeminar, editLabel, onEdit, onClose }: {
   game: Game
   /** The versions or series it was opened from. */
@@ -26,7 +26,6 @@ export default function FinderGameDialog({ game, family, games, categoryMeta, se
   const neighbours = family && familyNeighbours(family, game.id)
   const ladder = neighbours && neighbours.total > 1 ? neighbours : null
   const seriesId = ladder && getFamilySeriesId(ladder.family)
-  const distinct = DISTINCT_CONSTRAINTS[game.id]
   return (
     <GameDetailDialog title={game.title} onClose={onClose}>
       {(ladder || action) && (
@@ -43,12 +42,6 @@ export default function FinderGameDialog({ game, family, games, categoryMeta, se
           {action}
         </nav>
       )}
-      {distinct && (
-        <div className="finder-savant-banner">
-          <strong>Distinct constraint</strong>
-          <span className="finder-savant-banner-copy">{distinct}</span>
-        </div>
-      )}
       <GameDetailInline
         key={game.id}
         game={game}
@@ -56,6 +49,7 @@ export default function FinderGameDialog({ game, family, games, categoryMeta, se
         categoryMeta={categoryMeta}
         seriesPlace={seriesPlace}
         hideSeries={Boolean(seriesId)}
+        distinct={DISTINCT_CONSTRAINTS[game.id]}
         onClose={onClose}
         editLabel={editLabel}
         onEdit={onEdit}

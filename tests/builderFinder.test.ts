@@ -195,11 +195,10 @@ test('an opened game steps through its series, says what sets it apart, and can 
   assert.deepEqual(opened, [series.steps[1].game.id])
   dialog.button(series.label).props.onClick()
   assert.deepEqual(openedSeries, ['corbe-london-guard'])
-  assert.ok(!dialog.has('finder-savant-banner'))
 
   const noted = byId.get('leglock-supine-entry-vs-standing')!
   dialog.setProps({ game: noted, family: null })
-  assert.equal(textOf(dialog.find(element => element.props.className === 'finder-savant-banner-copy')), DISTINCT_CONSTRAINTS[noted.id])
+  assert.equal(dialog.find(element => 'distinct' in element.props).props.distinct, DISTINCT_CONSTRAINTS[noted.id])
   assert.ok(!dialog.has('finder-dialog-ladder'))
   dialog.setProps({ action: 'Add' })
   assert.ok(dialog.has('finder-dialog-ladder'), 'the Class Builder can add a game that stands alone')
