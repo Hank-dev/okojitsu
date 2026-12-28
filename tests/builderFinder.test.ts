@@ -6,6 +6,7 @@ import { SEED_GAMES as LIBRARY_GAMES } from '../src/gameCatalogue.ts'
 import { REMOVED_SERIES_GAMES } from '../src/data/seedCatalogueData.ts'
 import * as library from '../src/library.ts'
 import type { Game } from '../src/types.ts'
+import { withPositionNames } from '../src/positionNames.ts'
 import * as winType from '../src/winType.ts'
 import { FULL_SEED_GAMES as SEED_GAMES } from './support/fullCatalogue.ts'
 import { elementsIn, renderComponent, textOf } from './support/renderComponent.ts'
@@ -16,7 +17,7 @@ const idsOf = (games: readonly Game[]) => new Set(games.map(game => game.id))
 
 function renderFinder(props: Record<string, unknown> = {}, bindings: Record<string, unknown> = {}) {
   const opened: Opened[] = []
-  const finder = renderComponent('GameFinder', { ...finderIndex, ...winType, ...bindings }, {
+  const finder = renderComponent('GameFinder', { ...finderIndex, ...winType, usePositionNames: () => 'ashi', withPositionNames, ...bindings }, {
     simplifiedIndex: buildSimplifiedIndex(SEED_GAMES),
     matchingIds: idsOf(SEED_GAMES),
     searching: false,

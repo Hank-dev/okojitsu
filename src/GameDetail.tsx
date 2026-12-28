@@ -9,11 +9,14 @@ import { getCachedSeminarAppearances, loadSeminarIndex } from './seminarAppearan
 import type { SeminarGameAppearance } from './seminars'
 import { getSeriesStep } from './seriesSteps'
 import OriginalGameText from './OriginalGameText'
+import { AshiNamesToggle, usePositionNames } from './AshiNames'
+import { withPositionNames } from './positionNames'
 
 /** The games of the session or seminar a game was opened from, for previous/next navigation. */
 export type SessionGameContext = { games: (Game | undefined)[]; index: number; label?: string }
 
-export function GameDetailInline({ game, games, categoryMeta, onClose, editLabel = 'Edit', onEdit, onNavigate, onOpenSeminar, seminarAppearances, sessionContext, seriesPlace }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; editLabel?: string; onEdit?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; seminarAppearances?: readonly SeminarGameAppearance[]; sessionContext?: SessionGameContext | null; seriesPlace?: FinderPlace }) {
+export function GameDetailInline({ game: storedGame, games, categoryMeta, onClose, editLabel = 'Edit', onEdit, onNavigate, onOpenSeminar, seminarAppearances, sessionContext, seriesPlace }: { game: Game; games: Game[]; categoryMeta: CategoryMetaMap; onClose: () => void; editLabel?: string; onEdit?: () => void; onNavigate?: (g: Game, context?: SessionGameContext) => void; onOpenSeminar?: (seminarId: string, blockId?: string) => void; seminarAppearances?: readonly SeminarGameAppearance[]; sessionContext?: SessionGameContext | null; seriesPlace?: FinderPlace }) {
+  const game = withPositionNames(storedGame, usePositionNames())
   const [loadedAppearances, setLoadedAppearances] = useState<readonly SeminarGameAppearance[] | null>(() => {
     if (seminarAppearances !== undefined) return seminarAppearances
     return getCachedSeminarAppearances()?.get(game.id) ?? null
@@ -38,7 +41,7 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, editLabel
   const appearances = loadedAppearances ?? []
   const category = seriesPlace ? categoryForPlace(game.category, seriesPlace, undefined) : game.category
   const cat = category ? categoryMeta[category] || categoryMeta['submissions'] : null
-  const subcategories = gameDetailSubcategories(game, seriesPlace)
+  const subcategories = gameDetailSubcategories(storedGame, seriesPlace)
   const sourceRationale = getSourceDocumentRationale(game)
   const sharedConstraints = getPresentedSharedConstraints(game)
   const gameTaskFocus = getPresentedGameTaskFocus(game)
@@ -65,6 +68,7 @@ export function GameDetailInline({ game, games, categoryMeta, onClose, editLabel
         <div className="detail-section detail-starting-position">
           <div className="detail-label">Starting Position</div>
           <div className="detail-text">{game.startingPosition || 'Not provided.'}</div>
+          <AshiNamesToggle games={[storedGame]} />
         </div>
         <div className="detail-section">
           <div className="detail-label">Players</div>

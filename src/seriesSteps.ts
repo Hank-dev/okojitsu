@@ -34,6 +34,8 @@ export function getSeriesStep(game: Game, games: Iterable<Game>): SeriesStep | n
     return { label: item.label, step: index + 1, total: ids.length, previous: byId.get(ids[index - 1]), next: byId.get(ids[index + 1]) }
   }
   const stored = game.progression
+  // Taken out of a series the library shows: the stored steps no longer match it.
+  if (stored && SIMPLIFIED_SECTIONS.some(section => section.items.some(item => item.kind === 'series' && item.id === stored.chain))) return null
   return stored && {
     label: stored.chainLabel, step: stored.step, total: stored.totalSteps,
     previous: stored.prevId ? byId.get(stored.prevId) : undefined, next: stored.nextId ? byId.get(stored.nextId) : undefined,

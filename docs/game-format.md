@@ -86,7 +86,7 @@ Vi bruker de tradisjonelle jiu-jitsu-navnene, ikke omskrivninger. Et spill som s
 | Knee Cut | Toppspilleren har et kne på vei gjennom. |
 | Double Under | Toppspilleren har begge armene under beina, eller jobber for å komme dit. |
 | Leg Drag | Toppspilleren har dratt partnerens bein over til siden. |
-| Double Seated Leg Drag | Leg drag mens begge sitter. |
+| Double Seated Leg Drag | Begge sitter, og angriperen har partneren i en leg drag. |
 | Double Seated | Begge sitter i nøytral start, med én fot inne og én ute. |
 | Straight Ashi | Se beinlåsposisjonene under. |
 | Outside Ashi | Se beinlåsposisjonene under. |
@@ -106,7 +106,7 @@ Mangler posisjonen? Bli enige om navnet først. Legg det så til i tabellen her 
 
 ### Beinlåsposisjonene
 
-Tittelen bruker ashi-navnet fordi det er kort. Startposisjonen bruker det økologiske navnet.
+Tittelen bruker ashi-navnet fordi det er kort. Startposisjonen og resten av teksten skrives med det økologiske navnet.
 
 | I tittelen | I startposisjonen |
 |---|---|
@@ -116,7 +116,12 @@ Tittelen bruker ashi-navnet fordi det er kort. Startposisjonen bruker det økolo
 | Inside Ashi | inside entanglement |
 | 50/50 | 50/50 |
 
-Inside ashi og cross ashi er **ikke** samme posisjon. 411 er en mer spesifikk cross ashi.
+Inside ashi og cross ashi er **ikke** samme posisjon. Inside ashi er heller ikke det samme som Inside Position: motstanderens bein er reapet hardt over mens begge føttene er på innsiden. Det er den sterkeste beinlåsposisjonen og brukes sjelden, så skriv ikke «inside ashi» bare fordi begge føttene er inne. 411 er en mer spesifikk cross ashi. Cross ashi med kontroll på det sekundære beinet heter **double trouble**.
+
+Siden bytter navnene selv når spillet vises. Bryteren «I have autism and do of course know the ashi names» er på til vanlig, og da står ashi-navnet i hele spillet. Slås den av, står det økologiske navnet, med en kort forklaring første gang posisjonen nevnes. For at det skal virke:
+
+- Skriv navnet på posisjonen («Switch to cross entanglement»), ikke en omskrivning av den («Cross their leg over your body with both feet inside»).
+- Ikke forklar posisjonen i spillet. Forklaringene ligger i `src/positionNames.ts`.
 
 ### Grepet på hælen
 
@@ -131,7 +136,7 @@ Beskriv starten så to utøvere kan stille seg opp uten å spørre.
 - Bruk ett navn per posisjon. Ikke list opp andre navn, for eksempel «cross ashi, saddle, 411».
 - Hvis starten er en annen posisjon enn tittelen sier, må den nevnes. `Back Taking — From Crab Ride to the Back` starter med «Crab ride. …», og da finner søket den også.
 
-Søket finner likevel vanlige alternative navn: «saddle» og «411» gir Cross Ashi, «SLX» gir Straight Ashi, og «heel hook grip» gir spill med false grip. De ligger i `POSITION_SEARCH_NAMES` i `src/library.ts`, og nye alternative navn legges til der.
+Søket finner likevel vanlige alternative navn: «saddle» og «411» gir Cross Ashi, «SLX» gir Straight Ashi, «cross lead leg» gir Leg Drag, og «heel hook grip» gir spill med false grip. De ligger i `POSITION_SEARCH_NAMES` i `src/library.ts`, og nye alternative navn legges til der.
 
 ## 3. Spillerne
 
@@ -185,7 +190,7 @@ Et råd som ikke er en regel, hører hjemme i «Focus»: «Keep driving their ha
 
 ## 5. Game rationale
 
-Valgfritt. Skriv én eller to korte setninger hvis de hjelper treneren å forstå hvorfor spillet virker, eller hvordan det kan tilpasses. La feltet stå tomt heller enn å gjenta reglene.
+Valgfritt. Skriv én eller to korte setninger hvis de hjelper treneren å forstå hvorfor spillet virker, eller hvordan det kan tilpasses. La feltet stå tomt heller enn å gjenta reglene. Et godt eksempel er: «Trying to do things that are not tactically optimal gets you used to novel situations.»
 
 ## 6. Beginner friendly
 

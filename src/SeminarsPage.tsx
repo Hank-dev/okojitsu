@@ -9,6 +9,8 @@ import {
   getTaskFocusLines,
 } from './sourceDocumentPresentation'
 import { getWinType, winLabel } from './winType'
+import { AshiNamesToggle, usePositionNames } from './AshiNames'
+import { withPositionNames } from './positionNames'
 import {
   buildSessionPlanFromSeminar,
   countSeminarBlocks,
@@ -104,7 +106,9 @@ type BlockCardProps<Block> = {
 }
 
 function GameBlockCard({ block, seminar, gameById, categoryMeta, onOpenGame }: BlockCardProps<SeminarGameBlock>) {
-  const game = gameById.get(block.gameId)
+  const names = usePositionNames()
+  const storedGame = gameById.get(block.gameId)
+  const game = storedGame && withPositionNames(storedGame, names)
   const category = game ? (categoryMeta[game.category] ?? categoryMeta.submissions) : undefined
   // The game window steps through all games of the seminar.
   const openGame = (opened: Game) => onOpenGame(opened, { games: resolveSeminarGames(seminar, gameById), index: getSeminarGameBlocks(seminar).indexOf(block), label: 'Seminar' })
@@ -120,8 +124,8 @@ function GameBlockCard({ block, seminar, gameById, categoryMeta, onOpenGame }: B
         </div>
         <div className="seminar-game-meta-right">
           <TimestampLink seminar={seminar} seconds={block.timestampSeconds} />
-          {game && (
-            <button type="button" className="seminar-open-game-btn" onClick={() => openGame(game)}>
+          {storedGame && (
+            <button type="button" className="seminar-open-game-btn" onClick={() => openGame(storedGame)}>
               Open full game →
             </button>
           )}
@@ -135,6 +139,7 @@ function GameBlockCard({ block, seminar, gameById, categoryMeta, onOpenGame }: B
           <div className="seminar-game-start">
             <span className="seminar-detail-label">Starting position</span>
             <p>{game.startingPosition || 'Not provided.'}</p>
+            <AshiNamesToggle games={[storedGame!]} />
           </div>
 
           <div className="seminar-player-grid">

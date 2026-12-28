@@ -2536,9 +2536,8 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       {
         "kind": "series",
         "id": "diego-pato-series",
-        "label": "Inside position to cross-leg control",
+        "label": "Double seated leg drag",
         "stepIds": [
-          "diego-pato-inside-vs-standing",
           "diego-pato-cross-leg-top",
           "diego-pato-cross-leg-hip"
         ]

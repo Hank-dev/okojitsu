@@ -4604,7 +4604,7 @@
     "source": "Beginner Games From DVD",
     "level": "intermediate",
     "type": "terminal",
-    "startingPosition": "Outside entanglement. The attacker has both feet outside and a grip on the heel. The defender has a two-on-one grip on the attacker's arm.",
+    "startingPosition": "Outside entanglement. The attacker has a grip on the heel. The defender has a two-on-one grip on the attacker's arm.",
     "players": [
       {
         "role": "Attacker",
@@ -4951,7 +4951,7 @@
     "source": "How to Defeat Diego Pato (Deandre Corbe's Training)",
     "level": "intermediate",
     "type": "mixed",
-    "startingPosition": "Both players seated in a leg drag.",
+    "startingPosition": "Both players seated. The attacker has the defender in a leg drag.",
     "players": [
       {
         "role": "Attacker",
@@ -4997,7 +4997,7 @@
     "source": "How to Defeat Diego Pato (Deandre Corbe's Training)",
     "level": "intermediate",
     "type": "terminal",
-    "startingPosition": "Both players seated in a leg drag.",
+    "startingPosition": "Both players seated. The attacker has the defender in a leg drag.",
     "players": [
       {
         "role": "Attacker",
@@ -5015,7 +5015,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "",
+    "designRationale": "Getting to your partner's center is central to almost everything. Both your legs and your arms need a path there.",
     "tags": [
       "leg-locks",
       "cross-leg",
@@ -5063,7 +5063,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "",
+    "designRationale": "Trying to do things that are not tactically optimal gets you used to novel situations.",
     "tags": [
       "leg-locks",
       "slx",
@@ -5087,7 +5087,7 @@
   },
   {
     "id": "bteam-day2-three-condition",
-    "title": "Straight Ashi — Cross the Leg and Capture the Second One",
+    "title": "Straight Ashi — Get to Cross Ashi and Control the Second Leg",
     "category": "leg-locks",
     "source": "Greg @ B-Team Day 2",
     "level": "intermediate",
@@ -5096,8 +5096,8 @@
     "players": [
       {
         "role": "Attacker",
-        "objective": "Put both feet between their knees and complete the three parts in any order.",
-        "winCondition": "Crossing the leg with both feet inside and the second leg captured, on both sides, without losing the connection.",
+        "objective": "Get to cross entanglement and control their second leg, in any order. Then switch to the other leg and do the same.",
+        "winCondition": "Achieving double trouble on both sides without losing the connection.",
         "winType": "terminal",
         "constraints": []
       },
@@ -5137,12 +5137,12 @@
     "source": "Greg @ B-Team Day 2",
     "level": "intermediate",
     "type": "terminal",
-    "startingPosition": "Both players seated. The attacker has a straight entanglement.",
+    "startingPosition": "Both players seated. The attacker has a straight entanglement with the partner's ankle in the armpit.",
     "players": [
       {
         "role": "Attacker",
-        "objective": "Get a false grip on the straight side, then switch to the cross side. Do the same on the other leg.",
-        "winCondition": "Getting a false grip on both legs without losing the connection, no finish.",
+        "objective": "Get the outside false grip from the straight entanglement. Then switch to cross entanglement to get the inside false grip.",
+        "winCondition": "Getting an outside false grip and an inside false grip on one leg, then switching to the other leg and getting both there too, without losing the connection, no finish.",
         "winType": "terminal",
         "constraints": []
       },
@@ -5183,7 +5183,7 @@
     "source": "Greg @ B-Team Day 2",
     "level": "intermediate",
     "type": "terminal",
-    "startingPosition": "Cross entanglement with both feet inside. The attacker controls both legs.",
+    "startingPosition": "Cross entanglement. The attacker controls both legs.",
     "players": [
       {
         "role": "Attacker",
@@ -5279,7 +5279,7 @@
     "source": "Rob Cole Games (Ecopalooza Spring 2024)",
     "level": "intermediate",
     "type": "mixed",
-    "startingPosition": "Cross entanglement with both feet inside, hooked to the hip.",
+    "startingPosition": "Cross entanglement, hooked to the hip.",
     "players": [
       {
         "role": "Attacker",
@@ -5327,7 +5327,7 @@
     "source": "Rob Cole Games (Ecopalooza Spring 2024)",
     "level": "intermediate",
     "type": "mixed",
-    "startingPosition": "Cross entanglement with both feet inside, hooked to the hip.",
+    "startingPosition": "Cross entanglement, hooked to the hip.",
     "players": [
       {
         "role": "Attacker",
@@ -7826,7 +7826,7 @@
     "constraints": [
       "No jumping."
     ],
-    "designRationale": "",
+    "designRationale": "A simple game to finish with, when everyone is already tired.",
     "tags": [
       "corbe-london",
       "stand-up",
@@ -19298,7 +19298,7 @@
       {
         "role": "Top player",
         "objective": "Keep the caught foot flat and heavy, with the knee ahead of the foot.",
-        "winCondition": "Separating their feet and getting to feet inside or leg across.",
+        "winCondition": "Separating their feet and getting both your feet inside or both your feet outside their legs.",
         "winType": "terminal",
         "constraints": []
       },
@@ -32427,12 +32427,12 @@
   },
   {
     "id": "standard-jj-0548-inside-entanglement-false-grip-to-connected-hands",
-    "title": "Inside Ashi — Connect Your Hands in the False Grip",
+    "title": "Cross Ashi — Connect Your Hands in the False Grip",
     "category": "leg-locks",
     "source": "Standard JJ — SkoolWEEK11",
     "level": "intermediate",
     "type": "terminal",
-    "startingPosition": "The attacker has an inside entanglement and a false grip with one arm. The defender holds the attacker's free hand.",
+    "startingPosition": "The attacker has a cross entanglement and a false grip with one arm. The defender holds the attacker's free hand.",
     "players": [
       {
         "role": "Attacker",
@@ -48026,12 +48026,12 @@
     "source": "Greg Souders — Querétaro Seminar Day 2 (Foundations)",
     "level": "beginner",
     "type": "terminal",
-    "startingPosition": "Both players seated. The attacker has a straight entanglement, with the partner's ankle in the armpit and a foot and a knee on the hip.",
+    "startingPosition": "Both players seated. The attacker has a straight entanglement with the partner's ankle in the armpit.",
     "players": [
       {
         "role": "Attacker",
         "objective": "Stay attached to the hip and ankle.",
-        "winCondition": "Holding both foot positions for a second each, in any order: both feet outside the hip, and the leg crossed over with both feet inside.",
+        "winCondition": "Holding two positions for a second each, in any order: outside entanglement and cross entanglement.",
         "winType": "terminal",
         "constraints": [
           "No submissions."
@@ -48090,7 +48090,7 @@
         "winCondition": "Entangling one leg, then the other.",
         "winType": "terminal",
         "constraints": [
-          "Use a clear entanglement: straight, both feet outside, or both feet inside.",
+          "Use a clear entanglement: straight entanglement, outside entanglement, or both feet inside.",
           "No submissions."
         ]
       },
@@ -48312,7 +48312,7 @@
       }
     ],
     "constraints": [],
-    "designRationale": "",
+    "designRationale": "Brings standing leg attacks, the front headlock and leg entanglements together in one game.",
     "tags": [
       "standard-jj",
       "foundations",

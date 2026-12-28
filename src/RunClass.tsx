@@ -2,6 +2,8 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type
 import type { Game, PlayerRole, SessionGame, SessionPlan } from './types'
 import { BEGINNER_FRIENDLY_LABEL, isBeginnerFriendly } from './beginnerFriendly'
 import { getWinType, winLabel } from './winType'
+import { AshiNamesToggle, usePositionNames } from './AshiNames'
+import { withPositionNames } from './positionNames'
 import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedWinCondition, getSourceDocumentRationale, getTaskFocusLines } from './sourceDocumentPresentation'
 import type { SessionTimelineItem } from './sessions'
 import { resolveSessionGame } from './sessionGameVariations'
@@ -177,18 +179,19 @@ function GameSeriesDetails({ game, gameById }: { game: Game; gameById: GameLooku
   </section>
 }
 
-function GameInstructions({ game, gameById, classNotes }: { game: Game; gameById: GameLookup; classNotes: string }) {
+function GameInstructions({ game: storedGame, gameById, classNotes }: { game: Game; gameById: GameLookup; classNotes: string }) {
+  const game = withPositionNames(storedGame, usePositionNames())
   const sharedConstraints = getPresentedSharedConstraints(game)
   const gameTaskFocus = getPresentedGameTaskFocus(game)
   const sourceRationale = getSourceDocumentRationale(game)
   return <>
-    <div className="session-run-start"><span className="session-detail-label">Starting position</span><p>{game.startingPosition || 'Not provided.'}</p></div>
+    <div className="session-run-start"><span className="session-detail-label">Starting position</span><p>{game.startingPosition || 'Not provided.'}</p><AshiNamesToggle games={[storedGame]} /></div>
     <div className="session-player-grid session-run-players">{game.players.map((player, i) => <PlayerTask key={i} game={game} player={player} index={i} />)}</div>
     {game.roundOutcome && <div className="session-shared-constraints"><span className="session-detail-label">Win &amp; reset</span><p>{game.roundOutcome}</p></div>}
     {sharedConstraints.length > 0 && <div className="session-shared-constraints"><span className="session-detail-label">Shared constraints</span><ul className="session-constraint-list">{sharedConstraints.map((constraint, index) => <li key={index}>{constraint}</li>)}</ul></div>}
     {game.progressionNotes && <div className="session-shared-constraints"><span className="session-detail-label">Source rules &amp; progression notes</span><p>{game.progressionNotes}</p></div>}
     <details className="session-run-supporting"><summary>Coaching details</summary>
-      <GameSeriesDetails game={game} gameById={gameById} />
+      <GameSeriesDetails game={storedGame} gameById={gameById} />
       {gameTaskFocus.length > 0 && <div className="session-game-focus"><span className="session-detail-label">Focus</span><p>{gameTaskFocus.join(' · ')}</p></div>}
       {sourceRationale && <div className="session-game-rationale"><span className="session-detail-label">Game rationale</span><p>{sourceRationale}</p></div>}
       {classNotes && <div className="session-run-class-notes"><span className="session-detail-label">Class notes</span><p>{classNotes}</p></div>}

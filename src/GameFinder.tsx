@@ -7,6 +7,8 @@ import {
 import { listenForFinderKeys } from './finderKeyboard'
 import type { Game } from './types'
 import { getWinType, winSentence } from './winType'
+import { usePositionNames } from './AshiNames'
+import { withPositionNames } from './positionNames'
 
 /** Where the coach is. Kept for the browser session only, so a new visit starts on the category cards. */
 type Place = { position: FinderPositionId | null; side: FinderSide | null }
@@ -184,6 +186,7 @@ export default function GameFinder({ simplifiedIndex, matchingIds, searching, on
   storageKey?: string
   resultsId?: string
 }) {
+  const names = usePositionNames()
   const [saved] = useState(() => readPlace(storageKey))
   const [position, setPosition] = useState(saved.position)
   const [chosenSide, setChosenSide] = useState(saved.side)
@@ -250,8 +253,9 @@ export default function GameFinder({ simplifiedIndex, matchingIds, searching, on
     )
   }
 
-  const renderGame = ({ key, game, family }: SimplifiedGameEntry, side: FinderSide) => (
-    <article className="finder-card" key={key}>
+  const renderGame = ({ key, game, family }: SimplifiedGameEntry, side: FinderSide) => {
+    const shown = withPositionNames(game, names)
+    return <article className="finder-card" key={key}>
       <header className="finder-card-head">
         <button type="button" className="finder-card-open" aria-label={game.title} onClick={event => onOpen(game, family, event.currentTarget)}>
           <span className="finder-card-title">{game.title}</span>
@@ -259,13 +263,13 @@ export default function GameFinder({ simplifiedIndex, matchingIds, searching, on
         {renderAddButton(game)}
       </header>
       <dl className="finder-card-rules">
-        {game.startingPosition && <div className="finder-rule-start"><dt>Start</dt><dd>{game.startingPosition}</dd></div>}
-        {playerGoalRows(game, side).map((row, index) => (
+        {shown.startingPosition && <div className="finder-rule-start"><dt>Start</dt><dd>{shown.startingPosition}</dd></div>}
+        {playerGoalRows(shown, side).map((row, index) => (
           <div key={index}><dt>{row.label}</dt><dd>{row.win && <span className="win-type">{row.win.label} </span>}{row.win?.text ?? row.text}</dd></div>
         ))}
       </dl>
     </article>
-  )
+  }
 
   const renderSeries = (series: SimplifiedSeriesEntry, section: SimplifiedSection) => {
     const family = simplifiedSeriesAsFamily(series, section)

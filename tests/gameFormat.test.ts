@@ -78,6 +78,7 @@ test('games use one name per position, and search still finds the other names', 
   const titles = (query: string) => SEED_GAMES.filter(game => gameMatchesSearch(game, query)).map(game => game.title)
   for (const name of ['saddle', '411', 'cross ashi']) assert.ok(titles(name).some(title => title.startsWith('Cross Ashi — ')), name)
   for (const name of ['slx', 'straight ashi', 'standard entanglement']) assert.ok(titles(name).some(title => title.startsWith('Straight Ashi — ')), name)
+  assert.ok(titles('cross lead leg').length > 0 && titles('cross lead leg').every(title => title.includes('Leg Drag')))
   assert.ok(titles('false grip').length > 0)
   assert.ok(titles('false grip').every(title => titles('heel hook grip').includes(title)))
   const hide = SHOWN_GAMES.find(game => game.id === 'carvalho-heel-hip-false-grip')!
