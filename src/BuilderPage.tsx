@@ -13,7 +13,7 @@ import { canPairSessionGames, groupSessionGames, removeSessionGame, reorderSessi
 import SessionGameEditor from './SessionGameEditor'
 import FinderGameDialog from './FinderGameDialog'
 import type { SessionGameContext } from './GameDetail'
-import GameForm from './LazyGameForm'
+import GameForm, { preloadGameForm } from './LazyGameForm'
 import SeriesOverview from './SeriesOverview'
 import { getMovedSeries, getPlaceFromSeries, getSeries, type SeriesPlaces } from './seriesPlaces'
 import GamePicker from './GamePicker'
@@ -177,6 +177,7 @@ export default function BuilderPage({ draft, games, viewableGames, sessions, ext
   latestLiveDraft.current = liveDraft
   const sessionsRef = useRef(sessions)
   sessionsRef.current = sessions
+  useEffect(preloadGameForm, [])
   useEffect(() => registerExitGuard(async () => {
     const current = latestLiveDraft.current
     if (current.terminalState) return true

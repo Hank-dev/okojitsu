@@ -37,3 +37,8 @@ test('only whole pages reload themselves; dialogs and prefetching never do', () 
     assert.doesNotMatch(read(file), /lazyPage|reloadOnce/)
   }
 })
+
+test('the game editor loads with the page, so a deploy cannot take it away from an open tab', () => {
+  assert.match(read('LibraryPage.tsx'), /if \(isAdmin\) preloadGameForm\(\)/)
+  assert.match(read('BuilderPage.tsx'), /useEffect\(preloadGameForm, \[\]\)/)
+})

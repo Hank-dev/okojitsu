@@ -3,7 +3,7 @@ import type { CategoryMetaMap, Game, SessionPlan } from './types'
 import FinderGameDialog from './FinderGameDialog'
 import GameDetailDialog from './GameDetailDialog'
 import GameFinder from './GameFinder'
-import GameForm from './LazyGameForm'
+import GameForm, { preloadGameForm } from './LazyGameForm'
 import GameSearch from './GameSearch'
 import SeriesOverview from './SeriesOverview'
 import { loadArchive, loadArchivedGame } from './archivedGames'
@@ -203,6 +203,8 @@ export default function LibraryPage({ isAdmin, games: allGames, movedToArchive, 
     }
   }, [])
   usePolling(refreshLiveDrafts, gameDraftsOpen ? GAME_DRAFT_LIST_REFRESH_MS : GAME_DRAFT_IDLE_REFRESH_MS, isAdmin)
+
+  useEffect(() => { if (isAdmin) preloadGameForm() }, [isAdmin])
 
   useEffect(() => {
     if (isAdmin) return

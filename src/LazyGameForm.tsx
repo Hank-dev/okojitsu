@@ -1,8 +1,14 @@
 import { lazy, Suspense, type ComponentProps } from 'react'
 import type GameFormImpl from './GameForm'
-import { LoadErrorBoundary } from './pageLoad'
+import { loadOnce, LoadErrorBoundary } from './pageLoad'
 
-const LazyImpl = lazy(() => import('./GameForm'))
+const loadGameForm = loadOnce(() => import('./GameForm'))
+const LazyImpl = lazy(loadGameForm)
+
+/** Call when a page opens where games can be edited, so a deploy while the tab is open cannot take the editor away. */
+export function preloadGameForm(): void {
+  loadGameForm().catch(() => {})
+}
 
 export default function GameForm(props: ComponentProps<typeof GameFormImpl>) {
   return (
