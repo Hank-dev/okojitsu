@@ -15,7 +15,7 @@ function DetailNote({ label, lines }: { label: string; lines: readonly string[] 
   return <div className="detail-note">{label}:<DetailLines lines={lines} /></div>
 }
 
-/** What a coach needs to run a game: a label on the left, plain sentences on the right. Used by the opened game and Run class. */
+/** What a coach needs to run a game: a label on the left, plain sentences on the right. Used by the opened game, Run class and Seminars. */
 export function GameRules({ game, storedGame }: {
   game: Game
   /** The same game before its positions were named for display. */

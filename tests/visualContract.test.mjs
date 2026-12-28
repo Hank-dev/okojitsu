@@ -96,15 +96,12 @@ test('requires a win condition or task and shows Focus underneath when a player 
   assert.match(gameForm, /htmlFor=\{`gf-win-condition-\$\{index\}`\}>\{winLabel\(getWinType\(game, index\)\)\}<\/label>/)
   assert.match(gameForm, /id=\{`gf-win-condition-\$\{index\}`\}[^\n]*required/)
   assert.match(gameForm, /id=\{`gf-win-type-\$\{index\}`\}[^\n]* required>/)
-  // The opened game and Run class show the same rules.
+  // The opened game, Run class and Seminars show the same rules.
   const rules = source('GameRules')
-  for (const view of [source('GameDetail'), runClass]) assert.match(view, /<GameRules game=\{game\} storedGame=\{storedGame\} \/>/)
+  const seminars = source('SeminarsPage')
+  for (const view of [source('GameDetail'), runClass, seminars]) assert.match(view, /<GameRules game=\{game\} storedGame=\{storedGame\} \/>/)
   assert.match(rules, /winSentence\(winType, primary\)/)
   assert.match(rules, /<DetailNote label="Focus" lines=\{getTaskFocusLines\(game, i\)\} \/>/)
-  const seminars = source('SeminarsPage')
-  assert.match(seminars, />\{winLabel\(winType\)\}<\/span>/)
-  assert.match(seminars, /getTaskFocusLines\(game, index\)/)
-  assert.match(seminars, /taskFocus\.length > 0 && [\s\S]{0,200}?>Focus<\/span>/)
   for (const view of [rules, seminars, runClass]) assert.doesNotMatch(view, /Task objective/)
   for (const view of [rules, runClass]) assert.doesNotMatch(view, /Win condition|Success condition/)
 })

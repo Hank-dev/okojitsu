@@ -3,13 +3,8 @@ import seminarsData from './data/seminars.json'
 import type { CategoryMetaMap, Game, SessionPlan } from './types'
 import { BEGINNER_FRIENDLY_LABEL, isBeginnerFriendly } from './beginnerFriendly'
 import type { SessionGameContext } from './GameDetail'
-import {
-  getPresentedSharedConstraints,
-  getPresentedWinCondition,
-  getTaskFocusLines,
-} from './sourceDocumentPresentation'
-import { getWinType, winLabel } from './winType'
-import { AshiNamesToggle, usePositionNames } from './AshiNames'
+import { DetailLines, GameRules } from './GameRules'
+import { usePositionNames } from './AshiNames'
 import { withPositionNames } from './positionNames'
 import {
   buildSessionPlanFromSeminar,
@@ -32,7 +27,6 @@ import './seminars.css'
 const seminars = seminarsData as Seminar[]
 
 const coaches = [...new Set(seminars.map(seminar => seminar.coach))]
-  .map(coach => [coach, seminars.filter(seminar => seminar.coach === coach).length] as const)
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
 
@@ -63,36 +57,25 @@ function TimestampLink({ seminar, seconds }: { seminar: Seminar; seconds?: numbe
   )
 }
 
-function LabelledList({ className, label, items }: { className: string; label: string; items: readonly string[] | undefined }) {
-  if (!items?.length) return null
-  return (
-    <div className={className}>
-      <span className="seminar-detail-label">{label}</span>
-      <ul>
-        {items.map((item, index) => <li key={index}>{item}</li>)}
-      </ul>
-    </div>
-  )
+/** What the instructor adds, set as a row like the rules of a game. */
+function InstructorRow({ label, lines }: { label: string; lines: readonly string[] | undefined }) {
+  if (!lines?.length) return null
+  return <dl className="detail-rules"><div><dt>{label}</dt><dd><DetailLines lines={lines} /></dd></div></dl>
 }
 
 function NoteBlockCard({ block, seminar }: { block: SeminarNoteBlock; seminar: Seminar }) {
   return (
     <article id={`seminar-block-${block.id}`} className="seminar-block seminar-note-block">
-      <header className="seminar-block-meta">
-        <span className="seminar-block-kicker is-note">{block.label}</span>
-        <TimestampLink seminar={seminar} seconds={block.timestampSeconds} />
-      </header>
       <h2 className="seminar-block-title">{block.title}</h2>
+      <p className="seminar-block-meta">
+        <span>{block.label}</span>
+        <TimestampLink seminar={seminar} seconds={block.timestampSeconds} />
+      </p>
       <div className="seminar-prose">
         {block.body.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+        {block.quote && <blockquote>“{block.quote}”<cite>{seminar.coach}</cite></blockquote>}
       </div>
-      {block.quote && (
-        <blockquote className="seminar-quote">
-          “{block.quote}”
-          <cite>{seminar.coach}</cite>
-        </blockquote>
-      )}
-      <LabelledList className="seminar-takeaways" label="Instructor takeaways" items={block.takeaways} />
+      <InstructorRow label="Takeaways" lines={block.takeaways} />
     </article>
   )
 }
@@ -115,77 +98,19 @@ function GameBlockCard({ block, seminar, gameById, categoryMeta, onOpenGame }: B
 
   return (
     <article id={`seminar-block-${block.id}`} className="seminar-block seminar-game-block">
-      <header className="seminar-block-meta">
-        <div className="seminar-game-meta-left">
-          <span className="seminar-block-kicker is-game">Game {String(block.gameNumber).padStart(2, '0')}</span>
-          {block.label && <span className="seminar-game-sublabel">{block.label}</span>}
-          {game && isBeginnerFriendly(game) && <span className="badge badge-level-beginner">{BEGINNER_FRIENDLY_LABEL}</span>}
-          {category && <span className="seminar-game-category" style={{ color: category.color }}>{category.label}</span>}
-        </div>
-        <div className="seminar-game-meta-right">
-          <TimestampLink seminar={seminar} seconds={block.timestampSeconds} />
-          {storedGame && (
-            <button type="button" className="seminar-open-game-btn" onClick={() => openGame(storedGame)}>
-              Open full game →
-            </button>
-          )}
-        </div>
-      </header>
-
       <h2 className="seminar-block-title">{block.title || game?.title || block.gameId}</h2>
-
-      {game ? (
-        <>
-          <div className="seminar-game-start">
-            <span className="seminar-detail-label">Starting position</span>
-            <p>{game.startingPosition || 'Not provided.'}</p>
-            <AshiNamesToggle games={[storedGame!]} />
-          </div>
-
-          <div className="seminar-player-grid">
-            {game.players.map((player, index) => {
-              const taskFocus = getTaskFocusLines(game, index)
-              const winCondition = getPresentedWinCondition(game, index)
-              const winType = getWinType(game, index)
-              return (
-                <section key={index} className={`seminar-player seminar-player-${index + 1}`}>
-                  <div className="seminar-player-role">{player.role || `Player ${index + 1}`}</div>
-                  {(winCondition || winType === 'continuous') && (
-                    <div className="seminar-player-objective seminar-player-win">
-                      <span className="seminar-detail-label">{winLabel(winType)}</span>
-                      <p>{winCondition || 'Keep the task going.'}</p>
-                    </div>
-                  )}
-                  {taskFocus.length > 0 && (
-                    <div className="seminar-player-objective">
-                      <span className="seminar-detail-label">Focus</span>
-                      {taskFocus.length === 1
-                        ? <p>{taskFocus[0]}</p>
-                        : <ul>{taskFocus.map((focus, focusIndex) => <li key={focusIndex}>{focus}</li>)}</ul>}
-                    </div>
-                  )}
-                  <LabelledList className="seminar-player-constraints" label="Constraints" items={player.constraints} />
-                </section>
-              )
-            })}
-          </div>
-
-          {game.roundOutcome && (
-            <div className="seminar-game-extra">
-              <span className="seminar-detail-label">Win &amp; reset</span>
-              <p>{game.roundOutcome}</p>
-            </div>
-          )}
-
-          <LabelledList className="seminar-game-constraints" label="Shared constraints" items={getPresentedSharedConstraints(game)} />
-        </>
-      ) : (
-        <p className="seminar-missing-game" role="status">
-          This game ({block.gameId}) is not currently in the active library.
-        </p>
-      )}
-
-      <LabelledList className="seminar-coach-cues" label="Coach cues from this seminar" items={block.coachCues} />
+      <p className="seminar-block-meta">
+        <span>Game {block.gameNumber}</span>
+        {block.label && <span>{block.label}</span>}
+        {category && <span>{category.label}</span>}
+        {game && isBeginnerFriendly(game) && <span>{BEGINNER_FRIENDLY_LABEL}</span>}
+        <TimestampLink seminar={seminar} seconds={block.timestampSeconds} />
+        {storedGame && <button type="button" className="seminar-link" onClick={() => openGame(storedGame)}>Open full game →</button>}
+      </p>
+      {game && storedGame
+        ? <GameRules game={game} storedGame={storedGame} />
+        : <p className="seminar-missing-game" role="status">This game ({block.gameId}) is not currently in the active library.</p>}
+      <InstructorRow label="Coach cues" lines={block.coachCues} />
     </article>
   )
 }
@@ -193,15 +118,16 @@ function GameBlockCard({ block, seminar, gameById, categoryMeta, onOpenGame }: B
 function QaBlockCard({ block, seminar }: { block: SeminarQaBlock; seminar: Seminar }) {
   return (
     <article id={`seminar-block-${block.id}`} className="seminar-block seminar-qa-block">
-      <header className="seminar-block-meta">
-        <span className="seminar-block-kicker is-qa">Q&amp;A · {block.topic}</span>
+      <h3 className="seminar-block-title">{block.question}</h3>
+      <p className="seminar-block-meta">
+        <span>Q&amp;A</span>
+        <span>{block.topic}</span>
         <TimestampLink seminar={seminar} seconds={block.timestampSeconds} />
-      </header>
-      <h3 className="seminar-qa-question">{block.question}</h3>
+      </p>
       <div className="seminar-prose">
         {block.answer.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
       </div>
-      <LabelledList className="seminar-takeaways" label="Key points" items={block.takeaways} />
+      <InstructorRow label="Key points" lines={block.takeaways} />
     </article>
   )
 }
@@ -251,8 +177,7 @@ export default function SeminarsPage({
 
   const active = filteredSeminars.find(seminar => seminar.id === activeId) ?? filteredSeminars[0]
   const gameById = useMemo(() => new Map(games.map(game => [game.id, game])), [games])
-  const counts = countSeminarBlocks(active)
-  const notes = active.blocks.filter(block => block.kind === 'note')
+  const hasGames = countSeminarBlocks(active).games > 0
   const hasQuery = query.trim().length > 0
   const isCrossSeminarSearch = hasQuery && searchScope === 'all'
   const visibleBlocks = useMemo(
@@ -323,22 +248,22 @@ export default function SeminarsPage({
         onClick={() => setRailOpen(open => !open)}
       >
         <span>
-          <small>{plural(seminars.length, 'seminar')} · outline &amp; selector</small>
+          <small>Seminars and outline</small>
           <strong>{active.title}</strong>
         </span>
-        <span aria-hidden="true">{railOpen ? '▲' : '▼'}</span>
+        <svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
       </button>
 
       <div className="seminars-workspace">
         <aside id="seminars-rail-panel" className={`seminars-rail ${railOpen ? 'is-open' : ''}`} aria-label="Seminars and outline">
           <div className="seminars-rail-section">
-            <p className="seminar-eyebrow">Seminars ({filteredSeminars.length})</p>
+            <p className="seminars-rail-title">Seminars</p>
             {coaches.length > 1 && (
               <div className="seminar-coach-filter" role="group" aria-label="Filter seminars by coach">
                 <button type="button" aria-pressed={coachFilter === 'all'} onClick={() => setCoachFilter('all')}>
-                  All ({seminars.length})
+                  All
                 </button>
-                {coaches.map(([coach, count]) => (
+                {coaches.map(coach => (
                   <button
                     key={coach}
                     type="button"
@@ -354,7 +279,7 @@ export default function SeminarsPage({
                       }
                     }}
                   >
-                    {coach.split(' ')[0]} ({count})
+                    {coach.split(' ')[0]}
                   </button>
                 ))}
               </div>
@@ -372,9 +297,9 @@ export default function SeminarsPage({
                   >
                     <strong>{seminar.title}</strong>
                     <span>
-                      {seminar.coach} · {countSeminarBlocks(seminar).games} games · {seminar.duration}
+                      {seminar.coach} · {seminar.duration}
                       {matchCount > 0 && (
-                        <> · <em className="seminar-selector-matches">{plural(matchCount, 'match', 'matches')}</em></>
+                        <> · {plural(matchCount, 'match', 'matches')}</>
                       )}
                     </span>
                   </button>
@@ -384,7 +309,7 @@ export default function SeminarsPage({
           </div>
 
           <nav className="seminars-rail-section seminars-outline" aria-label="Seminar outline">
-            <p className="seminar-eyebrow">In this seminar</p>
+            <p className="seminars-rail-title">In this seminar</p>
             <ol className="seminar-outline-list">
               {active.blocks.map(block => (
                 <li key={block.id}>
@@ -395,10 +320,10 @@ export default function SeminarsPage({
                   >
                     <span className="seminar-outline-tag">
                       {block.kind === 'game'
-                        ? `G${block.gameNumber}`
+                        ? block.gameNumber
                         : block.kind === 'qa'
                           ? 'Q&A'
-                          : `N${notes.indexOf(block) + 1}`}
+                          : 'Note'}
                     </span>
                     <span className="seminar-outline-text">{outlineLabel(block, gameById)}</span>
                   </button>
@@ -411,26 +336,14 @@ export default function SeminarsPage({
         <main className="seminars-main">
           <header className="seminar-header">
             <div className="seminar-header-copy">
-              <p className="seminar-eyebrow">Instructor seminar view</p>
               <h1>{active.title}</h1>
-              <div className="seminar-meta-row">
-                <span>{active.coach}</span>
-                {active.location && <span>{active.location}</span>}
-                <span>{active.duration}</span>
-                <span>{plural(counts.games, 'game')}</span>
-                <span>{plural(counts.notes, 'coach note')}</span>
-                {counts.qa > 0 && <span>{counts.qa} Q&amp;A</span>}
-              </div>
+              <p className="seminar-meta">{[active.coach, active.location, active.duration].filter(Boolean).join(' · ')}</p>
               <p className="seminar-summary">{active.summary}</p>
-              {active.themes.length > 0 && (
-                <div className="seminar-themes" aria-label="Seminar themes">
-                  {active.themes.map(theme => <span key={theme} className="seminar-theme-tag">{theme}</span>)}
-                </div>
-              )}
+              {active.themes.length > 0 && <p className="seminar-themes">Topics: {active.themes.join(' · ')}</p>}
               {active.relatedLinks && active.relatedLinks.length > 0 && (
                 <div className="seminar-related-links">
                   {active.relatedLinks.map(link => (
-                    <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className="source-link">
+                    <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className="seminar-link">
                       {link.label} ↗
                     </a>
                   ))}
@@ -442,7 +355,7 @@ export default function SeminarsPage({
               <a href={active.sourceUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">
                 Watch seminar ↗
               </a>
-              {canPlan && counts.games > 0 && (
+              {canPlan && hasGames && (
                 <button
                   type="button"
                   className="btn btn-primary"
@@ -457,13 +370,13 @@ export default function SeminarsPage({
           <div className="seminar-toolbar" role="region" aria-label="Filter seminar content">
             <div className="seminar-filter-tabs" role="group" aria-label="Block type filter">
               <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
-                Full flow ({counts.total})
+                Full flow
               </button>
               <button type="button" aria-pressed={filter === 'games'} onClick={() => setFilter('games')}>
-                Games ({counts.games})
+                Games
               </button>
               <button type="button" aria-pressed={filter === 'notes'} onClick={() => setFilter('notes')}>
-                Notes &amp; Q&amp;A ({counts.notes + counts.qa})
+                Notes &amp; Q&amp;A
               </button>
             </div>
             <div className="seminar-search-controls">
@@ -506,7 +419,7 @@ export default function SeminarsPage({
                             <h2>{group.seminar.title}</h2>
                             <span>{group.seminar.coach} · {plural(group.blocks.length, 'match', 'matches')}</span>
                           </div>
-                          <button type="button" className="seminar-open-game-btn" onClick={() => selectSeminar(group.seminar.id)}>
+                          <button type="button" className="seminar-link" onClick={() => selectSeminar(group.seminar.id)}>
                             Open full seminar →
                           </button>
                         </header>
@@ -515,7 +428,7 @@ export default function SeminarsPage({
                             <BlockCard block={block} seminar={group.seminar} {...blockCardProps} />
                             <button
                               type="button"
-                              className="seminar-cross-jump"
+                              className="seminar-link seminar-cross-jump"
                               onClick={() => selectSeminar(group.seminar.id, block.id)}
                             >
                               View in {group.seminar.title} →
@@ -541,7 +454,6 @@ export default function SeminarsPage({
                 <div key={block.id} className="seminar-stream-entry">
                   {index === postSessionQaIndex && (
                     <div className="seminar-section-divider" id="seminar-qa-section">
-                      <p className="seminar-eyebrow">Post-session discussion</p>
                       <h2>Questions &amp; Answers</h2>
                     </div>
                   )}
