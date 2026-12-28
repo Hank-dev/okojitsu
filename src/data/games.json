@@ -47119,17 +47119,17 @@
   },
   {
     "id": "corbe-cebu-back-even-scramble",
-    "title": "Scramble — First to Points or a Submission",
+    "title": "Scramble — First to Mount, Back Control or Submission",
     "category": "back-control",
     "source": "Deandre Corbe — Cebu Seminar Day 2",
     "level": "intermediate",
     "type": "terminal",
-    "startingPosition": "Start in double octopus, or in a leg wrestling start: both players on their backs side by side, heads in opposite directions, with the inside legs hooked.",
+    "startingPosition": "Start in double octopus, or with both players on their backs, heads in opposite directions. From there, either hook the inside legs (leg wrestling) or each hold the other's ankle.",
     "players": [
       {
         "role": "Both players",
         "objective": "Stay connected and turn your hips toward your partner to get on top or behind.",
-        "winCondition": "Scoring points or getting a submission before your partner does.",
+        "winCondition": "Getting mount, back control or a submission before your partner does.",
         "winType": "terminal",
         "constraints": []
       }
@@ -48338,5 +48338,47 @@
       "nextId": null
     },
     "sourceUrl": "https://youtu.be/Y6sRkU28PDw"
+  },
+  {
+    "id": "corbe-cebu-youth-guard-stay-connected",
+    "title": "Supine Guard — Stay Connected and Stop the Hand Lock",
+    "category": "guard",
+    "source": "Deandre Corbe — Cebu Youth Competitor Session",
+    "level": "intermediate",
+    "type": "mixed",
+    "startingPosition": "The bottom player is on their back with one leg between the top player's legs and one outside, legs closed around one leg and a hand on an ankle. The top player stands.",
+    "players": [
+      {
+        "role": "Bottom player",
+        "objective": "Keep putting them on their hands or hips. Change guard as you like.",
+        "winCondition": "Stay connected, and keep them from locking their hands around your hips or shoulders.",
+        "winType": "continuous",
+        "constraints": [
+          "You can stand up or wrestle up, but do not take the top position. Once they are back down, go back to your guard."
+        ]
+      },
+      {
+        "role": "Top player",
+        "objective": "",
+        "winCondition": "Locking your hands around their hips or shoulders, or breaking every connection. A front headlock counts.",
+        "winType": "terminal",
+        "constraints": []
+      }
+    ],
+    "constraints": [],
+    "designRationale": "Taking away the top position keeps the bottom player working on connecting and off-balancing.",
+    "tags": [
+      "guard",
+      "supine-guard",
+      "guard-retention",
+      "connection",
+      "off-balance"
+    ],
+    "skills": [
+      "connection",
+      "destabilize"
+    ],
+    "progression": null,
+    "sourceUrl": "https://www.youtube.com/watch?v=-EqKgIjX7Sk&t=164s"
   }
 ]

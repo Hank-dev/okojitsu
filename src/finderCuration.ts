@@ -1958,6 +1958,10 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       },
       {
         "kind": "game",
+        "gameId": "corbe-cebu-youth-guard-stay-connected"
+      },
+      {
+        "kind": "game",
         "gameId": "diego-pato-inside-vs-standing"
       },
       {

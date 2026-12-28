@@ -11,6 +11,7 @@ export const GUARD_GROUPS = {
     },
     "Keep hooks and hands connected": {
       'supine-guard-retention': ['supineInside'],
+      'corbe-cebu-youth-guard-stay-connected': ['singleLeg'],
       'seated-upper-stay-connected': ['supineFree', 'seatedFree', 'mixed'],
       'standard-jj-0066-open-guard-ankle-connection-game': ['supineInside'],
       'standard-jj-0155-belly-up-open-guard-connection-game': ['supineInside'],

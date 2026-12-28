@@ -58,6 +58,7 @@ test('the subcategories hold every library game, and series games also stand whe
   assert.deepEqual(listedIn('corbe-cebu-back-even-scramble'), ['Turtle', 'Across Positions'])
   assert.deepEqual(listedIn('just-stand-up-chest-no-hands'), ['Turtle', 'Pins & Mount'])
   assert.deepEqual(listedIn('corbe-london-stand-to-neutral'), ['Supine Guard', 'Seated & Butterfly Guard'])
+  assert.deepEqual(listedIn('corbe-cebu-youth-guard-stay-connected'), ['Supine Guard'])
   assert.deepEqual(listedIn('dlr-vs-standing'), ['Outside Guards'])
   assert.deepEqual(listedIn('standard-jj-0486-reverse-x-hip-collection-game'), ['Supine Guard'])
   for (const id of ['10p-submitting-under-elbows', 'mount-under-elbow-submission', 'armbar-full-process-mount']) {
