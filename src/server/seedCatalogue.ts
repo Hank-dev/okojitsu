@@ -4,7 +4,9 @@ import type { Game } from '../types'
 // finder curation modules (finderCuration.ts / guardGroups.ts) into Worker cold starts.
 
 type SeedIndex = {
+  /** The library. */
   games: Game[]
+  /** Every seed game, also those left out of the library: an admin can bring one back. */
   byId: Map<string, Game>
 }
 
@@ -37,9 +39,8 @@ async function loadSeedIndex(): Promise<SeedIndex> {
       const games: Game[] = []
       const byId = new Map<string, Game>()
       for (const raw of gamesData as Game[]) {
-        if (Object.hasOwn(RETIRED_SEED_GAMES, raw.id)) continue
         const normalized = normalizeGameTitles(normalizeLegacyGame(raw))
-        games.push(normalized)
+        if (!Object.hasOwn(RETIRED_SEED_GAMES, raw.id)) games.push(normalized)
         byId.set(normalized.id, normalized)
       }
       return { games, byId }

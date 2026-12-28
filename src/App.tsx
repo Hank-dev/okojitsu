@@ -6,7 +6,7 @@ import type { SessionGameContext } from './GameDetail'
 import SessionDraftList from './SessionDraftList'
 import type { AccountSession } from './accounts'
 import {
-  api, deleteSharedSession, errorMessage, fetchSharedGames, fetchSharedSessions, prefetchSharedGames, prefetchSharedSessions, readCachedSharedGames, readCachedSharedSessions, sessionDrafts, setSharedSeriesPlace, type SharedGames,
+  api, deleteSharedSession, errorMessage, fetchSharedGames, fetchSharedSessions, prefetchSharedGames, prefetchSharedSessions, readCachedSharedGames, readCachedSharedSessions, sessionDrafts, setGameArchived, type SharedGames,
 } from './api'
 import { usePolling } from './usePolling'
 import { createDraftNavigation } from './draftNavigation'
@@ -181,20 +181,28 @@ export default function App() {
     }
   }, [])
   usePolling(refreshSharedGames, SHARED_GAMES_REFRESH_MS, needsGames)
-  const moveSeries = useCallback(async (seriesId: string, placeId: string | null) => {
-    await setSharedSeriesPlace(seriesId, placeId)
-    setShared(current => {
-      const { [seriesId]: _previous, ...others } = current.seriesPlaces ?? {}
-      return { ...current, seriesPlaces: placeId ? { ...others, [seriesId]: placeId } : others }
-    })
-    await refreshSharedGames()
-  }, [refreshSharedGames])
-  const seedGames = catalogue?.SEED_GAMES ?? EMPTY_GAMES
   const removedSeriesGames = catalogue?.REMOVED_SERIES_GAMES ?? EMPTY_GAMES
-  const allGames = useMemo(
-    () => catalogue ? mergeGamesWithOverrides(seedGames, shared.games, shared.deletedSeedGameIds) : EMPTY_GAMES,
-    [catalogue, seedGames, shared],
-  )
+  const seedGames = useMemo(() => {
+    const restored = removedSeriesGames.filter(game => shared.restoredGameIds?.includes(game.id))
+    const library = catalogue?.SEED_GAMES ?? EMPTY_GAMES
+    return restored.length ? [...library, ...restored] : library
+  }, [catalogue, removedSeriesGames, shared])
+  const [allGames, movedToArchive] = useMemo(() => {
+    const games = catalogue ? mergeGamesWithOverrides(seedGames, shared.games, shared.deletedSeedGameIds) : EMPTY_GAMES
+    const movedIds = new Set(shared.archivedGameIds)
+    return movedIds.size ? [games.filter(game => !movedIds.has(game.id)), games.filter(game => movedIds.has(game.id))] : [games, EMPTY_GAMES]
+  }, [catalogue, seedGames, shared])
+  const moveToArchive = useCallback(async (id: string, archived: boolean) => {
+    await setGameArchived(id, archived)
+    const leftOut = removedSeriesGames.some(game => game.id === id)
+    const setMember = (ids: string[] = [], member: boolean) => [...ids.filter(other => other !== id), ...(member ? [id] : [])]
+    setShared(current => ({
+      ...current,
+      archivedGameIds: setMember(current.archivedGameIds, archived && !leftOut),
+      restoredGameIds: setMember(current.restoredGameIds, !archived && leftOut),
+    }))
+    await refreshSharedGames()
+  }, [refreshSharedGames, removedSeriesGames])
   const categoryMeta = useMemo(() => Object.fromEntries(Object.entries({ ...CATEGORY_META, ...shared.categories })
     .filter(([key]) => !shared.deletedCategoryIds.includes(key) && !CONSOLIDATED_CATEGORY_KEYS.has(key))), [shared])
 
@@ -278,10 +286,15 @@ export default function App() {
   const [archivedGames, setArchivedGames] = useState<Game[]>(EMPTY_GAMES)
   const libraryIds = useMemo(() => new Set(allGames.map(game => game.id)), [allGames])
   const viewableGames = useMemo(() => {
-    const removed = new Map([...archivedGames, ...removedSeriesGames, ...seedGames]
+    const removed = new Map([...archivedGames, ...removedSeriesGames, ...seedGames, ...movedToArchive]
       .filter(game => !libraryIds.has(game.id)).map(game => [game.id, game]))
     return removed.size ? [...allGames, ...removed.values()] : allGames
-  }, [allGames, archivedGames, removedSeriesGames, seedGames, libraryIds])
+  }, [allGames, archivedGames, removedSeriesGames, seedGames, movedToArchive, libraryIds])
+  /** Games an admin can move back to the library: those that were moved out, and the muted steps of a series. */
+  const restorableIds = useMemo(
+    () => new Set([...movedToArchive, ...removedSeriesGames].map(game => game.id).filter(id => !libraryIds.has(id) && !shared.deletedSeedGameIds.includes(id))),
+    [movedToArchive, removedSeriesGames, libraryIds, shared],
+  )
   useEffect(() => {
     if (!catalogue || (page !== 'sessions' && page !== 'seminars')) return
     let cancelled = false
@@ -325,7 +338,7 @@ export default function App() {
     }
     let draftSource = source
     // The Class Builder always has the library and its series; other games bring their own copy.
-    const builderIds = new Set([...libraryIds, ...removedSeriesGames.map(game => game.id)])
+    const builderIds = new Set([...libraryIds, ...[...removedSeriesGames, ...movedToArchive].map(game => game.id)])
     const outside = source?.games.filter(slot => isCatalogueSlot(slot) && !builderIds.has(slot.gameId)) ?? []
     if (source && outside.length) {
       try {
@@ -629,7 +642,7 @@ export default function App() {
             onDiscardDraft={draft => { void discardLiveSessionDraft(draft) }}
           />}
           {page === 'guide' && <GuidePage initialArticleId={itemId} onSelectArticle={id => syncSubRoute('guide', id)} onNavigatePath={pathname => { const target = parseRoute({ pathname }); void navTo(target.page, target.itemId) }} />}
-          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} viewableGames={viewableGames} customGames={shared.games} deletedSeedGameIds={shared.deletedSeedGameIds} sessions={sessions} extraSearchText={seminarSearchText} onSearch={ensureSeminarSearch} categoryMeta={categoryMeta} seriesPlaces={shared.seriesPlaces} onMoveSeries={moveSeries} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
+          {page === 'library' && (catalogue ? <LibraryPage isAdmin={isAdmin} games={allGames} movedToArchive={movedToArchive} restorableIds={restorableIds} onMoveToArchive={moveToArchive} viewableGames={viewableGames} customGames={shared.games} deletedSeedGameIds={shared.deletedSeedGameIds} sessions={sessions} extraSearchText={seminarSearchText} onSearch={ensureSeminarSearch} categoryMeta={categoryMeta} seriesPlaces={shared.seriesPlaces} refreshSharedGames={refreshSharedGames} onOpenSeminar={openSeminarBlock} registerExitGuard={navigation.register} initialGameId={itemId} onGameRouteChange={id => syncSubRoute('library', id)} /> : pageFallback)}
           {page === 'seminars' && (catalogue ? <SeminarsPage games={viewableGames} categoryMeta={categoryMeta} canPlan={canPlan} onOpenGame={selectGame} onBuildClass={session => startLiveSessionDraft(session, 'create')} initialSeminarId={itemId} initialBlockId={pendingSeminarBlockId ?? undefined} onBlockConsumed={consumePendingSeminarBlock} onSeminarRouteChange={id => syncSubRoute('seminars', id)} /> : pageFallback)}
           {page === 'builder' && !canPlan && <div className="admin-required"><h2>Create your own sessions</h2><p>Sign in or create a free coach account to build and save your sessions.</p><button className="btn btn-primary" onClick={() => navTo('account')}>Sign in / Create account</button></div>}
           {page === 'builder' && canPlan && (activeSessionDraft ? (
@@ -644,7 +657,6 @@ export default function App() {
               categoryMeta={categoryMeta}
               isAdmin={isAdmin}
               seriesPlaces={shared.seriesPlaces}
-              onMoveSeries={moveSeries}
               onPublished={session => { void finishLiveSessionDraft(session) }}
               onDiscarded={() => { void finishLiveSessionDraft() }}
               onClose={() => setActiveSessionDraft(null)}

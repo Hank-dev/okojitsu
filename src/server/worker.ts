@@ -27,6 +27,8 @@ type GamesSnapshotPayload = {
   categories: Record<string, CategoryMeta>
   deletedCategoryIds: string[]
   deletedSeedGameIds: string[]
+  archivedGameIds: string[]
+  restoredGameIds: string[]
   seriesPlaces: Record<string, string>
 }
 
@@ -107,23 +109,29 @@ export async function loadGames(db: D1Database): Promise<GamesSnapshotPayload> {
        UNION ALL
        SELECT 'deleted' AS kind, id, '' AS payload_json, '' AS sort_key FROM deleted_seed_games
        UNION ALL
+       SELECT CASE in_library WHEN 1 THEN 'restored' ELSE 'archived' END AS kind, game_id AS id, '' AS payload_json, '' AS sort_key FROM library_moves
+       UNION ALL
        SELECT 'series' AS kind, series_id AS id, place_id AS payload_json, '' AS sort_key FROM series_places`).all<UnionRow>(),
     getRetiredSeedGameIds(),
   ])
   const gameRows: { sortKey: string; game: Game }[] = []
   const categoryRows: { sortKey: string; id: string; payload: string }[] = []
   const deletedSeedGameIds: string[] = []
+  const archivedGameIds: string[] = []
+  const restoredGameIds = rowsResult.results.filter(row => row.kind === 'restored').map(row => row.id)
   const seriesPlaces: Record<string, string> = {}
 
   for (const row of rowsResult.results) {
     if (row.kind === 'game') {
-      if (retiredIds.has(row.id)) continue
+      if (retiredIds.has(row.id) && !restoredGameIds.includes(row.id)) continue
       const parsed = parseGamePayload(row.payload_json)
       if (parsed) gameRows.push({ sortKey: row.sort_key, game: parsed })
     } else if (row.kind === 'category') {
       categoryRows.push({ sortKey: row.sort_key, id: row.id, payload: row.payload_json })
     } else if (row.kind === 'deleted') {
       deletedSeedGameIds.push(row.id)
+    } else if (row.kind === 'archived') {
+      archivedGameIds.push(row.id)
     } else if (row.kind === 'series') {
       seriesPlaces[row.id] = row.payload_json
     }
@@ -148,6 +156,8 @@ export async function loadGames(db: D1Database): Promise<GamesSnapshotPayload> {
     categories,
     deletedCategoryIds,
     deletedSeedGameIds,
+    archivedGameIds,
+    restoredGameIds,
     seriesPlaces,
   }
 }
@@ -571,16 +581,23 @@ async function sessionRoutes(context: Context) {
 }
 
 async function libraryGames(deps: WorkerDependencies) {
-  const [seedGames, customGames, deletedSeedIds, retiredIds] = await Promise.all([
+  const [seedGames, customGames, deletedSeedIds, retiredIds, restoredIds] = await Promise.all([
     getSeedGames(),
     deps.gameStore.list(),
     deps.deletedSeedGameStore.list(),
     getRetiredSeedGameIds(),
+    deps.gameStore.restoredIds?.() ?? Promise.resolve<string[]>([]),
   ])
-  return mergeGamesWithOverrides(seedGames, customGames.filter(game => !retiredIds.has(game.id)), deletedSeedIds)
+  const restored = await Promise.all(restoredIds.filter(id => retiredIds.has(id)).map(getSeedGameById))
+  return mergeGamesWithOverrides(
+    [...seedGames, ...restored.filter(game => game !== undefined)],
+    customGames.filter(game => !retiredIds.has(game.id) || restoredIds.includes(game.id)),
+    deletedSeedIds,
+  )
 }
 
 async function findLibraryGameById(deps: WorkerDependencies, id: string): Promise<Game | null> {
+  if ((await getRetiredSeedGameIds()).has(id) && !(await deps.gameStore.restoredIds?.())?.includes(id)) return null
   if (deps.gameStore.get && deps.deletedSeedGameStore.has) {
     const [custom, deleted] = await Promise.all([deps.gameStore.get(id), deps.deletedSeedGameStore.has(id)])
     if (deleted) return null
@@ -638,6 +655,21 @@ async function gameRoutes({ request, url, deps, admin }: Context) {
     if (place !== null && (typeof place !== 'string' || !getPlace(place))) return error('A valid subcategory is required.', 400)
     if (!games.setSeriesPlace) return error('Moving a series is not available.', 501)
     await games.setSeriesPlace(seriesId, place)
+    deps.onMutate?.('games')
+    return noContent()
+  }
+
+  const archivedId = pathId(pathname, '/api/games/', '/archived')
+  if (archivedId && method === 'PUT') {
+    const parsed = await readJson(request)
+    if (parsed.kind === 'response') return parsed.response
+    const archived = field(parsed.value, 'archived')
+    if (typeof archived !== 'boolean') return error('Say whether the game is archived.', 400)
+    if (!games.setLibraryMove) return error('Moving a game to the archive is not available.', 501)
+    const leftOut = (await getRetiredSeedGameIds()).has(archivedId)
+    if (archived && !await findLibraryGameById(deps, archivedId)) return error('Game not found.', 404)
+    // Only a place that differs from the code is saved.
+    await games.setLibraryMove(archivedId, archived === leftOut ? null : !archived)
     deps.onMutate?.('games')
     return noContent()
   }

@@ -1420,7 +1420,7 @@ button.session-slot-title:hover { color: var(--accent); }
   .builder-workspace .builder-sidebar .finder-position strong { font-size: 25px; }
   .builder-workspace .builder-sidebar :is(.finder-series-grid, .finder-simple-grid) { gap: 16px; }
   .builder-workspace .builder-sidebar .finder-simple-section-head :is(h2, h3) { font-size: 21px; }
-  .builder-workspace .builder-sidebar :is(.finder-series-head h4, .finder-card-title) { font-size: 18px; }
+  .builder-workspace .builder-sidebar :is(.finder-series-head h4, .finder-group-toggle > span, .finder-card-title) { font-size: 18px; }
   .builder-workspace .builder-sidebar .finder-step-title { font-size: 15.5px; }
   .builder-workspace .builder-sidebar .finder-card-rules { font-size: 14.5px; }
   .builder-workspace .builder-sidebar .finder-card-rules :is(dt, dd) { font-size: 14.5px; line-height: 1.5; }
@@ -2062,8 +2062,8 @@ html, body, #root {
 /* The tabs and the rail scroll, so they cut off an outline at their edge: draw it inside the tabs, make room in the rail. */
 .finder .finder-tabs button:focus-visible { outline-offset: -2px; }
 .finder .finder-simple-rail { margin-left: -6px; padding-left: 6px; }
-:is(.finder-card, .finder-series-open, .finder-step-open, .finder-add-btn) { scroll-margin: 172px 0 40px; }
-.builder-sidebar :is(.finder-card, .finder-series-open, .finder-step-open, .finder-add-btn) { scroll-margin-bottom: 190px; }
+:is(.finder-card, .finder-series-open, .finder-group-toggle, .finder-step-open, .finder-add-btn) { scroll-margin: 172px 0 40px; }
+.builder-sidebar :is(.finder-card, .finder-series-open, .finder-group-toggle, .finder-step-open, .finder-add-btn) { scroll-margin-bottom: 190px; }
 
 /* Unified Row 2: dedicated underline engagement tabs on left, quiet summary meta (or Builder mode) on right */
 .finder-tabs {
@@ -2433,9 +2433,32 @@ html, body, #root {
   gap: 12px;
   align-items: stretch;
 }
-.finder-series-grid + .finder-simple-grid {
+.finder-series-grid + .finder-simple-grid,
+.finder-series-grid + .finder-group,
+.finder-group + .finder-simple-grid {
   margin-top: 12px;
 }
+
+/* Similar games as one card (src/gameGroups.ts). Open, the games hang under it on a line. */
+.finder-group h4 { margin: 0; }
+.finder-group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  text-align: left;
+  transition: border-color 0.14s;
+}
+.finder-group-toggle:hover { border-color: var(--border-light); }
+.finder-group-toggle svg { flex: none; color: var(--text-secondary); transition: transform 0.15s; }
+.finder-group-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.finder-group > .finder-simple-grid { margin-top: 12px; padding-left: 12px; border-left: 2px solid var(--border-light); }
 
 .finder-card,
 .finder-series {
@@ -2469,6 +2492,7 @@ html, body, #root {
   text-align: left;
 }
 .finder-card-title,
+.finder-group-toggle > span,
 .finder-series-head h4 {
   color: var(--text-primary);
   font-family: var(--font-display);
@@ -2485,6 +2509,27 @@ html, body, #root {
 .finder-add-btn:disabled { color: var(--accent); cursor: default; }
 .finder-card-head .finder-add-btn { margin: 4px 6px 0 0; }
 .finder-series-step .finder-add-btn { margin-right: 6px; }
+/* Admins: move a game to the full archive, or back. Quiet until the card is used; always shown on touch screens. */
+.finder-archive-btn {
+  display: inline-grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; padding: 0;
+  border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted);
+}
+.finder-archive-btn:is(:hover, :focus-visible):not(:disabled) { border-color: var(--border-light); background: var(--bg-elevated); color: var(--accent); }
+.finder-archive-btn:disabled { cursor: default; }
+.finder-card-head .finder-archive-btn { margin: 5px -6px 0 0; }
+.finder-series-step .finder-archive-btn { margin-right: 8px; }
+@media (hover: hover) {
+  .finder-archive-btn { opacity: 0; transition: opacity 0.12s; }
+  :is(.finder-card, .finder-series-step):is(:hover, :focus-within) .finder-archive-btn { opacity: 1; }
+}
+/* Fixed, so that it shows wherever in the list the game was. */
+.finder-moved {
+  position: fixed; z-index: 90; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 16px; width: max-content; max-width: calc(100vw - 24px); margin: 0; padding: 6px 16px;
+  border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--text-primary); font-size: 13.5px; line-height: 1.4;
+}
+.finder-moved.is-error { border-color: var(--danger); }
+.finder-moved button { flex: none; min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 .finder-card-rules {
   margin: 0 14px;
@@ -2537,20 +2582,7 @@ html, body, #root {
 .finder-series-open { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
 .finder-series-open:is(:hover, :focus-visible), .finder-ladder-series:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-/* Overview of a series: the place (admins can change it) and every step with its rules. */
-.series-place {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  align-items: end;
-  gap: 8px 12px;
-  padding: 16px 28px;
-  border-bottom: 1px solid var(--border);
-}
-.series-place .gf-field { margin: 0; }
-.series-place .btn { grid-column: 1 / -1; justify-self: start; }
-.series-place .gf-error { grid-column: 1 / -1; margin: 0; }
-.series-place-back { grid-column: 1 / -1; justify-self: start; padding: 4px 0; border: 0; background: transparent; color: var(--text-secondary); font: 13px/1.4 var(--font-sans); text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.series-place-back:hover:not(:disabled) { color: var(--accent); }
+/* Overview of a series: every step with its rules. */
 .series-steps { list-style: none; margin: 0; padding: 0 28px 12px; }
 .series-steps > li { padding: 14px 0 6px; border-top: 1px solid var(--border); }
 .series-steps > li:first-child { border-top: 0; }
@@ -2562,7 +2594,6 @@ html, body, #root {
 .series-steps .finder-card-rules dd { display: block; overflow: visible; }
 .series-step-win { display: block; color: var(--text-secondary); }
 @media (max-width: 768px) {
-  .series-place { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; }
   .series-steps { padding: 0 16px 12px; }
   .series-steps .finder-card-rules { margin-left: 0; }
 }
@@ -2605,7 +2636,7 @@ html, body, #root {
   background: transparent;
   text-align: left;
 }
-.finder-series-step:has(.finder-add-btn) .finder-step-open { padding-right: 4px; }
+.finder-series-step:has(.finder-add-btn, .finder-archive-btn) .finder-step-open { padding-right: 4px; }
 .finder-step-title { overflow-wrap: anywhere; font-size: 13.5px; font-weight: 600; color: var(--text-primary); line-height: 1.35; }
 .finder-series-step.is-removed .finder-step-title { font-weight: 500; color: var(--text-secondary); }
 :is(.finder-card-open, .finder-step-open):is(:hover, :focus-visible) :is(.finder-card-title, .finder-step-title) {

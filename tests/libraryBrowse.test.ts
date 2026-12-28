@@ -27,7 +27,7 @@ test('the library shows every game, search narrows them, and a game opens in a d
     usePolling: () => {},
     GameFinder: 'GameFinder', GameSearch: 'GameSearch', FinderGameDialog: 'FinderGameDialog', GameForm: 'GameForm', SeriesOverview: 'SeriesOverview',
   }, {
-    isAdmin: false, games: SEED_GAMES, viewableGames: SEED_GAMES, customGames: [], sessions: [], categoryMeta: CATEGORY_META,
+    isAdmin: false, games: SEED_GAMES, movedToArchive: [], restorableIds: new Set(), viewableGames: SEED_GAMES, customGames: [], sessions: [], categoryMeta: CATEGORY_META,
     onGameRouteChange: (id: string | null) => routes.push(id),
   })
   const finder = () => page.find(element => element.type === 'GameFinder').props
@@ -61,7 +61,7 @@ test('the full archive asks first, and only Yes loads it', () => {
     usePolling: () => {}, loadArchive: () => { loads++; return new Promise(() => {}) },
     GameFinder: 'GameFinder', GameSearch: 'GameSearch', GameDetailDialog: 'GameDetailDialog',
   }, {
-    isAdmin: false, games: SEED_GAMES, viewableGames: SEED_GAMES, customGames: [], sessions: [], categoryMeta: CATEGORY_META, onGameRouteChange: () => {},
+    isAdmin: false, games: SEED_GAMES, movedToArchive: [], restorableIds: new Set(), viewableGames: SEED_GAMES, customGames: [], sessions: [], categoryMeta: CATEGORY_META, onGameRouteChange: () => {},
   })
   const warning = () => page.all().find(element => element.type === 'GameDetailDialog')
   page.button('Full archive (Econaut)').props.onClick()
@@ -73,6 +73,28 @@ test('the full archive asks first, and only Yes loads it', () => {
   page.button('Yes').props.onClick()
   assert.equal(loads, 1)
   assert.equal(warning(), undefined)
+})
+
+test('admins move a game to the full archive from its card, and can undo it', async () => {
+  const [moved, kept] = SEED_GAMES
+  const calls: unknown[] = []
+  const props = { isAdmin: true, games: SEED_GAMES, movedToArchive: [] as Game[], restorableIds: new Set<string>(), viewableGames: SEED_GAMES, customGames: [], sessions: [], categoryMeta: CATEGORY_META, onGameRouteChange: () => {}, onMoveToArchive: async (...call: unknown[]) => { calls.push(call) } }
+  const page = renderComponent('LibraryPage', {
+    ...library, ...seriesPlaces, buildSimplifiedIndex, usePolling: () => {}, GameFinder: 'GameFinder', GameSearch: 'GameSearch',
+  }, props)
+  const action = (game: Game) => page.find(element => element.type === 'GameFinder').props.cardAction(game)
+  assert.equal(action(kept).props['aria-label'], `Move to the full archive: ${kept.title}`)
+  assert.equal(action({ ...kept, id: 'only-in-the-archive' }), null, 'those have Add to library')
+  await action(moved).props.onClick()
+  await new Promise(resolve => setImmediate(resolve))
+  page.setProps({ games: SEED_GAMES.slice(1), movedToArchive: [moved], restorableIds: new Set([moved.id, 'muted-step']) })
+  assert.equal(action(moved).props.title, 'Move back to the library')
+  assert.equal(action({ ...kept, id: 'muted-step' }).props.title, 'Move back to the library')
+  assert.match(textOf(page.find(element => element.props.className === 'finder-moved')), /to the full archive\.Undo$/)
+  page.button('Undo').props.onClick()
+  assert.deepEqual(calls, [[moved.id, true], [moved.id, false]])
+  page.setProps({ isAdmin: false })
+  assert.equal(page.find(element => element.type === 'GameFinder').props.cardAction, undefined)
 })
 
 test('search is an icon that opens into a plain field; × clears it first and then closes it', () => {

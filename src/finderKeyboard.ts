@@ -11,9 +11,10 @@ const TABS = '.finder-tabs button'
 const RAIL = '.finder-simple-rail button'
 const CATEGORY_CARDS = '.finder-position'
 const SERIES = '.finder-series-open'
+const GROUP = '.finder-group-toggle'
 const GAMES = '.finder-card-open, .finder-step-open'
 const ADD = '.finder-add-btn'
-const ITEMS = `${CATEGORY_CARDS}, ${SERIES}, ${GAMES}, .finder-archive-link`
+const ITEMS = `${CATEGORY_CARDS}, ${SERIES}, ${GROUP}, ${GAMES}, .finder-archive-link`
 const SEARCH = '.atlas-search input'
 
 /** Neighbouring boxes can overlap by a rounding error. */
@@ -118,7 +119,7 @@ export function listenForFinderKeys() {
     }
     /** Back to the last game if it is still on screen, otherwise the first one on screen. */
     const enterGames = () => {
-      if (last?.isConnected && last.matches(`${SERIES}, ${GAMES}`) && isOnScreen(last)) return go(last)
+      if (last?.isConnected && last.matches(`${SERIES}, ${GROUP}, ${GAMES}`) && isOnScreen(last)) return go(last)
       const items = usable(finder, ITEMS).filter(item => !item.matches(SERIES))
       const chrome = finder.querySelector('.finder-sticky-chrome')?.getBoundingClientRect().bottom ?? 0
       return go(items.find(item => item.getBoundingClientRect().top >= chrome && isOnScreen(item)) ?? items[0])

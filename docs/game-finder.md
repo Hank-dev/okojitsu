@@ -19,6 +19,7 @@ The Game Library and the Class Builder show the same finder: five engagements, t
 - A series is shown whole in one subcategory. A step that belongs somewhere else is also listed there on its own. Removed games only show as steps, never on their own. The game window and Sessions count the same steps (`getSeriesStep` in `src/seriesSteps.ts`), whatever `progression` on the game says.
 - A game or series can be in two subcategories when a coach would look in both: triangles and the armbar from the back are in Closed Guard and Upper Body Submissions, and submissions from pins and mount are in Pins & Mount and Upper Body Submissions. K-Guard, De La Riva and Reverse X are not in Legs: they are guards first.
 - A game that is not listed in `SIMPLIFIED_SECTIONS`, such as one a coach just made, is placed by `defaultSectionFor` in `src/finderIndex.ts`: first by the position its title starts with, then by its placement. The game editor shows the result as "Automatic: …" (`getAutomaticPlace`).
+- Similar games in a subcategory can share one card that opens to them: `GAME_GROUPS` in `src/gameGroups.ts`. Today that is **Finish the Single Leg** in Single Leg & Takedowns, for games whose title starts with "Single Leg" and whose first player is terminal, so a game a coach adds joins by itself. It only changes how the games are shown: they keep their subcategory, and search shows them directly.
 - Games have no topic labels of their own any more. Games saved before that may still carry `subcategory` and `subcategories`; the API accepts them, and nothing reads them.
 
 ## Which games are shown
@@ -36,6 +37,7 @@ The link at the bottom right of the Game Library opens the full archive: the sam
 - The archive is one file, `/archive/all.json`, fetched the first time it is opened, so the library does not wait for it. The build decides the subcategories (`placeArchive`), because the site's own code has no curation for games outside the library; `withArchive` adds the games to the library's index.
 - **Add to library** (admins, on an archive game) opens the game editor with the game filled in and the subcategory picked. Publish saves a copy with the id `custom-<archive id>`. The archive then leaves the original out, and seminars and older sessions keep using it.
 - To add a game for good in the code instead, delete its line in `ARCHIVE_GAMES`.
+- **Move to the full archive** (admins, the small button on every library game and step) takes a game out of the library without changing it; the same button, on the muted step or in the archive, moves it back. It also brings back muted steps that `src/retiredGames.ts` leaves out; other archive games have **Add to library**. The D1 table `library_moves` has a row for each game that is not where the code has it (`PUT /api/games/:id/archived`; `archivedGameIds` and `restoredGameIds` in `GET /api/games`). `App.tsx` applies them, so the finder treats a moved game like any other removed game: muted in its series, still in sessions and seminars, never in search or the generator. When a whole series is moved, the archive lists its games on their own.
 
 ## Picking a subcategory by hand
 
@@ -47,11 +49,11 @@ A step of a moved series (below) has the series' place as its “Automatic”.
 
 The place is saved in the game's `subcategories` as `Place: <id>`, so older Workers can still read the game. The ids are permanent; labels can change.
 
-## Series overview, and moving a series
+## Series overview
 
 The title of a series opens a card with all its steps (`src/SeriesOverview.tsx`), in the Library and in the Class Builder. A step on the card opens the game; the series name above that game leads back.
 
-Admins can pick another category and subcategory for the whole series on the card. This is saved per series in the D1 table `series_places` (`PUT /api/series/:id`, `seriesPlaces` in `GET /api/games`), not in the games, so the steps get no overrides.
+A whole series can also have another place than the curation gives it. The site no longer has a control for this (taken off the card in December 2026); the API does. The place is saved per series in the D1 table `series_places` (`PUT /api/series/:id`, `seriesPlaces` in `GET /api/games`), not in the games, so the steps get no overrides.
 
 - Order of precedence for a step: its own picked subcategory, then the series' place, then curation. A step with its own subcategory leaves the series, moved or not.
 - Series ids in `SIMPLIFIED_SECTIONS` are saved: renaming one puts that series back where the curation has it. All logic is in `src/seriesPlaces.ts`.
@@ -65,7 +67,7 @@ A category opens in its uppermost subcategory, with the others under it. Each su
 `src/finderKeyboard.ts` adds arrow keys to the finder, in the Game Library and the Class Builder. They move the normal browser focus, so Enter, Tab and screen readers work as usual.
 
 - **Arrows** go to the nearest game or category card in that direction. Left from the first column goes to the rail, at the game's own subcategory; up from the first row goes to the category tabs (from a step, by way of the series title, which Enter opens); down from the last game goes to the link at the bottom.
-- **Enter** opens a game. On a category, side or subcategory it chooses it and goes to its first game. Right does the same on a subcategory in the rail.
+- **Enter** opens a game, and opens or closes a group of games. On a category, side or subcategory it chooses it and goes to its first game. Right does the same on a subcategory in the rail.
 - **Escape** closes an opened game, back to where it was opened; in the list it goes to the category tabs.
 - **/** opens search in the Game Library, and down goes from the search field to the first match.
 - In the Class Builder, right from a game reaches its add button, and up and down then stay on the add buttons.

@@ -12,7 +12,7 @@ import { FINDER_PLACES, findPlace, getPickedPlace, placeArea, withPickedPlace, t
 import { PRECOMPUTED_SEED_FINDER_META } from './data/seedFinderMeta'
 import { isUnmodifiedSeedGame } from './seedRegistry'
 import {
-  ADVANCED_CURATED_BUNDLES, SIMPLIFIED_SECTIONS, type CuratedAdvancedBundle,
+  ADVANCED_CURATED_BUNDLES, SIMPLIFIED_SECTIONS, type CuratedAdvancedBundle, type SimplifiedSectionSpec,
 } from './finderCuration'
 import { K_GUARD_ALIGNMENT, K_GUARD_START, getGuardObjectives, getGuardStarts, getGuardVariations } from './guardObjectives'
 import { LEG_LOCKS, getLegLockStart, suggestLegLockGroup } from './legLockTaxonomy'
@@ -1170,11 +1170,16 @@ export function placeArchive(library: readonly Game[], archive: readonly Game[])
 export function withArchive(library: SimplifiedIndex, archive: readonly ArchiveGame[]): SimplifiedIndex {
   const archiveIds = new Set(archive.map(({ game }) => game.id))
   const librarySections = new Map([...library.sections.values()].flat().map(section => [section.id, section]))
+  // A series shows as long as one of its games is in the library. After that, its games are listed on their own.
+  const inSeries = new Set([...librarySections.values()].flatMap(section => section.items).flatMap(item => item.kind === 'series' ? item.steps.map(step => step.game.id) : []))
+  const belongsIn = ({ game: { id }, sections }: ArchiveGame, place: SimplifiedSectionSpec) => sections.length || inSeries.has(id)
+    ? sections.includes(place.id)
+    : place.items.some(item => item.kind === 'series' && item.stepIds.includes(id))
   const sections = new Map<FinderPositionId, SimplifiedSection[]>()
   for (const place of SIMPLIFIED_SECTIONS) {
     const own = (librarySections.get(place.id)?.items ?? []).map(item => item.kind === 'game' ? item
       : { ...item, steps: item.steps.map(step => archiveIds.has(step.game.id) ? { ...step, removed: false } : step) })
-    const added = archive.filter(item => item.sections.includes(place.id)).map(({ game }): SimplifiedGameEntry => ({
+    const added = archive.filter(item => belongsIn(item, place)).map(({ game }): SimplifiedGameEntry => ({
       kind: 'game',
       key: `${place.id}|game|${game.id}`,
       game,

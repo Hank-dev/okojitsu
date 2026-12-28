@@ -76,6 +76,13 @@ export const deletedSeedGames = sqliteTable('deleted_seed_games', {
   deletedAt: text('deleted_at').notNull(),
 })
 
+/** Games an admin moved out of the library (0), or back into it (1) although `retiredGames.ts` leaves them out. */
+export const libraryMoves = sqliteTable('library_moves', {
+  gameId: text('game_id').primaryKey().notNull(),
+  inLibrary: integer('in_library').notNull(),
+  movedAt: text('moved_at').notNull(),
+})
+
 export const gameDeletionCandidates = sqliteTable('game_deletion_candidates', {
   gameId: text('game_id').primaryKey().notNull(),
 })

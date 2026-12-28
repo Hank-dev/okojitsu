@@ -7,7 +7,7 @@ import GameForm from './LazyGameForm'
 import GameSearch from './GameSearch'
 import SeriesOverview from './SeriesOverview'
 import { loadArchive, loadArchivedGame } from './archivedGames'
-import { buildSimplifiedIndex, withArchive, type ArchiveGame, type FinderFamily } from './finderIndex'
+import { buildSimplifiedIndex, placeArchive, withArchive, type ArchiveGame, type FinderFamily } from './finderIndex'
 import { FINDER_PLACES, withPickedPlace } from './finderPlace'
 import { ApiError, errorMessage, gameDrafts } from './api'
 import { usePolling } from './usePolling'
@@ -23,19 +23,23 @@ const GAME_DRAFT_IDLE_REFRESH_MS = 30_000
 /** Id of the library's copy of an archive game. The archive then leaves the original out. */
 const libraryCopyId = (archiveId: string) => `custom-${archiveId}`
 
-export default function LibraryPage({ isAdmin, games: allGames, viewableGames, customGames, deletedSeedGameIds, sessions, extraSearchText, onSearch, categoryMeta, seriesPlaces, onMoveSeries, refreshSharedGames, onOpenSeminar, registerExitGuard, initialGameId, onGameRouteChange }: {
+export default function LibraryPage({ isAdmin, games: allGames, movedToArchive, restorableIds, onMoveToArchive, viewableGames, customGames, deletedSeedGameIds, sessions, extraSearchText, onSearch, categoryMeta, seriesPlaces, refreshSharedGames, onOpenSeminar, registerExitGuard, initialGameId, onGameRouteChange }: {
   isAdmin: boolean
   games: Game[]
   /** The library plus the removed games that still show as steps in a series. */
   viewableGames: Game[]
   customGames: Game[]
   deletedSeedGameIds: readonly string[]
+  /** Library games that an admin moved to the full archive. */
+  movedToArchive: Game[]
+  /** Those, and the muted steps of a series: what an admin can move back. */
+  restorableIds: ReadonlySet<string>
+  onMoveToArchive: (gameId: string, archived: boolean) => Promise<void>
   sessions: SessionPlan[]
   extraSearchText?: ReadonlyMap<string, string> | null
   onSearch: () => void
   categoryMeta: CategoryMetaMap
   seriesPlaces?: SeriesPlaces
-  onMoveSeries: (seriesId: string, placeId: string | null) => Promise<void>
   refreshSharedGames: () => Promise<void>
   onOpenSeminar: (seminarId: string, blockId?: string) => void
   registerExitGuard: RegisterDraftExitGuard
@@ -71,9 +75,14 @@ export default function LibraryPage({ isAdmin, games: allGames, viewableGames, c
   const [archiveState, setArchiveState] = useState<'closed' | 'loading' | 'failed' | 'open'>('closed')
   const [archiveWarning, setArchiveWarning] = useState(false)
   const archiveOpen = archiveState === 'open'
+  const movedIds = useMemo(() => new Set(movedToArchive.map(game => game.id)), [movedToArchive])
+  const isOwn = useCallback((id: string) => libraryIds.has(id) || movedIds.has(id), [libraryIds, movedIds])
   const archive = useMemo(
-    () => loadedArchive.filter(({ game: { id } }) => !libraryIds.has(id) && !libraryIds.has(libraryCopyId(id)) && !deletedSeedGameIds.includes(id)),
-    [loadedArchive, libraryIds, deletedSeedGameIds],
+    () => [
+      ...(archiveOpen && movedToArchive.length ? placeArchive(allGames, movedToArchive) : []),
+      ...loadedArchive.filter(({ game: { id } }) => !isOwn(id) && !isOwn(libraryCopyId(id)) && !deletedSeedGameIds.includes(id)),
+    ],
+    [archiveOpen, allGames, movedToArchive, loadedArchive, isOwn, deletedSeedGameIds],
   )
   const [linkedGame, setLinkedGame] = useState<Game | null>(null)
   const gameById = useMemo(
@@ -111,6 +120,39 @@ export default function LibraryPage({ isAdmin, games: allGames, viewableGames, c
       setArchiveState('failed')
     }
   }
+  // ---------- Admin: moving a game to the full archive and back ----------
+  const [moving, setMoving] = useState(false)
+  const [moved, setMoved] = useState<{ game: Game; archived: boolean; error?: string } | null>(null)
+  useEffect(() => {
+    if (!moved || moved.error) return
+    const timer = window.setTimeout(() => setMoved(null), 10_000)
+    return () => window.clearTimeout(timer)
+  }, [moved])
+  const moveGame = async (game: Game, archived: boolean) => {
+    setMoving(true)
+    setMoved(null)
+    try {
+      await onMoveToArchive(game.id, archived)
+      setMoved({ game, archived })
+    } catch (cause) {
+      setMoved({ game, archived, error: errorMessage(cause, 'Unable to move this game. Try again.') })
+    } finally {
+      setMoving(false)
+    }
+  }
+  const archiveButton = (game: Game) => {
+    const archived = !libraryIds.has(game.id)
+    if (archived && (!restorableIds.has(game.id) || libraryIds.has(libraryCopyId(game.id)))) return null
+    const label = archived ? 'Move back to the library' : 'Move to the full archive'
+    return (
+      <button type="button" className="finder-archive-btn" title={label} aria-label={`${label}: ${game.title}`} disabled={moving} onClick={() => void moveGame(game, !archived)}>
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d={archived ? 'M8 10V2.5M5 5.5l3-3 3 3M2.5 9.5v4h11v-4' : 'M2 3h12v3H2zM3 6v7.5h10V6M6.5 9h3'} />
+        </svg>
+      </button>
+    )
+  }
+
   const closeArchive = () => {
     setArchiveState('closed')
     window.scrollTo(0, 0)
@@ -329,13 +371,14 @@ export default function LibraryPage({ isAdmin, games: allGames, viewableGames, c
     </footer>
   )
   const focusedInLibrary = focusedGame !== null && libraryIds.has(focusedGame.id)
-  const focusedCanBeAdded = focusedGame !== null && !focusedInLibrary && !libraryIds.has(libraryCopyId(focusedGame.id))
+  const focusedCanBeAdded = focusedGame !== null && !restorableIds.has(focusedGame.id) && !isOwn(focusedGame.id) && !isOwn(libraryCopyId(focusedGame.id))
 
   return (<>
     <div className="atlas-page">
       <h1 className="sr-only">Game Library</h1>
       <GameFinder
         headerActions={libraryActions}
+        cardAction={isAdmin ? archiveButton : undefined}
         listName={archiveOpen ? 'the full archive' : 'the library'}
         footer={archiveFooter}
         headerSearch={<>{archiveOpen && <button type="button" className="finder-archive-exit" aria-label="Close the full archive" onClick={closeArchive}>Full archive ×</button>}<GameSearch query={search} onQuery={setSearch} onOpen={onSearch} shortcut={!focused && !openSeriesId && !activeDraft && !archiveWarning} /></>}
@@ -350,6 +393,12 @@ export default function LibraryPage({ isAdmin, games: allGames, viewableGames, c
         onOpenSeries={openSeriesOverview}
       />
     </div>
+    {isAdmin && moved && !focusedGame && !openSeries && (
+      <p className={moved.error ? 'finder-moved is-error' : 'finder-moved'} role={moved.error ? 'alert' : 'status'}>
+        <span>{moved.error ?? `Moved “${moved.game.title}” ${moved.archived ? 'to the full archive' : 'back to the library'}.`}</span>
+        <button type="button" disabled={moving} onClick={() => moved.error ? setMoved(null) : void moveGame(moved.game, !moved.archived)}>{moved.error ? 'Close' : 'Undo'}</button>
+      </p>
+    )}
     {archiveWarning && (
       <GameDetailDialog title="Warning" onClose={() => setArchiveWarning(false)}>
         <div className="archive-warning">
@@ -364,7 +413,6 @@ export default function LibraryPage({ isAdmin, games: allGames, viewableGames, c
         series={openSeries}
         gameById={gameById}
         seriesPlaces={seriesPlaces}
-        onMove={isAdmin ? placeId => onMoveSeries(openSeries.id, placeId) : undefined}
         onOpenGame={(game, family) => {
           setOpenSeriesId(null)
           openGame(game.id, family)

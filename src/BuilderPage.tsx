@@ -150,7 +150,7 @@ export type BuilderDraftActions = {
   discard: () => Promise<boolean>
 }
 
-export default function BuilderPage({ draft, games, viewableGames, sessions, extraSearchText, onSearch, categoryMeta, isAdmin, seriesPlaces, onMoveSeries, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onOpenSeminar, registerExitGuard, onDraftSaved, builderActionsRef }: {
+export default function BuilderPage({ draft, games, viewableGames, sessions, extraSearchText, onSearch, categoryMeta, isAdmin, seriesPlaces, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onOpenSeminar, registerExitGuard, onDraftSaved, builderActionsRef }: {
   draft: SessionDraft
   games: Game[]
   /** The library plus the removed games that still show as steps in a series. */
@@ -161,7 +161,6 @@ export default function BuilderPage({ draft, games, viewableGames, sessions, ext
   categoryMeta: CategoryMetaMap
   isAdmin: boolean
   seriesPlaces?: SeriesPlaces
-  onMoveSeries: (seriesId: string, placeId: string | null) => Promise<void>
   onPublished: (session: SessionPlan) => void
   onDiscarded: () => void
   onClose: () => void
@@ -524,7 +523,6 @@ export default function BuilderPage({ draft, games, viewableGames, sessions, ext
           series={openSeries}
           gameById={activeGameById}
           seriesPlaces={seriesPlaces}
-          onMove={isAdmin ? placeId => onMoveSeries(openSeries.id, placeId) : undefined}
           onOpenGame={(game, family) => {
             setOpenSeriesId(null)
             setPickerDetail({ gameId: game.id, family })

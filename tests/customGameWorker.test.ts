@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { CategoryMeta, Game } from '../src/types.ts'
 import { createWorker, loadGames } from '../src/server/worker.ts'
-import { SEED_GAMES } from '../src/gameCatalogue.ts'
+import { REMOVED_SERIES_GAMES, SEED_GAMES } from '../src/gameCatalogue.ts'
 import { mergeGamesWithOverrides } from '../src/sharedGames.ts'
 import { D1CustomCategoryStore, D1CustomGameStore, D1DeletedSeedGameStore } from '../src/server/customGameStore.ts'
 import { D1SessionStore } from '../src/server/sessionStore.ts'
@@ -17,7 +17,7 @@ const game: Game = {
   ],
   constraints: [], tags: ['turtle'], skills: ['connection'], progression: null, sourceUrl: null,
 }
-const emptyCatalogue = { games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [], seriesPlaces: {} }
+const emptyCatalogue = { games: [], categories: {}, deletedSeedGameIds: [], archivedGameIds: [], restoredGameIds: [], deletedCategoryIds: [], seriesPlaces: {} }
 const category = { label: 'Turtle', emoji: '🐢', color: '#00ff88', description: 'Turtle games' } as CategoryMeta
 
 function request(path: string, init?: RequestInit) {
@@ -34,6 +34,7 @@ test('serves custom games and categories publicly while protecting writes', asyn
       ['/api/categories', 'POST', { key: 'turtle', category }],
       ['/api/categories/turtle', 'DELETE'],
       ['/api/games/beginner-inside-position', 'DELETE'],
+      ['/api/games/beginner-inside-position/archived', 'PUT', { archived: true }],
     ]
     for (const [path, method, body] of writes) {
       const response = await worker.fetch(request(path, { method, headers: { 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) }))
@@ -67,7 +68,7 @@ function databaseWorker(isAdmin = async () => true) {
   async function catalogue() {
     const response = await worker.fetch(request('/api/games'))
     assert.equal(response.status, 200)
-    return await response.json() as { games: Game[]; deletedSeedGameIds: string[]; seriesPlaces: Record<string, string> }
+    return await response.json() as { games: Game[]; deletedSeedGameIds: string[]; archivedGameIds: string[]; restoredGameIds: string[]; seriesPlaces: Record<string, string> }
   }
   return { worker, sqlite, bulk, catalogue }
 }
@@ -92,6 +93,43 @@ test('admins can move a series to another subcategory and back', async () => {
     isAdmin = true
     assert.equal(await move('double-under', null), 204)
     assert.deepEqual(await places(), {})
+  } finally { sqlite.close() }
+})
+
+test('admins can move a game to the full archive and back, without changing the game', async () => {
+  const { worker, sqlite, bulk, catalogue } = databaseWorker()
+  const move = async (id: string, archived: unknown) => (await worker.fetch(request(`/api/games/${id}/archived`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ archived }),
+  }))).status
+  try {
+    await bulk([game])
+    assert.equal(await move(game.id, true), 204)
+    assert.equal(await move(game.id, true), 204, 'twice is fine')
+    assert.equal(await move('beginner-inside-position', true), 204)
+    assert.deepEqual((await catalogue()).archivedGameIds.sort(), ['beginner-inside-position', game.id].sort())
+    assert.equal(await move('no-such-game', true), 404)
+    assert.equal(await move(game.id, 'yes'), 400)
+    assert.equal(await move(game.id, false), 204)
+    assert.equal(await move('beginner-inside-position', false), 204)
+    assert.deepEqual(await catalogue(), { ...emptyCatalogue, games: [game] })
+  } finally { sqlite.close() }
+})
+
+test('admins can bring back a game that the code leaves out, with its saved version, and mute it again', async () => {
+  const { worker, sqlite, bulk, catalogue } = databaseWorker()
+  const muted = REMOVED_SERIES_GAMES.find(item => item.id === 'corbe-london-hands-and-hips')!
+  const move = async (archived: boolean) => (await worker.fetch(request(`/api/games/${muted.id}/archived`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ archived }),
+  }))).status
+  try {
+    await bulk([{ ...muted, title: 'Edited' }])
+    assert.deepEqual(await catalogue(), emptyCatalogue)
+    assert.equal(await move(true), 404, 'it is not in the library')
+    assert.equal(await move(false), 204)
+    const shared = await catalogue()
+    assert.deepEqual([shared.restoredGameIds, shared.archivedGameIds, shared.games.map(item => item.title)], [[muted.id], [], ['Edited']])
+    assert.equal(await move(true), 204)
+    assert.deepEqual(await catalogue(), emptyCatalogue)
   } finally { sqlite.close() }
 })
 

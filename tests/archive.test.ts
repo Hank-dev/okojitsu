@@ -6,6 +6,7 @@ import { buildSimplifiedIndex, placeArchive, withArchive, type ArchiveGame, type
 import { FINDER_PLACES, getPickedPlace, withPickedPlace } from '../src/finderPlace.ts'
 import { ARCHIVE_GAMES, DUPLICATE_GAMES } from '../src/retiredGames.ts'
 import { splitSeedGames } from '../src/seedGames.ts'
+import { getSeries } from '../src/seriesPlaces.ts'
 import type { Game } from '../src/types.ts'
 
 const { library, archived, removedSeriesGames, archive } = splitSeedGames(gamesJson as Game[])
@@ -43,6 +44,21 @@ test('a game that the library has taken over is not listed twice', () => {
   const [taken, ...rest] = placed.filter(item => item.sections.length)
   const all = listedIds(withArchive(libraryIndex, rest))
   assert.ok(!all.has(taken.game.id))
+})
+
+test('games an admin moves to the archive leave the library, and the archive shows every one of them', () => {
+  const series = getSeries('double-under')!
+  const single = 'standard-jj-0671-single-leg-make-partner-fall-to-hands-or-hips-terminal'
+  for (const ids of [[single], [series.stepIds[0]], [single, ...series.stepIds]]) {
+    const moved = new Set(ids)
+    const left = library.filter(game => !moved.has(game.id))
+    const movedGames = library.filter(game => moved.has(game.id))
+    assert.equal(movedGames.length, moved.size)
+    const index = buildSimplifiedIndex(left, {}, viewable)
+    assert.ok(![...listedIds(index)].some(id => moved.has(id)))
+    const all = withArchive(index, [...placeArchive(left, movedGames), ...placed])
+    assert.deepEqual([...listedIds(all)].sort(), [...library, ...archive].map(game => game.id).sort())
+  }
 })
 
 test('the copy made for the library lands in the subcategory where the archive shows the game', () => {

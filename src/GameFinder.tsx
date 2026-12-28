@@ -5,6 +5,7 @@ import {
   type SimplifiedEntry, type SimplifiedGameEntry, type SimplifiedIndex, type SimplifiedSection, type SimplifiedSeriesEntry,
 } from './finderIndex'
 import { listenForFinderKeys } from './finderKeyboard'
+import { splitGroup } from './gameGroups'
 import type { Game } from './types'
 import { getWinType, winSentence } from './winType'
 import { usePositionNames } from './AshiNames'
@@ -168,7 +169,7 @@ function useCurrentSubcategory(containerId: string, keys: readonly string[]) {
   return { current: current !== null && keys.includes(current) ? current : keys[0] ?? null, jumpTo }
 }
 
-export default function GameFinder({ simplifiedIndex, matchingIds, searching, onOpen, onOpenSeries, onAdd, addedIds, headerActions, headerSearch, headerDrawers, footer, listName = 'the library', storageKey = 'okojitsu:finder', resultsId = 'finder-results' }: {
+export default function GameFinder({ simplifiedIndex, matchingIds, searching, onOpen, onOpenSeries, onAdd, addedIds, cardAction, headerActions, headerSearch, headerDrawers, footer, listName = 'the library', storageKey = 'okojitsu:finder', resultsId = 'finder-results' }: {
   simplifiedIndex: SimplifiedIndex
   matchingIds: ReadonlySet<string>
   searching: boolean
@@ -177,6 +178,8 @@ export default function GameFinder({ simplifiedIndex, matchingIds, searching, on
   onOpenSeries: (seriesId: string, trigger: HTMLElement) => void
   onAdd?: (game: Game) => void
   addedIds?: ReadonlySet<string>
+  /** A small button on every game and step, for admins. */
+  cardAction?: (game: Game) => React.ReactNode
   headerActions?: React.ReactNode
   headerSearch: React.ReactNode
   headerDrawers?: React.ReactNode
@@ -190,6 +193,7 @@ export default function GameFinder({ simplifiedIndex, matchingIds, searching, on
   const [saved] = useState(() => readPlace(storageKey))
   const [position, setPosition] = useState(saved.position)
   const [chosenSide, setChosenSide] = useState(saved.side)
+  const [openGroup, setOpenGroup] = useState<string | null>(null)
 
   useEffect(() => listenForFinderKeys(), [])
   useEffect(() => writePlace(storageKey, { position, side: chosenSide }), [storageKey, position, chosenSide])
@@ -261,6 +265,7 @@ export default function GameFinder({ simplifiedIndex, matchingIds, searching, on
           <span className="finder-card-title">{game.title}</span>
         </button>
         {renderAddButton(game)}
+        {cardAction?.(game)}
       </header>
       <dl className="finder-card-rules">
         {shown.startingPosition && <div className="finder-rule-start"><dt>Start</dt><dd>{shown.startingPosition}</dd></div>}
@@ -286,6 +291,7 @@ export default function GameFinder({ simplifiedIndex, matchingIds, searching, on
                 <span className="finder-step-title">{step.game.title}</span>
               </button>
               {renderAddButton(step.game)}
+              {cardAction?.(step.game)}
             </li>
           ))}
         </ol>
@@ -296,9 +302,23 @@ export default function GameFinder({ simplifiedIndex, matchingIds, searching, on
   const renderItems = (section: SimplifiedSection) => {
     const series = section.items.filter(entry => entry.kind === 'series')
     const games = section.items.filter(entry => entry.kind === 'game')
+    // Search shows every hit, so nothing is folded away then.
+    const { group, rest } = searching ? { group: null, rest: games } : splitGroup(section.id, games)
+    const groupOpen = openGroup === section.id
     return <>
       {series.length > 0 && <div className="finder-series-grid">{series.map(entry => renderSeries(entry, section))}</div>}
-      {games.length > 0 && <div className="finder-simple-grid">{games.map(entry => renderGame(entry, section.side))}</div>}
+      {group && (
+        <div className="finder-group">
+          <h4>
+            <button type="button" className="finder-group-toggle" aria-expanded={groupOpen} onClick={() => setOpenGroup(groupOpen ? null : section.id)}>
+              <span>{group.label}</span>
+              <svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
+            </button>
+          </h4>
+          {groupOpen && <div className="finder-simple-grid">{group.games.map(entry => renderGame(entry, section.side))}</div>}
+        </div>
+      )}
+      {rest.length > 0 && <div className="finder-simple-grid">{rest.map(entry => renderGame(entry, section.side))}</div>}
     </>
   }
 

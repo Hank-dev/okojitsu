@@ -32,6 +32,9 @@ export interface CustomGameStore {
   delete(id: string, options?: { seed: boolean }): Promise<boolean>
   upsertMany(games: Game[]): Promise<number>
   setSeriesPlace?(seriesId: string, placeId: string | null): Promise<void>
+  /** Ids of games left out in the code that an admin brought back. */
+  restoredIds?(): Promise<string[]>
+  setLibraryMove?(id: string, inLibrary: boolean | null): Promise<void>
 }
 
 export interface CategoryStore {
@@ -221,6 +224,19 @@ export class D1CustomGameStore implements CustomGameStore {
       INSERT INTO series_places (series_id, place_id, updated_at) VALUES (?, ?, ?)
       ON CONFLICT(series_id) DO UPDATE SET place_id = excluded.place_id, updated_at = excluded.updated_at
     `).bind(seriesId, placeId, now()).run()
+  }
+
+  async restoredIds() {
+    const result = await this.db.prepare('SELECT game_id AS id FROM library_moves WHERE in_library = 1').all<{ id: string }>()
+    return result.results.map(row => row.id)
+  }
+
+  /** Moves a game into or out of the library; null puts it where the code has it. The game itself is not changed. */
+  async setLibraryMove(id: string, inLibrary: boolean | null) {
+    await (inLibrary === null
+      ? this.db.prepare('DELETE FROM library_moves WHERE game_id = ?').bind(id)
+      : this.db.prepare(`INSERT INTO library_moves (game_id, in_library, moved_at) VALUES (?, ?, ?)
+          ON CONFLICT(game_id) DO UPDATE SET in_library = excluded.in_library, moved_at = excluded.moved_at`).bind(id, inLibrary ? 1 : 0, now())).run()
   }
 
   async delete(id: string, options?: { seed: boolean }) {

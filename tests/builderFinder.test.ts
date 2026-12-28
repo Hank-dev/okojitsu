@@ -3,6 +3,7 @@ import test from 'node:test'
 import { DISTINCT_CONSTRAINTS } from '../src/finderCuration.ts'
 import * as finderIndex from '../src/finderIndex.ts'
 import { SEED_GAMES as LIBRARY_GAMES } from '../src/gameCatalogue.ts'
+import { splitGroup } from '../src/gameGroups.ts'
 import { REMOVED_SERIES_GAMES } from '../src/data/seedCatalogueData.ts'
 import * as library from '../src/library.ts'
 import type { Game } from '../src/types.ts'
@@ -17,7 +18,7 @@ const idsOf = (games: readonly Game[]) => new Set(games.map(game => game.id))
 
 function renderFinder(props: Record<string, unknown> = {}, bindings: Record<string, unknown> = {}) {
   const opened: Opened[] = []
-  const finder = renderComponent('GameFinder', { ...finderIndex, ...winType, usePositionNames: () => 'ashi', withPositionNames, ...bindings }, {
+  const finder = renderComponent('GameFinder', { ...finderIndex, ...winType, splitGroup, usePositionNames: () => 'ashi', withPositionNames, ...bindings }, {
     simplifiedIndex: buildSimplifiedIndex(SEED_GAMES),
     matchingIds: idsOf(SEED_GAMES),
     searching: false,
@@ -123,6 +124,36 @@ test('the finder starts on the category cards and returns to the last category o
   assert.equal(cards(JSON.stringify({ position: 'gone', side: null })), 5)
   assert.equal(cards(JSON.stringify({ position: 'guarded', side: 'top' })), 0)
   assert.equal(cards(JSON.stringify({ position: 'guarded', problem: null, simpleSide: null })), 0, 'saved by an earlier version')
+})
+
+test('the games about finishing a single leg share one card, which opens to them; search shows them directly', () => {
+  const finishes = LIBRARY_GAMES.filter(game => ['standard-jj-0671-', 'standard-jj-0677-', 'standard-jj-0482-'].some(prefix => game.id.startsWith(prefix)))
+  const base = finishes[0]
+  const own = { ...base, id: 'custom-own-finish', title: 'Single Leg — Run the Pipe', progression: null }
+  const holding = { ...own, id: 'custom-holding', title: 'Single Leg — Hold On', players: base.players.map((player, at) => at ? player : { ...player, winType: 'continuous' as const }) }
+  const games = [...LIBRARY_GAMES, own, holding]
+  const ui = renderFinder({ simplifiedIndex: buildSimplifiedIndex(games), matchingIds: idsOf(games), onAdd: () => {}, addedIds: new Set() })
+  const shows = (title: string) => ui.all().some(element => element.type === 'button' && element.props['aria-label'] === title)
+  const grouped = [...finishes, own]
+  assert.equal(grouped.length, 4)
+
+  ui.button('Standing').props.onClick()
+  assert.ok(grouped.every(game => !shows(game.title)), 'closed at first')
+  assert.ok(shows(holding.title), 'holding on is not finishing')
+  assert.ok(shows('Standing — Two-on-One to Single Leg'), 'getting to the leg is not finishing')
+
+  const toggle = () => ui.button('Finish the Single Leg').props
+  assert.equal(toggle()['aria-expanded'], false)
+  toggle().onClick()
+  assert.equal(toggle()['aria-expanded'], true)
+  assert.ok(grouped.every(game => shows(game.title) && shows(`Add ${game.title}`)))
+  toggle().onClick()
+  assert.ok(grouped.every(game => !shows(game.title)))
+
+  ui.setProps({ searching: true })
+  assert.ok(!ui.has('finder-group') && grouped.every(game => shows(game.title)))
+  ui.setProps({ searching: false, matchingIds: new Set([own.id]) })
+  assert.ok(!ui.has('finder-group') && shows(own.title), 'one game needs no card around it')
 })
 
 test('removed games show in their series, but never as a search hit', () => {

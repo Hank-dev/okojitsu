@@ -55,8 +55,9 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 | `src/GameFinder.tsx`, `src/GameSearch.tsx`, `src/FinderGameDialog.tsx` | Finder of the Library and the Class Builder, its search field, and the dialog of a game opened from it (see `docs/game-finder.md`). |
 | `src/finderKeyboard.ts` | Arrow keys, Enter and Escape in the finder. It finds buttons by their CSS class: update its selectors when a finder class is renamed. |
 | `src/finderIndex.ts`, `src/finderGroups.ts` | **Pure logic** for the finder index (placements, families, version ladder) and reviewed placements for turtle, back, submissions, whole-space and stand-up games. |
+| `src/gameGroups.ts` | **Pure logic** — similar games of a subcategory that show as one card that opens. |
 | `src/finderPlace.ts` | List of all subcategories, and reading/saving the one picked by hand in the game editor. |
-| `src/seriesPlaces.ts`, `src/SeriesOverview.tsx` | The numbered series, the subcategory an admin picked for a whole series, and the card that opens from a series title. |
+| `src/seriesPlaces.ts`, `src/SeriesOverview.tsx` | The numbered series, the subcategory saved for a whole series that was moved, and the card that opens from a series title. |
 | `src/seriesSteps.ts` | **Pure logic** — which removed games still show as series steps, and which step of its series a game is. |
 | `src/finderCuration.ts`, `src/retiredGames.ts` | Declarative curation: the sections of the library, the families the session generator uses, exclusions, and retired seed games. |
 | `src/primaryPosition.ts` | Lightweight engagement label for Sessions, so that page does not bundle the finder. |

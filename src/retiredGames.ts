@@ -52,7 +52,6 @@ export const DUPLICATE_GAMES: Readonly<Record<string, string>> = {
 // Games outside the library that "Full archive (Econaut)" in the Game Library shows. An admin can add one to the library
 // there; deleting its line here does the same for every copy of the site.
 export const ARCHIVE_GAMES: readonly string[] = [
-  'corbe-london-stay-seated',
   'corbe-london-hands-and-hips',
   'corbe-singapore-head-covered',
   'corbe-singapore-two-hip-touches',
