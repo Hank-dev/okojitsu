@@ -730,7 +730,7 @@ async function accountRoutes(request: Request, url: URL, accounts: D1AccountStor
 
 /** Pages with addresses of their own below them, such as /library/<game>. */
 const PAGE_WITH_ITEMS = /^\/(guide|library|seminars|sessions)\//
-const STATIC_FILE_PATH = /^\/(?:archive|assets|audio|fonts|img|original)\//
+const STATIC_FILE_PATH = /^\/(?:archive|assets|audio|fonts|img)\//
 
 /**
  * Only paths with no matching static file get here. App routes get the HTML of their page; a missing file is a real, uncached 404.

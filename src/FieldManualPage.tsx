@@ -277,11 +277,12 @@ function ManualBlockView({
     if (!src) return <EditorialFallback block={block} onInternalLink={onInternalLink} />
     const alt = typeof block.alt === 'string' && block.alt.trim() ? block.alt : articleTitle
     return (
-      <figure className="manual-image">
+      <figure className={`manual-image${(block.height ?? 0) > (block.width ?? 0) ? ' is-portrait' : ''}`}>
         <picture>
           {src.endsWith('.jpg') && <source srcSet={src.replace(/\.jpg$/, '.webp')} type="image/webp" />}
           <img src={src} width={block.width} height={block.height} alt={alt} decoding="async" />
         </picture>
+        {block.caption && <figcaption>{block.caption}</figcaption>}
       </figure>
     )
   }

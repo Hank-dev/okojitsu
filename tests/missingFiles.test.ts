@@ -13,7 +13,7 @@ function site() {
 
 test('a missing static file is an uncached 404, never a page', async () => {
   const { asked, get } = site()
-  for (const path of ['/assets/BuilderPage-gone.js', '/fonts/gone.woff2', '/img/gone.avif', '/audio/gone.wav', '/archive/gone.json', '/original/gone.json']) {
+  for (const path of ['/assets/BuilderPage-gone.js', '/fonts/gone.woff2', '/img/gone.avif', '/audio/gone.wav', '/archive/gone.json']) {
     const response = await get(path)
     assert.equal(response.status, 404, path)
     assert.equal(response.headers.get('Cache-Control'), 'no-store', path)

@@ -7,6 +7,8 @@ export type ManualBlock = {
   width?: number
   height?: number
   alt?: string
+  /** Text shown under an image. */
+  caption?: string
   level?: string
   text?: string
   items?: string[]

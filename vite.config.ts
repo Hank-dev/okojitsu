@@ -12,7 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
  * Prepares the game data once, so that browsers download only what a page shows:
  * - the modules in `modules` become ready-made JSON: the library, its places in the finder and its former titles;
  * - the finder's tables lose the lines of games that are not in the library;
- * - games outside the library and original texts become one small file each, fetched when needed;
+ * - games outside the library become one small file each, fetched when needed;
  * - the games of the full archive are also in one file, archive/all.json, fetched when a coach opens the archive.
  */
 function gameData(): Plugin {
@@ -37,7 +37,6 @@ function gameData(): Plugin {
   const files = new Map<string, unknown>([
     ['archive/all.json', placeArchive(library, archive).map(item => ({ ...item, formerTitle: originals[item.game.id]?.title }))],
     ...archived.map((game): [string, unknown] => [`archive/${game.id}.json`, { game, formerTitle: originals[game.id]?.title }]),
-    ...Object.entries(originals).map(([id, original]): [string, unknown] => [`original/${id}.json`, original]),
   ])
 
   return {
@@ -53,7 +52,7 @@ function gameData(): Plugin {
       return code.replace(/^ *['"]([\w-]+)['"](?:: [^{[\n]*)?,?$/gm, (line, gameId) => hiddenIds.has(gameId) ? '' : line)
     },
     writeBundle({ dir }) {
-      for (const folder of ['archive', 'original']) mkdirSync(path.join(dir!, folder), { recursive: true })
+      mkdirSync(path.join(dir!, 'archive'), { recursive: true })
       for (const [name, value] of files) writeFileSync(path.join(dir!, name), JSON.stringify(value))
     },
     configureServer(server) {

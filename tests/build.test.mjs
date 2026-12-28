@@ -22,14 +22,12 @@ test('each page has its own HTML that loads its code and styles along with the m
   assert.match(readFileSync('dist/client/sessions.html', 'utf8'), /rel="stylesheet" crossorigin href="\/assets\/SessionsPage-/)
 })
 
-test('games outside the library and original texts are small files of their own', () => {
+test('games outside the library are small files of their own', () => {
   const read = path => JSON.parse(readFileSync(path, 'utf8'))
   const { library, archived } = splitSeedGames(read('src/data/games.json'))
   assert.ok(library.length > 0 && archived.length > 0)
   for (const game of archived) assert.deepEqual(read(`dist/client/archive/${game.id}.json`).game, JSON.parse(JSON.stringify(game)))
   for (const game of library) assert.ok(!existsSync(`dist/client/archive/${game.id}.json`), game.id)
-  const originals = read('src/data/originalGameTexts.json')
-  for (const [id, original] of Object.entries(originals)) assert.deepEqual(read(`dist/client/original/${id}.json`), original)
 })
 
 test('Cloudflare config serves /api from the Worker with the D1 binding and migrations', () => {

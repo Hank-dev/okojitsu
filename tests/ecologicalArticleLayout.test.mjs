@@ -28,11 +28,9 @@ test('keeps the How to Use ØkoJitsu chapter structured with core sections and n
     .filter((block) => block.type === 'heading' && block.level === '2')
     .map((block) => block.text)
   assert.deepEqual(h2s, [
-    'How ØkoJitsu Maps to Ecological Coaching',
-    'Using the Game Library',
-    'Sessions and Class Builder',
-    'Studying Real-World Seminars',
-    'For Admins: Maintaining the Library',
+    'How the Site Is Structured',
+    'Create a Game',
+    'Create a Session',
   ])
 
   const allText = JSON.stringify(guide.blocks)

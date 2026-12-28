@@ -79,7 +79,7 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 | `src/types.ts` | TypeScript interfaces (`Game`, `SessionPlan`, `PlayerRole`, `Skill`, `Progression`) and metadata constants (`CATEGORY_META`, `LEVEL_META`). |
 | `src/sessionGenerator.ts` | **Pure logic** — deterministic session generator. No React imports. Exports `generateSession(games, options)`. |
 | `src/suggestionEngine.ts` | **Pure logic** — complementary game suggestions. No React imports. Exports `getSuggestions(slotGameIds, games)`. |
-| `src/OriginalGameText.tsx`, `src/data/originalGameTexts.json`, `src/data/formerTitles.ts` | Wording from before `docs/game-format.md`: the closed "Original text" section on a game, and old titles for search. |
+| `src/data/originalGameTexts.json`, `src/data/formerTitles.ts` | Wording from before `docs/game-format.md`. Not shown on the site; only the old titles are used, for search. |
 | `src/data/games.json` | Seed game definitions. Shared overrides and custom games come from the API. |
 | `src/data/theory-full.json` | Theory articles (parsed from source document). |
 | `src/data/coaching-full.json` | Coaching articles. |
@@ -93,7 +93,7 @@ npm run deploy       # test, build, apply remote D1 migrations, deploy the Worke
 - A subcategory picked in the game editor (`getPickedPlace` in `src/finderPlace.ts`) wins over every curation table. Never change the ids in `FINDER_PLACES`: they are saved with games and series. A new or renamed problem or section needs its row there.
 - Subcategories are `SIMPLIFIED_SECTIONS` in `finderCuration.ts` (list and rules in `docs/game-finder.md`). A series is shown whole in one of them, and a step that belongs elsewhere is also listed there on its own. A game not listed there is placed by the position its title starts with (`defaultSectionFor`).
 - Curate by editing `finderCuration.ts` and `retiredGames.ts`, not by deleting games from `games.json`: saved sessions still refer to them. Removed games still show as steps in their series (`src/seriesSteps.ts`) and in seminars, never as separate games or search hits. They follow the game format too, and a seminar uses the game's own title.
-- Vite prepares the game data at build time (`vite.config.ts`): the seed catalogue with its placements, one small file per game outside the library (`/archive/`) and per original text (`/original/`), and the full archive in one file (`/archive/all.json`). Tests classify at runtime, so check the built app too when placement code changes.
+- Vite prepares the game data at build time (`vite.config.ts`): the seed catalogue with its placements, one small file per game outside the library (`/archive/`), and the full archive in one file (`/archive/all.json`). Tests classify at runtime, so check the built app too when placement code changes.
 - The build also writes `library.html`, `sessions.html` and so on: `index.html` plus links to that page's code, so it loads along with the main script. The Worker sends the same file for `/library/<id>` (`serveUnmatchedPath`). A page whose main file is renamed must be renamed in `PAGE_CODE`.
 - Shared games from D1 override seed games with the same id. A change to `games.json` does not show for a game with an override.
 

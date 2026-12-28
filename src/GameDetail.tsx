@@ -8,7 +8,6 @@ import { getPresentedGameTaskFocus, getPresentedSharedConstraints, getPresentedW
 import { getCachedSeminarAppearances, loadSeminarIndex } from './seminarAppearances'
 import type { SeminarGameAppearance } from './seminars'
 import { getSeriesStep } from './seriesSteps'
-import OriginalGameText from './OriginalGameText'
 import { AshiNamesToggle, usePositionNames } from './AshiNames'
 import { withPositionNames } from './positionNames'
 
@@ -127,7 +126,6 @@ export function GameDetailInline({ game: storedGame, games, categoryMeta, onClos
             <div className="detail-rationale">{sourceRationale}</div>
           </div>
         )}
-        <OriginalGameText key={game.id} gameId={game.id} />
         {appearances.length > 0 && (
           <div className="detail-section detail-seminar-section">
             <div className="detail-label">
