@@ -6,9 +6,10 @@
     "blocks": [
       {
         "type": "image",
-        "src": "/img/enter-real-game-hd.jpg",
-        "width": 1520,
-        "height": 1520
+        "src": "/img/enter-real-game-hd.png",
+        "width": 1416,
+        "height": 1226,
+        "blend": true
       },
       {
         "type": "paragraph",
@@ -171,7 +172,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Traditional jiu-jitsu classes run on a familiar sequence: show a technique, drill it cooperatively, maybe spar positionally, then roll a few rounds at the end — roughly 80% compliant rehearsal and 20% live work. CLA flips that ratio. Training is live and unscripted from day one, built around games anchored to physical constants (see [The Game of Immobilization & Invariants](/guide/invariants))."
+        "text": "Traditional jiu-jitsu classes run on a familiar sequence: show a technique, drill it cooperatively, maybe spar positionally, then roll a few rounds at the end — roughly 80% compliant rehearsal and 20% live work. CLA flips that ratio. Training is live and unscripted from day one, built around games anchored to [physical constants](/guide/invariants)."
       },
       {
         "type": "paragraph",
@@ -210,7 +211,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Good practice keeps perception and action coupled at all times. Favor **simplification** (scaling space, speed, or starting advantage) over **decomposition** (breaking a live skill into dead pieces), introduce variability early, and give athletes constrained autonomy so they stay engaged. Rob Gray's guiding question sets up every game in [Designing CLA Games](/guide/design-games): *\"What can I add to practice that makes their current solution no longer work?\"*"
+        "text": "Good practice keeps perception and action coupled at all times. Favor **simplification** (scaling space, speed, or starting advantage) over **decomposition** (breaking a live skill into dead pieces), introduce variability early, and give athletes constrained autonomy so they stay engaged. Rob Gray's guiding question sets up every [game you design](/guide/design-games): *\"What can I add to practice that makes their current solution no longer work?\"*"
       },
       {
         "type": "callout",
@@ -360,7 +361,7 @@
       },
       {
         "type": "paragraph",
-        "text": "You also need to be able to explain the ideas you work with. Four of them do most of the work: **constraints**, **affordances** and **self-organization** (see [The Ecological Approach & CLA](/guide/ecological-approach)), and **invariants** (see [The Game of Immobilization & Invariants](/guide/invariants)). Without them, you can only copy what was done to you. With them, you can design practice that creates new behavior."
+        "text": "You also need to be able to explain the ideas you work with. Four of them do most of the work: [constraints, affordances and self-organization](/guide/ecological-approach), and [invariants](/guide/invariants). Without them, you can only copy what was done to you. With them, you can design practice that creates new behavior."
       },
       {
         "type": "paragraph",
@@ -503,7 +504,7 @@
       },
       {
         "type": "paragraph",
-        "text": "You don't need academic terminology to run a great CLA room. Strip away the jargon and the method reduces to two things: expose players to the real problem, and give them a live game with clear win conditions to solve it. For the practical steps, start with [Designing CLA Games](/guide/design-games)."
+        "text": "You don't need academic terminology to run a great CLA room. Strip away the jargon and the method reduces to two things: expose players to the real problem, and give them a [live game with clear win conditions](/guide/design-games) to solve it."
       },
       {
         "type": "quote",

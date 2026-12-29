@@ -9,6 +9,8 @@ export type ManualBlock = {
   alt?: string
   /** Text shown under an image. */
   caption?: string
+  /** Cutout illustration that blends into the page background for each theme. */
+  blend?: boolean
   level?: string
   text?: string
   items?: string[]

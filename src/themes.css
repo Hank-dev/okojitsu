@@ -862,3 +862,7 @@
 :root[data-theme="coal"] .modal-overlay,
 :root[data-theme="coal"] .session-run-sheet-backdrop { background: rgba(0, 0, 0, 0.72); }
 :root[data-theme="coal"] ::-webkit-scrollbar-thumb { background: rgba(232, 231, 224, 0.18); }
+
+:root:is([data-theme="stone"], [data-theme="vercel-light"]) .manual-image.is-blend img {
+  mix-blend-mode: multiply;
+}

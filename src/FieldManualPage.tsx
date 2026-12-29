@@ -276,10 +276,12 @@ function ManualBlockView({
     const src = typeof block.src === 'string' && block.src.trim() ? block.src : null
     if (!src) return <EditorialFallback block={block} onInternalLink={onInternalLink} />
     const alt = typeof block.alt === 'string' && block.alt.trim() ? block.alt : articleTitle
+    const isPortrait = (block.height ?? 0) > (block.width ?? 0)
+    const figureClass = `manual-image${isPortrait ? ' is-portrait' : ''}${block.blend ? ' is-blend' : ''}`
     return (
-      <figure className={`manual-image${(block.height ?? 0) > (block.width ?? 0) ? ' is-portrait' : ''}`}>
+      <figure className={figureClass}>
         <picture>
-          {src.endsWith('.jpg') && <source srcSet={src.replace(/\.jpg$/, '.webp')} type="image/webp" />}
+          {/\.(?:jpg|png)$/.test(src) && <source srcSet={src.replace(/\.(?:jpg|png)$/, '.webp')} type="image/webp" />}
           <img src={src} width={block.width} height={block.height} alt={alt} decoding="async" />
         </picture>
         {block.caption && <figcaption>{block.caption}</figcaption>}

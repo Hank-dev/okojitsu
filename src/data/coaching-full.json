@@ -93,13 +93,9 @@
           "**Category and subcategory:** leave the subcategory on **Automatic** unless the game ends up in the wrong place.",
           "**Starting position:** one or two sentences, clear enough that two people can set up without asking.",
           "**Each player:** choose **Terminal** if reaching the goal ends the round (*Making their hips touch the mat*), or **Continuous** if the job lasts the whole round (*Stay behind both elbows*).",
-          "**Focus and constraints:** add them only if the game needs them.",
+          "**Focus and constraints:** add them only if [the game needs them](/guide/design-games).",
           "Click **Publish game**."
         ]
-      },
-      {
-        "type": "paragraph",
-        "text": "For help with the idea itself, see [Designing CLA Games](/guide/design-games)."
       },
       {
         "type": "heading",
@@ -116,14 +112,14 @@
         "items": [
           "Click **+** on [Sessions](/sessions). The draft saves as you type.",
           "Fill in the title, date, level and focus.",
-          "Find games in the list below and click **+** to add them. Drag to change the order, and set the minutes for each.",
+          "Find games in the list below and click **+** to add them. Drag to change the order, and set [the minutes for each](/guide/session-structure).",
           "If you need to, click **Adjust** to change a game for this session only, **Add cue** to write yourself a reminder, or **Pair with next** to run two games at the same time.",
           "Click **Publish session**."
         ]
       },
       {
         "type": "paragraph",
-        "text": "To reuse a class, open it and choose **Copy & edit** (under **Edit session** if it is your own). For help with planning, see [Running a Class](/guide/session-structure)."
+        "text": "To reuse a class, open it and choose **Copy & edit** (under **Edit session** if it is your own)."
       }
     ]
   },
@@ -337,7 +333,7 @@
       },
       {
         "type": "paragraph",
-        "text": "**Frame the concept briefly**, then **layer 2–3 games from simple to complex** (see [Designing CLA Games](/guide/design-games) or pull ready-made sequences from the [Game Library](/library)). Give students only enough context for the current problem to make sense — for example, *\"Today we're working on pinning; to hold someone down you have to cover hips and shoulders together.\"* Each round adds one condition on top of the last."
+        "text": "**Frame the concept briefly**, then [layer 2–3 games from simple to complex](/guide/design-games), or pull ready-made sequences from the [Game Library](/library). Give students only enough context for the current problem to make sense — for example, *\"Today we're working on pinning; to hold someone down you have to cover hips and shoulders together.\"* Each round adds one condition on top of the last."
       },
       {
         "type": "paragraph",
