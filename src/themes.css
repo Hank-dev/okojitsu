@@ -573,26 +573,22 @@
 }
 
 .theme-menu-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 5px 9px;
-  border: 1px solid var(--border-light);
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  color: var(--text-secondary);
-  font: 500 12px var(--font-sans);
+  background: transparent;
   cursor: pointer;
-  white-space: nowrap;
-  transition: border-color 0.14s, color 0.14s, background 0.14s;
+  transition: border-color 0.14s, background 0.14s;
 }
 
 .theme-menu-trigger:hover,
 .theme-menu-trigger[aria-expanded="true"] {
-  border-color: var(--border-strong);
+  border-color: var(--border-light);
   background: var(--bg-elevated);
-  color: var(--text-primary);
 }
 
 .theme-menu-trigger:focus-visible,
@@ -602,20 +598,16 @@
 }
 
 .theme-menu-dot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 999px;
   flex-shrink: 0;
-  border: 1px solid rgba(128, 128, 128, 0.5);
+  border: 1px solid rgba(128, 128, 128, 0.45);
 }
 
-.theme-menu-caret {
-  color: var(--text-muted);
-  transition: transform 0.15s ease;
-}
-
-.theme-menu-trigger[aria-expanded="true"] .theme-menu-caret {
-  transform: rotate(180deg);
+.theme-menu-trigger .theme-menu-dot {
+  width: 12px;
+  height: 12px;
 }
 
 .theme-menu-popover {
@@ -712,8 +704,12 @@
   :root[data-theme="eco-autism"] .header-logo {
     font-size: 13px;
     letter-spacing: 0;
+    gap: 6px;
   }
-  :root[data-theme="eco-autism"] .theme-menu-trigger,
+  :root[data-theme="eco-autism"] .header-logo-mark {
+    width: 17px;
+    height: 17px;
+  }
   :root[data-theme="eco-autism"] .admin-control {
     font-size: 11px;
     padding: 8px 7px;
@@ -722,8 +718,9 @@
     margin-left: auto;
   }
   .theme-menu-trigger {
+    width: 44px;
+    height: 44px;
     min-height: 44px;
-    padding: 8px 10px;
   }
   .theme-menu-item {
     min-height: 40px;
@@ -813,8 +810,7 @@
 /* Instrument Sans runs wide: keep the full logo on a phone. */
 @media (max-width: 420px) {
   :root:is([data-theme="stone"], [data-theme="coal"]) .header-logo { font-size: 16px; letter-spacing: -0.035em; }
-  :root:is([data-theme="stone"], [data-theme="coal"]) .admin-control,
-  :root:is([data-theme="stone"], [data-theme="coal"]) .theme-menu-trigger { padding-left: 8px; padding-right: 8px; font-size: 12px; }
+  :root:is([data-theme="stone"], [data-theme="coal"]) .admin-control { padding-left: 8px; padding-right: 8px; font-size: 12px; }
 }
 
 /* =====================================================================

@@ -556,12 +556,13 @@ html, body {
   display: flex; align-items: center; gap: 24px;
 }
 .header-logo {
-  display: flex; align-items: center; cursor: pointer;
+  display: flex; align-items: center; gap: 8px; cursor: pointer;
   font-family: var(--font-display); font-weight: 700; font-size: 16px;
   letter-spacing: -0.025em; text-decoration: none;
   color: var(--text-primary); white-space: nowrap;
   border-radius: var(--radius-xs);
 }
+.header-logo-mark { width: 20px; height: 20px; flex-shrink: 0; display: block; }
 .header-logo:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .header-nav { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; }
 @media (min-width: 769px) and (max-width: 1180px) {
@@ -1824,7 +1825,8 @@ html, body, #root {
 
 @media (max-width: 480px) {
   .header { padding: 0 12px; gap: 8px; }
-  .header-logo { min-width: 0; }
+  .header-logo { min-width: 0; gap: 7px; }
+  .header-logo-mark { width: 18px; height: 18px; }
   .header-logo > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 }
 /* Personal coach accounts */

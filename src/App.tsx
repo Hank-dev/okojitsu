@@ -601,6 +601,12 @@ export default function App() {
             void navTo('home')
           }}
         >
+          <svg className="header-logo-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M 17.07 3.38 A 10 10 0 0 0 5.02 19.16 L 7.04 16.51 A 6.7 6.7 0 0 1 15.05 6.03 Z M 6.93 20.62 A 10 10 0 0 0 18.98 4.84 L 16.96 7.49 A 6.7 6.7 0 0 1 8.95 17.97 Z M 13.55 7.99 A 4.3 4.3 0 0 0 8.54 14.55 Z M 10.45 16.01 A 4.3 4.3 0 0 0 15.46 9.45 Z"
+              fill="var(--accent)"
+            />
+          </svg>
           <span>ØkoJitsu</span>
         </a>
         <nav className={`header-nav ${mobileMenuOpen ? 'open' : ''}`}>
@@ -613,13 +619,10 @@ export default function App() {
             aria-haspopup="menu"
             aria-expanded={themeMenuOpen}
             aria-label={`Color theme: ${activeThemeOption.label}`}
+            title={`Theme: ${activeThemeOption.label}`}
             onClick={() => setThemeMenuOpen(open => !open)}
           >
             <span className="theme-menu-dot" style={{ background: activeThemeOption.dot }} aria-hidden="true" />
-            <span className="theme-menu-label">{activeThemeOption.label}</span>
-            <svg className="theme-menu-caret" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-              <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
           </button>
           {themeMenuOpen && (
             <div className="theme-menu-popover" role="menu" aria-label="Choose color theme">
