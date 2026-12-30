@@ -897,6 +897,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "gameIds": [
       "seminar-standing-to-locked-hands",
       "seminar-denying-feet-disconnected",
+      "corbe-vietnam-lock-hands-before-stand-or-entangle",
       "seminar-full-process-seated",
       "standard-jj-0501-belly-up-vs-standing-top-player-surround-and-level-lower-game",
       "standard-jj-0243-open-guard-stack-pass-without-the-middle-defend-any-closed-connection",
@@ -939,6 +940,7 @@ export const ADVANCED_CURATED_BUNDLES: readonly CuratedAdvancedBundle[] = [
     "gameIds": [
       "custom-bd8d997b-d1c0-4e6c-a4d8-0c2ee37a457a",
       "custom-25cc9448-f8c3-478a-adec-9e0aed8e1693",
+      "corbe-vietnam-half-guard-flat-shoulders-pass",
       "standard-jj-0617-side-half-guard-clear-hands-to-get-under-elbow",
       "standard-jj-0618-side-half-guard-multiple-alignments-free-trapped-leg",
       "just-stand-up-quarter-guard",
@@ -2171,6 +2173,10 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
       },
       {
         "kind": "game",
+        "gameId": "corbe-vietnam-lock-hands-before-stand-or-entangle"
+      },
+      {
+        "kind": "game",
         "gameId": "seminar-full-process-seated"
       }
     ]
@@ -2210,6 +2216,10 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
           "wrist-pin-under-elbows",
           "wrist-pin-clearing-knee"
         ]
+      },
+      {
+        "kind": "game",
+        "gameId": "corbe-vietnam-half-guard-flat-shoulders-pass"
       }
     ]
   },

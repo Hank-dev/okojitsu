@@ -48380,5 +48380,87 @@
     ],
     "progression": null,
     "sourceUrl": "https://www.youtube.com/watch?v=-EqKgIjX7Sk&t=164s"
+  },
+  {
+    "id": "corbe-vietnam-lock-hands-before-stand-or-entangle",
+    "title": "Supine Guard — Lock Your Hands Before They Stand or Entangle",
+    "category": "guard-passing",
+    "source": "Deandre Corbe — Ho Chi Minh City Session",
+    "level": "intermediate",
+    "type": "terminal",
+    "startingPosition": "The bottom player is on their back. The top player stands and holds the legs, either with one leg between theirs or outside both legs.",
+    "players": [
+      {
+        "role": "Top player",
+        "objective": "Stay clear of their legs and keep their feet off the ground. Clear what is in front of you first.",
+        "winCondition": "Locking your hands around their hips or shoulders, chest-to-chest or chest-to-back, or getting a submission.",
+        "winType": "terminal",
+        "constraints": []
+      },
+      {
+        "role": "Bottom player",
+        "objective": "",
+        "winCondition": "Standing up, entangling a leg with your legs closed and their hips on the mat, or finishing a leg lock.",
+        "winType": "terminal",
+        "constraints": []
+      }
+    ],
+    "constraints": [],
+    "designRationale": "The bottom player's wins are smaller and easier on purpose, so the top player has to deal with all of them.",
+    "tags": [
+      "guard-passing",
+      "supine-guard",
+      "connection",
+      "leg-entanglement"
+    ],
+    "skills": [
+      "connection",
+      "segment"
+    ],
+    "progression": null,
+    "sourceUrl": "https://www.youtube.com/watch?v=O_IY6oA4qgM&t=62s"
+  },
+  {
+    "id": "corbe-vietnam-half-guard-flat-shoulders-pass",
+    "title": "Passing Half Guard — Keep the Shoulders Flat and Pass",
+    "category": "guard-passing",
+    "source": "Deandre Corbe — Nha Trang Seminar",
+    "level": "intermediate",
+    "type": "terminal",
+    "startingPosition": "Half guard. The top player has double underhooks, connected at the shoulders with the head down. The second start adds a knee shield, the third a butterfly hook.",
+    "players": [
+      {
+        "role": "Top player",
+        "objective": "Keep their shoulders flat and stay under the elbows, then clear their legs with yours.",
+        "winCondition": "Passing the guard, with your legs past theirs.",
+        "winType": "terminal",
+        "constraints": [
+          "After a win on top, use the next start on your next turn."
+        ]
+      },
+      {
+        "role": "Bottom player",
+        "objective": "",
+        "winCondition": "Getting both legs in front and sitting up with your back off the mat, both at the same time.",
+        "winType": "terminal",
+        "constraints": []
+      }
+    ],
+    "constraints": [],
+    "designRationale": "Lets you explore connecting to the upper body first and taking care of the legs afterwards.",
+    "tags": [
+      "guard-passing",
+      "half-guard",
+      "knee-shield",
+      "butterfly-hook",
+      "shoulders"
+    ],
+    "skills": [
+      "connection",
+      "immobilize",
+      "segment"
+    ],
+    "progression": null,
+    "sourceUrl": "https://www.youtube.com/watch?v=O_IY6oA4qgM&t=561s"
   }
 ]

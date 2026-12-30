@@ -73,6 +73,7 @@ export const PASSING_GROUPS = {
     "Choose the hip or shoulder connection": [
       'seminar-standing-to-locked-hands',
       'seminar-denying-feet-disconnected',
+      'corbe-vietnam-lock-hands-before-stand-or-entangle',
       'standard-jj-0246-seated-shin-to-shin-guard-vs-drop-pass',
       'standard-jj-0300-passing-with-feet-and-knee-position',
     ],
@@ -140,6 +141,7 @@ export const PASSING_GROUPS = {
       'standard-jj-0618-side-half-guard-multiple-alignments-free-trapped-leg',
       'standard-jj-0619-side-half-guard-full-combination',
       'custom-25cc9448-f8c3-478a-adec-9e0aed8e1693',
+      'corbe-vietnam-half-guard-flat-shoulders-pass',
     ],
   },
   "Finish and stabilize the pass": {
@@ -224,6 +226,7 @@ export const REVIEWED_PASSING_STARTS = {
   ],
   inside: [
     'seminar-standing-to-locked-hands',
+    'corbe-vietnam-lock-hands-before-stand-or-entangle',
     'wrist-pin-clearing-knee',
     'outside-camping-line-holding',
     'standard-jj-0166-line-holding-game',
@@ -239,6 +242,7 @@ export const REVIEWED_PASSING_STARTS = {
     'standard-jj-0850-continuous-guard-pass-disconnected-start',
   ],
   outside: [
+    'corbe-vietnam-lock-hands-before-stand-or-entangle',
     'outside-camping-outside-knee',
     'outside-camping-line-holding',
     'standard-jj-0166-line-holding-game',
@@ -273,6 +277,7 @@ export const REVIEWED_PASSING_STARTS = {
     'standard-jj-0851-continuous-guard-pass-connected-start-with-constraint-adaptation',
   ],
   shield: [
+    'corbe-vietnam-half-guard-flat-shoulders-pass',
     'standard-jj-0146-half-guard-standing-pass-game',
     'standard-jj-0615-half-guard-get-to-feet-and-reach-outside',
     'standard-jj-0616-half-guard-to-outside-with-chest-contact',
@@ -291,6 +296,7 @@ export const REVIEWED_PASSING_STARTS = {
     'standard-jj-0619-side-half-guard-full-combination',
     'custom-25cc9448-f8c3-478a-adec-9e0aed8e1693',
     'custom-bd8d997b-d1c0-4e6c-a4d8-0c2ee37a457a',
+    'corbe-vietnam-half-guard-flat-shoulders-pass',
   ],
   hips: [
     'seminar-guard-pass-hips-shoulders',

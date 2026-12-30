@@ -59,6 +59,8 @@ test('the subcategories hold every library game, and series games also stand whe
   assert.deepEqual(listedIn('just-stand-up-chest-no-hands'), ['Turtle', 'Pins & Mount'])
   assert.deepEqual(listedIn('corbe-london-stand-to-neutral'), ['Supine Guard', 'Seated & Butterfly Guard'])
   assert.deepEqual(listedIn('corbe-cebu-youth-guard-stay-connected'), ['Supine Guard'])
+  assert.deepEqual(listedIn('corbe-vietnam-lock-hands-before-stand-or-entangle'), ['Pass to the Hips or Shoulders'])
+  assert.deepEqual(listedIn('corbe-vietnam-half-guard-flat-shoulders-pass'), ['Passing Half Guard'])
   assert.deepEqual(listedIn('dlr-vs-standing'), ['Outside Guards'])
   assert.deepEqual(listedIn('diego-pato-inside-vs-standing'), ['Supine Guard'])
   assert.deepEqual(listedIn('standard-jj-0486-reverse-x-hip-collection-game'), ['Supine Guard'])
