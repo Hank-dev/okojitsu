@@ -30,7 +30,6 @@
   background: rgba(24, 27, 33, 0.94);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border);
 }
 
 .atlas-head-bar {
@@ -1863,8 +1862,6 @@ html, body, #root {
   display: flex;
   justify-content: flex-end;
   margin-top: 28px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
 }
 .finder-archive-link {
   padding: 4px 0;
@@ -1957,8 +1954,6 @@ html, body, #root {
   justify-content: space-between;
   gap: 8px 14px;
   margin: 12px 0 16px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border);
 }
 .finder-search-bar .finder-summary {
   margin: 0;
@@ -2046,8 +2041,6 @@ html, body, #root {
   gap: 6px 8px;
   align-items: baseline;
   margin: 0 0 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border);
   color: var(--text-secondary);
   font: 700 11px var(--font-mono);
   letter-spacing: 0.06em;
@@ -2090,7 +2083,6 @@ html, body, #root {
   padding: 18px 18px 20px 0;
   background: transparent;
   border: 0;
-  border-right: 1px solid var(--border);
   border-radius: 0;
   box-shadow: none;
 }
@@ -2226,9 +2218,7 @@ html, body, #root {
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 16px;
-  padding-bottom: 10px;
   margin-bottom: 14px;
-  border-bottom: 1px solid var(--border);
 }
 .finder-simple-section-copy { min-width: 0; flex: 1 1 280px; }
 .finder-simple-section-head h3 button { padding: 0; border: 0; background: none; text-align: left; }
@@ -2401,7 +2391,7 @@ html, body, #root {
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 12px;
-  padding: 11px 14px 10px;
+  padding: 11px 14px 6px;
 }
 .finder-series-head h4 { margin: 0; }
 .finder-series-open { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
@@ -2424,12 +2414,11 @@ html, body, #root {
   .series-steps .finder-card-rules { margin-left: 0; }
 }
 
-.finder-series-steps { list-style: none; margin: 0; padding: 0; }
+.finder-series-steps { list-style: none; margin: 0; padding: 0 0 7px; }
 .finder-series-step {
   display: flex;
   align-items: center;
   gap: 8px;
-  border-top: 1px solid var(--border);
   transition: background 0.12s;
 }
 .finder-series-step:hover { background: var(--bg-hover); }
@@ -2441,8 +2430,8 @@ html, body, #root {
   gap: 10px;
   flex: 1;
   min-width: 0;
-  min-height: 40px;
-  padding: 8px 14px;
+  min-height: 34px;
+  padding: 6px 14px;
   border: 0;
   background: transparent;
   text-align: left;
@@ -2487,7 +2476,6 @@ html, body, #root {
   .atlas-head-bar.has-tabs:has(.atlas-search, .finder-archive-exit) .finder-tabs {
     order: 3;
     flex: 1 1 100%;
-    border-top: 1px solid var(--border);
   }
   .atlas-head-bar.has-tabs .finder-tabs button {
     min-height: 44px;
@@ -2526,12 +2514,10 @@ html, body, #root {
     background: transparent;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    border-bottom: 0;
   }
-  .atlas-head-bar { min-height: 40px; padding: 3px 0; gap: 6px; border-bottom: 1px solid var(--border); }
-  .atlas-head-bar.has-tabs { padding: 0; gap: 6px; border-bottom: 1px solid var(--border); }
+  .atlas-head-bar { min-height: 40px; padding: 3px 0; gap: 6px; }
+  .atlas-head-bar.has-tabs { padding: 0; gap: 6px; }
   .atlas-head-bar.has-tabs .finder-tabs { justify-content: flex-start; border-bottom: 0; margin-bottom: -1px; }
-  .atlas-head-bar.has-tabs:has(.atlas-search, .finder-archive-exit) .finder-tabs { border-top: 1px solid var(--border); }
   .atlas-head-bar.has-tabs .finder-tabs button { min-height: 38px; padding: 7px 9px; }
   .atlas-head-bar.has-tabs .atlas-toolbar-actions,
   .atlas-head-bar.has-tabs .atlas-search { max-width: none; }
@@ -2560,7 +2546,7 @@ html, body, #root {
 
   /* The builder header has a text link too, so the tabs take their own row. */
   .builder-sidebar .atlas-head-bar.has-tabs { flex-wrap: wrap; justify-content: flex-end; }
-  .builder-sidebar .atlas-head-bar.has-tabs nav.finder-tabs { order: 3; flex: 1 1 100%; justify-content: flex-start; border-top: 1px solid var(--border); }
+  .builder-sidebar .atlas-head-bar.has-tabs nav.finder-tabs { order: 3; flex: 1 1 100%; justify-content: flex-start; }
 
   .finder-positions, .finder-positions.finder-engagements { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .finder-tabs { justify-content: flex-start; gap: 2px; }
@@ -2587,8 +2573,7 @@ html, body, #root {
     grid-template-columns: minmax(0, 1fr);
     align-items: baseline;
     gap: 2px;
-    padding-bottom: 4px;
-    margin-bottom: 5px;
+    margin-bottom: 8px;
   }
   .finder-simple-section-copy { display: contents; }
   .finder-simple-section-head h2,

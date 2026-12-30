@@ -367,7 +367,6 @@
 
 :root[data-theme="eco-autism"] .finder-sticky-chrome {
   background: #000000;
-  border-bottom: 1px solid var(--border-light);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
