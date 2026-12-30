@@ -133,3 +133,12 @@ export const sessionDrafts = sqliteTable('session_drafts', {
   index('idx_session_drafts_updated_at').on(table.updatedAt),
   index('idx_session_drafts_owner_updated').on(table.ownerId, table.updatedAt),
 ])
+
+/** How a class went. Kept apart from `sessions`, whose list is public. */
+export const classReviews = sqliteTable('class_reviews', {
+  sessionId: text('session_id').primaryKey().notNull(),
+  note: text('note').notNull(),
+  /** Game id → 'again', 'change' or 'drop'. */
+  gamesJson: text('games_json').notNull(),
+  updatedAt: text('updated_at').notNull(),
+})

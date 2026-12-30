@@ -2,6 +2,7 @@
 import type { CategoryMetaMap, Game, SessionPlan } from './types'
 import type { GameDraft, GameDraftPatch, GameDraftSummary } from './sharedGameDrafts'
 import type { SessionDraft, SessionDraftPatch, SessionDraftSummary } from './sharedSessionDrafts'
+import type { ClassReview, ClassReviewText } from './classReviews'
 
 const DEFAULT_TIMEOUT_MS = 15_000
 
@@ -230,6 +231,11 @@ export const deleteSharedSession = (id: string) => {
   deleteConditionalCache('/api/sessions')
   return api(at('/api/sessions', id), 'DELETE')
 }
+
+export const fetchClassReviews = async () => (await api<{ reviews: ClassReview[] }>('/api/class-reviews')).reviews
+/** Returns null when the review was emptied. Fails with status 409 when `replaces` is no longer the saved version. */
+export const saveClassReview = async (sessionId: string, text: ClassReviewText, replaces: string | null) =>
+  (await api<{ review: ClassReview | null }>(at('/api/class-reviews', sessionId), 'PUT', { ...text, replaces })).review
 
 /** Endpoints of one kind of live draft; `publish` returns what the draft became. */
 export type DraftApi<Draft, Patch, Summary, Published> = {

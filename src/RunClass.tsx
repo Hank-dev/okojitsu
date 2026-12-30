@@ -6,6 +6,8 @@ import { usePositionNames } from './AshiNames'
 import { withPositionNames } from './positionNames'
 import { getSourceDocumentRationale } from './sourceDocumentPresentation'
 import type { SessionTimelineItem } from './sessions'
+import ClassReviewForm from './ClassReviewForm'
+import type { ClassReview, SaveReview } from './classReviews'
 import { resolveSessionGame } from './sessionGameVariations'
 import type { SeriesStep } from './seriesSteps'
 import {
@@ -327,11 +329,13 @@ type Props = {
   gameById: GameLookup
   /** From `openTimerAlerts`. The caller disposes it. */
   alerts: TimerAlertEngine
+  /** For a coach who can edit the class: Finish class asks how it went before it closes. */
+  review?: { games: readonly { id: string; title: string }[]; saved?: ClassReview; onSave: SaveReview }
   onClose: () => void
 }
 
 /** Runs a class block by block, with a timer for each game. Give it the session id as key. */
-export default function RunClass({ session, timeline, gameById, alerts, onClose }: Props) {
+export default function RunClass({ session, timeline, gameById, alerts, review, onClose }: Props) {
   const blocks = useMemo(() => buildBlocks(timeline, gameById), [timeline, gameById])
   const stationByKey = useMemo(() => new Map(blocks.flatMap(block => block.stations).map(station => [station.key, station])), [blocks])
 
@@ -341,6 +345,8 @@ export default function RunClass({ session, timeline, gameById, alerts, onClose 
   const [stationIndex, setStationIndex] = useState(0) // which parallel game a phone shows
   const [sheet, setSheet] = useState<'timer' | 'blocks' | null>(null)
   const [ringing, setRinging] = useState<Station | null>(null)
+  const [reviewing, setReviewing] = useState(false)
+  const reviewDirtyRef = useRef(false)
   const [testFeedback, setTestFeedback] = useState('')
   const [capabilities] = useState(detectTimerAlertCapabilities)
   const [alertPrefs, setAlertPrefs] = useState(loadTimerAlertPreferences)
@@ -498,9 +504,19 @@ export default function RunClass({ session, timeline, gameById, alerts, onClose 
     storeTimers(session.id, new Map())
     onClose()
   }
+  const finish = () => {
+    if (!review) return close()
+    if (hasRunningTimer(timersRef.current.values(), Date.now()) && !window.confirm('A game timer is still running. Finish class?')) return
+    alerts.stopAlarm()
+    setRinging(null)
+    saveTimers(new Map())
+    setSheet(null)
+    reviewDirtyRef.current = false
+    setReviewing(true)
+  }
 
   const onArrowKey = useEffectEvent((event: KeyboardEvent) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || (event.target instanceof HTMLElement && event.target.matches('input, textarea, select, [contenteditable="true"]'))) return
+    if (reviewing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || (event.target instanceof HTMLElement && event.target.matches('input, textarea, select, [contenteditable="true"]'))) return
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
     event.preventDefault()
     goTo(index + (event.key === 'ArrowRight' ? 1 : -1))
@@ -562,7 +578,7 @@ export default function RunClass({ session, timeline, gameById, alerts, onClose 
   const isParallel = stations.length > 1
   const nextTitle = blocks[index + 1]?.title
   const isLastBlock = nextTitle === undefined
-  const goNext = () => isLastBlock ? close() : goTo(index + 1)
+  const goNext = () => isLastBlock ? finish() : goTo(index + 1)
 
   const shown = stations[isParallel ? stationIndex : 0]
   const shownTimer = timerOf(shown)
@@ -582,159 +598,162 @@ export default function RunClass({ session, timeline, gameById, alerts, onClose 
   return <div className="session-run-overlay" role="presentation">
     <dialog
       ref={dialogRef}
-      className={`session-run-dialog${ringing ? ' has-alarm' : ''}${isParallel ? ' has-parallel' : ''}`}
+      className={`session-run-dialog${ringing ? ' has-alarm' : ''}${isParallel ? ' has-parallel' : ''}${reviewing ? ' is-reviewing' : ''}`}
       aria-label={`Run class: ${session.title}`}
       tabIndex={-1}
       onCancel={event => {
         event.preventDefault()
+        if (reviewing && reviewDirtyRef.current) return // Escape never throws away what was written
         if (sheet) setSheet(null)
         else close()
       }}
     >
-      <header className="session-run-header">
-        <div className="session-run-header-lead">
-          <button
-            type="button"
-            className="session-run-block-pill"
-            aria-expanded={sheet === 'blocks'}
-            aria-controls="session-run-blocks-sheet"
-            aria-label={`Class blocks, block ${index + 1} of ${blocks.length}`}
-            onClick={() => setSheet(sheet === 'blocks' ? null : 'blocks')}
-          >
-            <span>{index + 1} / {blocks.length}</span>
-            <svg className="session-run-pill-caret" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
-          </button>
-          <div className="session-run-header-copy">
-            <div className="session-run-class-title">{session.title}</div>
-          </div>
-        </div>
-        <div className="session-run-header-actions">
-          {nextToFinish && nextToFinish.station.blockIndex !== index && (
-            <button type="button" className="session-run-active-pill" onClick={() => goTo(nextToFinish.station.blockIndex)}>
-              <span className="session-run-active-pill-prefix">Block </span>
-              <span className="session-run-active-pill-short">#</span>
-              {nextToFinish.station.blockIndex + 1} · {formatRemainingTime(nextToFinish.timer.remainingSeconds)}
+      {reviewing && review ? <ClassReviewForm {...review} skipLabel="Skip" onSkip={close} onSaved={close} onBack={() => setReviewing(false)} dirtyRef={reviewDirtyRef} /> : <>
+        <header className="session-run-header">
+          <div className="session-run-header-lead">
+            <button
+              type="button"
+              className="session-run-block-pill"
+              aria-expanded={sheet === 'blocks'}
+              aria-controls="session-run-blocks-sheet"
+              aria-label={`Class blocks, block ${index + 1} of ${blocks.length}`}
+              onClick={() => setSheet(sheet === 'blocks' ? null : 'blocks')}
+            >
+              <span>{index + 1} / {blocks.length}</span>
+              <svg className="session-run-pill-caret" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
             </button>
-          )}
-          <button type="button" className="btn btn-secondary session-run-exit" aria-label="Exit class" onClick={close}>
-            Exit<span className="session-run-exit-desktop"> class</span>
-          </button>
-        </div>
-      </header>
-      <div className="session-run-progressbar" role="progressbar" aria-label="Class game progress" aria-valuemin={1} aria-valuemax={blocks.length} aria-valuenow={index + 1}><span style={{ width: `${((index + 1) / blocks.length) * 100}%` }} /></div>
-      {ringing && (
-        <div className="session-run-alarm-banner" role="alert">
-          <div className="session-run-alarm-copy">
-            <strong>Time’s up</strong>
-            <span>{ringing.title}</span>
+            <div className="session-run-header-copy">
+              <div className="session-run-class-title">{session.title}</div>
+            </div>
           </div>
-          <div className="session-run-alarm-actions">
-            <button type="button" className="btn btn-primary" onClick={() => dismissAlarm(ringing.key)}>Stop alarm</button>
-            <button type="button" className="btn btn-secondary" onClick={() => actions.addMinute(ringing)}>+1 min</button>
-            {ringing.blockIndex !== index
-              ? <button type="button" className="btn btn-secondary" onClick={() => goTo(ringing.blockIndex)}>Block {ringing.blockIndex + 1}</button>
-              : !isLastBlock && <button type="button" className="btn btn-secondary" onClick={goNext}>Next block</button>}
-          </div>
-        </div>
-      )}
-      {isParallel && (
-        <div className="session-run-parallel-tabs" role="tablist" aria-label="Parallel games">
-          {stations.map((station, i) => {
-            const timer = timerOf(station)
-            return (
-              <button
-                key={station.key}
-                type="button"
-                role="tab"
-                aria-selected={stationIndex === i}
-                className={`session-run-parallel-tab${timer.status === 'running' ? ' is-running' : ''}${ringing?.key === station.key ? ' is-ringing' : ''}`}
-                onClick={() => setStationIndex(i)}
-              >
-                <span className="session-run-parallel-tab-title">{i + 1}. {station.title}</span>
-                <span className="session-run-parallel-tab-time">{formatRemainingTime(timer.remainingSeconds)}</span>
+          <div className="session-run-header-actions">
+            {nextToFinish && nextToFinish.station.blockIndex !== index && (
+              <button type="button" className="session-run-active-pill" onClick={() => goTo(nextToFinish.station.blockIndex)}>
+                <span className="session-run-active-pill-prefix">Block </span>
+                <span className="session-run-active-pill-short">#</span>
+                {nextToFinish.station.blockIndex + 1} · {formatRemainingTime(nextToFinish.timer.remainingSeconds)}
               </button>
-            )
+            )}
+            <button type="button" className="btn btn-secondary session-run-exit" aria-label="Exit class" onClick={close}>
+              Exit<span className="session-run-exit-desktop"> class</span>
+            </button>
+          </div>
+        </header>
+        <div className="session-run-progressbar" role="progressbar" aria-label="Class game progress" aria-valuemin={1} aria-valuemax={blocks.length} aria-valuenow={index + 1}><span style={{ width: `${((index + 1) / blocks.length) * 100}%` }} /></div>
+        {ringing && (
+          <div className="session-run-alarm-banner" role="alert">
+            <div className="session-run-alarm-copy">
+              <strong>Time’s up</strong>
+              <span>{ringing.title}</span>
+            </div>
+            <div className="session-run-alarm-actions">
+              <button type="button" className="btn btn-primary" onClick={() => dismissAlarm(ringing.key)}>Stop alarm</button>
+              <button type="button" className="btn btn-secondary" onClick={() => actions.addMinute(ringing)}>+1 min</button>
+              {ringing.blockIndex !== index
+                ? <button type="button" className="btn btn-secondary" onClick={() => goTo(ringing.blockIndex)}>Block {ringing.blockIndex + 1}</button>
+                : !isLastBlock && <button type="button" className="btn btn-secondary" onClick={goNext}>Next block</button>}
+            </div>
+          </div>
+        )}
+        {isParallel && (
+          <div className="session-run-parallel-tabs" role="tablist" aria-label="Parallel games">
+            {stations.map((station, i) => {
+              const timer = timerOf(station)
+              return (
+                <button
+                  key={station.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={stationIndex === i}
+                  className={`session-run-parallel-tab${timer.status === 'running' ? ' is-running' : ''}${ringing?.key === station.key ? ' is-ringing' : ''}`}
+                  onClick={() => setStationIndex(i)}
+                >
+                  <span className="session-run-parallel-tab-title">{i + 1}. {station.title}</span>
+                  <span className="session-run-parallel-tab-time">{formatRemainingTime(timer.remainingSeconds)}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+        {sheet && <div className="session-run-sheet-backdrop" aria-hidden="true" onClick={() => setSheet(null)} />}
+        {sheet === 'blocks' && (
+          <section id="session-run-blocks-sheet" className="session-run-blocks-sheet" aria-label="Class flow">
+            <div className="session-run-sheet-head">
+              <div className="session-run-sheet-title">
+                <strong>Class flow</strong>
+                <span className="session-run-timer-badge">{index + 1} of {blocks.length} · {session.duration} min</span>
+              </div>
+              <button type="button" className="session-run-sheet-close" aria-label="Close class flow" onClick={() => setSheet(null)}>Done</button>
+            </div>
+            <div className="session-run-blocks-list">{blockList}</div>
+            {session.notes && (
+              <div className="session-run-blocks-notes">
+                <strong>Class notes</strong>
+                <p>{session.notes}</p>
+              </div>
+            )}
+          </section>
+        )}
+        <div className={`session-run-body${isParallel ? ' is-parallel' : ''}`}>
+          {stations.map((station, i) => {
+            const number = isParallel ? i + 1 : undefined
+            return <div key={station.key} className={`session-run-station${station === shown ? '' : ' is-mobile-hidden'}`} role={number ? 'group' : undefined} aria-label={number ? `Game ${number}` : undefined}>
+              <StationText
+                station={station} item={item} stationNumber={number} blockCount={blocks.length} endMinute={blocks[blocks.length - 1].item.endMinute}
+                nextTitle={nextTitle} classNotes={session.notes} gameById={gameById}
+                onNext={goNext} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
+              />
+              <StationTimer
+                station={station} timer={timerOf(station)} actions={actions} isRinging={ringing?.key === station.key}
+                isSheetOpen={sheet === 'timer' && station === shown} onCloseSheet={() => setSheet(null)}
+                screenAwake={wakeLock.active} alertPrefs={alertPrefs} capabilities={capabilities} testFeedback={testFeedback}
+                onTogglePref={togglePref} onTestAlerts={() => { void testAlerts() }}
+                finishedHint={isParallel ? undefined : `Ready to move on? Choose ${isLastBlock ? 'Finish class' : 'Next block'}, or add a minute.`}
+              >{!isParallel && agenda}</StationTimer>
+            </div>
           })}
+          {isParallel && <aside className="session-run-parallel-agenda">{agenda}</aside>}
         </div>
-      )}
-      {sheet && <div className="session-run-sheet-backdrop" aria-hidden="true" onClick={() => setSheet(null)} />}
-      {sheet === 'blocks' && (
-        <section id="session-run-blocks-sheet" className="session-run-blocks-sheet" aria-label="Class flow">
-          <div className="session-run-sheet-head">
-            <div className="session-run-sheet-title">
-              <strong>Class flow</strong>
-              <span className="session-run-timer-badge">{index + 1} of {blocks.length} · {session.duration} min</span>
-            </div>
-            <button type="button" className="session-run-sheet-close" aria-label="Close class flow" onClick={() => setSheet(null)}>Done</button>
-          </div>
-          <div className="session-run-blocks-list">{blockList}</div>
-          {session.notes && (
-            <div className="session-run-blocks-notes">
-              <strong>Class notes</strong>
-              <p>{session.notes}</p>
-            </div>
-          )}
-        </section>
-      )}
-      <div className={`session-run-body${isParallel ? ' is-parallel' : ''}`}>
-        {stations.map((station, i) => {
-          const number = isParallel ? i + 1 : undefined
-          return <div key={station.key} className={`session-run-station${station === shown ? '' : ' is-mobile-hidden'}`} role={number ? 'group' : undefined} aria-label={number ? `Game ${number}` : undefined}>
-            <StationText
-              station={station} item={item} stationNumber={number} blockCount={blocks.length} endMinute={blocks[blocks.length - 1].item.endMinute}
-              nextTitle={nextTitle} classNotes={session.notes} gameById={gameById}
-              onNext={goNext} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
-            />
-            <StationTimer
-              station={station} timer={timerOf(station)} actions={actions} isRinging={ringing?.key === station.key}
-              isSheetOpen={sheet === 'timer' && station === shown} onCloseSheet={() => setSheet(null)}
-              screenAwake={wakeLock.active} alertPrefs={alertPrefs} capabilities={capabilities} testFeedback={testFeedback}
-              onTogglePref={togglePref} onTestAlerts={() => { void testAlerts() }}
-              finishedHint={isParallel ? undefined : `Ready to move on? Choose ${isLastBlock ? 'Finish class' : 'Next block'}, or add a minute.`}
-            >{!isParallel && agenda}</StationTimer>
-          </div>
-        })}
-        {isParallel && <aside className="session-run-parallel-agenda">{agenda}</aside>}
-      </div>
-      <footer className={`session-run-controls${isShownLive ? ` is-timer-${shownState}` : ''}`}>
-        <button type="button" className="btn btn-secondary session-run-nav-btn session-run-nav-prev" aria-label="Previous block" disabled={index === 0} onClick={() => goTo(index - 1)}>
-          <span className="session-run-nav-arrow" aria-hidden="true">‹</span>
-          <span className="session-run-nav-label">Previous block</span>
-        </button>
-        <div className="session-run-next">
-          <span>{isLastBlock ? 'Last block' : 'Up next'}</span>
-          <strong>{nextTitle ?? session.title}</strong>
-        </div>
-        <div className="session-run-dock-timer">
-          <button
-            type="button"
-            className={`session-run-dock-clock${isShownLive ? ` is-${shownState}` : ''}${sheet === 'timer' ? ' is-open' : ''}`}
-            aria-expanded={sheet === 'timer'}
-            aria-label={`Timer ${formatRemainingTime(shownTimer.remainingSeconds)}, ${shownState}. Open timer controls`}
-            onClick={() => setSheet(sheet === 'timer' ? null : 'timer')}
-          >
-            <span className={`session-run-dock-dot${isShownLive ? ` is-${shownState}` : alertsMuted ? ' is-muted' : ''}`} aria-hidden="true" />
-            <span className="session-run-dock-digits">{formatRemainingTime(shownTimer.remainingSeconds)}</span>
-            <svg className="session-run-dock-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" /></svg>
+        <footer className={`session-run-controls${isShownLive ? ` is-timer-${shownState}` : ''}`}>
+          <button type="button" className="btn btn-secondary session-run-nav-btn session-run-nav-prev" aria-label="Previous block" disabled={index === 0} onClick={() => goTo(index - 1)}>
+            <span className="session-run-nav-arrow" aria-hidden="true">‹</span>
+            <span className="session-run-nav-label">Previous block</span>
           </button>
-          <button
-            type="button"
-            className={`btn ${dockButton === 'pause' ? 'btn-secondary' : 'btn-primary'} session-run-dock-action${dockButton === 'stop' ? ' is-stop-alarm' : ''}`}
-            aria-label={DOCK_BUTTONS[dockButton].label}
-            onClick={pressDockButton}
-          >
-            {DOCK_BUTTONS[dockButton].icon}
-            <span>{DOCK_BUTTONS[dockButton].text}</span>
+          <div className="session-run-next">
+            <span>{isLastBlock ? 'Last block' : 'Up next'}</span>
+            <strong>{nextTitle ?? session.title}</strong>
+          </div>
+          <div className="session-run-dock-timer">
+            <button
+              type="button"
+              className={`session-run-dock-clock${isShownLive ? ` is-${shownState}` : ''}${sheet === 'timer' ? ' is-open' : ''}`}
+              aria-expanded={sheet === 'timer'}
+              aria-label={`Timer ${formatRemainingTime(shownTimer.remainingSeconds)}, ${shownState}. Open timer controls`}
+              onClick={() => setSheet(sheet === 'timer' ? null : 'timer')}
+            >
+              <span className={`session-run-dock-dot${isShownLive ? ` is-${shownState}` : alertsMuted ? ' is-muted' : ''}`} aria-hidden="true" />
+              <span className="session-run-dock-digits">{formatRemainingTime(shownTimer.remainingSeconds)}</span>
+              <svg className="session-run-dock-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" /></svg>
+            </button>
+            <button
+              type="button"
+              className={`btn ${dockButton === 'pause' ? 'btn-secondary' : 'btn-primary'} session-run-dock-action${dockButton === 'stop' ? ' is-stop-alarm' : ''}`}
+              aria-label={DOCK_BUTTONS[dockButton].label}
+              onClick={pressDockButton}
+            >
+              {DOCK_BUTTONS[dockButton].icon}
+              <span>{DOCK_BUTTONS[dockButton].text}</span>
+            </button>
+            {!isShownRinging && shownTimer.hasStarted && (
+              <button type="button" className="btn btn-secondary session-run-dock-plus" aria-label="Add one minute" onClick={() => actions.addMinute(shown)}>+1m</button>
+            )}
+          </div>
+          <button type="button" className="btn btn-primary session-run-nav-btn session-run-nav-next" aria-label={isLastBlock ? 'Finish class' : 'Next block'} onClick={goNext}>
+            <span className="session-run-nav-label">{isLastBlock ? 'Finish class' : 'Next block'}</span>
+            <span className="session-run-nav-arrow" aria-hidden="true">{isLastBlock ? '✓' : '›'}</span>
           </button>
-          {!isShownRinging && shownTimer.hasStarted && (
-            <button type="button" className="btn btn-secondary session-run-dock-plus" aria-label="Add one minute" onClick={() => actions.addMinute(shown)}>+1m</button>
-          )}
-        </div>
-        <button type="button" className="btn btn-primary session-run-nav-btn session-run-nav-next" aria-label={isLastBlock ? 'Finish class' : 'Next block'} onClick={goNext}>
-          <span className="session-run-nav-label">{isLastBlock ? 'Finish class' : 'Next block'}</span>
-          <span className="session-run-nav-arrow" aria-hidden="true">{isLastBlock ? '✓' : '›'}</span>
-        </button>
-      </footer>
+        </footer>
+      </>}
     </dialog>
   </div>
 }

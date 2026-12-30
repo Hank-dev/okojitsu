@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MutableRefObject } from 'react'
 import type { CategoryMetaMap, Game, SessionGame, SessionPlan } from './types'
+import { VERDICT_LABELS, type ClassReview } from './classReviews'
 import { LEVEL_META } from './types'
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -89,8 +90,8 @@ function SortableTechniqueSlot({ slot, index, onChange, onRemove, onFocus, onBlu
   </div>
 }
 
-function SessionSlotGame({ slot, game, onOpen, onAdjust, onDurationChange, onNotesChange, onFieldFocus, onFieldBlur, onRemove, onPair, positionLabel }: {
-  slot: SessionGame; game: Game | undefined
+function SessionSlotGame({ slot, game, onOpen, onAdjust, onDurationChange, onNotesChange, onFieldFocus, onFieldBlur, onRemove, onPair, positionLabel, lastReview }: {
+  slot: SessionGame; game: Game | undefined; lastReview?: ClassReview
   onOpen: (slot: SessionGame, game: Game) => void; onAdjust: (slot: SessionGame, game: Game) => void
   onDurationChange: (id: string, duration: number) => void; onNotesChange: (id: string, notes: string) => void
   onFieldFocus: () => void; onFieldBlur: () => void
@@ -99,6 +100,7 @@ function SessionSlotGame({ slot, game, onOpen, onAdjust, onDurationChange, onNot
   const [cueOpen, setCueOpen] = useState(false)
   const title = game?.title ?? 'Unavailable game'
   const showCue = cueOpen || Boolean(slot.notes)
+  const lastVerdict = lastReview?.games[slot.gameId]
   return <div className="session-slot-game">
     <div className="session-slot-line">
       {game ? <button type="button" className="session-slot-title" onClick={() => onOpen(slot, game)}>{title}</button> : <strong className="session-slot-title">{title}</strong>}
@@ -106,6 +108,7 @@ function SessionSlotGame({ slot, game, onOpen, onAdjust, onDurationChange, onNot
     </div>
     <div className="session-slot-actions">
       {game && <span className="session-slot-cat">{positionLabel(game)}</span>}
+      {lastVerdict && <span className="session-slot-last">Last time: {VERDICT_LABELS[lastVerdict]}</span>}
       {game && <button type="button" className={slot.variation ? 'is-adjusted' : undefined} aria-label={slot.variation ? `Adjusted: edit ${title} for this session` : `Adjust ${title} for this session`} onClick={() => onAdjust(slot, game)}>{slot.variation ? 'Adjusted' : 'Adjust'}</button>}
       {!showCue && <button type="button" aria-label={`Add cue for ${title}`} onClick={() => setCueOpen(true)}>Add cue</button>}
       {onPair && <button type="button" onClick={onPair}>Pair with next</button>}
@@ -150,12 +153,14 @@ export type BuilderDraftActions = {
   discard: () => Promise<boolean>
 }
 
-export default function BuilderPage({ draft, games, viewableGames, sessions, extraSearchText, onSearch, categoryMeta, isAdmin, seriesPlaces, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onOpenSeminar, registerExitGuard, onDraftSaved, builderActionsRef }: {
+export default function BuilderPage({ draft, games, viewableGames, sessions, lastReview, extraSearchText, onSearch, categoryMeta, isAdmin, seriesPlaces, onPublished, onDiscarded, onClose, onRefreshGames, onRefreshSessions, onSelect, onOpenSeminar, registerExitGuard, onDraftSaved, builderActionsRef }: {
   draft: SessionDraft
   games: Game[]
   /** The library plus the removed games that still show as steps in a series. */
   viewableGames: Game[]
   sessions: SessionPlan[]
+  /** How the class went that this draft edits or was copied from. */
+  lastReview?: ClassReview
   extraSearchText?: ReadonlyMap<string, string> | null
   onSearch: () => void
   categoryMeta: CategoryMetaMap
@@ -467,6 +472,7 @@ export default function BuilderPage({ draft, games, viewableGames, sessions, ext
               <div className="session-form-field session-form-notes"><label htmlFor="session-notes">Notes</label><textarea id="session-notes" rows={1} value={notes} {...field('notes')} /></div>
             </div>
           </header>
+          {lastReview?.note && <p className="builder-last-note"><strong>Last time</strong> {lastReview.note}</p>}
           <section className="builder-plan" aria-label="Session">
             <DndContext sensors={dragSensors} collisionDetection={closestCenter} onDragEnd={reorderSlot}>
               <SortableContext items={blocks.map(block => block.game.gameId)} strategy={verticalListSortingStrategy}>
@@ -476,7 +482,7 @@ export default function BuilderPage({ draft, games, viewableGames, sessions, ext
                     if (slot.kind === 'technique') return <SortableTechniqueSlot key={slot.gameId} slot={slot} index={index} onChange={(name, value) => updateSlot(slot.gameId, name, value)} onRemove={() => removeSlot(slot.gameId)} onFocus={() => liveDraft.beginField('games')} onBlur={() => liveDraft.endField('games')} />
                     const nextBlock = blocks[index + 1]
                     const partner = parallelGame ?? (canPairSessionGames(slot, nextBlock?.game, nextBlock?.parallelGame) ? nextBlock.game : undefined)
-                    return <SortableSessionSlot key={slot.gameId} block={block} index={index} gameById={gameById}
+                    return <SortableSessionSlot key={slot.gameId} block={block} index={index} gameById={gameById} lastReview={lastReview}
                       onOpen={openSlotGame}
                       onAdjust={(entry, game) => setAdjustingGame({ sourceId: entry.gameId, source: activeGameById.get(entry.gameId), game: entry.variation ? structuredClone(game) : createSessionGameVariation(game) })}
                       onDurationChange={(id, duration) => updateSlot(id, 'duration', duration)}

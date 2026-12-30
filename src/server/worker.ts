@@ -4,8 +4,10 @@ import { isSessionGame, isSessionPlan } from '../sharedSessions'
 import { applySessionDraftPatches, isEmptySessionDraft, isSessionDraft, isSessionDraftDate, isSessionDraftPatch, type SessionDraft } from '../sharedSessionDrafts'
 import { CATEGORY_META, type CategoryMeta, type Game, type SessionPlan } from '../types'
 import type { Account } from '../accounts'
+import { isClassReviewText } from '../classReviews'
 import { D1CustomCategoryStore, D1CustomGameStore, D1DeletedSeedGameStore, type CategoryStore, type CustomGameStore, type DeletedSeedGameStore } from './customGameStore'
 import { D1GameDraftStore, type GameDraftStore } from './gameDraftStore'
+import { D1ClassReviewStore, type ClassReviewStore } from './classReviewStore'
 import { D1SessionStore, type D1Database, type SessionStore } from './sessionStore'
 import { D1SessionDraftStore, type SessionDraftStore } from './sessionDraftStore'
 import { canManageAdministrators, configureOwner, isOwnerEmail, ownerEmail } from './owner'
@@ -39,6 +41,7 @@ type WorkerDependencies = {
   deletedSeedGameStore: DeletedSeedGameStore
   draftStore: GameDraftStore
   sessionDraftStore: SessionDraftStore
+  reviewStore: ClassReviewStore
   isAdmin(request: Request): Promise<boolean>
   getUser?(request: Request): Promise<Account | null>
   loadGames(): Promise<GamesSnapshotPayload>
@@ -580,6 +583,29 @@ async function sessionRoutes(context: Context) {
   return error('Session not found.', 404)
 }
 
+/** How classes went. Private: admins get every review, a coach those of their own classes. */
+async function classReviewRoutes(context: Context) {
+  const { request, url, deps, user, coach, admin } = context
+  if (!canPlan(context)) return error('An approved coach account is required.', user ? 403 : 401)
+  if (url.pathname === '/api/class-reviews') {
+    if (request.method !== 'GET') return error('Method not allowed.', 405)
+    return json({ reviews: await deps.reviewStore.list(admin ? undefined : coach!.id) })
+  }
+  const sessionId = pathId(url.pathname, '/api/class-reviews/')
+  if (!sessionId) return error('Not found.', 404)
+  if (request.method !== 'PUT') return error('Method not allowed.', 405)
+  const session = await deps.store.get(sessionId)
+  if (!session) return error('Session not found.', 404)
+  if (!owns(context, session.ownerId)) return error('You can only review your own sessions.', 403)
+  const parsed = await readJson(request)
+  if (parsed.kind === 'response') return parsed.response
+  const text = { note: field(parsed.value, 'note'), games: field(parsed.value, 'games') }
+  const replaces = field(parsed.value, 'replaces')
+  if (!isClassReviewText(text) || (replaces !== null && typeof replaces !== 'string')) return error('A valid class review is required.', 400)
+  const saved = await deps.reviewStore.save(sessionId, text, replaces)
+  return saved.kind === 'saved' ? json({ review: saved.review }) : error('Someone else changed the review of this class. Save again to replace theirs.', 409)
+}
+
 async function libraryGames(deps: WorkerDependencies) {
   const [seedGames, customGames, deletedSeedIds, retiredIds, restoredIds] = await Promise.all([
     getSeedGames(),
@@ -708,6 +734,7 @@ async function gameRoutes({ request, url, deps, admin }: Context) {
 const ROUTES: [base: string, handle: (context: Context) => Promise<Response>, failure: string][] = [
   ['/api/game-drafts', gameDraftRoutes, 'Unable to access live game drafts.'],
   ['/api/session-drafts', sessionDraftRoutes, 'Unable to access live session drafts.'],
+  ['/api/class-reviews', classReviewRoutes, 'Unable to access class reviews.'],
   ['/api/sessions', sessionRoutes, 'Unable to access shared sessions.'],
   ['/api/games', gameRoutes, 'Unable to access shared games.'],
   ['/api/categories', gameRoutes, 'Unable to access shared games.'],
@@ -818,6 +845,7 @@ export default {
         deletedSeedGameStore: new D1DeletedSeedGameStore(db),
         draftStore: new D1GameDraftStore(db),
         sessionDraftStore: new D1SessionDraftStore(db),
+        reviewStore: new D1ClassReviewStore(db),
         isAdmin: async () => isAdmin,
         getUser: async () => user,
         loadGames: () => loadGames(db),

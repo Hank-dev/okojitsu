@@ -5,8 +5,9 @@ import LazyGameDetailModal from './LazyGameDetailModal'
 import type { SessionGameContext } from './GameDetail'
 import SessionDraftList from './SessionDraftList'
 import type { AccountSession } from './accounts'
+import type { ClassReview, ClassReviewText } from './classReviews'
 import {
-  api, deleteSharedSession, errorMessage, fetchSharedGames, fetchSharedSessions, prefetchSharedGames, prefetchSharedSessions, readCachedSharedGames, readCachedSharedSessions, sessionDrafts, setGameArchived, type SharedGames,
+  api, ApiError, deleteSharedSession, errorMessage, fetchClassReviews, fetchSharedGames, fetchSharedSessions, prefetchSharedGames, prefetchSharedSessions, readCachedSharedGames, readCachedSharedSessions, saveClassReview, sessionDrafts, setGameArchived, type SharedGames,
 } from './api'
 import { usePolling } from './usePolling'
 import { createDraftNavigation } from './draftNavigation'
@@ -73,6 +74,8 @@ const ACCOUNT_REFRESH_MS = 30_000
 const SHARED_GAMES_REFRESH_MS = 30_000
 const SHARED_SESSIONS_REFRESH_MS = 60_000
 const SESSION_DRAFT_LIST_REFRESH_MS = 5_000
+const CLASS_REVIEWS_REFRESH_MS = 60_000
+const NO_REVIEWS: ReadonlyMap<string, ClassReview> = new Map()
 const NO_SHARED_GAMES: SharedGames = { games: [], categories: {}, deletedSeedGameIds: [], deletedCategoryIds: [] }
 const EMPTY_GAMES: Game[] = []
 
@@ -249,6 +252,38 @@ export default function App() {
       sessionFailed(cause)
     }
   }
+
+  // ---------- How classes went ----------
+  const [classReviews, setClassReviews] = useState(NO_REVIEWS)
+  const reviewRequestIdRef = useRef(0)
+  const refreshClassReviews = useCallback(async () => {
+    const requestId = ++reviewRequestIdRef.current
+    try {
+      const loaded = await fetchClassReviews()
+      if (requestId === reviewRequestIdRef.current) setClassReviews(new Map(loaded.map(review => [review.sessionId, review])))
+    } catch {} // the classes work without them, and the server never lets an unseen review be overwritten
+  }, [])
+  usePolling(refreshClassReviews, CLASS_REVIEWS_REFRESH_MS, canPlan && (page === 'sessions' || page === 'builder'))
+  useEffect(() => {
+    if (canPlan) return
+    reviewRequestIdRef.current += 1
+    setClassReviews(NO_REVIEWS)
+  }, [canPlan])
+  const saveReview = useCallback(async (sessionId: string, text: ClassReviewText, replaces: string | null) => {
+    try {
+      const review = await saveClassReview(sessionId, text, replaces)
+      reviewRequestIdRef.current += 1
+      setClassReviews(current => {
+        const next = new Map(current)
+        if (review) next.set(sessionId, review)
+        else next.delete(sessionId)
+        return next
+      })
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 409) await refreshClassReviews()
+      throw cause
+    }
+  }, [refreshClassReviews])
 
   const [liveSessionDrafts, setLiveSessionDrafts] = useState<SessionDraftSummary[]>([])
   const [activeSessionDraft, setActiveSessionDraft] = useState<SessionDraft | null>(null)
@@ -652,6 +687,7 @@ export default function App() {
               games={allGames}
               viewableGames={viewableGames}
               sessions={sessions}
+              lastReview={classReviews.get(activeSessionDraft.sourceSessionId ?? '')}
               extraSearchText={seminarSearchText}
               onSearch={ensureSeminarSearch}
               categoryMeta={categoryMeta}
@@ -689,6 +725,8 @@ export default function App() {
             syncError={sessionSyncError}
             onRetry={refreshSharedSessions}
             onDeleteSession={removeSharedSession}
+            classReviews={classReviews}
+            onSaveReview={saveReview}
             liveSessionDrafts={liveSessionDrafts}
             sessionDraftError={sessionDraftError}
             sessionDraftLoading={!sessionDraftsLoaded}

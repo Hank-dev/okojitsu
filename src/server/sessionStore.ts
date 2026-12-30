@@ -130,7 +130,10 @@ export class D1SessionStore implements SessionStore {
   }
 
   async delete(id: string) {
-    const result = await this.db.prepare('DELETE FROM sessions WHERE id = ?').bind(id).run()
+    const [result] = await this.db.batch([
+      this.db.prepare('DELETE FROM sessions WHERE id = ?').bind(id),
+      this.db.prepare('DELETE FROM class_reviews WHERE session_id = ?').bind(id),
+    ])
     return changes(result) > 0
   }
 }

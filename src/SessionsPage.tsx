@@ -14,6 +14,8 @@ import RunClass, { openTimerAlerts } from './RunClass'
 import type { TimerAlertEngine } from './timerAlerts'
 import './sessions.css'
 import { canManageSession } from './accounts'
+import ClassReviewForm from './ClassReviewForm'
+import { VERDICT_LABELS, type ClassReview, type ClassReviewText } from './classReviews'
 
 type Props = {
   isAdmin: boolean
@@ -26,6 +28,8 @@ type Props = {
   syncError: string
   onRetry: () => void
   onDeleteSession: (id: string) => Promise<void>
+  classReviews: ReadonlyMap<string, ClassReview>
+  onSaveReview: (sessionId: string, text: ClassReviewText, replaces: string | null) => Promise<void>
   liveSessionDrafts: SessionDraftSummary[]
   sessionDraftError: string
   sessionDraftLoading?: boolean
@@ -126,7 +130,7 @@ function sessionGameCategory(slot: SessionGame, savedGame: Game | undefined, gam
   return (game && getPrimaryPositionLabel(game, seriesPlaceOf(game))) ?? 'Game'
 }
 
-export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, seriesPlaces, syncStatus, syncError, onRetry, onDeleteSession, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, busyDraftId = null, onStartLiveSessionDraft, onOpenLiveSessionDraft, onPublishLiveSessionDraft, onDiscardLiveSessionDraft, onEdit, onCopyEdit, onOpenGame, initialSessionId, autoRunSessionId, onAutoRunConsumed, onSessionRouteChange }: Props) {
+export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games, seriesPlaces, syncStatus, syncError, onRetry, onDeleteSession, classReviews, onSaveReview, liveSessionDrafts, sessionDraftError, sessionDraftLoading = false, busyDraftId = null, onStartLiveSessionDraft, onOpenLiveSessionDraft, onPublishLiveSessionDraft, onDiscardLiveSessionDraft, onEdit, onCopyEdit, onOpenGame, initialSessionId, autoRunSessionId, onAutoRunConsumed, onSessionRouteChange }: Props) {
   const [scope, setScope] = useState<'all' | 'mine'>('all')
   // The list of series is large, so it is only loaded when a series has been moved.
   const [seriesPlaceOf, setSeriesPlaceOf] = useState<(game: Game) => FinderPlace | undefined>(() => () => undefined)
@@ -150,6 +154,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
   const [browserOpen, setBrowserOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [editChoiceOpen, setEditChoiceOpen] = useState(false)
+  const [reviewOpen, setReviewOpen] = useState(false)
   const [runAlerts, setRunAlerts] = useState<TimerAlertEngine | null>(null) // set while a class is running
   useEffect(() => () => runAlerts?.dispose(), [runAlerts])
   const runTriggerRef = useRef<HTMLButtonElement>(null)
@@ -221,6 +226,12 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
   )
 
   const sessionGames = active.games.map(slot => resolveSessionGame(slot, gameById))
+  const canManage = canManageSession(isAdmin, userId, active.ownerId)
+  const review = classReviews.get(active.id)
+  const saveReview = (text: ClassReviewText, replaces: string | null) => onSaveReview(active.id, text, replaces)
+  const reviewGames = active.games.filter(slot => slot.kind !== 'technique')
+    .map(slot => ({ id: slot.gameId, title: resolveSessionGame(slot, gameById)?.title ?? 'Unavailable game' }))
+  const verdict = (gameId: string) => review?.games[gameId] && <span className="session-verdict">{VERDICT_LABELS[review.games[gameId]]}</span>
   const activeEditDraft = canPlan ? liveSessionDrafts.find(draft => draft.publishMode === 'replace' && draft.sourceSessionId === active.id) : undefined
 
   return (
@@ -285,11 +296,11 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
             </div>
             <div className="session-header-actions">
               <button ref={runTriggerRef} type="button" className="btn btn-primary session-run-btn" disabled={!timeline.length} onClick={() => setRunAlerts(openTimerAlerts(active.id))}>Run class</button>
-              {canPlan && !canManageSession(isAdmin, userId, active.ownerId) && <button type="button" className="btn btn-secondary session-copy-btn" onClick={() => onCopyEdit(active)}>Copy &amp; edit</button>}
-              {canManageSession(isAdmin, userId, active.ownerId) && <><button type="button" className="btn btn-secondary session-copy-btn" onClick={() => setEditChoiceOpen(true)}>Edit session</button>
+              {canPlan && !canManage && <button type="button" className="btn btn-secondary session-copy-btn" onClick={() => onCopyEdit(active)}>Copy &amp; edit</button>}
+              {canManage && <><button type="button" className="btn btn-secondary session-copy-btn" onClick={() => setEditChoiceOpen(true)}>Edit session</button>
                 <div className="session-menu-wrap">
                   <button type="button" className="session-menu-btn" aria-label="Session actions" aria-expanded={menuOpen} onClick={e => { e.stopPropagation(); setMenuOpen(v => !v) }}>•••</button>
-                  {menuOpen && <div className="session-menu-dropdown" onClick={e => e.stopPropagation()}><button type="button" className="danger" onClick={() => {
+                  {menuOpen && <div className="session-menu-dropdown" onClick={e => e.stopPropagation()}><button type="button" onClick={() => { setMenuOpen(false); setReviewOpen(true) }}>How did it go?</button><button type="button" className="danger" onClick={() => {
                     if (window.confirm(`Delete “${active.title}”? This cannot be undone.`)) void onDeleteSession(active.id)
                     setMenuOpen(false)
                   }}>Delete session</button></div>}
@@ -314,6 +325,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
             </div>
           )}
 
+          {review?.note && <p className="session-review-note"><strong>How it went</strong> {review.note}</p>}
           <section className="session-timeline-section" aria-label="Session timeline">
             {timeline.length ? <div className="session-timeline">{timeline.map(item => {
               const game = resolveSessionGame(item, gameById)
@@ -328,7 +340,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
                       {[item, item.parallelGame].map((slot, index) => {
                         const parallelGame = resolveSessionGame(slot, gameById)
                         return <button key={slot.gameId} className="parallel-timeline-game" type="button" disabled={!parallelGame} onClick={() => { if (parallelGame) onOpenGame(parallelGame, { games: sessionGames, index: item.gameIndex + index }) }}>
-                          <span className="session-category">{sessionGameCategory(slot, parallelGame, gameById, seriesPlaceOf)}{slot.variation && <span className="session-variation-badge">Adjusted</span>}</span>
+                          <span className="session-category">{sessionGameCategory(slot, parallelGame, gameById, seriesPlaceOf)}{slot.variation && <span className="session-variation-badge">Adjusted</span>}{verdict(slot.gameId)}</span>
                           <strong>{parallelGame?.title ?? 'Unavailable game'}</strong>
                           {slot.notes && <small>{slot.notes}</small>}
                         </button>
@@ -340,7 +352,7 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
               return (
                 <article className="session-timeline-item" key={`${item.gameId}-${item.index}`}>
                   <button type="button" className="session-timeline-trigger" onClick={() => { if (game) onOpenGame(game, { games: sessionGames, index: item.gameIndex }) }} disabled={!game}>
-                    <span className="session-timeline-copy"><span className="session-category">{sessionGameCategory(item, game, gameById, seriesPlaceOf)}{item.variation && <span className="session-variation-badge">Adjusted</span>}</span><strong>{game?.title ?? item.gameId}</strong>{item.notes && <small>{item.notes}</small>}</span>
+                    <span className="session-timeline-copy"><span className="session-category">{sessionGameCategory(item, game, gameById, seriesPlaceOf)}{item.variation && <span className="session-variation-badge">Adjusted</span>}{verdict(item.gameId)}</span><strong>{game?.title ?? item.gameId}</strong>{item.notes && <small>{item.notes}</small>}</span>
                   </button>
                 </article>
               )
@@ -350,8 +362,13 @@ export default function SessionsPage({ isAdmin, canPlan, userId, sessions, games
         </main>
       </div>
 
-      {runAlerts && <RunClass key={active.id} session={active} timeline={timeline} gameById={gameById} alerts={runAlerts} onClose={closeRun} />}
-      {editChoiceOpen && canManageSession(isAdmin, userId, active.ownerId) && <div className="session-edit-choice-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setEditChoiceOpen(false) }}>
+      {runAlerts && <RunClass key={active.id} session={active} timeline={timeline} gameById={gameById} alerts={runAlerts} review={canManage ? { games: reviewGames, saved: review, onSave: saveReview } : undefined} onClose={closeRun} />}
+      {reviewOpen && canManage && <div className="session-edit-choice-overlay" role="presentation">
+        <div className="session-edit-choice" role="dialog" aria-modal="true" aria-labelledby="class-review-title">
+          <ClassReviewForm key={active.id} games={reviewGames} saved={review} skipLabel="Cancel" onSkip={() => setReviewOpen(false)} onSave={saveReview} onSaved={() => setReviewOpen(false)} />
+        </div>
+      </div>}
+      {editChoiceOpen && canManage && <div className="session-edit-choice-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setEditChoiceOpen(false) }}>
         <section className="session-edit-choice" role="dialog" aria-modal="true" aria-labelledby="session-edit-choice-title">
           <button type="button" className="session-edit-choice-close" aria-label="Close edit choices" onClick={() => setEditChoiceOpen(false)}>×</button>
           <p className="sessions-eyebrow">Edit session</p>

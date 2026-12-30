@@ -1233,6 +1233,9 @@ button.session-slot-title:hover { color: var(--accent); }
 .session-slot-actions, .session-slot-pair { display: flex; flex-wrap: wrap; gap: 0 14px; align-items: center; color: var(--text-muted); font-size: 12.5px; }
 .session-slot-actions button, .session-slot-pair button { min-height: 26px; font-size: 12.5px; }
 .session-slot-actions button.is-adjusted { color: var(--accent); }
+.session-slot-last { color: var(--text-primary); }
+.builder-last-note { margin: 14px 0 0; color: var(--text-secondary); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.builder-last-note strong { margin-right: 6px; color: var(--text-primary); font-weight: 600; }
 .session-slot-pair { justify-content: space-between; min-height: 34px; }
 .session-slot-cue, .technique-slot-text {
   display: block; width: 100%; margin-top: 4px; padding: 6px 9px; border: 1px solid var(--border); border-radius: var(--radius-xs);
@@ -1274,6 +1277,7 @@ button.session-slot-title:hover { color: var(--accent); }
   .session-slot { padding: 5px 0; }
   .session-slot-drag-handle { margin-top: -5px; margin-bottom: -5px; }
   .session-slot-game { display: grid; grid-template-columns: minmax(0, 1fr) 370px auto; align-items: center; column-gap: 16px; }
+  .session-slots:has(.session-slot-last) .session-slot-game { grid-template-columns: minmax(0, 1fr) 490px auto; }
   .session-slot-game > .session-slot-line:not(:last-child) { display: contents; }
   .session-slot-game > .session-slot-actions { grid-area: 1 / 2; }
   .session-slot-game .session-slot-end { grid-area: 1 / 3; }
@@ -2289,6 +2293,10 @@ html, body, #root {
 }
 .finder-card:hover,
 .finder-series:hover { border-color: var(--border-light); }
+/* The title button covers the whole card, so a tap anywhere opens the game. Its other buttons lie on top. */
+.finder-card { position: relative; }
+.finder-card-open::after { content: ''; position: absolute; inset: 0; cursor: pointer; }
+.finder-card-head :is(.finder-add-btn, .finder-archive-btn) { position: relative; z-index: 1; }
 .finder-card-head {
   display: flex;
   align-items: flex-start;
