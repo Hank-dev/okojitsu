@@ -587,6 +587,8 @@ export default function App() {
   const closeSelectedGame = () => setSelected(null)
   const pageFallback = needsGames && !catalogue && catalogueFailed ? null : <div className="page-loading" role="status">Loading…</div>
 
+  const accountLabel = isAdmin ? 'Admin account' : 'My account'
+
   return (
     <div className="app">
       <header className="header">
@@ -647,7 +649,21 @@ export default function App() {
             </div>
           )}
         </div>
-        <button className={`admin-control ${canPlan ? 'admin-active' : ''}`} onPointerEnter={() => prefetchRoute('account')} onFocus={() => prefetchRoute('account')} onClick={() => navTo('account')}>{isAdmin ? 'Admin account' : account?.user ? 'My account' : 'Sign in'}</button>
+        <button
+          className={`admin-control ${account?.user ? 'account-icon' : ''} ${canPlan ? 'admin-active' : ''}`}
+          aria-label={account?.user ? accountLabel : undefined}
+          title={account?.user ? accountLabel : undefined}
+          onPointerEnter={() => prefetchRoute('account')}
+          onFocus={() => prefetchRoute('account')}
+          onClick={() => navTo('account')}
+        >
+          {account?.user ? (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+            </svg>
+          ) : 'Sign in'}
+        </button>
         <button className={`hamburger ${mobileMenuOpen ? 'open' : ''}`} onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}>
           <span />
           <span />
