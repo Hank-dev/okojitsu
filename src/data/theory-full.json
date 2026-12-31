@@ -82,21 +82,29 @@
         "caption": "Guregu Saudāzu-sama (グレッグ・サウダーズ様)"
       },
       {
+        "type": "paragraph",
+        "text": "Most jiu-jitsu rooms follow a familiar rhythm: watch a technique, rehearse it with a cooperative partner, and save live sparring for the end of class. Ecological jiu-jitsu starts from a different question: what happens if practice stays live from the start, shaped by focused games rather than step-by-step choreography?"
+      },
+      {
+        "type": "paragraph",
+        "text": "**ØkoJitsu** is built for training and coaching that way. This guide covers the theory and coaching craft, the [Game Library](/library) collects live games by position, and [Sessions](/sessions) and [seminar breakdowns](/seminars) turn them into classes you can run on the mat. This article introduces the core premise, what the Constraints-Led Approach (CLA) looks like in jiu-jitsu, and the evidence behind it."
+      },
+      {
         "type": "heading",
         "level": "2",
         "text": "Core Principles"
       },
       {
         "type": "paragraph",
-        "text": "The ecological approach to skill acquisition starts from a different premise than traditional coaching: skillful movement is not a technique stored in the brain, but a live relationship between an athlete and their environment. Perception and action form a continuous loop — you perceive an opportunity, you act, that action changes what is available to perceive, and movement emerges from the loop rather than from memorized steps."
+        "text": "Ecological dynamics treats skill as a live relationship between an athlete and their environment, rather than a finished technique stored in memory and played back on command. Perception and action form one continuous loop: you sense what your partner's balance, grips, and frames make possible, you act, that action reshapes the situation, and your next movement emerges from what just changed."
       },
       {
         "type": "paragraph",
-        "text": "Within this framework, athletes perceive **affordances** — opportunities for action — directly from specifying information in the environment (such as *tau*, the optical variable telling you when an object will arrive) rather than calculating abstract parameters in their head. Instead of prescribing one ideal form, coaching relies on **self-organization**: placing the athlete under constraints so their body discovers its own working solutions."
+        "text": "Within this framework, athletes perceive **affordances** — opportunities for action — directly from specifying information in the environment rather than calculating abstract mechanics in their head. In ball sports, an optical timing variable like *tau* tells a batter when a pitch will arrive; on the mat, a partner's shifted weight or an opening behind an elbow directly specifies where space can be taken. Instead of prescribing one ideal form for every body, coaching relies on **self-organization**: placing athletes inside constraints so their own body discovers solutions that hold up under pressure."
       },
       {
         "type": "paragraph",
-        "text": "That leads to Nikolai Bernstein's principle of **repetition without repetition**. The goal is to repeat a reliable *outcome* without repeating the exact same *movement*. Because live performance environments never stay still, variability is not noise to be eliminated — it is what makes skill adaptable."
+        "text": "That leads to Nikolai Bernstein's principle of **repetition without repetition**. The goal is to repeat a reliable *outcome* without repeating the exact same *movement*. Because live grappling never presents the exact same posture or timing twice, variability is not noise to be eliminated — it is what makes skill adaptable."
       },
       {
         "type": "heading",
@@ -159,11 +167,11 @@
       },
       {
         "type": "paragraph",
-        "text": "The Constraints-Led Approach is the coaching methodology built on ecological dynamics. A **constraint** is any feature of the **individual** (body, psychology, experience), the **task** (rules and goals), or the **environment** (partner, space, mat) that narrows the available movement solutions. Constraints are always present — tie one hand behind your back and you can only reach for a cup one way. CLA simply manipulates them on purpose."
+        "text": "The Constraints-Led Approach is the coaching methodology built on ecological dynamics. A **constraint** is any feature of the **individual** (body, psychology, experience), the **task** (rules, starting position, win conditions), or the **environment** (partner, space, mat) that narrows the available movement solutions. Constraints are always present — tie one hand behind your back and you can only reach for a cup one way. CLA simply manipulates them on purpose."
       },
       {
         "type": "paragraph",
-        "text": "Every CLA intervention aims for **guided self-organization**: destabilize the athlete's ineffective habit, invite exploration toward a better solution, amplify the environmental information that makes that solution obvious, and give transition feedback that tells the athlete whether their search is moving in the right direction."
+        "text": "Every CLA intervention aims for **guided self-organization**: destabilize an ineffective habit, invite exploration toward a better solution, amplify the environmental information that makes that solution clearer, and give transition feedback that tells the athlete whether their search is moving in the right direction."
       },
       {
         "type": "heading",
@@ -172,11 +180,15 @@
       },
       {
         "type": "paragraph",
-        "text": "Traditional jiu-jitsu classes run on a familiar sequence: show a technique, drill it cooperatively, maybe spar positionally, then roll a few rounds at the end — roughly 80% compliant rehearsal and 20% live work. CLA flips that ratio. Training is live and unscripted from day one, built around games anchored to [physical constants](/guide/invariants)."
+        "text": "Cooperative drilling has an obvious appeal: breaking a complex sport into quiet steps feels orderly and gives newcomers a visible picture of what a move looks like. A CLA room trades that rehearsal for live, unscripted games anchored to [physical constants](/guide/invariants) from the start of class."
       },
       {
         "type": "paragraph",
-        "text": "Showing a movement still has a place as **context** so students understand what outcome they are aiming for, and watching or discussing grappling is healthy. The mistake is treating cooperative drilling as a substitute for live resistance. People resist this shift because live work is hard to package into a $400 instructional, static drilling *feels* productive to the intellect, many coaches built their identity around explaining moves, and designing good constraints demands deeper grappling understanding than demonstrating steps."
+        "text": "On the mat, that looks concrete rather than abstract. Instead of showing one specific guard pass step by step, a coach starts the top player standing over a seated partner with opposing tasks: the bottom player tries to connect their feet to the top player and off-balance them, while the top player tries to keep those feet off and advance past the knees. Both athletes face genuine resistance from the first second, get immediate feedback from their partner's reaction, and discover solutions scaled to their own body and timing."
+      },
+      {
+        "type": "paragraph",
+        "text": "That does not mean demonstrating a movement or studying grappling has no place. Showing a rough shape helps students see what outcome they are aiming for, and watching matches, discussing ideas, or using an instructional to spot a problem worth testing can all be useful. The ecological view is simply that demonstrations and study supply **context**, while live resistance is what builds adaptable skill. Shifting a room that way takes patience too: cooperative drilling is familiar and straightforward to run, whereas designing sharp constraints takes observation and iteration on the mat."
       },
       {
         "type": "heading",
@@ -185,7 +197,7 @@
       },
       {
         "type": "paragraph",
-        "text": "In baseball, Drive Line coaches helped Lars Nootbaar fix low bat speed not by cueing him to \"rotate his hips more,\" but by handing him a longer bat and asking him to hit to the opposite field — a task nearly impossible with his old swing, forcing hip-shoulder separation to emerge. For pitchers who \"fly out\" their forearm, placing a small rubber connection ball under the pitching arm with the task \"make the ball fall forward when it drops\" gives instant transition feedback: early separation drops the ball backward, so the pitcher self-organizes a tighter delivery. In soccer and basketball, changing pitch dimensions, player counts, and scoring rules produces better tactical decisions without scripted plays."
+        "text": "Ecological coaching did not begin in grappling; it is widely used across mainstream sports. In baseball, Driveline coaches helped Lars Nootbaar raise his bat speed not by cueing him to \"rotate his hips more,\" but by handing him a longer bat and asking him to hit to the opposite field — a task nearly impossible with his old swing, forcing hip-shoulder separation to emerge. For pitchers who \"fly out\" their forearm, placing a small rubber connection ball under the pitching arm with the task \"make the ball fall forward when it drops\" gives instant transition feedback: early separation drops the ball backward, so the pitcher self-organizes a tighter delivery. In soccer and basketball, changing pitch dimensions, player counts, and scoring rules produces stronger tactical decisions without scripted plays."
       },
       {
         "type": "heading",
@@ -211,11 +223,15 @@
       },
       {
         "type": "paragraph",
-        "text": "Good practice keeps perception and action coupled at all times. Favor **simplification** (scaling space, speed, or starting advantage) over **decomposition** (breaking a live skill into dead pieces), introduce variability early, and give athletes constrained autonomy so they stay engaged. Rob Gray's guiding question sets up every [game you design](/guide/design-games): *\"What can I add to practice that makes their current solution no longer work?\"*"
+        "text": "Good practice keeps perception and action coupled whenever possible. Favor **simplification** (scaling space, starting advantage, or win conditions) over **decomposition** (splitting a live skill into isolated, unresisted pieces), introduce variability early, and give athletes room to explore within clear boundaries. Rob Gray's guiding question sets up every [game you design](/guide/design-games): *\"What can I add to practice that makes their current solution no longer work?\"*"
+      },
+      {
+        "type": "paragraph",
+        "text": "From here, you can explore [common questions about live-only training](/guide/arguments), see [how to structure a class](/guide/session-structure), read [how the site is organized](/guide/how-to-use-okojitsu), or jump straight into the [Game Library](/library)."
       },
       {
         "type": "callout",
-        "text": "Sources: Rob Gray, Perception Action Podcast (\"The Constraints-Led Approach,\" \"Two Approaches to Skill Acquisition,\" \"CLA and Tactical Behavior,\" \"Evidence Supporting the Ecological Approach\") and Greg Souders (\"BJJ Instructional Shortcuts Are A Lie, All You Need Is Live Work,\" #54)."
+        "text": "Sources: Rob Gray, Perception Action Podcast (\"The Constraints-Led Approach,\" \"Two Approaches to Skill Acquisition,\" \"CLA and Tactical Behavior,\" \"Evidence Supporting the Ecological Approach\") and Greg Souders, Standard Jiu-Jitsu."
       }
     ]
   },

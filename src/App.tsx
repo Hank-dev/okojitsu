@@ -603,12 +603,6 @@ export default function App() {
             void navTo('home')
           }}
         >
-          <svg className="header-logo-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path
-              d="M 17.07 3.38 A 10 10 0 0 0 5.02 19.16 L 7.04 16.51 A 6.7 6.7 0 0 1 15.05 6.03 Z M 6.93 20.62 A 10 10 0 0 0 18.98 4.84 L 16.96 7.49 A 6.7 6.7 0 0 1 8.95 17.97 Z M 13.55 7.99 A 4.3 4.3 0 0 0 8.54 14.55 Z M 10.45 16.01 A 4.3 4.3 0 0 0 15.46 9.45 Z"
-              fill="var(--accent)"
-            />
-          </svg>
           <span>ØkoJitsu</span>
         </a>
         <nav className={`header-nav ${mobileMenuOpen ? 'open' : ''}`}>

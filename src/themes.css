@@ -704,11 +704,6 @@
   :root[data-theme="eco-autism"] .header-logo {
     font-size: 13px;
     letter-spacing: 0;
-    gap: 6px;
-  }
-  :root[data-theme="eco-autism"] .header-logo-mark {
-    width: 17px;
-    height: 17px;
   }
   :root[data-theme="eco-autism"] .admin-control {
     font-size: 11px;
