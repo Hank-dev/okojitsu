@@ -357,6 +357,8 @@ export default function App() {
       await refreshLiveSessionDrafts()
     } catch (cause) {
       setSessionDraftError(errorMessage(cause, failure))
+      // Home and Account have no place for this error; the start panel of the builder shows it.
+      if (routeRef.current.page === 'home' || routeRef.current.page === 'account') setPage('builder')
     }
   }
   const startLiveSessionDraft = async (source?: SessionPlan, publishMode: SessionDraftPublishMode = 'create') => {
@@ -387,8 +389,10 @@ export default function App() {
       }
     }
     const id = `session-draft-${crypto.randomUUID()}`
-    void openSessionDraft(() => sessionDrafts.create(draftSource ? createSessionDraftFromSession(id, draftSource, publishMode) : createBlankSessionDraft(id)), 'Unable to start a shared session draft.')
+    void openSessionDraft(() => sessionDrafts.create(draftSource ? createSessionDraftFromSession(id, draftSource, publishMode) : createBlankSessionDraft(id, sessions.find(session => session.ownerId === activeUser?.id)?.level)), 'Unable to start a shared session draft.')
   }
+  /** From Home and Account: straight into a new class. Signed out, the builder page asks to sign in. */
+  const startClass = () => { void (canPlan ? startLiveSessionDraft() : navTo('builder')) }
   const openLiveSessionDraft = (id: string) => void openSessionDraft(() => sessionDrafts.get(id), 'Unable to open that shared session draft.')
   const publishLiveSessionDraft = async (draft: SessionDraftSummary) => {
     if (busyDraftId) return
@@ -676,7 +680,7 @@ export default function App() {
         {needsGames && catalogueFailed && <LoadError>The games did not load.</LoadError>}
         <LoadErrorBoundary key={page} message="This page did not load.">
         <Suspense fallback={pageFallback}>
-          {page === 'account' && <AccountPage session={account} error={accountError} onRefresh={refreshAccount} onStartSession={() => navTo('builder')} />}
+          {page === 'account' && <AccountPage session={account} error={accountError} onRefresh={refreshAccount} onStartSession={startClass} />}
           {page === 'home' && <HomePage
             sessions={sessions}
             sessionsLoading={sessionSyncStatus === 'loading'}
@@ -684,6 +688,7 @@ export default function App() {
             busyDraftId={busyDraftId}
             canPlan={canPlan}
             setPage={(next, nextItemId) => { void navTo(next, nextItemId) }}
+            onStartClass={startClass}
             onRunSession={runSessionFromHome}
             onOpenDraft={openLiveSessionDraft}
             onPublishDraft={draft => { void publishLiveSessionDraft(draft) }}
@@ -840,6 +845,7 @@ function HomePage({
   busyDraftId,
   canPlan,
   setPage,
+  onStartClass,
   onRunSession,
   onOpenDraft,
   onPublishDraft,
@@ -851,6 +857,7 @@ function HomePage({
   busyDraftId?: string | null
   canPlan: boolean
   setPage: (page: Page, itemId?: string) => void
+  onStartClass: () => void
   onRunSession: (session: SessionPlan) => void
   onOpenDraft: (id: string) => void
   onPublishDraft?: (draft: SessionDraftSummary) => void
@@ -955,7 +962,7 @@ function HomePage({
         </div>
 
         <div className="hero-actions">
-          <button className="btn btn-primary" onPointerEnter={() => prefetchRoute('builder')} onClick={() => setPage('builder')}>Build today&apos;s class</button>
+          <button className="btn btn-primary" onPointerEnter={() => prefetchRoute('builder')} onClick={onStartClass}>Build today&apos;s class</button>
           <button className="btn btn-secondary" onPointerEnter={() => prefetchRoute('library')} onClick={() => setPage('library')}>Browse the library</button>
         </div>
 

@@ -3,6 +3,8 @@ import test from 'node:test'
 import {
   applySessionDraftPatches,
   createBlankSessionDraft,
+  defaultSessionTitle,
+  titleForDate,
   createSessionDraftFromSession,
   findExistingEditDraft,
   isEmptySessionDraft,
@@ -72,6 +74,20 @@ test('allows a blank date while editing and validates actual calendar dates', ()
   assert.equal(isSessionDraftDate(filled.session.date), true)
 })
 
+test('names a class after its weekday until the coach writes a title', () => {
+  assert.equal(defaultSessionTitle('2027-01-04'), 'Monday class')
+  assert.equal(defaultSessionTitle(''), 'New class')
+  const blank = createBlankSessionDraft('weekday')
+  assert.equal(blank.session.title, defaultSessionTitle(blank.session.date))
+  assert.equal(titleForDate('Monday class', '2027-01-05'), 'Tuesday class')
+  assert.equal(titleForDate('Monday class', ''), 'Monday class', 'a half-typed date leaves the title alone')
+  assert.equal(titleForDate('NTNUI Mandagsøkt', '2027-01-05'), 'NTNUI Mandagsøkt')
+  const source = { ...blank.session, date: '2020-01-01', title: 'Wednesday class' }
+  const copy = createSessionDraftFromSession('copy', source, 'create').session
+  assert.equal(copy.title, defaultSessionTitle(copy.date))
+  assert.equal(createSessionDraftFromSession('edit', source, 'replace').session.title, 'Wednesday class')
+})
+
 test('identifies untouched new session drafts as empty while keeping edited or sourced drafts', () => {
   const blank = createBlankSessionDraft('empty-session')
   assert.equal(isEmptySessionDraft(blank), true)
@@ -80,9 +96,12 @@ test('identifies untouched new session drafts as empty while keeping edited or s
   assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'focus', value: 'Passing' }])), false)
   assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'notes', value: 'Warm up light' }])), false)
   assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'games', value: [{ gameId: 'guard-game', duration: 6 }] }])), false)
-  for (const patch of [{ path: 'date', value: '2099-12-31' }, { path: 'date', value: '' }, { path: 'level', value: 'advanced' }] as const) {
+  for (const patch of [{ path: 'date', value: '2099-12-31' }, { path: 'date', value: '' }] as const) {
     assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [patch])), false)
   }
+  // A new class starts at the coach's usual level, so the level alone is nothing to keep.
+  assert.equal(isEmptySessionDraft(createBlankSessionDraft('usual-level', 'all-levels')), true)
+  assert.equal(isEmptySessionDraft(applySessionDraftPatches(blank, [{ path: 'title', value: 'New Session' }])), true, 'drafts from before the weekday title')
   assert.equal(isEmptySessionDraft({ ...blank, createdAt: '2000-01-01T23:59:59Z' }), true)
   const { initialDate: _, ...legacy } = blank
   assert.equal(isSessionDraft(legacy), true)

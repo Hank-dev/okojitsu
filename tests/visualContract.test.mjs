@@ -115,8 +115,9 @@ test('edits shared game constraints and keeps session-browser rows from shrinkin
 
 test('requires a session date and shows focus in the session browser', () => {
   assert.match(builder, /id="session-date" type="date" required/)
-  assert.match(builder, /const field = \(path: 'title' \| 'date' \| 'level' \| 'focus' \| 'notes'\) => \(\{\s*onFocus: \(\) => liveDraft\.beginField\(path\)/)
+  assert.match(builder, /const field = \(path: 'title' \| 'date' \| 'level'\) => \(\{\s*onFocus: \(\) => liveDraft\.beginField\(path\)/)
   assert.match(builder, /value=\{date\.slice\(0, 10\)\} \{\.\.\.field\('date'\)\}/)
+  assert.match(builder, /const detailField = \(path: 'focus' \| 'notes'\) =>[\s\S]*?liveDraft\.beginField\(path\)/)
   assert.match(sessionsPage, /sessions-browser-focus/)
   assert.match(sessionsPage, /sortSessionsByDateDescending|formatSessionDate/)
 })

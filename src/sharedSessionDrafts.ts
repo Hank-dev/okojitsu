@@ -96,7 +96,21 @@ function validGames(games: SessionGame[]) {
   return games.every(isGame) && hasValidParallelGames(games) && new Set(games.map(game => game.gameId)).size === games.length
 }
 
-export function createBlankSessionDraft(id: string): SessionDraft {
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const UNNAMED = new Set(['', 'New Session', 'New class', ...WEEKDAYS.map(day => `${day} class`)])
+
+/** What a class is called until the coach names it. */
+export function defaultSessionTitle(date: string): string {
+  const day = date.slice(0, 10)
+  return isSessionDraftDate(day) ? `${WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()]} class` : 'New class'
+}
+
+/** The title after the date changed: a weekday title follows along, a title the coach wrote stays. */
+export function titleForDate(title: string, date: string): string {
+  return UNNAMED.has(title.trim()) && isSessionDraftDate(date.slice(0, 10)) ? defaultSessionTitle(date) : title
+}
+
+export function createBlankSessionDraft(id: string, level = 'beginner'): SessionDraft {
   if (!id.trim()) throw new Error('Invalid draft id.')
   const timestamp = new Date().toISOString()
   const initialDate = currentLocalDate()
@@ -105,7 +119,7 @@ export function createBlankSessionDraft(id: string): SessionDraft {
     sourceSessionId: null,
     publishMode: 'create',
     initialDate,
-    session: { id: `session-${crypto.randomUUID()}`, title: 'New Session', date: initialDate, duration: 0, level: 'beginner', focus: '', notes: '', games: [] },
+    session: { id: `session-${crypto.randomUUID()}`, title: defaultSessionTitle(initialDate), date: initialDate, duration: 0, level, focus: '', notes: '', games: [] },
     revision: 0,
     isPublishing: false,
     createdAt: timestamp,
@@ -122,7 +136,7 @@ export function createSessionDraftFromSession(id: string, session: SessionPlan, 
     publishMode,
     session: publishMode === 'replace'
       ? { ...cloneSession(session), date: session.date.slice(0, 10) }
-      : { ...cloneSession(session), id: `session-${crypto.randomUUID()}`, date: currentLocalDate() },
+      : { ...cloneSession(session), id: `session-${crypto.randomUUID()}`, title: titleForDate(session.title, draft.session.date), date: draft.session.date },
   }
 }
 
@@ -165,12 +179,11 @@ function patchAtPath(draft: SessionDraft, path: SessionDraftPatchPath): SessionD
   return { path, value: draft.session[path] }
 }
 
+/** Nothing worth keeping yet. The level does not count: a new class starts with the coach's usual one. */
 export function isEmptySessionDraft(draft: SessionDraft): boolean {
   if (draft.sourceSessionId) return false
-  const title = draft.session.title.trim()
-  return (title === '' || title === 'New Session')
+  return UNNAMED.has(draft.session.title.trim())
     && draft.session.date === draft.initialDate
-    && draft.session.level === 'beginner'
     && draft.session.games.length === 0
     && draft.session.focus.trim() === ''
     && draft.session.notes.trim() === ''

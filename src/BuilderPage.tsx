@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MutableRefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MutableRefObject, type ReactNode } from 'react'
 import type { CategoryMetaMap, Game, SessionGame, SessionPlan } from './types'
 import { VERDICT_LABELS, type ClassReview } from './classReviews'
 import { LEVEL_META } from './types'
@@ -7,7 +7,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities'
 import { errorMessage, gameDrafts, sessionDrafts, updateSharedGameFromSession } from './api'
 import { useLiveDraft, type LiveDraftModel } from './useLiveDraft'
-import { applySessionDraftPatches, isEmptySessionDraft, isSessionDraftDate, isUnchangedSessionEditDraft, mergeRemoteSessionDraft, type SessionDraft, type SessionDraftPatch, type SessionDraftPatchPath } from './sharedSessionDrafts'
+import { applySessionDraftPatches, defaultSessionTitle, isEmptySessionDraft, isSessionDraftDate, isUnchangedSessionEditDraft, mergeRemoteSessionDraft, titleForDate, type SessionDraft, type SessionDraftPatch, type SessionDraftPatchPath } from './sharedSessionDrafts'
 import { createBlankGameDraft, createGameDraftFromGame, type GameDraft } from './sharedGameDrafts'
 import { createLibraryGameFromVariation, createSessionGameVariation, replaceSessionVariationWithGame, resolveSessionGame } from './sessionGameVariations'
 import { canPairSessionGames, groupSessionGames, removeSessionGame, reorderSessionGames, unpairSessionGame, type SessionBlock } from './sessions'
@@ -20,7 +20,6 @@ import { getMovedSeries, getPlaceFromSeries, getSeries, type SeriesPlaces } from
 import GamePicker from './GamePicker'
 import { GameSuggestions, SessionGenerator } from './PlanningTools'
 import type { FinderFamily } from './finderIndex'
-import { getPrimaryPositionLabel } from './primaryPosition'
 import type { RegisterDraftExitGuard } from './draftNavigation'
 
 const SESSION_DRAFT_MODEL: LiveDraftModel<SessionDraft, SessionDraftPatchPath, SessionDraftPatch, SessionPlan> = {
@@ -38,12 +37,49 @@ const blurOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
   event.currentTarget.blur()
 }
 
-function SlotEnd({ title, duration, onDurationChange, onFocus, onBlur, onRemove }: { title: string; duration: number; onDurationChange: (duration: number) => void; onFocus: () => void; onBlur: () => void; onRemove: () => void }) {
+function SlotEnd({ title, duration, menu, onDurationChange, onFocus, onBlur, onRemove }: { title: string; duration: number; menu?: ReactNode; onDurationChange: (duration: number) => void; onFocus: () => void; onBlur: () => void; onRemove: () => void }) {
   return <div className="session-slot-end">
     <label className="session-slot-duration">
       <input aria-label={`Duration for ${title} in minutes`} type="number" inputMode="numeric" min={0} value={duration} onFocus={onFocus} onBlur={onBlur} onChange={event => onDurationChange(Math.max(0, parseInt(event.target.value) || 0))} /><span>min</span>
     </label>
-    <button type="button" className="session-slot-remove" aria-label={`Remove ${title}`} title="Remove" onClick={onRemove}>×</button>
+    {menu}
+    <button type="button" className={menu ? 'session-slot-remove wide-only' : 'session-slot-remove'} aria-label={`Remove ${title}`} title="Remove" onClick={onRemove}>×</button>
+  </div>
+}
+
+/** What a coach seldom needs on a game. On a phone it also holds the cue and Remove, so a game takes one line. */
+function SlotMenu({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const closeOutside = (event: PointerEvent) => { if (!menuRef.current?.contains(event.target as Node)) setOpen(false) }
+    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setOpen(false)
+      buttonRef.current?.focus()
+    }
+    window.addEventListener('pointerdown', closeOutside)
+    window.addEventListener('keydown', closeOnEscape)
+    return () => { window.removeEventListener('pointerdown', closeOutside); window.removeEventListener('keydown', closeOnEscape) }
+  }, [open])
+  return <div ref={menuRef} className="session-menu-wrap session-slot-menu">
+    <button ref={buttonRef} type="button" aria-label={`More for ${title}`} title="More" aria-expanded={open} onClick={() => setOpen(value => !value)}>•••</button>
+    {open && <div className="session-menu-dropdown" onClick={() => setOpen(false)}>{children}</div>}
+  </div>
+}
+
+/** Focus and Notes: a quiet link until there is something to read. */
+function DetailField({ id, label, value, open, onClose, oneLine, onFocus, onBlur, onChange }: {
+  id: string; label: string; value: string; open: boolean; onClose: () => void; oneLine?: boolean
+  onFocus: () => void; onBlur: () => void; onChange: (value: string) => void
+}) {
+  if (!open && !value) return null
+  return <div className="session-form-text">
+    <label htmlFor={id}>{label}</label>
+    <textarea id={id} rows={1} autoFocus={open} value={value} onFocus={onFocus} onBlur={() => { onClose(); onBlur() }}
+      onChange={event => onChange(oneLine ? event.target.value.replace(/\n/g, ' ') : event.target.value)} onKeyDown={oneLine ? blurOnEnter : undefined} />
   </div>
 }
 
@@ -68,9 +104,9 @@ function ClassLineup({ blocks, gameById, inert, onEdit, onOpen, onRemove }: { bl
   }
   return <section className="builder-lineup" aria-label="In this class" inert={inert}>
     <div className="builder-lineup-head"><h2>In this class</h2><button type="button" className="builder-quiet-btn" onClick={onEdit}>Edit</button></div>
-    {blocks.length === 0 ? <p>No games yet.</p> : <ol ref={listRef}>
+    <ol ref={listRef}>
       {blocks.map(block => <li key={block.game.gameId}>{entry(block.game)}{block.parallelGame && <><span className="builder-lineup-pair" title="At the same time">+</span>{entry(block.parallelGame)}</>}</li>)}
-    </ol>}
+    </ol>
   </section>
 }
 
@@ -90,12 +126,12 @@ function SortableTechniqueSlot({ slot, index, onChange, onRemove, onFocus, onBlu
   </div>
 }
 
-function SessionSlotGame({ slot, game, onOpen, onAdjust, onDurationChange, onNotesChange, onFieldFocus, onFieldBlur, onRemove, onPair, positionLabel, lastReview }: {
+function SessionSlotGame({ slot, game, onOpen, onAdjust, onDurationChange, onNotesChange, onFieldFocus, onFieldBlur, onRemove, onPair, lastReview }: {
   slot: SessionGame; game: Game | undefined; lastReview?: ClassReview
   onOpen: (slot: SessionGame, game: Game) => void; onAdjust: (slot: SessionGame, game: Game) => void
   onDurationChange: (id: string, duration: number) => void; onNotesChange: (id: string, notes: string) => void
   onFieldFocus: () => void; onFieldBlur: () => void
-  onRemove: (id: string) => void; onPair?: () => void; positionLabel: (game: Game) => string
+  onRemove: (id: string) => void; onPair?: () => void
 }) {
   const [cueOpen, setCueOpen] = useState(false)
   const title = game?.title ?? 'Unavailable game'
@@ -103,15 +139,20 @@ function SessionSlotGame({ slot, game, onOpen, onAdjust, onDurationChange, onNot
   const lastVerdict = lastReview?.games[slot.gameId]
   return <div className="session-slot-game">
     <div className="session-slot-line">
-      {game ? <button type="button" className="session-slot-title" onClick={() => onOpen(slot, game)}>{title}</button> : <strong className="session-slot-title">{title}</strong>}
-      <SlotEnd title={title} duration={slot.duration} onDurationChange={duration => onDurationChange(slot.gameId, duration)} onFocus={onFieldFocus} onBlur={onFieldBlur} onRemove={() => onRemove(slot.gameId)} />
-    </div>
-    <div className="session-slot-actions">
-      {game && <span className="session-slot-cat">{positionLabel(game)}</span>}
-      {lastVerdict && <span className="session-slot-last">Last time: {VERDICT_LABELS[lastVerdict]}</span>}
-      {game && <button type="button" className={slot.variation ? 'is-adjusted' : undefined} aria-label={slot.variation ? `Adjusted: edit ${title} for this session` : `Adjust ${title} for this session`} onClick={() => onAdjust(slot, game)}>{slot.variation ? 'Adjusted' : 'Adjust'}</button>}
-      {!showCue && <button type="button" aria-label={`Add cue for ${title}`} onClick={() => setCueOpen(true)}>Add cue</button>}
-      {onPair && <button type="button" onClick={onPair}>Pair with next</button>}
+      <div className="session-slot-name">
+        {game ? <button type="button" className="session-slot-title" onClick={() => onOpen(slot, game)}>{title}</button> : <strong className="session-slot-title">{title}</strong>}
+        {lastVerdict && <span className="session-slot-last">Last time: {VERDICT_LABELS[lastVerdict]}</span>}
+        {game && slot.variation && <button type="button" className="session-slot-adjusted" aria-label={`Adjusted: edit ${title} for this session`} onClick={() => onAdjust(slot, game)}>Adjusted</button>}
+      </div>
+      {!showCue && <button type="button" className="builder-quiet-btn wide-only" aria-label={`Add cue for ${title}`} onClick={() => setCueOpen(true)}>Add cue</button>}
+      <SlotEnd title={title} duration={slot.duration} onDurationChange={duration => onDurationChange(slot.gameId, duration)} onFocus={onFieldFocus} onBlur={onFieldBlur} onRemove={() => onRemove(slot.gameId)} menu={
+        <SlotMenu title={title}>
+          {!showCue && <button type="button" className="narrow-only" onClick={() => setCueOpen(true)}>Add cue</button>}
+          {game && <button type="button" onClick={() => onAdjust(slot, game)}>Adjust for this session</button>}
+          {onPair && <button type="button" onClick={onPair}>Pair with next</button>}
+          <button type="button" className="danger narrow-only" onClick={() => onRemove(slot.gameId)}>Remove</button>
+        </SlotMenu>
+      } />
     </div>
     {showCue && <textarea
       className="session-slot-cue"
@@ -214,6 +255,7 @@ export default function BuilderPage({ draft, games, viewableGames, sessions, las
   const classEndRef = useRef<HTMLDivElement>(null)
   const [classScrolledAway, setClassScrolledAway] = useState(false)
   const heldListTopRef = useRef<number | null>(null)
+  const [openDetail, setOpenDetail] = useState<'focus' | 'notes' | null>(null)
   const [isSavingSession, setIsSavingSession] = useState(false)
   const [saveSessionError, setSaveSessionError] = useState('')
   const [activeDraft, setActiveDraft] = useState<GameDraft | null>(null)
@@ -418,7 +460,20 @@ export default function BuilderPage({ draft, games, viewableGames, sessions, las
     setGenerating(false)
   }
 
-  const field = (path: 'title' | 'date' | 'level' | 'focus' | 'notes') => ({
+  /** The title follows the weekday until the coach writes one. */
+  const changeDate = (value: string) => {
+    const nextTitle = titleForDate(title, value)
+    liveDraft.update({ path: 'date', value })
+    if (nextTitle !== title) liveDraft.update({ path: 'title', value: nextTitle })
+  }
+  const detailField = (path: 'focus' | 'notes') => ({
+    id: `session-${path}`, value: session[path], open: openDetail === path,
+    onClose: () => setOpenDetail(current => current === path ? null : current),
+    onFocus: () => { setOpenDetail(path); liveDraft.beginField(path) }, // stays open while the text is empty
+    onBlur: () => liveDraft.endField(path),
+    onChange: (value: string) => liveDraft.update({ path, value }),
+  })
+  const field = (path: 'title' | 'date' | 'level') => ({
     onFocus: () => liveDraft.beginField(path),
     onBlur: () => liveDraft.endField(path),
     onChange: (event: { target: { value: string } }) => liveDraft.update({ path, value: event.target.value }),
@@ -447,7 +502,7 @@ export default function BuilderPage({ draft, games, viewableGames, sessions, las
             <span className={`builder-sync is-${liveDraft.status}`} role="status">{liveDraft.status === 'saving' ? 'Saving…' : liveDraft.status === 'error' ? 'Not saved' : isReplaceDraft ? 'Changes saved, not published' : 'Draft saved'}</span>
           </div>
           <div>
-            <button type="button" className="builder-quiet-btn builder-discard" onClick={() => { if (window.confirm('Discard this live session draft?')) void liveDraft.discard() }}>Discard</button>
+            {!isEmptySessionDraft(liveDraft.draft) && <button type="button" className="builder-quiet-btn builder-discard" onClick={() => { if (window.confirm('Discard this live session draft?')) void liveDraft.discard() }}>Discard</button>}
             <button type="button" className="btn btn-primary builder-publish-session" onClick={() => { void saveSession() }} disabled={slots.length === 0 || isSavingSession}>{isSavingSession ? 'Publishing…' : isReplaceDraft ? 'Publish changes' : 'Publish session'}</button>
           </div>
           {saveSessionError && <p className="builder-session-error" role="alert">{saveSessionError}</p>}
@@ -462,15 +517,21 @@ export default function BuilderPage({ draft, games, viewableGames, sessions, las
         {gameUpdateMessage && <p className="gf-help builder-notice" role="status">{gameUpdateMessage}</p>}
         <div className="builder-class" hidden={generating}>
           <header className="builder-head">
-            <input className="builder-title-input" aria-label="Session title" value={title} {...field('title')} placeholder="Session title" />
+            <input className="builder-title-input" aria-label="Session title" value={title} {...field('title')} placeholder="Session title"
+              onFocus={event => { liveDraft.beginField('title'); event.currentTarget.select() }}
+              onBlur={() => { if (!title.trim()) liveDraft.update({ path: 'title', value: defaultSessionTitle(date) }); liveDraft.endField('title') }} />
             <div className="session-form">
-              <div className="session-form-field"><label htmlFor="session-date">Date</label><input id="session-date" type="date" required value={date.slice(0, 10)} {...field('date')} /></div>
-              <div className="session-form-field"><label htmlFor="session-level">Level</label><select id="session-level" value={session.level} {...field('level')}>
+              <input id="session-date" type="date" required aria-label="Date" value={date.slice(0, 10)} {...field('date')} onChange={event => changeDate(event.target.value)} />
+              <select id="session-level" aria-label="Level" value={session.level} {...field('level')}>
                 {Object.entries(LEVEL_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
-              </select></div>
-              <div className="session-form-field"><label htmlFor="session-focus">Focus</label><input id="session-focus" value={focus} {...field('focus')} /></div>
-              <div className="session-form-field session-form-notes"><label htmlFor="session-notes">Notes</label><textarea id="session-notes" rows={1} value={notes} {...field('notes')} /></div>
+              </select>
+              <div className="session-form-add">
+                {!focus && openDetail !== 'focus' && <button type="button" className="builder-quiet-btn" onClick={() => setOpenDetail('focus')}>Add focus</button>}
+                {!notes && openDetail !== 'notes' && <button type="button" className="builder-quiet-btn" onClick={() => setOpenDetail('notes')}>Add notes</button>}
+              </div>
             </div>
+            <DetailField label="Focus" oneLine {...detailField('focus')} />
+            <DetailField label="Notes" {...detailField('notes')} />
           </header>
           {lastReview?.note && <p className="builder-last-note"><strong>Last time</strong> {lastReview.note}</p>}
           <section className="builder-plan" aria-label="Session">
@@ -490,7 +551,6 @@ export default function BuilderPage({ draft, games, viewableGames, sessions, las
                       onFieldFocus={() => liveDraft.beginField('games')}
                       onFieldBlur={() => liveDraft.endField('games')}
                       onRemove={removeSlot}
-                      positionLabel={game => getPrimaryPositionLabel(game, getPlaceFromSeries(game, movedSeries))}
                       onPair={partner ? () => togglePair(slot.gameId, partner.gameId, Boolean(parallelGame)) : undefined} />
                   })}
                 </div>
@@ -510,7 +570,7 @@ export default function BuilderPage({ draft, games, viewableGames, sessions, las
       <GamePicker games={games} viewableGames={viewableGames} sessions={sessions} extraSearchText={extraSearchText} onSearch={onSearch} addedGameIds={addedGameIds} isAdmin={isAdmin} seriesPlaces={seriesPlaces} draftError={draftError} inert={locked}
         onSelect={(game, family) => setPickerDetail({ gameId: game.id, family })} onSelectSeries={setOpenSeriesId} onAdd={addGame} onAddText={addTechnique} onCreateGame={() => void openNewGameDraft()} />
       {!generating && <p className="builder-experimental"><button type="button" className="builder-quiet-btn" onClick={openGenerator}>Generate a class</button> Experimental: suggests a set of games you can edit.</p>}
-      {!generating && classScrolledAway && <ClassLineup blocks={blocks} gameById={gameById} inert={locked} onEdit={() => window.scrollTo({ top: 0, behavior: 'instant' })} onOpen={openSlotGame} onRemove={removeFromLineup} />}
+      {!generating && classScrolledAway && blocks.length > 0 && <ClassLineup blocks={blocks} gameById={gameById} inert={locked} onEdit={() => window.scrollTo({ top: 0, behavior: 'instant' })} onOpen={openSlotGame} onRemove={removeFromLineup} />}
       {adjustingGame && <SessionGameEditor key={adjustingGame.sourceId} game={adjustingGame.game} libraryTitle={adjustingGame.source?.title ?? adjustingGame.game.title} sourceAvailable={Boolean(adjustingGame.source)} isAdjusted={Boolean(slots.find(slot => slot.gameId === adjustingGame.sourceId)?.variation)} canCreate={isAdmin} canUpdate={isAdmin}
         onSave={variation => { saveVariation(adjustingGame.sourceId, variation); setAdjustingGame(null) }}
         onRestore={() => { updateSlots(current => current.map(slot => { if (slot.gameId !== adjustingGame.sourceId) return slot; const { variation: _variation, snapshot: _snapshot, ...rest } = slot; return rest })); setAdjustingGame(null) }}

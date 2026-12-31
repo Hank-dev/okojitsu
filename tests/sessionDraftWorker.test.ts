@@ -149,7 +149,7 @@ test('discarding only an empty session draft respects newly saved edits', async 
   const draft = createBlankSessionDraft('keep-planning')
   await storage.sessionDraftStore.create(draft)
   const url = '/api/session-drafts/' + draft.id + '?onlyIfEmpty=1'
-  await storage.sessionDraftStore.replaceIfRevision(applySessionDraftPatches(draft, [{ path: 'level', value: 'advanced' }]), 0)
+  await storage.sessionDraftStore.replaceIfRevision(applySessionDraftPatches(draft, [{ path: 'focus', value: 'Passing' }]), 0)
   assert.equal((await worker.fetch(request(url, { method: 'DELETE' }))).status, 409)
-  assert.equal((await storage.sessionDraftStore.get(draft.id))?.session.level, 'advanced')
+  assert.equal((await storage.sessionDraftStore.get(draft.id))?.session.focus, 'Passing')
 })
