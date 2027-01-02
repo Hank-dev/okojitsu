@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, normalizePath, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { getFinderPlacements, getGameScope, getRoundShape, placeArchive } from './src/finderIndex.ts'
 import { splitSeedGames } from './src/seedGames.ts'
@@ -82,7 +82,7 @@ function pagePreloads(): Plugin {
       const html = readFileSync(path.join(dir!, 'index.html'), 'utf8')
       const chunks = Object.values(bundle).filter(file => file.type === 'chunk')
       for (const [page, modules] of Object.entries(PAGE_CODE)) {
-        const needed = new Set(modules.map(name => chunks.find(chunk => chunk.facadeModuleId === path.resolve(__dirname, 'src', name))!))
+        const needed = new Set(modules.map(name => chunks.find(chunk => chunk.facadeModuleId === normalizePath(path.resolve(__dirname, 'src', name)))!))
         for (const chunk of needed) for (const file of chunk.imports) needed.add(chunks.find(other => other.fileName === file)!)
         const links = [...needed].filter(chunk => !html.includes(chunk.fileName)).flatMap(chunk => [
           ...[...chunk.viteMetadata!.importedCss].map(file => `    <link rel="stylesheet" crossorigin href="/${file}">\n`),
