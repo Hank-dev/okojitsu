@@ -39,7 +39,7 @@ test('the subcategories hold every library game, and series games also stand whe
   assert.deepEqual(sections.map(section => section.label), [
     'Hand Fighting', 'Clinch', 'Single Leg & Takedowns', 'Getting Behind',
     'Supine Guard', 'Outside Guards', 'Seated & Butterfly Guard', 'Half Guard', 'Closed Guard',
-    'Open the Guard & Clear the Feet', 'Pass to the Hips or Shoulders', 'Under-the-Legs Passing', 'Passing Half Guard',
+    'Standing Close but Safe', 'Connect to the Hips or Shoulders', 'Under the Legs Passing', 'Passing Half Guard',
     'Turtle', 'Back Taking & Back Control', 'Pins & Mount', 'Upper Body Submissions',
     'Entering', 'Holding & Switching', 'Leg Drag & Coming Up', 'Grips & Finishes',
     'Across Positions',
@@ -59,7 +59,7 @@ test('the subcategories hold every library game, and series games also stand whe
   assert.deepEqual(listedIn('just-stand-up-chest-no-hands'), ['Turtle', 'Pins & Mount'])
   assert.deepEqual(listedIn('corbe-london-stand-to-neutral'), ['Supine Guard', 'Seated & Butterfly Guard'])
   assert.deepEqual(listedIn('corbe-cebu-youth-guard-stay-connected'), ['Supine Guard'])
-  assert.deepEqual(listedIn('corbe-vietnam-lock-hands-before-stand-or-entangle'), ['Pass to the Hips or Shoulders'])
+  assert.deepEqual(listedIn('corbe-vietnam-lock-hands-before-stand-or-entangle'), ['Connect to the Hips or Shoulders'])
   assert.deepEqual(listedIn('corbe-vietnam-half-guard-flat-shoulders-pass'), ['Passing Half Guard'])
   assert.deepEqual(listedIn('dlr-vs-standing'), ['Outside Guards'])
   assert.deepEqual(listedIn('diego-pato-inside-vs-standing'), ['Supine Guard'])

@@ -35,10 +35,10 @@ export const FINDER_PLACES: readonly FinderPlace[] = [
   place('guard/half', 'guarded', 'bottom', 'Half guard', 'guarded-bottom-half', 'Half Guard', 'connection'),
   place('guard/upper-body', 'guarded', 'bottom', 'Attach to upper body & attack', 'guarded-bottom-closed', 'Closed Guard', 'isolation-finishing'),
 
-  place('passing/feet', 'guarded', 'top', 'Clear feet & hold the knee line', 'guarded-top-clear', 'Open the Guard & Clear the Feet', 'segmentation'),
-  place('passing/hips', 'guarded', 'top', 'Advance past legs to hips', 'guarded-top-hips', 'Pass to the Hips or Shoulders', 'segmentation'),
-  place('passing/complete', 'guarded', 'top', 'Beat frames & complete the pass', 'guarded-top-hips', 'Pass to the Hips or Shoulders', 'immobilization'),
-  place('passing/under', 'guarded', 'top', 'Under-the-legs passing', 'guarded-top-under', 'Under-the-Legs Passing', 'segmentation'),
+  place('passing/feet', 'guarded', 'top', 'Clear feet & hold the knee line', 'guarded-top-clear', 'Standing Close but Safe', 'segmentation'),
+  place('passing/hips', 'guarded', 'top', 'Advance past legs to hips', 'guarded-top-hips', 'Connect to the Hips or Shoulders', 'segmentation'),
+  place('passing/complete', 'guarded', 'top', 'Beat frames & complete the pass', 'guarded-top-hips', 'Connect to the Hips or Shoulders', 'immobilization'),
+  place('passing/under', 'guarded', 'top', 'Under-the-legs passing', 'guarded-top-under', 'Under the Legs Passing', 'segmentation'),
   place('passing/half', 'guarded', 'top', 'Passing half guard', 'guarded-top-half', 'Passing Half Guard', 'immobilization'),
 
   place('pinning/break-base', 'pinning-finishing', 'any', 'Breaking base & taking the back', 'pinning-turtle', 'Turtle', 'destabilization'),

@@ -2112,7 +2112,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "id": "guarded-top-clear",
     "position": "guarded",
     "side": "top",
-    "label": "Open the Guard & Clear the Feet",
+    "label": "Standing Close but Safe",
     "items": [
       {
         "kind": "game",
@@ -2152,7 +2152,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "id": "guarded-top-hips",
     "position": "guarded",
     "side": "top",
-    "label": "Pass to the Hips or Shoulders",
+    "label": "Connect to the Hips or Shoulders",
     "items": [
       {
         "kind": "game",
@@ -2185,7 +2185,7 @@ export const SIMPLIFIED_SECTIONS: readonly SimplifiedSectionSpec[] = [
     "id": "guarded-top-under",
     "position": "guarded",
     "side": "top",
-    "label": "Under-the-Legs Passing",
+    "label": "Under the Legs Passing",
     "items": [
       {
         "kind": "series",

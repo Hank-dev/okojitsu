@@ -10,7 +10,7 @@ The Game Library and the Class Builder show the same finder: five engagements, t
 |---|---|
 | Standing | Hand Fighting, Clinch, Single Leg & Takedowns, Getting Behind |
 | Guarded, Guard player | Supine Guard (with inside position and Reverse X), Outside Guards (K-Guard, De La Riva), Seated & Butterfly Guard, Half Guard, Closed Guard |
-| Guarded, Passer | Open the Guard & Clear the Feet, Pass to the Hips or Shoulders, Under-the-Legs Passing, Passing Half Guard |
+| Guarded, Passer | Standing Close but Safe, Connect to the Hips or Shoulders, Under the Legs Passing, Passing Half Guard |
 | Pinning | Turtle, Back Taking & Back Control, Pins & Mount, Upper Body Submissions |
 | Legs | Entering, Holding & Switching, Leg Drag & Coming Up, Grips & Finishes |
 | Whole Space | Across Positions, and Other games when a game has no category |
